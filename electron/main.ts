@@ -2,8 +2,7 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { checkDbHealth } from './db.js';
-import { runMigrations } from './migrate.js';
+import { checkDbHealth, whenMigrated } from './db.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
@@ -46,14 +45,19 @@ function createWindow() {
   void mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
 }
 
+// Like ipcMain.handle, for handlers that query the database: they wait until the
+// migrations have run, so a first query on a fresh install never hits a missing table.
+function handleDb(channel: string, listener: Parameters<typeof ipcMain.handle>[1]) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    await whenMigrated();
+    return listener(event, ...args);
+  });
+}
+
 void app.whenReady().then(() => {
   // Don't block the window on this: if the DB is down, the app should still open
   // and the "Check DB connection" button will show why.
-  runMigrations(path.join(__dirname, '../migrations'))
-    .then((applied) => {
-      if (applied.length > 0) console.log('Applied migrations:', applied);
-    })
-    .catch((error) => console.error(error));
+  whenMigrated().catch((error) => console.error(error));
 
   ipcMain.handle('app:get-shell-info', () => {
     return {
@@ -69,15 +73,15 @@ void app.whenReady().then(() => {
   ipcMain.handle('app:get-uptime', () => process.uptime());
 
   // Arguments from the renderer are untrusted input: check them before use.
-  ipcMain.handle('sessions:start', (_event, sourceWindow: unknown) => {
+  handleDb('sessions:start', (_event, sourceWindow: unknown) => {
     if (sourceWindow !== null && typeof sourceWindow !== 'string') {
       throw new Error('sourceWindow must be a string or null');
     }
     return startSession(sourceWindow);
   });
 
-  ipcMain.handle('sessions:list', () => listSessions());
-  ipcMain.handle('sessions:end', (_event, id: unknown) => {
+  handleDb('sessions:list', () => listSessions());
+  handleDb('sessions:end', (_event, id: unknown) => {
     if (typeof id !== 'number' || !Number.isInteger(id)) {
       throw new Error('id must be an integer');
     }
@@ -100,23 +104,23 @@ void app.whenReady().then(() => {
     return readShop(frameImage, { x: origin.x as number, y: origin.y as number });
   });
 
-  ipcMain.handle('items:list', (_event, search: unknown) => {
+  handleDb('items:list', (_event, search: unknown) => {
     if (search !== null && (typeof search !== 'string' || search.length > 100)) {
       throw new Error('search must be null or a string of at most 100 characters');
     }
     return listItems(search?.trim() || null);
   });
 
-  ipcMain.handle('items:summary', () => getDataSummary());
+  handleDb('items:summary', () => getDataSummary());
 
-  ipcMain.handle('items:overview', (_event, name: unknown) => {
+  handleDb('items:overview', (_event, name: unknown) => {
     if (typeof name !== 'string' || name.length === 0 || name.length > 200) {
       throw new Error('name must be a non-empty string of at most 200 characters');
     }
     return getItemOverview(name, 7, Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 
-  ipcMain.handle('shops:save', (_event, input: unknown) => {
+  handleDb('shops:save', (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
     const { capturedAt, shopTitle, sellerName, shopImage, rows } = input as Record<string, unknown>;
     if (!(capturedAt instanceof Date) || Number.isNaN(capturedAt.getTime())) {

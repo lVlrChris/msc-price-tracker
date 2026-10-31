@@ -8,7 +8,7 @@ pagination and an overlay-only UI.
 
 | Area | State |
 |---|---|
-| Stack | Electron + React + TypeScript, PostgreSQL in Docker, OpenCV.js (template matching), Tesseract.js (OCR), plain `pg` with our own migration runner |
+| Stack | Electron + React + TypeScript, PostgreSQL in Docker, OpenCV.js (template matching), Tesseract.js (OCR), Drizzle ORM (schema in TypeScript, drizzle-kit migrations); existing queries still plain `pg` |
 | Capture | Window picker; native-resolution stream capture that works while the game is covered |
 | Detection | Calibration (shop + anchor), aligned to a built-in button image; shop found per frame |
 | Reading | Names, prices, bundles, title, seller, sold-out rows; rows covered by tooltips or the cursor are skipped; parallel, cached OCR |

@@ -94,10 +94,10 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       }));
     }
 
-    const snapshot = await client.query<{ id: number }>(
-      `INSERT INTO shop_snapshots (session_id, visit_id, captured_at, image_hash, shop_title, seller_name)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [sessionId, visitId, input.capturedAt, imageHash, input.shopTitle, input.sellerName],
+    const snapshot = await client.query<{ id: string }>(
+      `INSERT INTO shop_snapshots (visit_id, captured_at, image_hash)
+       VALUES ($1, $2, $3) RETURNING id`,
+      [visitId, input.capturedAt, imageHash],
     );
     const snapshotId = snapshot.rows[0].id;
 
@@ -126,7 +126,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       sessionId: Number(sessionId),
       visitId: Number(visitId),
       newVisit: !continues,
-      snapshotId,
+      snapshotId: Number(snapshotId),
       savedRows: newRows.length,
       skippedRows: input.rows.length - newRows.length,
     };

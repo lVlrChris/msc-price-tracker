@@ -41,10 +41,8 @@ without any app-specific schema yet:
 
 ## Step 3 implemented: migrations
 
-- `migrations/*.sql` - numbered schema changes, applied in filename order.
-- `electron/migrate.ts` - applies any file not yet listed in the
-  `schema_migrations` table, each inside its own transaction. Runs on app startup.
-- Never edit a migration that has already been applied; add a new numbered file instead.
+Replaced by Drizzle in step 12. The first version was a hand-written runner applying
+`migrations/*.sql` in filename order, tracked in a `schema_migrations` table.
 
 ## Step 4 implemented: window capture
 
@@ -124,6 +122,22 @@ without any app-specific schema yet:
   was read was correct.
 - A clicked (selected) row has an orange underline instead of white; both count as clean.
 
+## Step 12 implemented: Drizzle
+
+- `electron/schema.ts` - every table, described in TypeScript. This is the source of
+  truth: change it, then run `npx drizzle-kit generate --name <what changed>` to write
+  the migration into `drizzle/`. For SQL Drizzle can't infer (data fixes), use
+  `npx drizzle-kit generate --custom --name <what>` and write the SQL yourself.
+- `drizzle/` - generated migrations plus `meta/` snapshots. Commit them. You may fix a
+  generated file before it is applied anywhere; never edit one after.
+- `electron/db.ts` - `whenMigrated()` applies pending migrations once on startup, all in
+  one transaction, tracked in `drizzle.__drizzle_migrations`. IPC handlers that query
+  the database (`handleDb` in `main.ts`) wait for it.
+- `drizzle.config.ts` - settings for the `drizzle-kit` CLI only.
+- Snapshots no longer repeat their visit's session, shop title and seller.
+- Before risky database work: `docker exec ms-price-tracker-db pg_dump -U postgres -Fc
+  ms_price_tracker > backups/<name>.dump` (`backups/` is git-ignored).
+
 ## Run
 
 ```bash
@@ -141,7 +155,8 @@ npm run build
 
 - `electron/main.ts` - Electron app entry, env loading, and IPC handlers
 - `electron/preload.ts` - secure preload bridge
-- `electron/db.ts` - PostgreSQL connection pool and health check query
+- `electron/db.ts` - PostgreSQL pool, Drizzle instance, migrations and health check
+- `electron/schema.ts` - database tables (Drizzle); migrations are generated into `drizzle/`
 - `tsconfig.electron.json` - TypeScript config for Electron process build
 - `src/App.tsx` - renderer UI, shell info demo, and DB health check panel
 - `src/shell-api.d.ts` - type-safe preload API contract

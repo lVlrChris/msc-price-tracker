@@ -22,7 +22,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
   }>(
     `SELECT p.item_name_raw               AS name,
             count(*)::int                 AS listings,
-            count(DISTINCT s.seller_name)::int AS sellers,
+            count(DISTINCT v.seller_name)::int AS sellers,
             min(p.price)                  AS lowest,
             max(p.price)                  AS highest,
             count(*) FILTER (WHERE p.sold_out)::int AS sold,
@@ -30,6 +30,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
             bool_or(p.name_truncated)     AS truncated
      FROM price_records p
      JOIN shop_snapshots s ON s.id = p.snapshot_id
+     JOIN shop_visits v ON v.id = s.visit_id
      WHERE p.price IS NOT NULL
        AND ($1::text IS NULL OR p.item_name_raw ILIKE $1)
      GROUP BY p.item_name_raw
@@ -69,10 +70,12 @@ export async function getItemOverview(name: string, days: number, timeZone: stri
             percentile_cont(0.5) WITHIN GROUP (ORDER BY p.price)
               FILTER (WHERE NOT p.sold_out)                             AS median,
             count(*)::int                                               AS listings,
-            count(DISTINCT s.seller_name)::int                          AS shops,
+            count(DISTINCT v.seller_name)::int                          AS shops,
             count(DISTINCT date_trunc('day', s.captured_at, $3))::int   AS days_seen,
             count(*) FILTER (WHERE p.sold_out)::int                     AS sold
-     FROM price_records p JOIN shop_snapshots s ON s.id = p.snapshot_id
+     FROM price_records p
+     JOIN shop_snapshots s ON s.id = p.snapshot_id
+     JOIN shop_visits v ON v.id = s.visit_id
      WHERE ${window}`,
     [name, days, timeZone],
   );
@@ -117,7 +120,7 @@ export async function getItemOverview(name: string, days: number, timeZone: stri
 export async function getDataSummary(): Promise<DataSummary> {
   const { rows } = await getPool().query<{ listings: number; shops: number; last_scan: Date | null }>(
     `SELECT (SELECT count(*) FROM price_records WHERE price IS NOT NULL)::int AS listings,
-            (SELECT count(DISTINCT seller_name) FROM shop_snapshots)::int AS shops,
+            (SELECT count(DISTINCT seller_name) FROM shop_visits)::int    AS shops,
             (SELECT max(captured_at) FROM shop_snapshots)                 AS last_scan`,
   );
   const r = rows[0];
