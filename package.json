@@ -15,6 +15,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:ocr": "npm run build:electron && electron test/ocr-check.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
