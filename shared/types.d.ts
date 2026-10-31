@@ -100,11 +100,30 @@ export type SavedShop = {
   skippedRows: number; // rows already recorded in this visit
 };
 
+// One line in the Lookup list: everything seen under one item name.
+export type ItemSummary = {
+  name: string;
+  listings: number;
+  sellers: number;
+  lowest: number;
+  highest: number;
+  lastSeen: Date;
+  truncated: boolean; // the name was cut off with "..." in the shop
+};
+
+export type DataSummary = {
+  listings: number;
+  shops: number;
+  lastScan: Date | null;
+};
+
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
   readShop: (frameImage: string, layoutOrigin: Point) => Promise<ShopReading>;
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
+  listItems: (search: string | null) => Promise<ItemSummary[]>;
+  getDataSummary: () => Promise<DataSummary>;
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;

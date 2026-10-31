@@ -11,6 +11,8 @@ const shellApi: ShellApi = {
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
   readShop: (frameImage, layoutOrigin) => ipcRenderer.invoke('ocr:read-shop', frameImage, layoutOrigin),
   saveShop: (input) => ipcRenderer.invoke('shops:save', input),
+  listItems: (search) => ipcRenderer.invoke('items:list', search),
+  getDataSummary: () => ipcRenderer.invoke('items:summary'),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

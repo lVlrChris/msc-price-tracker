@@ -7,6 +7,7 @@ import { runMigrations } from './migrate.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
+import { getDataSummary, listItems } from './lookup.js';
 import { listSessions, startSession, endSession } from './scan-sessions.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -98,6 +99,15 @@ void app.whenReady().then(() => {
     }
     return readShop(frameImage, { x: origin.x as number, y: origin.y as number });
   });
+
+  ipcMain.handle('items:list', (_event, search: unknown) => {
+    if (search !== null && (typeof search !== 'string' || search.length > 100)) {
+      throw new Error('search must be null or a string of at most 100 characters');
+    }
+    return listItems(search?.trim() || null);
+  });
+
+  ipcMain.handle('items:summary', () => getDataSummary());
 
   ipcMain.handle('shops:save', (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
