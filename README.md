@@ -153,15 +153,21 @@ npm run build
 3. Expose repository APIs via preload.
 4. Build first scan session panel in the renderer.
 
-## Private GitHub repo setup
-
-After creating a private repository on GitHub, run:
+## Tests
 
 ```bash
-git init
-git add .
-git commit -m "chore: scaffold electron shell"
-git branch -M main
-git remote add origin <YOUR_PRIVATE_REPO_URL>
-git push -u origin main
+npm test          # unit tests (Vitest): parsing, duplicate detection, pixel checks; ~1 s
+npm run test:ocr  # integration test: real OCR on every shop fixture via Electron; ~3 s
 ```
+
+- `test/fixtures/shops/` holds shop crops from real game frames (tooltips, cursor,
+  selected row, sold-out items, an empty slot) and `expected.json` with their verified
+  readings. To cover a new problem case, add its PNG and expected reading there.
+- Logic that needs no Electron or database lives in pure modules (`parsing.ts`,
+  `listings.ts`, `pixels.ts`, `shop-layout.ts`) so Vitest can load it directly.
+
+## Repository
+
+Private on GitHub: `git@github.com:lVlrChris/msc-price-tracker.git`. The test fixtures
+are game screenshots showing other players' character names; keep that in mind before
+ever making the repository public.
