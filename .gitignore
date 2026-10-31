@@ -21,6 +21,12 @@ electron-dist
 .claude/skills/
 .claude/agents/
 .impeccable/hook.cache.json
+# Design-process working files (sketches, review screenshots, decision payloads).
+# Durable decisions live in .impeccable/surfaces/ and DESIGN.md, which are committed.
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/decision-payload*.json
+.impeccable/build/
 
 # Editor directories and files
 .vscode/*
