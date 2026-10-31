@@ -16,6 +16,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
     sellers: number;
     lowest: number;
     highest: number;
+    sold: number;
     last_seen: Date;
     truncated: boolean;
   }>(
@@ -24,6 +25,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
             count(DISTINCT s.seller_name)::int AS sellers,
             min(p.price)                  AS lowest,
             max(p.price)                  AS highest,
+            count(*) FILTER (WHERE p.sold_out)::int AS sold,
             max(s.captured_at)            AS last_seen,
             bool_or(p.name_truncated)     AS truncated
      FROM price_records p
@@ -41,6 +43,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
     sellers: r.sellers,
     lowest: r.lowest,
     highest: r.highest,
+    sold: r.sold,
     lastSeen: r.last_seen,
     truncated: r.truncated,
   }));

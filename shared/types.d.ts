@@ -107,6 +107,7 @@ export type ItemSummary = {
   sellers: number;
   lowest: number;
   highest: number;
+  sold: number; // listings that were greyed out (already sold)
   lastSeen: Date;
   truncated: boolean; // the name was cut off with "..." in the shop
 };
