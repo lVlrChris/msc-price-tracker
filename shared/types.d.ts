@@ -110,11 +110,13 @@ export type ItemSummary = {
   sold: number; // listings that were greyed out (already sold)
   lastSeen: Date;
   truncated: boolean; // the name was cut off with "..." in the shop
+  itemId: number | null; // the item this name was matched to; null while unmatched
 };
 
 // One item over a recent window, for the item card and its chart.
 export type ItemOverview = {
   name: string;
+  itemId: number | null; // the item this name was matched to; null while unmatched
   days: number; // the window, e.g. 7
   lowest: number | null; // cheapest for-sale listing in the window
   median: number | null; // typical for-sale price in the window

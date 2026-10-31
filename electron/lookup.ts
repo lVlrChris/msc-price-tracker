@@ -19,6 +19,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
     sold: number;
     last_seen: Date;
     truncated: boolean;
+    item_id: number | null;
   }>(
     `SELECT p.item_name_raw               AS name,
             count(*)::int                 AS listings,
@@ -27,10 +28,12 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
             max(p.price)                  AS highest,
             count(*) FILTER (WHERE p.sold_out)::int AS sold,
             max(s.captured_at)            AS last_seen,
-            bool_or(p.name_truncated)     AS truncated
+            bool_or(p.name_truncated)     AS truncated,
+            max(m.item_id)                AS item_id
      FROM price_records p
      JOIN shop_snapshots s ON s.id = p.snapshot_id
      JOIN shop_visits v ON v.id = s.visit_id
+     LEFT JOIN item_name_matches m ON m.name_raw = p.item_name_raw
      WHERE p.price IS NOT NULL
        AND ($1::text IS NULL OR p.item_name_raw ILIKE $1)
      GROUP BY p.item_name_raw
@@ -47,6 +50,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
     sold: r.sold,
     lastSeen: r.last_seen,
     truncated: r.truncated,
+    itemId: r.item_id,
   }));
 }
 
@@ -101,9 +105,15 @@ export async function getItemOverview(name: string, days: number, timeZone: stri
     [name, days],
   );
 
+  const match = await pool.query<{ item_id: number }>(
+    'SELECT item_id FROM item_name_matches WHERE name_raw = $1',
+    [name],
+  );
+
   const s = summary.rows[0];
   return {
     name,
+    itemId: match.rows[0]?.item_id ?? null,
     days,
     lowest: s.lowest,
     median: s.median,

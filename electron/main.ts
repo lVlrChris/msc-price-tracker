@@ -1,10 +1,11 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, protocol } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
 import { matchNewNames } from './item-matching.js';
+import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
@@ -17,6 +18,10 @@ const __dirname = path.dirname(__filename);
 let mainWindow: BrowserWindow | null = null;
 
 dotenv.config();
+
+// item-icon:// serves item icons to the renderer. Declared before the app is ready, as
+// Electron requires; `standard` makes it parse like http (item-icon://item/2000000).
+protocol.registerSchemesAsPrivileged([{ scheme: ICON_SCHEME, privileges: { standard: true, secure: true } }]);
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -70,6 +75,18 @@ void app.whenReady().then(() => {
   // Don't block the window on this: if the DB is down, the app should still open
   // and the "Check DB connection" button will show why.
   prepareDatabase().catch((error) => console.error(error));
+
+  // Icons are cached in the app's own data folder (%APPDATA%/ms-price-tracker/item-icons).
+  const icons = createIconStore(path.join(app.getPath('userData'), 'item-icons'));
+  protocol.handle(ICON_SCHEME, async (request) => {
+    const id = iconIdFromUrl(request.url);
+    const icon = id === null ? null : await icons.getIcon(id).catch(() => null);
+    if (!icon) return new Response(null, { status: 404 });
+    // Icons never change, so the renderer may keep them as long as it likes.
+    return new Response(new Uint8Array(icon), {
+      headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=31536000, immutable' },
+    });
+  });
 
   ipcMain.handle('app:get-shell-info', () => {
     return {

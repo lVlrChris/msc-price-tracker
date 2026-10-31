@@ -51,8 +51,8 @@ The hot path: "what does this item go for?" Uses the data already being collecte
   distance (1 edit per 7 characters). Never a guess between different names: those stay unmatched.
 - Truncated names that fit several items ("Overall Armor DEF Scroll..." = Lesser, Greater, ...):
   identify them per listing from the hover tooltip, which shows the full name (see Open questions).
-- Item icons: fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached in the
-  app's user data folder, served to the renderer through a custom protocol.
+- Done: item icons, fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached
+  in the app's user data folder, served to the renderer through the `item-icon:` protocol.
 - Confirm a truncated name once and remember the match; group listings by matched item.
 
 ### 4. Scan panel
@@ -81,4 +81,8 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 
 - Sold-out rows: tag per listing, or their own "sold at" headline figure (start with tags).
 - How the overlay gets the game window's screen bounds.
+- Hover tooltips: the game's tooltip shows the full item name (and stats) in bold white text on
+  a solid navy box. Reading it would identify truncated names that fit several items, per
+  listing. Needs: tooltip box detection, title OCR, linking to the hovered row, a per-listing
+  item id that overrides the name match, and tooltip fixtures in expected.json.
 - When a reading counts as "needs fixing" (decide from real scan data).

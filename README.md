@@ -163,6 +163,18 @@ Replaced by Drizzle in step 12. The first version was a hand-written runner appl
 - On the scans so far: 106 of 111 names matched (91 exact, 7 prefix, 8 fuzzy). Unmatched:
   two junk readings and three truncated scroll names that fit several items.
 
+## Step 15 implemented: item icons
+
+- `electron/item-icons.ts` - the renderer asks for `item-icon://item/<id>`; the main
+  process answers from `%APPDATA%/ms-price-tracker/item-icons/<id>.png`, downloading from
+  maplestory.io the first time (4 downloads at most at once, one per icon even when
+  asked twice, 404s remembered until restart). Registered in `main.ts` with
+  `protocol.handle`; the CSP's `img-src` allows `item-icon:`.
+- The id goes in the URL path, not the host: Chromium reads an all-digit host as an IPv4
+  address.
+- `src/ItemIcon.tsx` - the icon in a dark well beside the name in the lookup list (36px)
+  and on the item card (2×, pixelated). Unmatched names keep an empty well.
+
 ## Run
 
 ```bash

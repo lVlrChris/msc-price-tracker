@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { DataSummary, ItemOverview, ItemSummary } from '../shared/types'
 import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format'
 import { SearchIcon, WarningIcon } from './icons'
+import { ItemIcon } from './ItemIcon'
 import { MesoGlyph } from './MesoGlyph'
 import { PriceChart } from './PriceChart'
 
@@ -105,7 +106,10 @@ export function LookupView({ onGoTo }: Props) {
                     aria-current={item.name === selected ? 'true' : undefined}
                     onClick={() => setSelected(item.name)}
                   >
-                    <span className="item-name">{item.name}</span>
+                    <span className="item-label">
+                      <ItemIcon itemId={item.itemId} />
+                      <span className="item-name">{item.name}</span>
+                    </span>
                     <span className="price-cell">
                       <MesoGlyph mesos={item.lowest} />
                       <span className="price num">{formatMesosShort(item.lowest)}</span>
@@ -175,7 +179,10 @@ function ItemCard({ name }: { name: string }) {
 
   return (
     <article className="item-card">
-      <h2 className="item-title">{name}</h2>
+      <div className="item-heading">
+        <ItemIcon itemId={overview?.itemId ?? null} large />
+        <h2 className="item-title">{name}</h2>
+      </div>
       {error ? <p className="error">{error}</p> : null}
       {overview === null ? (
         <div className="card-skeleton" aria-busy="true" />

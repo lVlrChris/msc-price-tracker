@@ -113,7 +113,15 @@ components:
   item-row:
     textColor: "{colors.cream-ink}"
     rounded: "{rounded.row}"
-    padding: "0.65rem 0.8rem"
+    padding: "0.4rem 0.8rem 0.4rem 0.4rem"
+  item-icon:
+    backgroundColor: "{colors.cocoa-deep}"
+    rounded: "{rounded.xs}"
+    size: "36px"
+  item-icon-large:
+    backgroundColor: "{colors.cocoa-deep}"
+    rounded: "{rounded.control}"
+    size: "76px"
   item-row-hover:
     backgroundColor: "{colors.roasted-panel}"
   item-row-selected:
@@ -242,7 +250,7 @@ Depth is tonal first: Cocoa Deep for wells and chrome, Cocoa Ground for the page
 
 ## Shapes
 
-Soft, friendly corners that grow with the container: 6px for small wells (code chips, thumbnails, the chart's focus outline), 10px for controls (buttons, tabs, inputs, tooltip), 12px for list rows, notices and skeletons, 14px for the search field, 16px for developer panels, 18px for the answer card. Borders are 1px hairlines in the warm brown steps; there are no hard edges or zero radii in the UI. Icons are line icons on a 20px grid with a 1.75 stroke and round caps; the meso drops are the only filled, multi-colour illustrations.
+Soft, friendly corners that grow with the container: 6px for small wells (code chips, thumbnails, the chart's focus outline), 10px for controls (buttons, tabs, inputs, tooltip), 12px for list rows, notices and skeletons, 14px for the search field, 16px for developer panels, 18px for the answer card. Borders are 1px hairlines in the warm brown steps; there are no hard edges or zero radii in the UI. Icons are line icons on a 20px grid with a 1.75 stroke and round caps; the meso drops are the only filled, multi-colour illustrations we draw. Game item icons are content, not illustration: the item's own picture, shown as the game draws it.
 
 ## Components
 
@@ -264,10 +272,13 @@ Quiet, warm and tactile; only one shouts.
 - **Plain inputs:** Cocoa Deep well, Hairline Strong border, 10px radius, Latte placeholders.
 
 ### Item Rows
-- **Style:** transparent four-column rows, 12px radius, 2px apart. Name in Cream Ink at 600, ellipsised; price in Meso Gold at 650 with its drop; evidence and age in Latte at 0.9rem.
+- **Style:** transparent four-column rows, 12px radius, 2px apart. The item icon, then the name in Cream Ink at 600, ellipsised; price in Meso Gold at 650 with its drop; evidence and age in Latte at 0.9rem.
 - **State:** hover fills Roasted Panel; selected fills Roasted Panel Raised with a 1px inset Jade ring.
 - **Thin data:** fewer than five listings reads "N · too few" in the evidence column.
-- **Loading:** 44px Roasted Panel skeleton tiles at 60% opacity.
+- **Loading:** 48px Roasted Panel skeleton tiles at 60% opacity.
+
+### Item Icon
+The item's own pixel-art icon from the game (maplestory.io), beside its name: the icon belongs to the item as the drop belongs to the price. It sits in a Cocoa Deep well, 36px with a 6px radius in list rows, and 76px with a 10px radius beside the card title, where the icon is drawn at 2× with `image-rendering: pixelated`. No frame, bevel or border: the picture is content, not game-skin chrome. Decorative (`aria-hidden`), since the name is always written beside it. A name not matched to an item keeps the empty well, so names stay aligned and the missing picture quietly says "not matched yet".
 
 ### Cards / Containers
 - **Answer card:** 18px radius, Roasted Panel, Hairline border, card float shadow, 1.5rem 1.6rem 1.25rem padding. Order: item name, evidence line, optional thin-data note, headline (drop + lowest price, key facts), chart.
