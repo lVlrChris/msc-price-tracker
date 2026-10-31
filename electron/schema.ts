@@ -66,7 +66,7 @@ export const priceRecords = pgTable('price_records', {
 export const items = pgTable('items', {
   id: integer('id').primaryKey().notNull(),
   name: text('name').notNull(),
-  category: text('category').notNull(), // Equip, Use, Setup, Etc
+  category: text('category').notNull(), // Equip, Use, Setup, Etc, Cash
   isCash: boolean('is_cash').notNull(),
 }, (table) => [
   index('items_name_idx').on(table.name),

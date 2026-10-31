@@ -138,6 +138,17 @@ Replaced by Drizzle in step 12. The first version was a hand-written runner appl
 - Before risky database work: `docker exec ms-price-tracker-db pg_dump -U postgres -Fc
   ms_price_tracker > backups/<name>.dump` (`backups/` is git-ignored).
 
+## Step 13 implemented: item list
+
+- `electron/item-import.ts` - on startup, once the migrations have run, downloads
+  maplestory.io's MapleStory Classic World item list (`/api/MCW/1/item`, one ~2.6 MB
+  request) into `items` if that table is still empty. Re-running `importItems()` refreshes
+  existing items instead of duplicating them (`onConflictDoUpdate`).
+- `electron/item-catalog.ts` - checks each entry from the API before it's saved (pure,
+  unit-tested): skips malformed entries and trims names.
+- First import: 7,361 items. 91 of the 111 distinct names scanned so far match an item
+  exactly; the rest are truncated names or OCR misreads (often b read as h).
+
 ## Run
 
 ```bash

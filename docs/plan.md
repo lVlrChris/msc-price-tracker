@@ -42,7 +42,7 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 
 ### 3. Item names
 
-- `items` table (the game's item ID as key), imported once from maplestory.io:
+- Done: `items` table (the game's item ID as key), imported once from maplestory.io:
   `https://maplestory.io/api/MCW/1/item` (region `MCW` = Classic World, ~7,400 items, ~2,650 not cash).
   meowdb.com has no public API and requires permission for scraping.
 - `item_name_matches`: raw OCR name → item ID. Fixing one match fixes every listing with that name.

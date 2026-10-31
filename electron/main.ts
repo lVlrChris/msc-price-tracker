@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
+import { importItemsIfEmpty } from './item-import.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
@@ -57,7 +58,13 @@ function handleDb(channel: string, listener: Parameters<typeof ipcMain.handle>[1
 void app.whenReady().then(() => {
   // Don't block the window on this: if the DB is down, the app should still open
   // and the "Check DB connection" button will show why.
-  whenMigrated().catch((error) => console.error(error));
+  // On the first start, the item list (names, categories) is downloaded once afterwards.
+  whenMigrated()
+    .then(() => importItemsIfEmpty())
+    .then((imported) => {
+      if (imported !== null) console.log(`Imported ${imported} items from maplestory.io`);
+    })
+    .catch((error) => console.error(error));
 
   ipcMain.handle('app:get-shell-info', () => {
     return {
