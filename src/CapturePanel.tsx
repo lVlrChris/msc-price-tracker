@@ -6,6 +6,7 @@ import type {
   SavedShop,
   ShopMatch,
   ShopReading,
+  ScanSession,
   ShopTemplate,
 } from '../shared/types'
 import { captureFrame, openCapture, type CaptureStream } from './capture'
@@ -54,6 +55,7 @@ export function CapturePanel() {
   // Scan mode.
   const [scanning, setScanning] = useState(false)
   const [stats, setStats] = useState<ScanStats | null>(null)
+  const [sessionId, setSessionId] = useState<number | null>(null)
   // The scan loop is one long-running async function, and a function only ever sees
   // the state from the render it was created in. So the loop checks this ref, which
   // always holds the current value, to know when to stop.
@@ -82,10 +84,13 @@ export function CapturePanel() {
     }
   }
 
+  // `save` is false for single captures: those are for calibrating and checking, and only
+  // a running scan (which owns a session) records prices.
   const detect = async (
     target: CaptureFrame,
     shopTemplate: ShopTemplate,
-    previousShopImage: string | null = null,
+    previousShopImage: string | null,
+    save: boolean,
   ): Promise<DetectResult> => {
     const result = await findShop(target.image, shopTemplate)
     setMatch(result)
@@ -103,10 +108,10 @@ export function CapturePanel() {
     setCrop(shopImage)
     const newReading = await window.shellApi.readShop(target.image, result.layoutOrigin)
     setReading(newReading)
-    if (newReading.rows.length === 0) return { shopImage, saved: null }
+    if (!save || newReading.rows.length === 0) return { shopImage, saved: null }
 
-    // Saving is automatic: duplicates within a shop visit are skipped in the main process.
-    // A failed save (e.g. no running session) shouldn't hide the prices that were read.
+    // Duplicates within a shop visit are skipped in the main process.
+    // A failed save shouldn't hide the prices that were read.
     try {
       const savedShop = await window.shellApi.saveShop({
         capturedAt: target.capturedAt,
@@ -134,9 +139,22 @@ export function CapturePanel() {
       setError(errorText(err))
       return
     }
+
+    // One scan is one session: it opens here and closes in the `finally` below.
+    let session: ScanSession
+    try {
+      const windowName = windows.find((w) => w.id === selectedId)?.name ?? null
+      session = await window.shellApi.startSession(windowName)
+    } catch (err) {
+      stream.close()
+      setError(`Can't start a session: ${errorText(err)}`)
+      return
+    }
+
     streamRef.current = stream
     scanningRef.current = true
     setScanning(true)
+    setSessionId(session.id)
     setError(null)
     setStats({ captures: 0, shopCaptures: 0, rowsSaved: 0 })
 
@@ -147,7 +165,7 @@ export function CapturePanel() {
       while (scanningRef.current) {
         const newFrame = await stream.grab()
         setFrame(newFrame)
-        const result = await detect(newFrame, shopTemplate, previousShopImage)
+        const result = await detect(newFrame, shopTemplate, previousShopImage, true)
         previousShopImage = result.shopImage
         // Functional update: build on the latest stats, not on the copy this
         // function saw when it started.
@@ -165,10 +183,14 @@ export function CapturePanel() {
     } catch (err) {
       setError(errorText(err))
     } finally {
+      // Runs however the loop ended (Stop, an error, the window closing), so the
+      // session never stays open behind a stopped scan.
       stream.close()
       streamRef.current = null
       scanningRef.current = false
       setScanning(false)
+      setSessionId(null)
+      await window.shellApi.endSession(session.id).catch((err) => setError(errorText(err)))
     }
   }
 
@@ -192,7 +214,7 @@ export function CapturePanel() {
       setReading(null)
       setSaved(null)
       setSaveError(null)
-      if (template) await detect(newFrame, template)
+      if (template) await detect(newFrame, template, null, false)
     })
 
   const saveTemplate = () =>
@@ -203,7 +225,7 @@ export function CapturePanel() {
       localStorage.setItem('shopTemplate', JSON.stringify(newTemplate))
       setShopArea(null)
       setAnchorArea(null)
-      await detect(frame, newTemplate)
+      await detect(frame, newTemplate, null, false)
     })
 
   const onDraw = (region: Region) => {
@@ -262,7 +284,7 @@ export function CapturePanel() {
       {!template ? <p>Calibrate on a captured shop before you can scan.</p> : null}
       {stats ? (
         <p>
-          {scanning ? `Scanning every ${intervalText} s: ` : 'Last scan: '}
+          {scanning ? `Scanning (session ${sessionId}) every ${intervalText} s: ` : 'Last scan: '}
           {stats.captures} captures, a shop in {stats.shopCaptures}, {stats.rowsSaved} new rows
           saved
         </p>

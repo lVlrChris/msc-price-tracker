@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react'
 import type { ScanSession } from '../shared/types'
 
-
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function SessionsPanel() {
-  const [sessions, setSessions] = useState<ScanSession[]>([])
-  const [sourceWindow, setSourceWindow] = useState('')
-  const [error, setError] = useState<string | null>(null)
+function duration(session: ScanSession): string {
+  if (!session.endedAt) return 'scanning now'
+  const minutes = Math.round((session.endedAt.getTime() - session.startedAt.getTime()) / 60_000)
+  if (minutes < 1) return 'under a minute'
+  if (minutes < 60) return `${minutes} min`
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+}
 
-  const refresh = async () => {
-    try {
-      setSessions(await window.shellApi.listSessions())
-      setError(null)
-    } catch (err) {
-      setError(errorText(err))
-    }
-  }
+// History of scans. A session opens when you start scanning and closes when you stop.
+export function SessionsPanel() {
+  const [sessions, setSessions] = useState<ScanSession[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     window.shellApi
@@ -27,60 +25,28 @@ export function SessionsPanel() {
       .catch((err) => setError(errorText(err)))
   }, [])
 
-  const start = async () => {
-    try {
-      await window.shellApi.startSession(sourceWindow.trim() || null)
-      setSourceWindow('')
-      await refresh()
-    } catch (err) {
-      setError(errorText(err))
-    }
-  }
-
-  async function endSession(id: number) {
-    try {
-      await window.shellApi.endSession(id)
-      await refresh()
-    } catch (err) {
-      setError(errorText(err))
-      console.error(err)
-    }
-  }
-
   return (
     <section className="panel">
-      <h2>Scan sessions</h2>
-      <div className="row">
-        <input
-          value={sourceWindow}
-          onChange={(e) => setSourceWindow(e.target.value)}
-          placeholder="Source window (e.g. MapleStory)"
-        />
-        <button onClick={start}>Start session</button>
-      </div>
+      <h2>Scan history</h2>
+      <p className="muted-text small">Every scan is one session: it starts when you start scanning and ends when you stop.</p>
       {error ? <p className="error">{error}</p> : null}
-      {sessions.length === 0 ? (
-        <p>No sessions yet.</p>
+      {sessions === null ? null : sessions.length === 0 ? (
+        <p>No scans yet. Start one from the Scanner tab.</p>
       ) : (
         <table>
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Source window</th>
               <th>Started</th>
-              <th>Ended</th>
+              <th>Duration</th>
+              <th>Window</th>
             </tr>
           </thead>
           <tbody>
             {sessions.map((session) => (
               <tr key={session.id}>
-                <td>{session.id}</td>
-                <td>{session.sourceWindow ?? '-'}</td>
                 <td>{session.startedAt.toLocaleString()}</td>
-                <td>
-                  {session.endedAt ? session.endedAt.toLocaleString() : 'running'}
-                  {session.endedAt === null && <button onClick={() => endSession(session.id)}>End</button>}
-                </td>
+                <td>{duration(session)}</td>
+                <td>{session.sourceWindow ?? '—'}</td>
               </tr>
             ))}
           </tbody>

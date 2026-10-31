@@ -247,12 +247,10 @@ function FirstRun({ onGoTo }: Props) {
       <p className="muted-text">Prices come from shops you browse in the game. To collect your first ones:</p>
       <ol>
         <li>
-          Start a scan session. <button className="link" onClick={() => onGoTo('sessions')}>Open Sessions</button>
-        </li>
-        <li>
-          Pick the MapleStory window, calibrate on an open shop and start scanning.{' '}
+          Pick the MapleStory window and calibrate on an open shop.{' '}
           <button className="link" onClick={() => onGoTo('scanner')}>Open Scanner</button>
         </li>
+        <li>Start scanning. Each scan is saved as its own session automatically.</li>
         <li>Browse the Free Market and scroll through shops. Prices appear here.</li>
       </ol>
     </article>
