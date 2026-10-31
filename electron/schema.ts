@@ -72,6 +72,20 @@ export const items = pgTable('items', {
   index('items_name_idx').on(table.name),
 ]);
 
+// Which item an OCR'd name means. One row per distinct name, so correcting a match
+// fixes every listing with that name. Names without a match have no row.
+export const itemNameMatches = pgTable('item_name_matches', {
+  nameRaw: text('name_raw').primaryKey(),
+  itemId: integer('item_id').notNull().references(() => items.id, { onDelete: 'cascade' }),
+  // How the match was made. 'manual' (confirmed by you) is never replaced automatically.
+  method: text({ enum: ['exact', 'prefix', 'fuzzy', 'manual'] }).notNull(),
+  // How many items fit the name: above 1, the match is the first of several (a truncated name).
+  candidates: smallint().notNull(),
+  matchedAt: timestamp('matched_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index('item_name_matches_item_id_idx').on(table.itemId),
+]);
+
 // Relations don't change the database. They tell Drizzle's query API how tables connect,
 // so a query can ask for "a visit with its snapshots" without writing the join.
 export const scanSessionsRelations = relations(scanSessions, ({ many }) => ({
@@ -90,4 +104,9 @@ export const shopSnapshotsRelations = relations(shopSnapshots, ({ one, many }) =
 
 export const priceRecordsRelations = relations(priceRecords, ({ one }) => ({
   shopSnapshot: one(shopSnapshots, { fields: [priceRecords.snapshotId], references: [shopSnapshots.id] }),
+}));
+
+// Listings reach their match by raw name (no foreign key); each match points at one item.
+export const itemNameMatchesRelations = relations(itemNameMatches, ({ one }) => ({
+  item: one(items, { fields: [itemNameMatches.itemId], references: [items.id] }),
 }));

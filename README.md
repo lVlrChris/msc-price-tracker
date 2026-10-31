@@ -149,6 +149,19 @@ Replaced by Drizzle in step 12. The first version was a hand-written runner appl
 - First import: 7,361 items. 91 of the 111 distinct names scanned so far match an item
   exactly; the rest are truncated names or OCR misreads (often b read as h).
 
+## Step 14 implemented: matching scanned names to items
+
+- `electron/name-matching.ts` - the rules (pure, unit-tested): exact name (ignoring case
+  and spacing); a truncated name ("...") by prefix, taking the first candidate (tradable
+  before cash, then lowest id); otherwise the closest name by edit distance, allowing 1
+  edit per 7 characters. Ties between different names and short junk stay unmatched.
+- `electron/item-matching.ts` - matches names that have no row in `item_name_matches`
+  yet: on startup, and after every save. The item list is kept in memory, and names that
+  matched nothing aren't retried until the list changes.
+- `item_name_matches` stores the method and the number of candidates, so a guess (fuzzy,
+  or the first of several) can be confirmed later. A `manual` match is never replaced.
+- First run: 109 of 111 scanned names matched (91 exact, 10 prefix, 8 fuzzy, all correct).
+
 ## Run
 
 ```bash

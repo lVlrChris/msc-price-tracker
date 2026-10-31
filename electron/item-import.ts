@@ -1,6 +1,7 @@
 import { count, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
 import { ITEM_LIST_URL, parseItemList } from './item-catalog.js';
+import { forgetCatalog } from './item-matching.js';
 import { items } from './schema.js';
 
 // Rows per INSERT. Postgres allows 65,535 values per query; 1,000 rows × 4 columns stays far below.
@@ -31,6 +32,7 @@ export async function importItems(): Promise<number> {
         });
     }
   });
+  forgetCatalog();
   return rows.length;
 }
 

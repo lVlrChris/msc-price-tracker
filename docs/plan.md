@@ -45,8 +45,11 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 - Done: `items` table (the game's item ID as key), imported once from maplestory.io:
   `https://maplestory.io/api/MCW/1/item` (region `MCW` = Classic World, ~7,400 items, ~2,650 not cash).
   meowdb.com has no public API and requires permission for scraping.
-- `item_name_matches`: raw OCR name → item ID. Fixing one match fixes every listing with that name.
-  Matching: exact name, then prefix for truncated names; on several candidates take the first.
+- Done: `item_name_matches`: raw OCR name → item ID, with the method (exact, prefix, fuzzy,
+  manual) and the number of candidates. Fixing one match fixes every listing with that name.
+  Matching: exact name; truncated names by prefix, taking the first of several (tradable before
+  cash, then lowest id); misreads by edit distance (1 edit per 7 characters, no guess on ties).
+  First run: 109 of 111 scanned names matched; the 2 left are junk readings.
 - Item icons: fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached in the
   app's user data folder, served to the renderer through a custom protocol.
 - Confirm a truncated name once and remember the match; group listings by matched item.

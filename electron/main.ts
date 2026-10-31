@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
+import { matchNewNames } from './item-matching.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
@@ -55,16 +56,20 @@ function handleDb(channel: string, listener: Parameters<typeof ipcMain.handle>[1
   });
 }
 
+// Brings the schema up to date, downloads the item list on the first start, and matches
+// scanned names that don't have an item yet (including ones saved before matching existed).
+async function prepareDatabase() {
+  await whenMigrated();
+  const imported = await importItemsIfEmpty();
+  if (imported !== null) console.log(`Imported ${imported} items from maplestory.io`);
+  const matched = await matchNewNames();
+  if (matched > 0) console.log(`Matched ${matched} scanned names to items`);
+}
+
 void app.whenReady().then(() => {
   // Don't block the window on this: if the DB is down, the app should still open
   // and the "Check DB connection" button will show why.
-  // On the first start, the item list (names, categories) is downloaded once afterwards.
-  whenMigrated()
-    .then(() => importItemsIfEmpty())
-    .then((imported) => {
-      if (imported !== null) console.log(`Imported ${imported} items from maplestory.io`);
-    })
-    .catch((error) => console.error(error));
+  prepareDatabase().catch((error) => console.error(error));
 
   ipcMain.handle('app:get-shell-info', () => {
     return {
@@ -127,7 +132,7 @@ void app.whenReady().then(() => {
     return getItemOverview(name, 7, Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 
-  handleDb('shops:save', (_event, input: unknown) => {
+  handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
     const { capturedAt, shopTitle, sellerName, shopImage, rows } = input as Record<string, unknown>;
     if (!(capturedAt instanceof Date) || Number.isNaN(capturedAt.getTime())) {
@@ -140,7 +145,10 @@ void app.whenReady().then(() => {
     if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isShopRow)) {
       throw new Error('rows must be a non-empty list of shop rows');
     }
-    return saveShopSnapshot({ capturedAt, shopTitle, sellerName, shopImage, rows });
+    const saved = await saveShopSnapshot({ capturedAt, shopTitle, sellerName, shopImage, rows });
+    // Match new names right away, without holding up the save or failing it.
+    matchNewNames().catch((error) => console.error(error));
+    return saved;
   });
 
   createWindow();

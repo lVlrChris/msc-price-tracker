@@ -29,6 +29,13 @@
       "when": 1793420938594,
       "tag": "0003_drop_old_migration_table",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793458301689,
+      "tag": "0004_item_name_matches",
+      "breakpoints": true
     }
   ]
 }
