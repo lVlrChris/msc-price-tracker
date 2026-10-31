@@ -1,0 +1,412 @@
+{
+  "origin": {
+    "x": 140,
+    "y": 60
+  },
+  "shops": {
+    "clean-jjjj": {
+      "title": "JJJJ",
+      "seller": "pixie",
+      "coveredSlots": [],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Dark Moon Shoes",
+          "bundle": 1,
+          "price": 31111,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Red Jack Boots",
+          "bundle": 1,
+          "price": 6666,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Dark Guiltian",
+          "bundle": 1,
+          "price": 5555,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "White Casual Suit",
+          "bundle": 1,
+          "price": 45555,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Buddy Overall Jeans (Blue)",
+          "bundle": 1,
+          "price": 33333,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Crusader T-Shirt",
+          "bundle": 1,
+          "price": 29999,
+          "soldOut": false
+        }
+      ]
+    },
+    "sold-out-and-empty-slot": {
+      "title": "cheap",
+      "seller": "Nightsteal",
+      "coveredSlots": [],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Earring DEX Scroll: Inter...",
+          "bundle": 1,
+          "price": 94999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Squishy Shoes",
+          "bundle": 1,
+          "price": 12999,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Yellow Square",
+          "bundle": 1,
+          "price": 4999,
+          "soldOut": true
+        },
+        {
+          "slot": 3,
+          "name": "Slime Bubble",
+          "bundle": 1,
+          "price": 69,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Cherub's Bow",
+          "bundle": 1,
+          "price": 29999,
+          "soldOut": false
+        }
+      ]
+    },
+    "clean-calbin": {
+      "title": "Claw att and random stuff",
+      "seller": "Calbiin",
+      "coveredSlots": [],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Claw Attack Scroll: Interm...",
+          "bundle": 1,
+          "price": 199999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Hat Accuracy Scroll: Great...",
+          "bundle": 1,
+          "price": 4499,
+          "soldOut": true
+        },
+        {
+          "slot": 2,
+          "name": "Return Scroll to Sleepywo...",
+          "bundle": 1,
+          "price": 899,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Red Bandana",
+          "bundle": 1,
+          "price": 899,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Red Hwarang Shirt",
+          "bundle": 1,
+          "price": 6499,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Purple Jewelry Boots",
+          "bundle": 1,
+          "price": 2999,
+          "soldOut": false
+        }
+      ]
+    },
+    "clean-shifted-1px": {
+      "title": "Salad + Random eq",
+      "seller": "PolarBeer",
+      "coveredSlots": [],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Hat Accuracy Scroll: Inter...",
+          "bundle": 1,
+          "price": 35555,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Overall Armor DEX Scroll...",
+          "bundle": 1,
+          "price": 50000,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Gloves Accuracy Scroll: G...",
+          "bundle": 1,
+          "price": 30000,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "One-Handed Sword Attac...",
+          "bundle": 1,
+          "price": 40000,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Metal Wand",
+          "bundle": 1,
+          "price": 9000,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Jr. Necki Skin",
+          "bundle": 1,
+          "price": 10000000,
+          "soldOut": false
+        }
+      ]
+    },
+    "tooltip-bottom-row": {
+      "title": "Salad + Random eq",
+      "seller": "PolarBeer",
+      "coveredSlots": [
+        5
+      ],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Hat Accuracy Scroll: Inter...",
+          "bundle": 1,
+          "price": 35555,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Overall Armor DEX Scroll...",
+          "bundle": 1,
+          "price": 50000,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Gloves Accuracy Scroll: G...",
+          "bundle": 1,
+          "price": 30000,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "One-Handed Sword Attac...",
+          "bundle": 1,
+          "price": 40000,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Metal Wand",
+          "bundle": 1,
+          "price": 9000,
+          "soldOut": false
+        }
+      ]
+    },
+    "tooltip-rows-3-6": {
+      "title": "Salad + Random eq",
+      "seller": "PolarBeer",
+      "coveredSlots": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Hat Accuracy Scroll: Inter...",
+          "bundle": 1,
+          "price": 35555,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Overall Armor DEX Scroll...",
+          "bundle": 1,
+          "price": 50000,
+          "soldOut": false
+        }
+      ]
+    },
+    "tooltip-rows-2-5": {
+      "title": "Salad + Random eq",
+      "seller": "PolarBeer",
+      "coveredSlots": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Hat Accuracy Scroll: Inter...",
+          "bundle": 1,
+          "price": 35555,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Jr. Necki Skin",
+          "bundle": 1,
+          "price": 10000000,
+          "soldOut": false
+        }
+      ]
+    },
+    "cursor-touches-row-6": {
+      "title": "Salad + Random eq",
+      "seller": "PolarBeer",
+      "coveredSlots": [
+        5
+      ],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Hat Accuracy Scroll: Inter...",
+          "bundle": 1,
+          "price": 35555,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Overall Armor DEX Scroll...",
+          "bundle": 1,
+          "price": 50000,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Gloves Accuracy Scroll: G...",
+          "bundle": 1,
+          "price": 30000,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "One-Handed Sword Attac...",
+          "bundle": 1,
+          "price": 40000,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Metal Wand",
+          "bundle": 1,
+          "price": 9000,
+          "soldOut": false
+        }
+      ]
+    },
+    "selected-row-4": {
+      "title": "Claw att and random stuff",
+      "seller": "Calbiin",
+      "coveredSlots": [],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Claw Attack Scroll: Interm...",
+          "bundle": 1,
+          "price": 199999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Hat Accuracy Scroll: Great...",
+          "bundle": 1,
+          "price": 4499,
+          "soldOut": true
+        },
+        {
+          "slot": 2,
+          "name": "Return Scroll to Sleepywo...",
+          "bundle": 1,
+          "price": 899,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Red Bandana",
+          "bundle": 1,
+          "price": 899,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Red Hwarang Shirt",
+          "bundle": 1,
+          "price": 6499,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Purple Jewelry Boots",
+          "bundle": 1,
+          "price": 2999,
+          "soldOut": false
+        }
+      ]
+    },
+    "selected-row-with-tooltip": {
+      "title": "Claw att and random stuff",
+      "seller": "Calbiin",
+      "coveredSlots": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Claw Attack Scroll: Interm...",
+          "bundle": 1,
+          "price": 199999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Hat Accuracy Scroll: Great...",
+          "bundle": 1,
+          "price": 4499,
+          "soldOut": true
+        }
+      ]
+    }
+  }
+}
