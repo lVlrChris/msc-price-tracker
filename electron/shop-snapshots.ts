@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { SavedShop, SaveShopInput, ShopRow } from '../shared/types.js';
 import { getPool } from './db.js';
+import { pickNewRows, type Listing } from './listings.js';
 
 // Coming back to a shop within this time continues its visit, even after browsing
 // other shops, so only what changed gets recorded. Shops don't change often.
@@ -23,16 +24,6 @@ export function isShopRow(value: unknown): value is ShopRow {
     typeof row.rawPrice === 'string' &&
     typeof row.confidence === 'number'
   );
-}
-
-// What makes two rows "the same listing". The slot isn't part of it, because
-// scrolling moves listings to other slots.
-type ListingKey = Pick<ShopRow, 'name' | 'bundle' | 'price' | 'rawPrice' | 'soldOut'>;
-
-function listingKey(row: ListingKey): string {
-  // An unreadable price (null) falls back to the raw OCR text.
-  const price = row.price ?? `raw:${row.rawPrice}`;
-  return JSON.stringify([row.name, row.bundle, price, row.soldOut]);
 }
 
 export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop> {
@@ -79,8 +70,8 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       visitId = created.rows[0].id;
     }
 
-    // How many of each listing this visit has recorded so far.
-    const recorded = new Map<string, number>();
+    // Everything this visit has recorded so far.
+    let recorded: Listing[] = [];
     if (continues) {
       const existing = await client.query<{
         item_name_raw: string;
@@ -94,16 +85,13 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
          WHERE s.visit_id = $1`,
         [visitId],
       );
-      for (const r of existing.rows) {
-        const key = listingKey({
-          name: r.item_name_raw,
-          bundle: r.bundle_size,
-          price: r.price,
-          rawPrice: r.raw_price_text,
-          soldOut: r.sold_out,
-        });
-        recorded.set(key, (recorded.get(key) ?? 0) + 1);
-      }
+      recorded = existing.rows.map((r) => ({
+        name: r.item_name_raw,
+        bundle: r.bundle_size,
+        price: r.price,
+        rawPrice: r.raw_price_text,
+        soldOut: r.sold_out,
+      }));
     }
 
     const snapshot = await client.query<{ id: number }>(
@@ -113,17 +101,8 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
     );
     const snapshotId = snapshot.rows[0].id;
 
-    // Save a row only when this capture shows more copies of a listing than the
-    // visit has recorded. Two identical listings in one shop are both kept, but
-    // seeing them again after scrolling adds nothing.
-    const seenNow = new Map<string, number>();
-    let savedRows = 0;
-    for (const row of input.rows) {
-      const key = listingKey(row);
-      const count = (seenNow.get(key) ?? 0) + 1;
-      seenNow.set(key, count);
-      if (count <= (recorded.get(key) ?? 0)) continue;
-
+    const newRows = pickNewRows(recorded, input.rows);
+    for (const row of newRows) {
       await client.query(
         `INSERT INTO price_records
            (snapshot_id, slot, item_name_raw, name_truncated, sold_out, bundle_size, price, raw_price_text, ocr_confidence)
@@ -140,7 +119,6 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
           Math.round(row.confidence),
         ],
       );
-      savedRows++;
     }
 
     await client.query('COMMIT');
@@ -149,8 +127,8 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       visitId: Number(visitId),
       newVisit: !continues,
       snapshotId,
-      savedRows,
-      skippedRows: input.rows.length - savedRows,
+      savedRows: newRows.length,
+      skippedRows: input.rows.length - newRows.length,
     };
   } catch (error) {
     await client.query('ROLLBACK');

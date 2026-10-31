@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Tesseract from 'tesseract.js';
 import type { Point, Region, ShopReading, ShopRow } from '../shared/types.js';
+import { cleanSellerName, parsePriceLine } from './parsing.js';
 
 const require = createRequire(import.meta.url);
 
@@ -49,8 +50,6 @@ const SCALE = 4;
 
 // Normal item names are black (darkest pixel ~1); sold-out names are grey (~187).
 const SOLD_OUT_MIN_DARKNESS = 100;
-
-const PRICE_LINE = /^(\d+)\s*for\s*([\d,]+)\s*mesos/i;
 
 // Several Tesseract workers read lines in parallel, each on its own thread. Leave a
 // core free for the game; each worker costs roughly 40 MB of memory.
@@ -170,12 +169,6 @@ function ocr(img: NativeImage): Promise<OcrResult> {
   return result;
 }
 
-function parsePriceLine(text: string) {
-  const match = PRICE_LINE.exec(text);
-  if (!match) return null;
-  return { bundle: Number(match[1]), price: Number(match[2].replaceAll(',', '')) };
-}
-
 export async function readShop(frameImage: string, origin: Point): Promise<ShopReading> {
   const frame = nativeImage.createFromDataURL(frameImage);
   const { width, height } = frame.getSize();
@@ -234,8 +227,7 @@ export async function readShop(frameImage: string, origin: Point): Promise<ShopR
 
   return {
     title: title.text,
-    // Character names are letters and digits only; anything else is noise.
-    seller: seller.text.replace(/[^A-Za-z0-9]/g, ''),
+    seller: cleanSellerName(seller.text),
     rows,
     coveredSlots,
   };
