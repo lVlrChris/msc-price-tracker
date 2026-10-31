@@ -1,0 +1,21 @@
+:root {
+  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  line-height: 1.45;
+  color: #e5edf8;
+  background: #0d1117;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+code {
+  background: #202a39;
+  border: 1px solid #30415b;
+  border-radius: 6px;
+  padding: 0.1rem 0.4rem;
+}

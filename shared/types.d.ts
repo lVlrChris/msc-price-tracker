@@ -1,0 +1,114 @@
+// Types shared by the main process, preload and renderer.
+// A .d.ts file holds types only and emits no JavaScript, so both the Electron
+// build and the Vite build can import it without either one compiling it.
+
+export type ShellInfo = {
+  electron: string;
+  chrome: string;
+  node: string;
+  platform: string;
+};
+
+export type DbHealthResult = {
+  ok: boolean;
+  serverTime?: string;
+  error?: string;
+};
+
+export type ScanSession = {
+  id: number;
+  startedAt: Date;
+  endedAt: Date | null;
+  sourceWindow: string | null;
+};
+
+export type CaptureSource = {
+  id: string;
+  name: string;
+  thumbnail: string; // PNG data URL
+};
+
+export type CaptureFrame = {
+  sourceId: string;
+  width: number;
+  height: number;
+  capturedAt: Date;
+  image: string; // PNG data URL
+};
+
+// A rectangle in image pixels (not screen pixels).
+export type Region = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type Point = {
+  x: number;
+  y: number;
+};
+
+// What we learned from one calibration: a small image that is always part of the
+// shop window (the anchor), and where the whole shop sits relative to it.
+export type ShopTemplate = {
+  anchor: string; // PNG data URL
+  offset: Region; // shop rectangle, with x/y relative to the anchor's top-left corner
+  // Where the built-in button image (src/assets/shop-buttons.png) sits relative to
+  // the anchor. The item row layout is measured from that exact image.
+  layoutOrigin: Point;
+};
+
+export type ShopMatch = {
+  score: number; // 1 = perfect match, around 0.3 = nothing like it
+  region: Region; // where the shop would be, based on the best match
+  layoutOrigin: Point; // where the built-in button image is in this frame
+};
+
+export type ShopRow = {
+  slot: number; // 0 = top visible row
+  name: string;
+  truncated: boolean; // the game shortens long names with "..."
+  soldOut: boolean; // greyed-out row: this item already sold at this price
+  bundle: number | null; // the "1" in "1 for 12,999 mesos"
+  price: number | null; // null when the price line couldn't be parsed
+  rawPrice: string; // exactly what OCR read, kept for checking mistakes
+  confidence: number; // OCR's own 0-100 score, the lower of the two lines
+};
+
+export type ShopReading = {
+  title: string;
+  seller: string;
+  rows: ShopRow[];
+  coveredSlots: number[]; // rows hidden by a tooltip or the cursor; not read this time
+};
+
+export type SaveShopInput = {
+  capturedAt: Date;
+  shopTitle: string;
+  sellerName: string;
+  shopImage: string; // PNG data URL of the shop crop; only its hash is stored
+  rows: ShopRow[];
+};
+
+export type SavedShop = {
+  sessionId: number;
+  visitId: number;
+  newVisit: boolean; // false = this capture continued the visit you were already in
+  snapshotId: number;
+  savedRows: number; // rows not seen before in this visit
+  skippedRows: number; // rows already recorded in this visit
+};
+
+// The contract between preload (which implements it) and renderer (which calls it).
+export interface ShellApi {
+  listWindows: () => Promise<CaptureSource[]>;
+  readShop: (frameImage: string, layoutOrigin: Point) => Promise<ShopReading>;
+  saveShop: (input: SaveShopInput) => Promise<SavedShop>;
+  getShellInfo: () => Promise<ShellInfo>;
+  checkDbHealth: () => Promise<DbHealthResult>;
+  getUptime: () => Promise<number>;
+  startSession: (sourceWindow: string | null) => Promise<ScanSession>;
+  endSession: (id: number) => Promise<ScanSession>;
+  listSessions: () => Promise<ScanSession[]>;
+}

@@ -1,0 +1,16 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { ShellApi } from '../shared/types.js';
+
+const shellApi: ShellApi = {
+  getShellInfo: () => ipcRenderer.invoke('app:get-shell-info'),
+  checkDbHealth: () => ipcRenderer.invoke('db:check-health'),
+  getUptime: () => ipcRenderer.invoke('app:get-uptime'),
+  startSession: (sourceWindow) => ipcRenderer.invoke('sessions:start', sourceWindow),
+  endSession: (id) => ipcRenderer.invoke('sessions:end', id),
+  listSessions: () => ipcRenderer.invoke('sessions:list'),
+  listWindows: () => ipcRenderer.invoke('capture:list-windows'),
+  readShop: (frameImage, layoutOrigin) => ipcRenderer.invoke('ocr:read-shop', frameImage, layoutOrigin),
+  saveShop: (input) => ipcRenderer.invoke('shops:save', input),
+};
+
+contextBridge.exposeInMainWorld('shellApi', shellApi);

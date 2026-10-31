@@ -1,0 +1,167 @@
+# MapleStory Price Tracker
+
+Learning-first desktop app scaffold using Electron + React + TypeScript.
+
+## Step 1 implemented: Electron shell
+
+This repo currently demonstrates:
+- Electron main process booting a BrowserWindow.
+- Preload script exposing a safe API bridge (`window.shellApi`).
+- React renderer calling IPC (`getShellInfo`) and rendering results.
+- TypeScript across renderer and Electron processes.
+
+## Step 2 implemented: PostgreSQL health check
+
+A minimal, teachable slice that proves the main process can talk to Postgres,
+without any app-specific schema yet:
+
+- `electron/db.ts` - creates a `pg` connection `Pool` from `DATABASE_URL` (lazily,
+  so the app doesn't crash on boot if the env var is missing) and exposes
+  `checkDbHealth()`, which runs `SELECT NOW()` and returns `{ ok, serverTime }`
+  or `{ ok: false, error }`.
+- `electron/main.ts` - loads `.env` via `dotenv` at startup, and adds an IPC
+  handler `db:check-health` that calls `checkDbHealth()`.
+- `electron/preload.ts` - exposes `window.shellApi.checkDbHealth()` alongside
+  the existing shell info bridge. Renderer code never touches `pg` or
+  `DATABASE_URL` directly - only main process code does (`contextIsolation: true`,
+  `nodeIntegration: false`).
+- `src/shell-api.d.ts` - adds the `DbHealthResult` type shared between main and
+  renderer.
+- `src/App.tsx` - new "Database status" panel with a button that calls
+  `checkDbHealth()` and shows the server time on success or the error message
+  on failure.
+
+### Setup
+
+1. Start PostgreSQL in Docker: `docker compose up -d --wait`
+   (stop it with `docker compose down`; data persists in the `pgdata` volume).
+2. Copy `.env.example` to `.env`. The default `DATABASE_URL` already matches
+   `docker-compose.yml`.
+3. Run the app (`npm run dev`) and click "Check DB connection" in the UI.
+
+## Step 3 implemented: migrations
+
+- `migrations/*.sql` - numbered schema changes, applied in filename order.
+- `electron/migrate.ts` - applies any file not yet listed in the
+  `schema_migrations` table, each inside its own transaction. Runs on app startup.
+- Never edit a migration that has already been applied; add a new numbered file instead.
+
+## Step 4 implemented: window capture
+
+- `electron/capture.ts` - lists open windows with small thumbnails (`desktopCapturer`),
+  used only for the picker.
+- `src/capture.ts` - captures one full-resolution frame of a window via the
+  `getUserMedia` video stream. This reads the window's own content even when other
+  windows cover it (not when minimized), unlike `desktopCapturer` thumbnails.
+- `src/CapturePanel.tsx` - pick a window and capture it.
+- Shared IPC types live in `shared/types.d.ts` (types only, emits no JS).
+
+## Step 5 implemented: automatic shop detection
+
+- Calibrate once on a frame with a shop open: draw the whole shop window, then an
+  "anchor" inside it that looks the same in every shop (the BUY ITEM / LEAVE STORE
+  buttons work well), then save the template.
+- `src/template-match.ts` - finds the anchor in each new frame with OpenCV's
+  `matchTemplate` and derives the shop rectangle from it. Score >= 0.9 means a shop
+  is open (measured: 1.000 with a shop, ~0.3 without).
+- `src/opencv.ts` - loads OpenCV.js (13 MB WebAssembly) lazily on first use.
+
+## Step 6 implemented: reading prices (OCR)
+
+- `electron/ocr.ts` - crops each visible row's name and price lines, enlarges them
+  4x, and reads them with Tesseract.js (local English data from
+  `@tesseract.js-data/eng`, no downloads). Parses "1 for 12,999 mesos" into
+  bundle size and price; skips empty slots.
+- Row positions are measured relative to `src/assets/shop-buttons.png`. When you save
+  a calibration, the app finds that image once and stores where it sits relative to
+  your hand-drawn anchor, so rows line up to the pixel.
+- Templates saved before this step are ignored; calibrate once more.
+
+## Step 7 implemented: saving prices
+
+- `migrations/004_create_price_records.sql` - one row per item seen, linked to a
+  `shop_snapshots` row (one captured shop), which belongs to a `scan_sessions` row.
+- `electron/shop-snapshots.ts` - saves a snapshot and its rows in one transaction
+  to the running scan session. Validates rows from the renderer with a type guard.
+- Start a session in the Scan sessions panel, capture a shop, click "Save to session".
+
+## Step 8 implemented: shop identity and sold-out items
+
+- Reads the shop title and seller name. The seller label is white text on dark blue
+  that character sprites can overlap, so it's thresholded (keep only near-white
+  pixels), padded, then cleaned to letters and digits.
+- Marks greyed-out rows as sold out (darkest pixel of the name > 100; normal text ~1).
+- `migrations/005_...sql` stores `shop_title`, `seller_name` and `sold_out`.
+
+## Step 9 implemented: duplicate detection and automatic saving
+
+- `migrations/006_create_shop_visits.sql` - a visit groups captures of one shop
+  (same title + seller) within a session. Coming back to that shop within 2 hours
+  continues the visit, even after browsing other shops (`VISIT_GAP_MS`).
+- `electron/shop-snapshots.ts` - per listing (name + bundle + price + sold out), a row
+  is saved only when a capture shows more copies than the visit has recorded. Scrolling
+  saves only new rows; identical listings are kept; an item going grey is saved as a sale.
+- Every capture with a shop is now saved automatically to the running session.
+
+## Step 10 implemented: scan mode
+
+- "Start scanning" keeps one video stream of the game window open (`openCapture` in
+  `src/capture.ts`) and, every 2 s after the previous capture finishes, finds the shop,
+  reads it and saves new rows. Identical shop crops skip OCR.
+- `backgroundThrottling: false` in `electron/main.ts` keeps the loop running at full
+  speed while the tracker window is behind the game.
+- Workflow: start a session, start scanning, then browse and scroll shops in-game.
+- Speed: OCR runs on up to 4 Tesseract workers in parallel, and every line's result is
+  cached by its exact pixels, so scrolling only reads the newly visible row. Measured:
+  new shop ~0.3-0.5 s, scrolled shop ~0.14 s, unchanged ~0.05 s. Interval down to 0.2 s.
+
+## Step 11 implemented: tooltips and the cursor
+
+- Before reading a row, `electron/ocr.ts` checks three lines that look identical in
+  every clean row (the line above, the white underline, the line below). If a tooltip or
+  the game cursor changed any of their pixels, the row is skipped and not saved; scan
+  mode reads it on a later capture. Tested on 20 frames with tooltips: every row that
+  was read was correct.
+- A clicked (selected) row has an orange underline instead of white; both count as clean.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+## Build renderer
+
+```bash
+npm run build
+```
+
+## Project structure
+
+- `electron/main.ts` - Electron app entry, env loading, and IPC handlers
+- `electron/preload.ts` - secure preload bridge
+- `electron/db.ts` - PostgreSQL connection pool and health check query
+- `tsconfig.electron.json` - TypeScript config for Electron process build
+- `src/App.tsx` - renderer UI, shell info demo, and DB health check panel
+- `src/shell-api.d.ts` - type-safe preload API contract
+
+## Next learning steps
+
+1. Design the scan session / price record schema.
+2. Add migration/schema bootstrap.
+3. Expose repository APIs via preload.
+4. Build first scan session panel in the renderer.
+
+## Private GitHub repo setup
+
+After creating a private repository on GitHub, run:
+
+```bash
+git init
+git add .
+git commit -m "chore: scaffold electron shell"
+git branch -M main
+git remote add origin <YOUR_PRIVATE_REPO_URL>
+git push -u origin main
+```
