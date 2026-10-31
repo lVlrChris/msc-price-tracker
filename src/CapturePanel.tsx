@@ -84,13 +84,11 @@ export function CapturePanel() {
     }
   }
 
-  // `save` is false for single captures: those are for calibrating and checking, and only
-  // a running scan (which owns a session) records prices.
+  // One scan tick: find the shop, read it and save what's new to the running session.
   const detect = async (
     target: CaptureFrame,
     shopTemplate: ShopTemplate,
     previousShopImage: string | null,
-    save: boolean,
   ): Promise<DetectResult> => {
     const result = await findShop(target.image, shopTemplate)
     setMatch(result)
@@ -108,7 +106,7 @@ export function CapturePanel() {
     setCrop(shopImage)
     const newReading = await window.shellApi.readShop(target.image, result.layoutOrigin)
     setReading(newReading)
-    if (!save || newReading.rows.length === 0) return { shopImage, saved: null }
+    if (newReading.rows.length === 0) return { shopImage, saved: null }
 
     // Duplicates within a shop visit are skipped in the main process.
     // A failed save shouldn't hide the prices that were read.
@@ -165,7 +163,7 @@ export function CapturePanel() {
       while (scanningRef.current) {
         const newFrame = await stream.grab()
         setFrame(newFrame)
-        const result = await detect(newFrame, shopTemplate, previousShopImage, true)
+        const result = await detect(newFrame, shopTemplate, previousShopImage)
         previousShopImage = result.shopImage
         // Functional update: build on the latest stats, not on the copy this
         // function saw when it started.
@@ -204,17 +202,21 @@ export function CapturePanel() {
       setWindows(await window.shellApi.listWindows())
     })
 
-  const capture = () =>
+  // Grabs one frame to calibrate on. Nothing is read or saved: only a scan records prices.
+  // With a template already saved, it also shows whether the shop is found in this frame.
+  const calibrate = () =>
     run(async () => {
       if (!selectedId) return
       const newFrame = await captureFrame(selectedId)
       setFrame(newFrame)
-      setMatch(null)
+      setDrawTarget('shop')
+      setShopArea(null)
+      setAnchorArea(null)
       setCrop(null)
       setReading(null)
       setSaved(null)
       setSaveError(null)
-      if (template) await detect(newFrame, template, null, false)
+      setMatch(template ? await findShop(newFrame.image, template) : null)
     })
 
   const saveTemplate = () =>
@@ -225,7 +227,8 @@ export function CapturePanel() {
       localStorage.setItem('shopTemplate', JSON.stringify(newTemplate))
       setShopArea(null)
       setAnchorArea(null)
-      await detect(frame, newTemplate, null, false)
+      // Test the new template on the same frame, so you see it works before scanning.
+      setMatch(await findShop(frame.image, newTemplate))
     })
 
   const onDraw = (region: Region) => {
@@ -251,8 +254,8 @@ export function CapturePanel() {
         <button onClick={findWindows} disabled={busy}>
           Find windows
         </button>
-        <button onClick={capture} disabled={busy || scanning || !selectedId}>
-          Capture selected
+        <button onClick={calibrate} disabled={busy || scanning || !selectedId}>
+          {template ? 'Recalibrate' : 'Calibrate'}
         </button>
         {scanning ? (
           <button className="active" onClick={stopScan}>
@@ -281,7 +284,7 @@ export function CapturePanel() {
           </>
         )}
       </div>
-      {!template ? <p>Calibrate on a captured shop before you can scan.</p> : null}
+      {!template ? <p>Open a shop in the game, pick its window and press Calibrate before you can scan.</p> : null}
       {stats ? (
         <p>
           {scanning ? `Scanning (session ${sessionId}) every ${intervalText} s: ` : 'Last scan: '}
@@ -328,7 +331,7 @@ export function CapturePanel() {
             <RegionSelector frame={frame} boxes={boxes} onDraw={onDraw} />
             <figcaption>
               {frame.width}×{frame.height} px, captured {frame.capturedAt.toLocaleTimeString()}.
-              {template ? null : ' Draw around the whole shop window, then around a part of it that never changes (e.g. the BUY ITEM / LEAVE STORE buttons).'}
+              {scanning ? null : ' Draw around the whole shop window, then around a part of it that never changes (e.g. the BUY ITEM / LEAVE STORE buttons), then save.'}
             </figcaption>
           </figure>
         </>
