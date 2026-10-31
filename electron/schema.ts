@@ -79,7 +79,7 @@ export const itemNameMatches = pgTable('item_name_matches', {
   itemId: integer('item_id').notNull().references(() => items.id, { onDelete: 'cascade' }),
   // How the match was made. 'manual' (confirmed by you) is never replaced automatically.
   method: text({ enum: ['exact', 'prefix', 'fuzzy', 'manual'] }).notNull(),
-  // How many items fit the name: above 1, the match is the first of several (a truncated name).
+  // How many items carry exactly this name (a few names exist under several ids).
   candidates: smallint().notNull(),
   matchedAt: timestamp('matched_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [

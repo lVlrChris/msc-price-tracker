@@ -36,8 +36,6 @@ export function buildCatalog(items: CatalogItem[]): Catalog {
   }
   const entries = [...byKey.values()];
   for (const entry of entries) entry.items.sort(preferred);
-  // "The first result" for several candidates means this order.
-  entries.sort((a, b) => preferred(a.items[0], b.items[0]));
   return { entries, byKey };
 }
 
@@ -48,24 +46,26 @@ export function matchName(raw: string, truncated: boolean, catalog: Catalog): Na
     const prefix = key.replace(TRUNCATION, '').trimEnd();
     if (prefix.length < MIN_PREFIX) return null;
     const hits = catalog.entries.filter((entry) => entry.key.startsWith(prefix));
-    if (hits.length > 0) return pick(hits, 'prefix');
+    if (hits.length > 1) return null; // e.g. "Overall Armor DEF Scroll..." fits Lesser, Greater, ...
+    if (hits.length === 1) return pick(hits[0], 'prefix');
     // No name starts with it, so the visible part probably has a misread in it:
     // compare it with the same number of characters at the start of each name.
     return fuzzy(prefix, (entry) => entry.key.slice(0, prefix.length), catalog);
   }
 
   const exact = catalog.byKey.get(key);
-  if (exact) return pick([exact], 'exact');
+  if (exact) return pick(exact, 'exact');
   return fuzzy(key, (entry) => entry.key, catalog);
 }
 
-function pick(entries: Entry[], method: NameMatch['method']): NameMatch {
-  const candidates = entries.reduce((total, entry) => total + entry.items.length, 0);
-  return { itemId: entries[0].items[0].id, method, candidates };
+// Several items can share one name (different ids, same item to a player): the preferred one wins.
+function pick(entry: Entry, method: NameMatch['method']): NameMatch {
+  return { itemId: entry.items[0].id, method, candidates: entry.items.length };
 }
 
 // The closest name within the allowed number of edits. Two different names equally
-// close is a guess we don't make: the name stays unmatched for you to fix.
+// close is a guess we don't make: the name stays unmatched for you to fix. For a truncated
+// name that includes several full names sharing the same start.
 function fuzzy(target: string, keyOf: (entry: Entry) => string, catalog: Catalog): NameMatch | null {
   const allowed = Math.floor(target.length / CHARS_PER_EDIT);
   if (allowed === 0) return null;
@@ -83,12 +83,8 @@ function fuzzy(target: string, keyOf: (entry: Entry) => string, catalog: Catalog
       closest.push(entry);
     }
   }
-  if (closest.length === 0) return null;
-  // Entries whose compared part is identical are the same answer (a truncated name's
-  // several candidates); different compared parts at the same distance are ambiguous.
-  const distinct = new Set(closest.map(keyOf));
-  if (distinct.size > 1) return null;
-  return pick(closest, 'fuzzy');
+  if (closest.length !== 1) return null;
+  return pick(closest[0], 'fuzzy');
 }
 
 // Levenshtein distance: how many single-character insertions, deletions or replacements

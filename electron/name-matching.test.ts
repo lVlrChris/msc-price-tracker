@@ -29,9 +29,14 @@ describe('matchName', () => {
     expect(matchName('Red Cloth Vest', false, catalog)).toEqual({ itemId: 1040011, method: 'exact', candidates: 2 });
   });
 
-  it('matches a truncated name by prefix and counts the candidates', () => {
+  it('matches a truncated name by prefix when only one name fits', () => {
     expect(matchName('Return Scroll to Lith...', true, catalog)).toEqual({ itemId: 2030001, method: 'prefix', candidates: 1 });
-    expect(matchName('Overall Armor DEF Scroll...', true, catalog)).toEqual({ itemId: 2040000, method: 'prefix', candidates: 2 });
+  });
+
+  it('leaves a truncated name unmatched when several different names fit', () => {
+    expect(matchName('Overall Armor DEF Scroll...', true, catalog)).toBeNull();
+    // Also when the visible part has a misread in it.
+    expect(matchName('Overall Armor DEF Scrol1...', true, catalog)).toBeNull();
   });
 
   it('treats a trailing "..." as truncated even without the flag', () => {

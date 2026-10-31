@@ -47,9 +47,10 @@ The hot path: "what does this item go for?" Uses the data already being collecte
   meowdb.com has no public API and requires permission for scraping.
 - Done: `item_name_matches`: raw OCR name → item ID, with the method (exact, prefix, fuzzy,
   manual) and the number of candidates. Fixing one match fixes every listing with that name.
-  Matching: exact name; truncated names by prefix, taking the first of several (tradable before
-  cash, then lowest id); misreads by edit distance (1 edit per 7 characters, no guess on ties).
-  First run: 109 of 111 scanned names matched; the 2 left are junk readings.
+  Matching: exact name; truncated names by prefix, only when a single name fits; misreads by edit
+  distance (1 edit per 7 characters). Never a guess between different names: those stay unmatched.
+- Truncated names that fit several items ("Overall Armor DEF Scroll..." = Lesser, Greater, ...):
+  identify them per listing from the hover tooltip, which shows the full name (see Open questions).
 - Item icons: fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached in the
   app's user data folder, served to the renderer through a custom protocol.
 - Confirm a truncated name once and remember the match; group listings by matched item.

@@ -152,15 +152,16 @@ Replaced by Drizzle in step 12. The first version was a hand-written runner appl
 ## Step 14 implemented: matching scanned names to items
 
 - `electron/name-matching.ts` - the rules (pure, unit-tested): exact name (ignoring case
-  and spacing); a truncated name ("...") by prefix, taking the first candidate (tradable
-  before cash, then lowest id); otherwise the closest name by edit distance, allowing 1
-  edit per 7 characters. Ties between different names and short junk stay unmatched.
+  and spacing); a truncated name ("...") by prefix, only when one name fits; otherwise the
+  closest name by edit distance, allowing 1 edit per 7 characters. Several fitting names,
+  ties and short junk stay unmatched rather than guessed.
 - `electron/item-matching.ts` - matches names that have no row in `item_name_matches`
   yet: on startup, and after every save. The item list is kept in memory, and names that
   matched nothing aren't retried until the list changes.
 - `item_name_matches` stores the method and the number of candidates, so a guess (fuzzy,
   or the first of several) can be confirmed later. A `manual` match is never replaced.
-- First run: 109 of 111 scanned names matched (91 exact, 10 prefix, 8 fuzzy, all correct).
+- On the scans so far: 106 of 111 names matched (91 exact, 7 prefix, 8 fuzzy). Unmatched:
+  two junk readings and three truncated scroll names that fit several items.
 
 ## Run
 
