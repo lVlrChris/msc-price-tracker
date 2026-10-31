@@ -42,7 +42,13 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 
 ### 3. Item names
 
-- Item name list, probably from a MapleStory Classic wiki (source not decided).
+- `items` table (the game's item ID as key), imported once from maplestory.io:
+  `https://maplestory.io/api/MCW/1/item` (region `MCW` = Classic World, ~7,400 items, ~2,650 not cash).
+  meowdb.com has no public API and requires permission for scraping.
+- `item_name_matches`: raw OCR name → item ID. Fixing one match fixes every listing with that name.
+  Matching: exact name, then prefix for truncated names; on several candidates take the first.
+- Item icons: fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached in the
+  app's user data folder, served to the renderer through a custom protocol.
 - Confirm a truncated name once and remember the match; group listings by matched item.
 
 ### 4. Scan panel
@@ -70,6 +76,5 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 ## Open questions
 
 - Sold-out rows: tag per listing, or their own "sold at" headline figure (start with tags).
-- Where the item name list comes from.
 - How the overlay gets the game window's screen bounds.
 - When a reading counts as "needs fixing" (decide from real scan data).
