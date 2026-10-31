@@ -7,7 +7,7 @@ import { runMigrations } from './migrate.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
-import { getDataSummary, listItems } from './lookup.js';
+import { getDataSummary, getItemOverview, listItems } from './lookup.js';
 import { listSessions, startSession, endSession } from './scan-sessions.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -108,6 +108,13 @@ void app.whenReady().then(() => {
   });
 
   ipcMain.handle('items:summary', () => getDataSummary());
+
+  ipcMain.handle('items:overview', (_event, name: unknown) => {
+    if (typeof name !== 'string' || name.length === 0 || name.length > 200) {
+      throw new Error('name must be a non-empty string of at most 200 characters');
+    }
+    return getItemOverview(name, 7, Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
 
   ipcMain.handle('shops:save', (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');

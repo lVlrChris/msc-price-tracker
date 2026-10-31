@@ -1,4 +1,4 @@
-import type { DataSummary, ItemSummary } from '../shared/types.js';
+import type { DataSummary, ItemOverview, ItemSummary } from '../shared/types.js';
 import { getPool } from './db.js';
 
 // In a LIKE pattern, % and _ are wildcards and \ escapes them. Escape all three in
@@ -47,6 +47,70 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
     lastSeen: r.last_seen,
     truncated: r.truncated,
   }));
+}
+
+// One item over the last `days` days: headline numbers, the for-sale price per day, and
+// every sold price. `timeZone` is the user's (e.g. "Europe/Amsterdam"), so a "day" is
+// their calendar day rather than the database's UTC day.
+export async function getItemOverview(name: string, days: number, timeZone: string): Promise<ItemOverview> {
+  const pool = getPool();
+  const window = `p.item_name_raw = $1 AND p.price IS NOT NULL
+                  AND s.captured_at >= now() - make_interval(days => $2)`;
+
+  const summary = await pool.query<{
+    lowest: number | null;
+    median: number | null;
+    listings: number;
+    shops: number;
+    days_seen: number;
+    sold: number;
+  }>(
+    `SELECT min(p.price) FILTER (WHERE NOT p.sold_out)                  AS lowest,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY p.price)
+              FILTER (WHERE NOT p.sold_out)                             AS median,
+            count(*)::int                                               AS listings,
+            count(DISTINCT s.seller_name)::int                          AS shops,
+            count(DISTINCT date_trunc('day', s.captured_at, $3))::int   AS days_seen,
+            count(*) FILTER (WHERE p.sold_out)::int                     AS sold
+     FROM price_records p JOIN shop_snapshots s ON s.id = p.snapshot_id
+     WHERE ${window}`,
+    [name, days, timeZone],
+  );
+
+  // percentile_cont(0.5) is the median: half the listings that day were cheaper.
+  const daily = await pool.query<{ day: Date; low: number; median: number; high: number; count: number }>(
+    `SELECT date_trunc('day', s.captured_at, $3)                     AS day,
+            min(p.price)                                             AS low,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY p.price)     AS median,
+            max(p.price)                                             AS high,
+            count(*)::int                                            AS count
+     FROM price_records p JOIN shop_snapshots s ON s.id = p.snapshot_id
+     WHERE ${window} AND NOT p.sold_out
+     GROUP BY 1 ORDER BY 1`,
+    [name, days, timeZone],
+  );
+
+  const sold = await pool.query<{ at: Date; price: number }>(
+    `SELECT s.captured_at AS at, p.price
+     FROM price_records p JOIN shop_snapshots s ON s.id = p.snapshot_id
+     WHERE ${window} AND p.sold_out
+     ORDER BY s.captured_at`,
+    [name, days],
+  );
+
+  const s = summary.rows[0];
+  return {
+    name,
+    days,
+    lowest: s.lowest,
+    median: s.median,
+    listings: s.listings,
+    shops: s.shops,
+    daysSeen: s.days_seen,
+    sold: s.sold,
+    daily: daily.rows.map((d) => ({ day: d.day, low: d.low, median: d.median, high: d.high, count: d.count })),
+    soldPrices: sold.rows.map((r) => ({ at: r.at, price: r.price })),
+  };
 }
 
 // The numbers for the data bar at the bottom of the Lookup screen.

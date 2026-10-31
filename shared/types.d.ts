@@ -112,6 +112,20 @@ export type ItemSummary = {
   truncated: boolean; // the name was cut off with "..." in the shop
 };
 
+// One item over a recent window, for the item card and its chart.
+export type ItemOverview = {
+  name: string;
+  days: number; // the window, e.g. 7
+  lowest: number | null; // cheapest for-sale listing in the window
+  median: number | null; // typical for-sale price in the window
+  listings: number;
+  shops: number;
+  daysSeen: number; // days in the window with at least one scan of this item
+  sold: number;
+  daily: { day: Date; low: number; median: number; high: number; count: number }[]; // for sale only
+  soldPrices: { at: Date; price: number }[];
+};
+
 export type DataSummary = {
   listings: number;
   shops: number;
@@ -125,6 +139,7 @@ export interface ShellApi {
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   getDataSummary: () => Promise<DataSummary>;
+  getItemOverview: (name: string) => Promise<ItemOverview>;
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;

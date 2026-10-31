@@ -13,6 +13,7 @@ const shellApi: ShellApi = {
   saveShop: (input) => ipcRenderer.invoke('shops:save', input),
   listItems: (search) => ipcRenderer.invoke('items:list', search),
   getDataSummary: () => ipcRenderer.invoke('items:summary'),
+  getItemOverview: (name) => ipcRenderer.invoke('items:overview', name),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);
