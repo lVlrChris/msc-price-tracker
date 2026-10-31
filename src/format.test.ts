@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format'
+
+describe('formatMesosShort', () => {
+  it.each([
+    [69, '69'],
+    [4999, '4,999'],
+    [12999, '13k'],
+    [45555, '45.6k'],
+    [199999, '200k'],
+    [999999, '1m'], // rounds up to the next unit, not "1000k"
+    [1450000, '1.45m'],
+    [10000000, '10m'],
+  ])('shows %i as %s', (mesos, expected) => {
+    expect(formatMesosShort(mesos)).toBe(expected)
+  })
+})
+
+describe('formatMesos', () => {
+  it('shows exact prices with thousands separators', () => {
+    expect(formatMesos(1450000)).toBe('1,450,000')
+  })
+})
+
+describe('formatAgo', () => {
+  const now = new Date('2026-10-31T12:00:00Z')
+  const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000)
+
+  it.each([
+    [0, 'just now'],
+    [5, '5 min ago'],
+    [59, '59 min ago'],
+    [60, '1h ago'],
+    [23 * 60 + 59, '23h ago'],
+    [24 * 60, '1d ago'],
+    [6 * 24 * 60, '6d ago'],
+  ])('shows %i minutes ago as %s', (minutes, expected) => {
+    expect(formatAgo(before(minutes), now)).toBe(expected)
+  })
+
+  it.each([
+    [0, 'now'],
+    [5, '5m'],
+    [180, '3h'],
+    [2 * 24 * 60, '2d'],
+  ])('shortly, shows %i minutes ago as %s', (minutes, expected) => {
+    expect(formatAgoShort(before(minutes), now)).toBe(expected)
+  })
+})

@@ -1,117 +1,52 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react'
 import './App.css'
-import type { DbHealthResult, ShellInfo } from '../shared/types'
-import { SessionsPanel } from './SessionsPanel'
 import { CapturePanel } from './CapturePanel'
+import { DevPanel } from './DevPanel'
+import { ScanIcon } from './icons'
+import { LookupView } from './LookupView'
+import { SessionsPanel } from './SessionsPanel'
+
+type Tab = 'lookup' | 'sessions' | 'scanner'
+
+const TABS: { tab: Tab; label: string }[] = [
+  { tab: 'lookup', label: 'Lookup' },
+  { tab: 'sessions', label: 'Sessions' },
+  { tab: 'scanner', label: 'Scanner' },
+]
 
 function App() {
-  const [shellInfo, setShellInfo] = useState<ShellInfo | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [dbHealth, setDbHealth] = useState<DbHealthResult | null>(null)
-  const [dbChecking, setDbChecking] = useState(false)
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const info = await window.shellApi.getShellInfo()
-        setShellInfo(info)
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error'
-        setErrorMessage(message)
-      }
-    }
-
-    load()
-  }, [])
-
-  const runDbCheck = async () => {
-    setDbChecking(true)
-    try {
-      const result = await window.shellApi.checkDbHealth()
-      setDbHealth(result)
-    } finally {
-      setDbChecking(false)
-    }
-  }
-
-  const [uptime, setUptime] = useState<number | null>(null)
+  const [tab, setTab] = useState<Tab>('lookup')
 
   return (
-    <main className="app">
-      <header className="panel">
-        <h1>MapleStory Price Tracker</h1>
-        <p>Learning mode: Electron shell + renderer handshake</p>
+    <div className="shell">
+      <header className="topbar">
+        <h1 className="wordmark">MapleStory Price Tracker</h1>
+        <nav aria-label="Main">
+          {TABS.map(({ tab: t, label }) => (
+            <button key={t} className="tab" aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        {/* Becomes "Scan" once the scan panel can start a scan from here. */}
+        <button className="primary scan" onClick={() => setTab('scanner')}>
+          <ScanIcon size={16} />
+          Open scanner
+        </button>
       </header>
 
-      <section className="panel">
-        <h2>What this proves</h2>
-        <ul>
-          <li>The Electron main process launches your React renderer.</li>
-          <li>Preload exposes a safe bridge (<code>window.shellApi</code>).</li>
-          <li>Renderer can call main process through IPC and display results.</li>
-        </ul>
-      </section>
+      <main className="content">
+        {tab === 'lookup' ? <LookupView onGoTo={setTab} /> : null}
+        {tab === 'sessions' ? <SessionsPanel /> : null}
 
-      <section className="panel">
-        <h2>Shell information</h2>
-        {errorMessage ? (
-          <p className="error">Failed to read shell info: {errorMessage}</p>
-        ) : null}
-        {!shellInfo ? (
-          <p>Loading shell info...</p>
-        ) : (
-          <div className="grid">
-            <div className="label">Electron</div>
-            <div>{shellInfo.electron}</div>
-            <div className="label">Chrome</div>
-            <div>{shellInfo.chrome}</div>
-            <div className="label">Node</div>
-            <div>{shellInfo.node}</div>
-            <div className="label">Platform</div>
-            <div>{shellInfo.platform}</div>
-          </div>
-        )}
-      </section>
-
-      <section className="panel">
-        <h2>Database status</h2>
-        <p>
-          Checks that the main process can reach PostgreSQL using <code>DATABASE_URL</code>{' '}
-          (set it in a local <code>.env</code> file, copied from <code>.env.example</code>).
-        </p>
-        <button onClick={runDbCheck} disabled={dbChecking}>
-          {dbChecking ? 'Checking...' : 'Check DB connection'}
-        </button>
-        <button onClick={async () => {
-          const uptime = await window.shellApi.getUptime()
-          setUptime(uptime)
-        }}>
-          Get App Uptime
-        </button>
-        {dbHealth ? (
-          dbHealth.ok ? (
-            <p className="success">Connected. Server time: {dbHealth.serverTime}</p>
-          ) : (
-            <p className="error">Failed to connect: {dbHealth.error}</p>
-          )
-        ) : null}
-        {uptime !== null ? (
-          <p>App uptime: {uptime} seconds</p>
-        ) : null}
-      </section>
-
-      <SessionsPanel />
-
-      <CapturePanel />
-
-      <section className="panel muted">
-        <h2>Next step</h2>
-        <p>
-          Next we can design the scan session / price record schema and build a
-          repository layer on top of this connection.
-        </p>
-      </section>
-    </main>
+        {/* Always mounted, only hidden: switching tabs would otherwise unmount the scanner,
+            and its cleanup stops a running scan. */}
+        <div className="stack" hidden={tab !== 'scanner'}>
+          <CapturePanel />
+          <DevPanel />
+        </div>
+      </main>
+    </div>
   )
 }
 

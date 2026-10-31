@@ -1,0 +1,260 @@
+import { useEffect, useState } from 'react'
+import type { DataSummary, ItemOverview, ItemSummary } from '../shared/types'
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format'
+import { SearchIcon, WarningIcon } from './icons'
+import { MesoGlyph } from './MesoGlyph'
+import { PriceChart } from './PriceChart'
+
+// Fewer listings than this and the numbers come with a warning: too little data to trust.
+const THIN_DATA = 5
+const SEARCH_DELAY_MS = 200
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+type Props = {
+  onGoTo: (tab: 'sessions' | 'scanner') => void
+}
+
+export function LookupView({ onGoTo }: Props) {
+  const [search, setSearch] = useState('')
+  const [items, setItems] = useState<ItemSummary[] | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [summary, setSummary] = useState<DataSummary | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    window.shellApi
+      .getDataSummary()
+      .then(setSummary)
+      .catch((err) => setError(errorText(err)))
+  }, [])
+
+  // Search once typing pauses, not on every keystroke. The cleanup runs when `search`
+  // changes again: it cancels the pending timer, and marks this search as outdated so
+  // a slow answer for an old search can't overwrite the answer for the newest one.
+  useEffect(() => {
+    let current = true
+    const timer = setTimeout(() => {
+      window.shellApi
+        .listItems(search.trim() || null)
+        .then((result) => {
+          if (!current) return
+          setItems(result)
+          setError(null)
+          // Keep the selection while it's still in the list; otherwise show the first item.
+          setSelected((prev) => (prev && result.some((i) => i.name === prev) ? prev : (result[0]?.name ?? null)))
+        })
+        .catch((err) => {
+          if (current) setError(errorText(err))
+        })
+    }, SEARCH_DELAY_MS)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [search])
+
+  const searching = search.trim() !== ''
+  const noDataYet = summary !== null && summary.listings === 0
+
+  return (
+    <div className="lookup-page">
+      <div className="lookup">
+        <section className="lookup-list" aria-label="Items">
+          <label className="search">
+            <SearchIcon size={20} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search an item…"
+              aria-label="Search an item"
+              autoFocus
+            />
+          </label>
+  
+          {error ? (
+            <div className="notice notice-error" role="alert">
+              <WarningIcon />
+              <div>
+                <strong>Can't load prices.</strong> Is the database running? Start it with{' '}
+                <code>docker compose up -d</code>, then come back to this tab.
+                <div className="muted-text small">{error}</div>
+              </div>
+            </div>
+          ) : null}
+  
+          <h2>{searching ? `Results for “${search.trim()}”` : 'Recent'}</h2>
+          {items === null && !error ? (
+            <ul className="item-list" aria-busy="true">
+              {[0, 1, 2, 3].map((i) => (
+                <li key={i} className="row-skeleton" />
+              ))}
+            </ul>
+          ) : items && items.length === 0 ? (
+            <p className="muted-text empty-line">
+              {searching ? 'No item with that name has been scanned yet.' : 'Nothing scanned yet.'}
+            </p>
+          ) : items ? (
+            <ul className="item-list">
+              {items.map((item) => (
+                <li key={item.name}>
+                  <button
+                    className="item-row"
+                    aria-current={item.name === selected ? 'true' : undefined}
+                    onClick={() => setSelected(item.name)}
+                  >
+                    <span className="item-name">{item.name}</span>
+                    <span className="price-cell">
+                      <MesoGlyph mesos={item.lowest} />
+                      <span className="price num">{formatMesosShort(item.lowest)}</span>
+                    </span>
+                    <span className="evidence">
+                      {item.listings < THIN_DATA
+                        ? `${item.listings} · too few`
+                        : `${item.listings} listings`}
+                    </span>
+                    <span className="age">
+                      <span className="age-long">{formatAgo(item.lastSeen)}</span>
+                      <span className="age-short">{formatAgoShort(item.lastSeen)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+  
+        <section className="lookup-card" aria-live="polite">
+          {noDataYet ? (
+            <FirstRun onGoTo={onGoTo} />
+          ) : selected ? (
+            <ItemCard name={selected} />
+          ) : null}
+        </section>
+      </div>
+
+      <footer className="data-bar">
+        {summary && summary.lastScan ? (
+          <>
+            <span><b className="num">{summary.listings.toLocaleString('en-US')}</b> listings</span>
+            <span><b className="num">{summary.shops}</b> shops</span>
+            <span>last scan <b>{formatAgo(summary.lastScan)}</b></span>
+          </>
+        ) : (
+          <span>No scans yet</span>
+        )}
+      </footer>
+    </div>
+  )
+}
+
+function ItemCard({ name }: { name: string }) {
+  // Keyed by name: while a new item loads, the card shows its name, never the old numbers.
+  const [loaded, setLoaded] = useState<{ name: string; overview: ItemOverview; at: Date } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let current = true
+    window.shellApi
+      .getItemOverview(name)
+      .then((overview) => {
+        if (current) setLoaded({ name, overview, at: new Date() })
+      })
+      .catch((err) => {
+        if (current) setError(errorText(err))
+      })
+    return () => {
+      current = false
+    }
+  }, [name])
+
+  const current = loaded?.name === name ? loaded : null
+  const overview = current?.overview ?? null
+
+  return (
+    <article className="item-card">
+      <h2 className="item-title">{name}</h2>
+      {error ? <p className="error">{error}</p> : null}
+      {overview === null ? (
+        <div className="card-skeleton" aria-busy="true" />
+      ) : overview.listings === 0 ? (
+        <p className="muted-text">Not seen in the last {overview.days} days.</p>
+      ) : (
+        <>
+          <p className="evidence-line">
+            {overview.listings} {overview.listings === 1 ? 'listing' : 'listings'} · {overview.shops}{' '}
+            {overview.shops === 1 ? 'shop' : 'shops'} · seen on {overview.daysSeen} of the last {overview.days} days
+          </p>
+          {overview.listings < THIN_DATA ? (
+            <p className="thin-note">
+              <WarningIcon size={16} /> Only {overview.listings} {overview.listings === 1 ? 'listing' : 'listings'}: treat these numbers as a rough guide.
+            </p>
+          ) : null}
+
+          <div className="headline">
+            {overview.lowest !== null ? (
+              <div className="lowest">
+                <MesoGlyph mesos={overview.lowest} size={44} />
+                <div>
+                  <strong className="num">{formatMesos(overview.lowest)}</strong>
+                  <span>cheapest for sale</span>
+                </div>
+              </div>
+            ) : (
+              <div className="lowest">
+                <div>
+                  <strong className="none">None for sale</strong>
+                  <span>only sold listings this week</span>
+                </div>
+              </div>
+            )}
+            <dl className="facts">
+              {overview.median !== null ? (
+                <div>
+                  <dt>Typical</dt>
+                  <dd className="num">{formatMesos(Math.round(overview.median))}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>Sold</dt>
+                <dd className="num">
+                  {overview.sold === 0 ? 'none seen' : `${overview.sold} ${overview.sold === 1 ? 'listing' : 'listings'}`}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          {overview.daysSeen >= 2 ? (
+            <PriceChart overview={overview} now={current!.at} />
+          ) : (
+            <p className="muted-text chart-wait">
+              A price chart appears once this item has been seen on two different days.
+            </p>
+          )}
+        </>
+      )}
+    </article>
+  )
+}
+
+function FirstRun({ onGoTo }: Props) {
+  return (
+    <article className="item-card first-run">
+      <MesoGlyph mesos={20_000_000} size={48} />
+      <h2>No prices yet</h2>
+      <p className="muted-text">Prices come from shops you browse in the game. To collect your first ones:</p>
+      <ol>
+        <li>
+          Start a scan session. <button className="link" onClick={() => onGoTo('sessions')}>Open Sessions</button>
+        </li>
+        <li>
+          Pick the MapleStory window, calibrate on an open shop and start scanning.{' '}
+          <button className="link" onClick={() => onGoTo('scanner')}>Open Scanner</button>
+        </li>
+        <li>Browse the Free Market and scroll through shops. Prices appear here.</li>
+      </ol>
+    </article>
+  )
+}
