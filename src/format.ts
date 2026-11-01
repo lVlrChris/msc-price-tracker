@@ -46,13 +46,22 @@ export function formatDay(date: Date): string {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-// A price as players type it: "1300000", "1,300,000", "1.3m", "300k", "2b". Null when it
-// isn't one, or isn't a whole positive number of mesos.
+// The most a typed price can be: prices are stored in Postgres integer columns.
+export const MAX_MESOS = 2_147_483_647;
+
+// A price as players type it: "1300000", "1,300,000", "1.3m", ".5m", "300k", "2b". Null when
+// it isn't one, or isn't a whole number of mesos from 1 to MAX_MESOS: prices are stored
+// whole, and rounding "1.2345k" quietly would keep a price nobody typed.
 export function parseMesos(text: string): number | null {
-  const match = /^([\d,]*\.?\d+)\s*([kmb]?)$/i.exec(text.trim().replaceAll(' ', ''));
+  // Commas and spaces go first ("1,300,000", " 2 b "), so the pattern only sees digits,
+  // one optional decimal point and the suffix.
+  const match = /^(\d*\.?\d+)([kmb]?)$/.exec(text.toLowerCase().replace(/[,\s]/g, ''));
   if (!match) return null;
-  const digits = match[1].replaceAll(',', '');
-  const scale = { '': 1, k: 1e3, m: 1e6, b: 1e9 }[match[2].toLowerCase() as '' | 'k' | 'm' | 'b'];
-  const mesos = Math.round(Number(digits) * scale);
-  return Number.isFinite(mesos) && mesos > 0 ? mesos : null;
+  const scale = { '': 1, k: 1e3, m: 1e6, b: 1e9 }[match[2] as '' | 'k' | 'm' | 'b'];
+  // "1.1" times a million is 1100000.0000000002: round off that float noise, then check
+  // the result really is whole.
+  const value = Number(match[1]) * scale;
+  const whole = Math.round(value);
+  if (Math.abs(value - whole) > 1e-6) return null;
+  return whole >= 1 && whole <= MAX_MESOS ? whole : null;
 }

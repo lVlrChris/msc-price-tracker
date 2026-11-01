@@ -5,6 +5,7 @@ import {
   formatDay,
   formatMesos,
   formatMesosShort,
+  MAX_MESOS,
   parseMesos,
   roundMesos,
 } from './format';
@@ -72,12 +73,30 @@ describe('parseMesos', () => {
     [' 2 b ', 2_000_000_000],
     ['45', 45],
     ['.5m', 500_000],
+    ['1 500', 1500],
+    ['10K', 10_000],
+    ['1.1m', 1_100_000], // 1.1 × 1,000,000 is 1100000.0000000002 in floating point
+    ['1.25 m', 1_250_000],
   ])('reads %s as %i', (text, expected) => {
     expect(parseMesos(text)).toBe(expected);
   });
 
-  it.each(['', 'abc', '1.3x', '0', '-5', '1.2.3', 'k'])('rejects %j', (text) => {
+  it.each(['', 'abc', '1.3x', '0', '-5', '1.2.3', 'k', '1e6', '1.5mm', '5 mesos'])(
+    'rejects %j',
+    (text) => {
+      expect(parseMesos(text)).toBeNull();
+    },
+  );
+
+  // Prices are stored whole: a fraction is refused rather than rounded to a price nobody typed.
+  it.each(['1.5', '1.2345k'])('rejects %j, which is not a whole number of mesos', (text) => {
     expect(parseMesos(text)).toBeNull();
+  });
+
+  it('accepts the largest storable price, and nothing above it', () => {
+    expect(parseMesos(MAX_MESOS.toLocaleString('en-US'))).toBe(MAX_MESOS);
+    expect(parseMesos(String(MAX_MESOS + 1))).toBeNull();
+    expect(parseMesos('3b')).toBeNull();
   });
 });
 

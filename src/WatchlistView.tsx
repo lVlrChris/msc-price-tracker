@@ -1,12 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ItemRef, WatchlistEntry } from '../shared/types';
 import { dataStrength } from './data-strength';
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort, parseMesos } from './format';
 import { countLabel } from './headline';
 import { WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
-import { parseMesos } from './mesos-input';
 import { atOrBelowTarget, orderWatchlist } from './watchlist-order';
 
 function errorText(error: unknown): string {
