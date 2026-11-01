@@ -1,0 +1,10 @@
+# Prettier already skips what .gitignore lists (node_modules, dist, electron-dist, ...).
+
+# Written by drizzle-kit; reformatting them would churn on every new migration.
+drizzle/meta/
+
+# Managed by the design tools (impeccable, diagram-design).
+.impeccable/
+.diagram-design/
+
+package-lock.json
