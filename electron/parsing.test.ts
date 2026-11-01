@@ -44,7 +44,9 @@ describe('cleanSellerName', () => {
 
 describe('cleanTooltipTitle', () => {
   it('drops the bullet, however OCR read it', () => {
-    expect(cleanTooltipTitle('~ Gloves Accuracy Scroll: Greater')).toBe('Gloves Accuracy Scroll: Greater');
+    expect(cleanTooltipTitle('~ Gloves Accuracy Scroll: Greater')).toBe(
+      'Gloves Accuracy Scroll: Greater',
+    );
     expect(cleanTooltipTitle('+ Return Scroll to Sleepywood')).toBe('Return Scroll to Sleepywood');
     expect(cleanTooltipTitle('“Jr. Necki Skin')).toBe('Jr. Necki Skin');
   });

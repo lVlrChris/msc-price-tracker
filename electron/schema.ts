@@ -1,5 +1,16 @@
 import { relations } from 'drizzle-orm';
-import { bigint, boolean, foreignKey, index, integer, jsonb, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 
 // The database tables, described in TypeScript. Change this file, then run
 // `npx drizzle-kit generate` to write the migration that brings the database in line.
@@ -16,83 +27,112 @@ export const scanSessions = pgTable('scan_sessions', {
 
 // One visit = you opening one shop and scrolling through it. Captures of the same
 // shop (same title + seller) shortly after each other belong to the same visit.
-export const shopVisits = pgTable('shop_visits', {
-  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
-  sessionId: bigint('session_id', { mode: 'number' }).notNull(),
-  shopTitle: text('shop_title').notNull(),
-  sellerName: text('seller_name').notNull(),
-  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
-  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
-}, (table) => [
-  index('shop_visits_session_id_idx').on(table.sessionId),
-  foreignKey({ columns: [table.sessionId], foreignColumns: [scanSessions.id], name: 'shop_visits_session_id_fkey' })
-    .onDelete('cascade'),
-]);
+export const shopVisits = pgTable(
+  'shop_visits',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    sessionId: bigint('session_id', { mode: 'number' }).notNull(),
+    shopTitle: text('shop_title').notNull(),
+    sellerName: text('seller_name').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index('shop_visits_session_id_idx').on(table.sessionId),
+    foreignKey({
+      columns: [table.sessionId],
+      foreignColumns: [scanSessions.id],
+      name: 'shop_visits_session_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
 
 // One captured frame of a shop window.
 // The session, shop title and seller come from the visit, so they aren't repeated here.
-export const shopSnapshots = pgTable('shop_snapshots', {
-  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
-  visitId: bigint('visit_id', { mode: 'number' }).notNull(),
-  capturedAt: timestamp('captured_at', { withTimezone: true }).defaultNow().notNull(),
-  imageHash: text('image_hash').notNull(),
-}, (table) => [
-  index('shop_snapshots_visit_id_idx').on(table.visitId),
-  foreignKey({ columns: [table.visitId], foreignColumns: [shopVisits.id], name: 'shop_snapshots_visit_id_fkey' })
-    .onDelete('cascade'),
-]);
+export const shopSnapshots = pgTable(
+  'shop_snapshots',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    visitId: bigint('visit_id', { mode: 'number' }).notNull(),
+    capturedAt: timestamp('captured_at', { withTimezone: true }).defaultNow().notNull(),
+    imageHash: text('image_hash').notNull(),
+  },
+  (table) => [
+    index('shop_snapshots_visit_id_idx').on(table.visitId),
+    foreignKey({
+      columns: [table.visitId],
+      foreignColumns: [shopVisits.id],
+      name: 'shop_snapshots_visit_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
 
 // One listing row read from a snapshot.
-export const priceRecords = pgTable('price_records', {
-  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
-  snapshotId: bigint('snapshot_id', { mode: 'number' }).notNull(),
-  slot: smallint().notNull(),
-  itemNameRaw: text('item_name_raw').notNull(),
-  nameTruncated: boolean('name_truncated').notNull(),
-  bundleSize: integer('bundle_size'),
-  price: integer(), // mesos; null when OCR couldn't read the price line
-  rawPriceText: text('raw_price_text').notNull(),
-  ocrConfidence: smallint('ocr_confidence').notNull(),
-  soldOut: boolean('sold_out').default(false).notNull(),
-  // The item, when a hover tooltip showed this listing's full name. Beats the name's
-  // match in item_name_matches: a truncated name can fit several items, a tooltip
-  // can't. A function, because items is defined further down.
-  itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
-}, (table) => [
-  index('price_records_item_name_idx').on(table.itemNameRaw),
-  index('price_records_item_id_idx').on(table.itemId),
-  index('price_records_snapshot_id_idx').on(table.snapshotId),
-  foreignKey({ columns: [table.snapshotId], foreignColumns: [shopSnapshots.id], name: 'price_records_snapshot_id_fkey' })
-    .onDelete('cascade'),
-]);
+export const priceRecords = pgTable(
+  'price_records',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    snapshotId: bigint('snapshot_id', { mode: 'number' }).notNull(),
+    slot: smallint().notNull(),
+    itemNameRaw: text('item_name_raw').notNull(),
+    nameTruncated: boolean('name_truncated').notNull(),
+    bundleSize: integer('bundle_size'),
+    price: integer(), // mesos; null when OCR couldn't read the price line
+    rawPriceText: text('raw_price_text').notNull(),
+    ocrConfidence: smallint('ocr_confidence').notNull(),
+    soldOut: boolean('sold_out').default(false).notNull(),
+    // The item, when a hover tooltip showed this listing's full name. Beats the name's
+    // match in item_name_matches: a truncated name can fit several items, a tooltip
+    // can't. A function, because items is defined further down.
+    itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
+  },
+  (table) => [
+    index('price_records_item_name_idx').on(table.itemNameRaw),
+    index('price_records_item_id_idx').on(table.itemId),
+    index('price_records_snapshot_id_idx').on(table.snapshotId),
+    foreignKey({
+      columns: [table.snapshotId],
+      foreignColumns: [shopSnapshots.id],
+      name: 'price_records_snapshot_id_fkey',
+    }).onDelete('cascade'),
+  ],
+);
 
 // Every item in the game, imported from maplestory.io (region MCW). The key is the game's
 // own item ID, so it matches the icon URL: /api/MCW/1/item/{id}/icon.
-export const items = pgTable('items', {
-  id: integer('id').primaryKey().notNull(),
-  name: text('name').notNull(),
-  category: text('category').notNull(), // Equip, Use, Setup, Etc, Cash
-  isCash: boolean('is_cash').notNull(),
-}, (table) => [
-  index('items_name_idx').on(table.name),
-]);
+export const items = pgTable(
+  'items',
+  {
+    id: integer('id').primaryKey().notNull(),
+    name: text('name').notNull(),
+    category: text('category').notNull(), // Equip, Use, Setup, Etc, Cash
+    isCash: boolean('is_cash').notNull(),
+  },
+  (table) => [index('items_name_idx').on(table.name)],
+);
 
 // Which item an OCR'd name means. One row per distinct name, so correcting a match
 // fixes every listing with that name. Names without a match have no row.
-export const itemNameMatches = pgTable('item_name_matches', {
-  nameRaw: text('name_raw').primaryKey(),
-  itemId: integer('item_id').notNull().references(() => items.id, { onDelete: 'cascade' }),
-  // How the match was made. 'manual' (confirmed by you) is never replaced automatically.
-  method: text({ enum: ['exact', 'prefix', 'fuzzy', 'manual'] }).notNull(),
-  // How many items carry exactly this name (a few names exist under several ids).
-  candidates: smallint().notNull(),
-  matchedAt: timestamp('matched_at', { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [
-  index('item_name_matches_item_id_idx').on(table.itemId),
-]);
+export const itemNameMatches = pgTable(
+  'item_name_matches',
+  {
+    nameRaw: text('name_raw').primaryKey(),
+    itemId: integer('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    // How the match was made. 'manual' (confirmed by you) is never replaced automatically.
+    method: text({ enum: ['exact', 'prefix', 'fuzzy', 'manual'] }).notNull(),
+    // How many items carry exactly this name (a few names exist under several ids).
+    candidates: smallint().notNull(),
+    matchedAt: timestamp('matched_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('item_name_matches_item_id_idx').on(table.itemId)],
+);
 
 export const watchlist = pgTable('watchlist', {
-  itemId: integer('item_id').primaryKey().references(() => items.id, { onDelete: 'cascade' }),
+  itemId: integer('item_id')
+    .primaryKey()
+    .references(() => items.id, { onDelete: 'cascade' }),
   targetPrice: integer('target_price'),
   note: text('note'),
   addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
@@ -115,7 +155,10 @@ export const shopSnapshotsRelations = relations(shopSnapshots, ({ one, many }) =
 }));
 
 export const priceRecordsRelations = relations(priceRecords, ({ one }) => ({
-  shopSnapshot: one(shopSnapshots, { fields: [priceRecords.snapshotId], references: [shopSnapshots.id] }),
+  shopSnapshot: one(shopSnapshots, {
+    fields: [priceRecords.snapshotId],
+    references: [shopSnapshots.id],
+  }),
 }));
 
 // Listings reach their match by raw name (no foreign key); each match points at one item.

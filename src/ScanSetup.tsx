@@ -1,48 +1,56 @@
-import { useEffect, useEffectEvent, useState } from 'react'
-import type { CaptureFrame, CaptureSource, Region, ShopMatch, ShopTemplate } from '../shared/types'
-import { captureFrame } from './capture'
-import { CheckIcon, CloseIcon, RefreshIcon, ScanIcon, StepIcon } from './icons'
-import { loadImageData } from './image'
-import { RegionSelector, type Box } from './RegionSelector'
-import { findWindow, loadTemplate, loadWindowName, saveTemplate, saveWindowName } from './scan-settings'
-import { findShop, makeShopTemplate, MATCH_THRESHOLD } from './template-match'
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { CaptureFrame, CaptureSource, Region, ShopMatch, ShopTemplate } from '../shared/types';
+import { captureFrame } from './capture';
+import { CheckIcon, CloseIcon, RefreshIcon, ScanIcon, StepIcon } from './icons';
+import { loadImageData } from './image';
+import { RegionSelector, type Box } from './RegionSelector';
+import {
+  findWindow,
+  loadTemplate,
+  loadWindowName,
+  saveTemplate,
+  saveWindowName,
+} from './scan-settings';
+import { findShop, makeShopTemplate, MATCH_THRESHOLD } from './template-match';
 
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return error instanceof Error ? error.message : String(error);
 }
 
-export type SetupStep = 'window' | 'calibrate'
+export type SetupStep = 'window' | 'calibrate';
 
 // 'scan': asked for by Scan, which starts once it's done. 'settings': changing one thing.
-export type SetupPurpose = 'scan' | 'settings'
+export type SetupPurpose = 'scan' | 'settings';
 
 type Props = {
-  step: SetupStep
-  purpose: SetupPurpose
-  onCancel: () => void
-  onDone: () => void
-}
+  step: SetupStep;
+  purpose: SetupPurpose;
+  onCancel: () => void;
+  onDone: () => void;
+};
 
 // Scan setup, in the main window: pick the game window, then teach the tracker what a
 // shop looks like. Only the parts that are missing are asked for (see App.tsx).
 export function ScanSetup({ step: firstStep, purpose, onCancel, onDone }: Props) {
-  const [step, setStep] = useState(firstStep)
-  const [source, setSource] = useState<CaptureSource | null>(null)
+  const [step, setStep] = useState(firstStep);
+  const [source, setSource] = useState<CaptureSource | null>(null);
   // Picking the window leads on to calibrating only for a first scan.
-  const thenCalibrate = purpose === 'scan' && firstStep === 'window' && !loadTemplate()
-  const steps = thenCalibrate ? 2 : 1
+  const thenCalibrate = purpose === 'scan' && firstStep === 'window' && !loadTemplate();
+  const steps = thenCalibrate ? 2 : 1;
 
   const pickWindow = (picked: CaptureSource) => {
-    saveWindowName(picked.name)
-    setSource(picked)
-    if (thenCalibrate || firstStep === 'calibrate') setStep('calibrate')
-    else onDone()
-  }
+    saveWindowName(picked.name);
+    setSource(picked);
+    if (thenCalibrate || firstStep === 'calibrate') setStep('calibrate');
+    else onDone();
+  };
 
   return (
     <section className="setup" aria-labelledby="setup-title">
       <header className="setup-head">
-        <h2 id="setup-title">{step === 'window' ? 'Which window is MapleStory?' : 'Teach it the shop window'}</h2>
+        <h2 id="setup-title">
+          {step === 'window' ? 'Which window is MapleStory?' : 'Teach it the shop window'}
+        </h2>
         {steps === 2 ? (
           <span className="muted-text">Step {step === 'window' ? 1 : 2} of 2</span>
         ) : null}
@@ -54,25 +62,40 @@ export function ScanSetup({ step: firstStep, purpose, onCancel, onDone }: Props)
         <WindowStep
           onPick={pickWindow}
           pickLabel={
-            thenCalibrate || firstStep === 'calibrate' ? 'Next' : purpose === 'scan' ? 'Start scan' : 'Use this window'
+            thenCalibrate || firstStep === 'calibrate'
+              ? 'Next'
+              : purpose === 'scan'
+                ? 'Start scan'
+                : 'Use this window'
           }
         />
       ) : (
-        <CalibrateStep source={source} purpose={purpose} onPickWindow={() => setStep('window')} onDone={onDone} />
+        <CalibrateStep
+          source={source}
+          purpose={purpose}
+          onPickWindow={() => setStep('window')}
+          onDone={onDone}
+        />
       )}
     </section>
-  )
+  );
 }
 
 // Like picking a window to share on a call: every open window as a large preview.
-function WindowStep({ onPick, pickLabel }: { onPick: (source: CaptureSource) => void; pickLabel: string }) {
-  const [windows, setWindows] = useState<CaptureSource[] | null>(null)
-  const [chosen, setChosen] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+function WindowStep({
+  onPick,
+  pickLabel,
+}: {
+  onPick: (source: CaptureSource) => void;
+  pickLabel: string;
+}) {
+  const [windows, setWindows] = useState<CaptureSource[] | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const showWindows = (found: CaptureSource[]) => {
-    setWindows(found)
-    setError(null)
+    setWindows(found);
+    setError(null);
     // Suggest the window used last time, or one that looks like the game.
     setChosen(
       (current) =>
@@ -80,25 +103,25 @@ function WindowStep({ onPick, pickLabel }: { onPick: (source: CaptureSource) => 
         findWindow(found, loadWindowName())?.id ??
         found.find((w) => /maplestory/i.test(w.name))?.id ??
         null,
-    )
-  }
-  const showError = (err: unknown) => setError(errorText(err))
-  const refresh = () => window.shellApi.listWindows().then(showWindows, showError)
+    );
+  };
+  const showError = (err: unknown) => setError(errorText(err));
+  const refresh = () => window.shellApi.listWindows().then(showWindows, showError);
 
   // useEffectEvent: the effect runs once, on mount, yet calls the latest `showWindows`
   // without listing it as a dependency (a new function every render would rerun it).
-  const showFirstWindows = useEffectEvent(showWindows)
+  const showFirstWindows = useEffectEvent(showWindows);
   useEffect(() => {
-    window.shellApi.listWindows().then(showFirstWindows, (err) => setError(errorText(err)))
-  }, [])
+    window.shellApi.listWindows().then(showFirstWindows, (err) => setError(errorText(err)));
+  }, []);
 
-  const picked = windows?.find((w) => w.id === chosen) ?? null
+  const picked = windows?.find((w) => w.id === chosen) ?? null;
 
   return (
     <div className="setup-body">
       <p className="muted-text">
-        Run MapleStory in a window and pick it here. The tracker only looks at it; it never clicks or types in
-        the game.
+        Run MapleStory in a window and pick it here. The tracker only looks at it; it never clicks
+        or types in the game.
       </p>
       {error ? <p className="error">Couldn't list the open windows: {error}</p> : null}
       {windows === null ? (
@@ -145,99 +168,103 @@ function WindowStep({ onPick, pickLabel }: { onPick: (source: CaptureSource) => 
         </button>
       </div>
     </div>
-  )
+  );
 }
 
 type CalibrateProps = {
-  source: CaptureSource | null // null when only recalibrating: use the remembered window
-  purpose: SetupPurpose
-  onPickWindow: () => void
-  onDone: () => void
-}
+  source: CaptureSource | null; // null when only recalibrating: use the remembered window
+  purpose: SetupPurpose;
+  onPickWindow: () => void;
+  onDone: () => void;
+};
 
 type Test =
   | { state: 'idle' }
   | { state: 'testing' }
   | { state: 'done'; template: ShopTemplate; match: ShopMatch }
-  | { state: 'failed'; message: string }
+  | { state: 'failed'; message: string };
 
 function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: CalibrateProps) {
-  const [source, setSource] = useState<CaptureSource | null>(given)
-  const [frame, setFrame] = useState<CaptureFrame | null>(null)
-  const [capturing, setCapturing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [shopArea, setShopArea] = useState<Region | null>(null)
-  const [anchorArea, setAnchorArea] = useState<Region | null>(null)
-  const [test, setTest] = useState<Test>({ state: 'idle' })
+  const [source, setSource] = useState<CaptureSource | null>(given);
+  const [frame, setFrame] = useState<CaptureFrame | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [shopArea, setShopArea] = useState<Region | null>(null);
+  const [anchorArea, setAnchorArea] = useState<Region | null>(null);
+  const [test, setTest] = useState<Test>({ state: 'idle' });
 
   const capture = async (from: CaptureSource) => {
-    setCapturing(true)
+    setCapturing(true);
     try {
-      setFrame(await captureFrame(from.id))
-      setShopArea(null)
-      setAnchorArea(null)
-      setTest({ state: 'idle' })
-      setError(null)
+      setFrame(await captureFrame(from.id));
+      setShopArea(null);
+      setAnchorArea(null);
+      setTest({ state: 'idle' });
+      setError(null);
     } catch (err) {
-      setError(`Couldn't capture ${from.name}: ${errorText(err)}`)
+      setError(`Couldn't capture ${from.name}: ${errorText(err)}`);
     } finally {
-      setCapturing(false)
+      setCapturing(false);
     }
-  }
+  };
 
   // On open: a first capture of the picked window, or (when only recalibrating) of the
   // one from last time.
   const begin = useEffectEvent((from: CaptureSource | null) => {
-    if (!from) return onPickWindow()
-    setSource(from)
-    void capture(from)
-  })
+    if (!from) return onPickWindow();
+    setSource(from);
+    void capture(from);
+  });
   useEffect(() => {
     const from = given
       ? Promise.resolve(given)
-      : window.shellApi.listWindows().then((windows) => findWindow(windows, loadWindowName()))
-    from.then(begin, (err) => setError(errorText(err)))
-  }, [given])
+      : window.shellApi.listWindows().then((windows) => findWindow(windows, loadWindowName()));
+    from.then(begin, (err) => setError(errorText(err)));
+  }, [given]);
 
   // With both boxes drawn, build the template and try it on a fresh capture: the same
   // check every scan makes, so you know it works before you start.
   const runTest = async (shop: Region, anchor: Region) => {
-    if (!frame || !source) return
-    setTest({ state: 'testing' })
+    if (!frame || !source) return;
+    setTest({ state: 'testing' });
     try {
-      const template = await makeShopTemplate(frame.image, shop, anchor)
-      const fresh = await captureFrame(source.id)
-      setTest({ state: 'done', template, match: await findShop(await loadImageData(fresh.image), template) })
+      const template = await makeShopTemplate(frame.image, shop, anchor);
+      const fresh = await captureFrame(source.id);
+      setTest({
+        state: 'done',
+        template,
+        match: await findShop(await loadImageData(fresh.image), template),
+      });
     } catch (err) {
-      setTest({ state: 'failed', message: errorText(err) })
+      setTest({ state: 'failed', message: errorText(err) });
     }
-  }
+  };
 
   const onDraw = (region: Region) => {
     if (!shopArea) {
-      setShopArea(region)
+      setShopArea(region);
     } else {
-      setAnchorArea(region)
-      void runTest(shopArea, region)
+      setAnchorArea(region);
+      void runTest(shopArea, region);
     }
-  }
+  };
 
   const redo = () => {
-    setShopArea(null)
-    setAnchorArea(null)
-    setTest({ state: 'idle' })
-  }
+    setShopArea(null);
+    setAnchorArea(null);
+    setTest({ state: 'idle' });
+  };
 
-  const found = test.state === 'done' && test.match.score >= MATCH_THRESHOLD
+  const found = test.state === 'done' && test.match.score >= MATCH_THRESHOLD;
   const saveAndStart = () => {
-    if (test.state !== 'done' || !found) return
-    saveTemplate(test.template)
-    onDone()
-  }
+    if (test.state !== 'done' || !found) return;
+    saveTemplate(test.template);
+    onDone();
+  };
 
-  const boxes: Box[] = []
-  if (shopArea) boxes.push({ region: shopArea, className: 'region-box' })
-  if (anchorArea) boxes.push({ region: anchorArea, className: 'region-box anchor' })
+  const boxes: Box[] = [];
+  if (shopArea) boxes.push({ region: shopArea, className: 'region-box' });
+  if (anchorArea) boxes.push({ region: anchorArea, className: 'region-box anchor' });
 
   const instructions: { done: boolean; text: React.ReactNode }[] = [
     {
@@ -245,7 +272,11 @@ function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: Calibra
       text: (
         <>
           Open any player shop in the game, then{' '}
-          <button className="link" onClick={() => source && capture(source)} disabled={capturing || !source}>
+          <button
+            className="link"
+            onClick={() => source && capture(source)}
+            disabled={capturing || !source}
+          >
             capture it again
           </button>
           .
@@ -257,7 +288,7 @@ function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: Calibra
       done: anchorArea !== null,
       text: 'Drag a small box around a part that never changes, like the BUY ITEM and LEAVE STORE buttons.',
     },
-  ]
+  ];
 
   return (
     <div className="setup-body calibrate-grid">
@@ -272,20 +303,27 @@ function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: Calibra
         </ol>
 
         <p className="test-line" aria-live="polite">
-          {test.state === 'idle' ? <span className="muted-text">The test runs when both boxes are drawn.</span> : null}
-          {test.state === 'testing' ? <span className="muted-text">Testing on a fresh capture…</span> : null}
+          {test.state === 'idle' ? (
+            <span className="muted-text">The test runs when both boxes are drawn.</span>
+          ) : null}
+          {test.state === 'testing' ? (
+            <span className="muted-text">Testing on a fresh capture…</span>
+          ) : null}
           {test.state === 'done' && found ? (
             <span className="test-ok">
-              <CheckIcon size={16} /> Shop found in a fresh capture (match {test.match.score.toFixed(2)})
+              <CheckIcon size={16} /> Shop found in a fresh capture (match{' '}
+              {test.match.score.toFixed(2)})
             </span>
           ) : null}
           {test.state === 'done' && !found ? (
             <span className="warn-text">
-              Not found in a fresh capture (best match {test.match.score.toFixed(2)}). Keep the shop open and
-              redo the boxes.
+              Not found in a fresh capture (best match {test.match.score.toFixed(2)}). Keep the shop
+              open and redo the boxes.
             </span>
           ) : null}
-          {test.state === 'failed' ? <span className="error">{test.message} Redo the boxes.</span> : null}
+          {test.state === 'failed' ? (
+            <span className="error">{test.message} Redo the boxes.</span>
+          ) : null}
         </p>
 
         {error ? <p className="error">{error}</p> : null}
@@ -316,9 +354,11 @@ function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: Calibra
         {frame ? (
           <RegionSelector frame={frame} boxes={boxes} onDraw={onDraw} />
         ) : (
-          <div className="frame-placeholder muted-text">{capturing ? 'Capturing the window…' : null}</div>
+          <div className="frame-placeholder muted-text">
+            {capturing ? 'Capturing the window…' : null}
+          </div>
         )}
       </figure>
     </div>
-  )
+  );
 }

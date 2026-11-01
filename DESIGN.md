@@ -2,150 +2,150 @@
 name: MapleStory Price Tracker
 description: Meso Drops. A warm cocoa price-lookup window where every price carries the meso drop it is worth.
 colors:
-  cocoa-ground: "#1b1512"
-  cocoa-deep: "#15100d"
-  roasted-panel: "#2a201a"
-  roasted-panel-raised: "#34281f"
-  roasted-panel-hover: "#3e3026"
-  hairline: "#3b2e25"
-  hairline-strong: "#4d3c30"
-  cream-ink: "#f7eedf"
-  latte-muted: "#bfae9c"
-  meso-gold: "#f2b544"
-  meso-gold-hover: "#f6c262"
-  meso-gold-ink: "#2b1c05"
-  meso-gold-chart: "#b8862a"
-  jade: "#5fb8a6"
-  jade-tint: "#23352f"
-  sold-violet: "#9a7be0"
-  sold-violet-ring: "#d9ccf7"
-  warn-apricot: "#e39b6b"
-  error-coral: "#f19584"
-  drop-copper: "#c97b3a"
-  drop-bills: "#5bb36c"
-  drop-sack: "#c49a5c"
+  cocoa-ground: '#1b1512'
+  cocoa-deep: '#15100d'
+  roasted-panel: '#2a201a'
+  roasted-panel-raised: '#34281f'
+  roasted-panel-hover: '#3e3026'
+  hairline: '#3b2e25'
+  hairline-strong: '#4d3c30'
+  cream-ink: '#f7eedf'
+  latte-muted: '#bfae9c'
+  meso-gold: '#f2b544'
+  meso-gold-hover: '#f6c262'
+  meso-gold-ink: '#2b1c05'
+  meso-gold-chart: '#b8862a'
+  jade: '#5fb8a6'
+  jade-tint: '#23352f'
+  sold-violet: '#9a7be0'
+  sold-violet-ring: '#d9ccf7'
+  warn-apricot: '#e39b6b'
+  error-coral: '#f19584'
+  drop-copper: '#c97b3a'
+  drop-bills: '#5bb36c'
+  drop-sack: '#c49a5c'
 typography:
   display:
     fontFamily: "'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif"
-    fontSize: "2.35rem"
+    fontSize: '2.35rem'
     fontWeight: 700
     lineHeight: 1.05
-    letterSpacing: "-0.01em"
-    fontFeature: "tnum"
+    letterSpacing: '-0.01em'
+    fontFeature: 'tnum'
   headline:
     fontFamily: "'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif"
-    fontSize: "1.45rem"
+    fontSize: '1.45rem'
     fontWeight: 650
     lineHeight: 1.2
-    letterSpacing: "-0.01em"
+    letterSpacing: '-0.01em'
   title:
     fontFamily: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
-    fontSize: "1rem"
+    fontSize: '1rem'
     fontWeight: 650
     lineHeight: 1.45
   body:
     fontFamily: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
-    fontSize: "15px"
+    fontSize: '15px'
     fontWeight: 400
     lineHeight: 1.45
   label:
     fontFamily: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
-    fontSize: "0.85rem"
+    fontSize: '0.85rem'
     fontWeight: 400
     lineHeight: 1.45
   mono:
     fontFamily: "'Cascadia Mono', Consolas, monospace"
-    fontSize: "0.9em"
+    fontSize: '0.9em'
 rounded:
-  xs: "6px"
-  control: "10px"
-  row: "12px"
-  search: "14px"
-  panel: "16px"
-  card: "18px"
+  xs: '6px'
+  control: '10px'
+  row: '12px'
+  search: '14px'
+  panel: '16px'
+  card: '18px'
 spacing:
-  hairline-gap: "2px"
-  xs: "0.5rem"
-  sm: "0.75rem"
-  md: "1.25rem"
-  lg: "1.5rem"
-  xl: "2rem"
-  gutter: "2.5rem"
+  hairline-gap: '2px'
+  xs: '0.5rem'
+  sm: '0.75rem'
+  md: '1.25rem'
+  lg: '1.5rem'
+  xl: '2rem'
+  gutter: '2.5rem'
 components:
   button-primary:
-    backgroundColor: "{colors.meso-gold}"
-    textColor: "{colors.meso-gold-ink}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1rem"
+    backgroundColor: '{colors.meso-gold}'
+    textColor: '{colors.meso-gold-ink}'
+    rounded: '{rounded.control}'
+    padding: '0.5rem 1rem'
   button-primary-hover:
-    backgroundColor: "{colors.meso-gold-hover}"
+    backgroundColor: '{colors.meso-gold-hover}'
   button-secondary:
-    backgroundColor: "{colors.roasted-panel-raised}"
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1rem"
+    backgroundColor: '{colors.roasted-panel-raised}'
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.control}'
+    padding: '0.5rem 1rem'
   button-secondary-hover:
-    backgroundColor: "{colors.roasted-panel-hover}"
+    backgroundColor: '{colors.roasted-panel-hover}'
   button-active:
-    backgroundColor: "{colors.jade-tint}"
-    textColor: "{colors.cream-ink}"
+    backgroundColor: '{colors.jade-tint}'
+    textColor: '{colors.cream-ink}'
   button-link:
-    textColor: "{colors.jade}"
+    textColor: '{colors.jade}'
   tab:
-    textColor: "{colors.latte-muted}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 0.9rem"
+    textColor: '{colors.latte-muted}'
+    rounded: '{rounded.control}'
+    padding: '0.5rem 0.9rem'
   tab-active:
-    backgroundColor: "{colors.roasted-panel}"
-    textColor: "{colors.cream-ink}"
+    backgroundColor: '{colors.roasted-panel}'
+    textColor: '{colors.cream-ink}'
   input-search:
-    backgroundColor: "{colors.roasted-panel}"
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.search}"
-    height: "56px"
-    padding: "0 1.1rem"
+    backgroundColor: '{colors.roasted-panel}'
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.search}'
+    height: '56px'
+    padding: '0 1.1rem'
   input-field:
-    backgroundColor: "{colors.cocoa-deep}"
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 0.75rem"
+    backgroundColor: '{colors.cocoa-deep}'
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.control}'
+    padding: '0.5rem 0.75rem'
   item-row:
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.row}"
-    padding: "0.4rem 0.8rem 0.4rem 0.4rem"
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.row}'
+    padding: '0.4rem 0.8rem 0.4rem 0.4rem'
   item-icon:
-    backgroundColor: "{colors.cocoa-deep}"
-    rounded: "{rounded.xs}"
-    size: "36px"
+    backgroundColor: '{colors.cocoa-deep}'
+    rounded: '{rounded.xs}'
+    size: '36px'
   item-icon-large:
-    backgroundColor: "{colors.cocoa-deep}"
-    rounded: "{rounded.control}"
-    size: "76px"
+    backgroundColor: '{colors.cocoa-deep}'
+    rounded: '{rounded.control}'
+    size: '76px'
   item-row-hover:
-    backgroundColor: "{colors.roasted-panel}"
+    backgroundColor: '{colors.roasted-panel}'
   item-row-selected:
-    backgroundColor: "{colors.roasted-panel-raised}"
+    backgroundColor: '{colors.roasted-panel-raised}'
   item-card:
-    backgroundColor: "{colors.roasted-panel}"
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.card}"
-    padding: "1.5rem 1.6rem 1.25rem"
+    backgroundColor: '{colors.roasted-panel}'
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.card}'
+    padding: '1.5rem 1.6rem 1.25rem'
   panel:
-    backgroundColor: "{colors.roasted-panel}"
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.panel}"
-    padding: "1.25rem 1.4rem"
+    backgroundColor: '{colors.roasted-panel}'
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.panel}'
+    padding: '1.25rem 1.4rem'
   chart-tooltip:
-    backgroundColor: "{colors.cocoa-deep}"
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.control}"
-    padding: "0.6rem 0.75rem"
-    width: "190px"
+    backgroundColor: '{colors.cocoa-deep}'
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.control}'
+    padding: '0.6rem 0.75rem'
+    width: '190px'
   notice:
-    backgroundColor: "{colors.roasted-panel}"
-    textColor: "{colors.cream-ink}"
-    rounded: "{rounded.row}"
-    padding: "0.9rem 1rem"
+    backgroundColor: '{colors.roasted-panel}'
+    textColor: '{colors.cream-ink}'
+    rounded: '{rounded.row}'
+    padding: '0.9rem 1rem'
 ---
 
 # Design System: MapleStory Price Tracker
@@ -161,6 +161,7 @@ Colour variation comes from the world's own materials, and each has one job. Gol
 The system deliberately refuses the category default of a neutral charcoal table with one blue accent. Depth is tonal (ground, panel, raised panel) with one soft float under the answer card. Corners are soft and nest by size. Type is the Windows system sans with tabular figures on every number.
 
 **Key Characteristics:**
+
 - Warm cocoa ground with roasted-brown tonal layers; no neutral greys.
 - Meso gold reserved for price text and the one primary action.
 - The four-tier meso drop glyph beside every price, decorative, never replacing the number.
@@ -173,24 +174,30 @@ The system deliberately refuses the category default of a neutral charcoal table
 A warm, low-light palette of cocoa and cream where four saturated materials (gold, jade, violet, the drop tiers) each carry exactly one meaning.
 
 ### Primary
+
 - **Meso Gold** (meso-gold): every price in text (list prices, the headline lowest price) and the fill of the primary action button. On the button it takes the dark Meso Gold Ink (meso-gold-ink) label and lightens to Meso Gold Hover (meso-gold-hover) on hover. In the chart it appears only as the blurred wash beneath the median line, never as a mark.
 - **Chart Gold** (meso-gold-chart): the same gold one step deeper, for chart marks only: the median line, its dots, the cheapest-to-dearest band, and their legend keys. Validated against the card surface (roasted-panel) in dark mode for lightness band, chroma floor, CVD and normal-vision separation from Sold Violet, and contrast.
 
 ### Secondary
+
 - **Jade** (jade): selection and focus. The focus-visible outline, the caret, the text selection tint, the search field's focused border, the selected list row's inset ring, the active tab's underline, and link-style buttons. Jade Tint (jade-tint) fills an active toggle button or a selected window thumbnail.
 
 ### Tertiary
+
 - **Sold Violet** (sold-violet): sold listings, drawn as a violet coin with a pale lilac inner ring (sold-violet-ring) in the chart, its legend key and its tooltip rows. Validated against Chart Gold on the card surface.
 
 ### Status
+
 - **Apricot** (warn-apricot): data not to trust yet. The warning glyph on the "too few listings" note, and in the scan panel the ⚠ mark on an unsure reading, the glyph on problem notes and a refused input's border. Said plainly, in ink, with this one coloured mark.
 - **Coral** (error-coral): error text and the error notice glyph.
 - Success has no colour of its own: it is Cream Ink at 600 with a plain tick (the setup's "Shop found" line, the DB check). A good read in the scan panel is a Latte tick.
 
 ### Meso Drop Materials
+
 - **Copper** (drop-copper), **Gold Coin** (meso-gold), **Green Bills** (drop-bills), **Burlap Sack** (drop-sack, with a gold coin badge): the fills of the four drop glyphs. They live only inside the glyph; they are not UI colours.
 
 ### Neutral
+
 - **Cocoa Ground** (cocoa-ground): the window background and the sticky data bar.
 - **Cocoa Deep** (cocoa-deep): the top bar, text inputs, code chips, the chart tooltip, thumbnail wells. One step below the ground, for things that sit "in" rather than "on".
 - **Roasted Panel** (roasted-panel): cards, panels, the search field, row hover, the active tab.
@@ -200,6 +207,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 - **Latte** (latte-muted): secondary text: evidence lines, ages, axis labels, table headers, inactive tabs, placeholders.
 
 ### Named Rules
+
 **The One Job Rule.** Each saturated colour has one meaning. Gold is price, jade is selection, focus and "live", violet is sold, apricot is data not to trust yet, coral is an error. Never borrow one for decoration or for a second meaning.
 
 **The Price Gold Rule.** Bright Meso Gold appears only as price text, the primary action's fill, and the chart's blurred wash. Chart marks use Chart Gold. Gold is never a border, a background tint, a heading colour or an icon colour elsewhere.
@@ -213,6 +221,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 **Character:** The Windows system sans, set at a 15px base so the window reads comfortably from beside the game. Segoe's display optical cut is used for only the two lines that answer the question: the item name and its lowest price.
 
 ### Hierarchy
+
 - **Display** (700, 2.35rem, 1.05, -0.01em, tabular): the lowest price on the item card, in Meso Gold. When nothing is for sale it drops to 1.4rem in Cream Ink.
 - **Headline** (650, 1.45rem, 1.2, -0.01em): the item name at the top of the card.
 - **Title** (650, 1rem to 1.1rem): section headings ("Recent", panel titles) and the wordmark (1.05rem). Weight, not size, separates them from body.
@@ -220,6 +229,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 - **Label** (400, 0.85rem to 0.92rem): evidence lines, ages, legend, fact labels, table headers, tooltip text, the data bar, all in Latte.
 
 ### Named Rules
+
 **The Tabular Figures Rule.** Every price, count and table number is set with tabular figures, so columns of prices align by digit and a changing number does not jitter.
 
 **The Two Answers Rule.** The display cut is reserved for the item name and the lowest price. Everything else is the text cut, separated by weight (400 / 600 / 650) rather than by more sizes.
@@ -239,12 +249,14 @@ Responsive behaviour targets desktop window widths. The window minimum is 1100px
 Depth is tonal first: Cocoa Deep for wells and chrome, Cocoa Ground for the page, Roasted Panel for surfaces, Roasted Panel Raised for things that are selected or pressable. Shadows are reserved for the two things that genuinely float: the answer card and the chart tooltip. Both are soft and dark; neither is coloured.
 
 ### Shadow Vocabulary
+
 - **Card float** (`box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35)`): the item card and the first-run card only.
 - **Tooltip float** (`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45)`): the chart tooltip.
 - **Selection ring** (`box-shadow: inset 0 0 0 1px #5fb8a6`): the selected list row. An inset stroke, not a lift.
 - **Tab underline** (`box-shadow: inset 0 -2px 0 #5fb8a6`): the active top-bar tab.
 
 ### Named Rules
+
 **The No Glow Rule.** No coloured shadows or halos around controls, text or cards. The chart's blurred gold wash is a data fill under the median line, clipped below it, and is the only blur in the system.
 
 ## Shapes
@@ -254,7 +266,9 @@ Soft, friendly corners that grow with the container: 6px for small wells (code c
 ## Components
 
 ### Buttons
+
 Quiet, warm and tactile; only one shouts.
+
 - **Shape:** gently rounded (10px), 1px border.
 - **Primary:** Meso Gold fill and border with dark Meso Gold Ink label at 650 weight, 0.5rem 1rem padding, an optional 16px line icon before the label. One per window: the top bar's Scan action. While scan setup is showing, Scan steps down to a default button and setup's "Save & start" is the window's one gold action.
 - **Default:** Roasted Panel Raised fill, Hairline Strong border, Cream Ink label.
@@ -264,34 +278,43 @@ Quiet, warm and tactile; only one shouts.
 - **Disabled:** 50% opacity, default cursor.
 
 ### Navigation
+
 - **Top-bar tabs:** transparent, Latte text, 10px radius. Hover raises to Roasted Panel with Cream Ink. The current tab keeps the Roasted Panel fill and gains a 2px inset Jade underline.
 
 ### Inputs / Fields
+
 - **Search:** the hero control. 56px tall, 14px radius, Roasted Panel with a Hairline border, a 20px search icon in Latte, input text at 1.15rem. On focus-within the whole field's border turns Jade.
 - **Plain inputs:** Cocoa Deep well, Hairline Strong border, 10px radius, Latte placeholders.
 
 ### Item Rows
+
 - **Style:** transparent four-column rows, 12px radius, 2px apart. The item icon, then the name in Cream Ink at 600, ellipsised; price in Meso Gold at 650 with its drop; evidence and age in Latte at 0.9rem.
 - **State:** hover fills Roasted Panel; selected fills Roasted Panel Raised with a 1px inset Jade ring.
 - **Thin data:** when `dataStrength` (src/data-strength.ts) says low (fewer than 5 for-sale listings in 7 days, or fewer than 3 sellers), the evidence column reads "N · too few". With none for sale this week it reads "none this week", or "only sold" if the item was never seen for sale.
 - **Loading:** 48px Roasted Panel skeleton tiles at 60% opacity.
 
 ### Item Icon
+
 The item's own pixel-art icon from the game (maplestory.io), beside its name: the icon belongs to the item as the drop belongs to the price. It sits in a Cocoa Deep well, 36px with a 6px radius in list rows, and 76px with a 10px radius beside the card title, where the icon is drawn at 2× with `image-rendering: pixelated`. No frame, bevel or border: the picture is content, not game-skin chrome. Decorative (`aria-hidden`), since the name is always written beside it. A name not matched to an item keeps the empty well, so names stay aligned and the missing picture quietly says "not matched yet".
 
 ### Cards / Containers
+
 - **Answer card:** 18px radius, Roasted Panel, Hairline border, card float shadow, 1.5rem 1.6rem 1.25rem padding. Order: item name, evidence line, optional thin-data note, headline (drop + lowest price, key facts), chart.
 - **Panels (developer tabs):** 16px radius, Roasted Panel, Hairline border, no shadow, 1.25rem 1.4rem padding; Latte paragraphs.
 - **Notices:** 12px radius, Roasted Panel, Hairline Strong border, a coloured line icon (Coral for errors) beside Cream Ink text.
 - **Tables:** full width, collapsed, Hairline row dividers, Latte headers at 0.85rem/600. Sold-out rows go Latte.
 
 ### Scan Setup (main window)
+
 Not a modal: a page in the content area, shown only when something is missing. A heading at 1.3rem/650 in the text cut, "Step N of 2" in Latte beside it (only when both steps are needed), and a Latte close icon button at the right.
+
 - **Window picker:** like choosing a window to share on a call. A grid of tiles (240px minimum) with a 16:9 preview in a Cocoa Deep well (8px radius) and the window title below, ellipsised. Hover fills Roasted Panel; the selected tile fills Jade Tint with a 2px inset Jade ring and a round Jade tick on the preview's corner.
 - **Calibration:** instructions (340px) beside the full capture, which gets the room. Each instruction has a Latte circle that becomes a Cream Ink tick when done. Drawn boxes: the shop in Jade with a 15% Jade fill, the anchor in Cream Ink; both carry a 1px Cocoa Deep outline so they show on the game's pale windows. Below a hairline, the test line says what a fresh capture found.
 
 ### Scan Panel (its own window)
+
 A narrow (360px default, 320px minimum) ordinary window on Cocoa Ground, beside the game; the main window stays open behind it. Top to bottom:
+
 - **Header:** a 10px Jade live dot that breathes in opacity (2.4s, static under reduced motion; Latte and still whenever the panel isn't reading the game), the status in Cream Ink at 650 ("Scanning", "Waiting for a shop", "Paused", "Waiting for the game", "Stopped"), the elapsed time in Latte tabular figures, and End as a default button with a stop icon.
 - **Counts:** "N shops · N rows saved" in Latte, hairline below.
 - **Problem note:** a Notice (12px radius, Roasted Panel, Hairline Strong) that names the problem in Cream Ink at 600 and the way out in Latte, with a Jade link when the way out is an action. Apricot glyph for problems, Coral for errors, none for "no shop open".
@@ -301,20 +324,25 @@ A narrow (360px default, 320px minimum) ordinary window on Cocoa Ground, beside 
 - **Foot:** on Cocoa Deep with a hairline above: the four latest events (time in Latte, newest in Cream Ink, warnings Apricot, errors Coral).
 
 ### Settings
+
 A page in the main window (880px max): "Settings" at 1.3rem/650, a "Scanning" group heading at 1rem/650, then a hairline-ruled list. Each row is a three-column grid: the setting's name in Latte (11rem), its value in Cream Ink at 600 with one line of Latte help, and a default button for its action (Change, Recalibrate). Developer checks sit collapsed below.
 
 ### Meso Drop Glyph (signature)
+
 A 24px decorative SVG (44px in the card headline, 48px on the first-run card) chosen by price tier: copper coin under 1k, gold coin under 100k, green bills under 10m, burlap sack with a gold coin badge at 10m and above. Each is drawn with a fill, a darker outline in the same hue and a single highlight stroke. It is `aria-hidden`: the price is always written beside it.
 
 ### Price Chart (signature)
+
 A week of days on the x axis, price on y, three Hairline gridlines with Latte axis labels at 12px. The cheapest-to-dearest band is a rounded Chart Gold bar at 45% opacity; the median is a 3px Chart Gold line with Chart Gold dots ringed in the card colour, drawn in over 700ms on cubic-bezier(0.16, 1, 0.3, 1) (static under reduced motion). Beneath it a wide Meso Gold stroke, blurred and clipped below the line, makes the warm wash. Sold listings are violet coins with a lilac inner ring. A dashed Latte crosshair and a Cocoa Deep tooltip (key, label, tabular figures) follow the pointer or keyboard; a "Show as table" disclosure gives the same data as a table. The chart appears only once an item has been seen on two days; before that the card says so in Latte.
 
 ### Data Bar
+
 Sticky at the foot on Cocoa Ground with a hairline above; Latte labels with the counts in Cream Ink at 600.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** write every price in Meso Gold with tabular figures, and put its meso drop immediately to its left.
 - **Do** pick the drop by tier: copper under 1,000, gold coin under 100,000, bills under 10,000,000, sack above.
 - **Do** use Chart Gold (meso-gold-chart) for every chart mark and Sold Violet for sold coins; these two were validated together on the card surface.
@@ -324,6 +352,7 @@ Sticky at the foot on Cocoa Ground with a hairline above; Latte labels with the 
 - **Do** nest radii by container size (10px controls inside 18px cards).
 
 ### Don't:
+
 - **Don't** use bright Meso Gold (meso-gold) as a chart line, dot, band or key; it is for price text, the primary action and the chart wash only.
 - **Don't** give gold, jade or violet a second meaning, or use them as decorative borders, tints or heading colours.
 - **Don't** let the meso drop stand in for the number; it is decorative and always accompanies a written price.

@@ -50,8 +50,13 @@ describe('hoveredListing', () => {
   });
 
   it('gives no answer when two candidates fit', () => {
-    const twins = bySlot(row(1, 'Overall Armor DEX Scroll...', 50000), row(2, 'Overall Armor DEX Scroll...', 80000));
-    expect(hoveredListing({ title: 'Overall Armor DEX Scroll: Greater', slots: [1, 2] }, twins)).toBeNull();
+    const twins = bySlot(
+      row(1, 'Overall Armor DEX Scroll...', 50000),
+      row(2, 'Overall Armor DEX Scroll...', 80000),
+    );
+    expect(
+      hoveredListing({ title: 'Overall Armor DEX Scroll: Greater', slots: [1, 2] }, twins),
+    ).toBeNull();
   });
 });
 

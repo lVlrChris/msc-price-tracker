@@ -35,7 +35,7 @@ wireframe shows; the panel can use the three words and the item screen the perce
 4. **Leave this listing out.** The row being judged was just saved, so it is already in
    the data. With little data, it would pull the median toward itself.
 5. **Sold listings.** Leave them out of the median, as Lookup already does: a sold
-   listing shows what *did* sell, which is useful, but a different question.
+   listing shows what _did_ sell, which is useful, but a different question.
 6. **Cost per save.** Ask once per item per scan, like the name lookup in
    `ScanPanel.tsx`: one query for all new items in a capture, cached for the scan.
 
@@ -45,7 +45,7 @@ wireframe shows; the panel can use the three words and the item screen the perce
    per unit, the listing count, and (for the percentile) the sorted per-unit prices or a
    few percentile cut-offs. Written with Drizzle, like `listSessions`.
 2. A small pure function `verdict(pricePerUnit, context)` → `'cheap' | 'typical' |
-   'pricey' | null`, with unit tests for the thresholds, stacks and thin data.
+'pricey' | null`, with unit tests for the thresholds, stacks and thin data.
 3. Show it in the scan panel: a word after the price, latte for typical, and colour only
    if DESIGN.md gets a meaning for it. Gold is taken (it means price) and apricot means
    "don't trust this", so cheap/pricey need a decision in the design pass, not a guess.

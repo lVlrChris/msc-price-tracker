@@ -62,6 +62,6 @@ whether it's a glyph, a new colour, or something else. Don't borrow an existing 
 
 ## Later, with the inventory
 
-Watched items are what you're *looking for*; the inventory ([inventory-plan.md](inventory-plan.md))
-is what you *have*. The sell list is the other direction: things you have, priced, and maybe
+Watched items are what you're _looking for_; the inventory ([inventory-plan.md](inventory-plan.md))
+is what you _have_. The sell list is the other direction: things you have, priced, and maybe
 "watched to sell", to follow the price of something before you list it.

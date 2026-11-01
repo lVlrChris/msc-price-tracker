@@ -7,7 +7,15 @@ import Tesseract from 'tesseract.js';
 import type { Point, Region, ShopReading, ShopRow } from '../shared/types.js';
 import { cleanSellerName, cleanTooltipTitle, parsePriceLine } from './parsing.js';
 import { findTooltip, isSoldOut, LIST_BOTTOM, rowIsCovered, type Bitmap } from './pixels.js';
-import { nameLine, priceLine, ROWS, SELLER, TITLE, tooltipSlots, tooltipTitle } from './shop-layout.js';
+import {
+  nameLine,
+  priceLine,
+  ROWS,
+  SELLER,
+  TITLE,
+  tooltipSlots,
+  tooltipTitle,
+} from './shop-layout.js';
 
 const require = createRequire(import.meta.url);
 
@@ -56,7 +64,12 @@ const ocrCache = new Map<string, Promise<OcrResult>>();
 const OCR_CACHE_LIMIT = 2000;
 
 function cropAt(frame: NativeImage, origin: Point, region: Region): NativeImage {
-  return frame.crop({ x: origin.x + region.x, y: origin.y + region.y, width: region.width, height: region.height });
+  return frame.crop({
+    x: origin.x + region.x,
+    y: origin.y + region.y,
+    width: region.width,
+    height: region.height,
+  });
 }
 
 // For white text on a coloured background (the seller label, a tooltip's title): keep
@@ -139,7 +152,9 @@ export async function readShop(frame: NativeImage, origin: Point): Promise<ShopR
   const tooltipSlotList = tooltipBox ? tooltipSlots(tooltipBox) : [];
   const titleRegion = tooltipBox ? tooltipTitle(tooltipBox) : null;
   const tooltipJob =
-    titleRegion && tooltipSlotList.length > 0 && origin.y + titleRegion.y + titleRegion.height <= height
+    titleRegion &&
+    tooltipSlotList.length > 0 &&
+    origin.y + titleRegion.y + titleRegion.height <= height
       ? ocr(isolateWhiteText(cropAt(frame, origin, titleRegion), TOOLTIP_TITLE_MIN))
       : null;
 

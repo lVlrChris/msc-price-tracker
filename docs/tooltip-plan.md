@@ -100,7 +100,7 @@ Each step is one commit with its tests.
   have an item yet.
 - The listing was usually saved by an earlier frame (before you hovered), so this is an
   update of existing rows, not part of the insert.
-- Known gap: two listings with the same truncated name *and* the same price in one shop
+- Known gap: two listings with the same truncated name _and_ the same price in one shop
   count as one listing, so hovering one identifies both.
 
 ### 4. Use it in the lookup (done)

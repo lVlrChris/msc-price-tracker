@@ -19,7 +19,13 @@ function summarize(reading) {
     seller: reading.seller,
     coveredSlots: reading.coveredSlots,
     tooltip: reading.tooltip,
-    rows: reading.rows.map(({ slot, name, bundle, price, soldOut }) => ({ slot, name, bundle, price, soldOut })),
+    rows: reading.rows.map(({ slot, name, bundle, price, soldOut }) => ({
+      slot,
+      name,
+      bundle,
+      price,
+      soldOut,
+    })),
   };
 }
 
@@ -29,7 +35,9 @@ function differences(expected, actual) {
   const lines = [];
   for (const field of ['title', 'seller', 'coveredSlots', 'tooltip']) {
     if (field in expected && !isDeepStrictEqual(expected[field], actual[field])) {
-      lines.push(`${field}: expected ${JSON.stringify(expected[field])}, got ${JSON.stringify(actual[field])}`);
+      lines.push(
+        `${field}: expected ${JSON.stringify(expected[field])}, got ${JSON.stringify(actual[field])}`,
+      );
     }
   }
   const slots = new Set([...expected.rows, ...actual.rows].map((row) => row.slot));
@@ -37,7 +45,9 @@ function differences(expected, actual) {
     const want = expected.rows.find((row) => row.slot === slot);
     const got = actual.rows.find((row) => row.slot === slot);
     if (!isDeepStrictEqual(want, got)) {
-      lines.push(`row ${slot + 1}: expected ${JSON.stringify(want ?? 'nothing')}, got ${JSON.stringify(got ?? 'nothing')}`);
+      lines.push(
+        `row ${slot + 1}: expected ${JSON.stringify(want ?? 'nothing')}, got ${JSON.stringify(got ?? 'nothing')}`,
+      );
     }
   }
   return lines;
@@ -73,12 +83,16 @@ async function checkHoverSequence() {
   for (const [name, want] of HOVER_SEQUENCE) {
     const reading = await read(name);
     memory = rememberRows(memory, 1, reading.rows);
-    const got = reading.tooltip ? (hoveredListing(reading.tooltip, memory.rows)?.name ?? null) : null;
+    const got = reading.tooltip
+      ? (hoveredListing(reading.tooltip, memory.rows)?.name ?? null)
+      : null;
     if (got === want) {
       console.log(`  ok    hover ${name}: ${got ?? 'no answer'}`);
     } else {
       failures++;
-      console.log(`  FAIL  hover ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+      console.log(
+        `  FAIL  hover ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`,
+      );
     }
   }
   return failures;
@@ -99,7 +113,9 @@ app.whenReady().then(async () => {
     }
   }
   const total = Object.keys(shops).length;
-  console.log(`\n${total - failures}/${total} shops read correctly in ${Date.now() - started} ms\n`);
+  console.log(
+    `\n${total - failures}/${total} shops read correctly in ${Date.now() - started} ms\n`,
+  );
   const hoverFailures = await checkHoverSequence();
   app.exit(failures === 0 && hoverFailures === 0 ? 0 : 1);
 });

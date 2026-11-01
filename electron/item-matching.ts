@@ -12,7 +12,9 @@ const unmatchable = new Set<string>();
 
 async function getCatalog(): Promise<Catalog | null> {
   if (!catalog) {
-    const rows = await getDb().select({ id: items.id, name: items.name, isCash: items.isCash }).from(items);
+    const rows = await getDb()
+      .select({ id: items.id, name: items.name, isCash: items.isCash })
+      .from(items);
     if (rows.length === 0) return null; // not imported yet
     catalog = buildCatalog(rows);
   }
@@ -59,14 +61,21 @@ export async function matchNewNames(): Promise<number> {
 // records in this visit (usually saved by an earlier capture, before you hovered).
 // Records that already have an item keep it. Returns the item, or null when the title
 // matches no item.
-export async function identifyListing(visitId: number, listing: Listing, title: string): Promise<number | null> {
+export async function identifyListing(
+  visitId: number,
+  listing: Listing,
+  title: string,
+): Promise<number | null> {
   const current = await getCatalog();
   if (!current) return null;
   const match = matchName(title, false, current);
   if (!match) return null;
 
   const db = getDb();
-  const visitSnapshots = db.select({ id: shopSnapshots.id }).from(shopSnapshots).where(eq(shopSnapshots.visitId, visitId));
+  const visitSnapshots = db
+    .select({ id: shopSnapshots.id })
+    .from(shopSnapshots)
+    .where(eq(shopSnapshots.visitId, visitId));
   // The same listing as listingKey() means: an unreadable price compares by its raw text.
   await db
     .update(priceRecords)
@@ -76,7 +85,9 @@ export async function identifyListing(visitId: number, listing: Listing, title: 
         inArray(priceRecords.snapshotId, visitSnapshots),
         isNull(priceRecords.itemId),
         eq(priceRecords.itemNameRaw, listing.name),
-        listing.bundle === null ? isNull(priceRecords.bundleSize) : eq(priceRecords.bundleSize, listing.bundle),
+        listing.bundle === null
+          ? isNull(priceRecords.bundleSize)
+          : eq(priceRecords.bundleSize, listing.bundle),
         listing.price === null
           ? and(isNull(priceRecords.price), eq(priceRecords.rawPriceText, listing.rawPrice))
           : eq(priceRecords.price, listing.price),

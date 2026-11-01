@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format'
+import { describe, expect, it } from 'vitest';
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
 
 describe('formatMesosShort', () => {
   it.each([
@@ -12,19 +12,19 @@ describe('formatMesosShort', () => {
     [1450000, '1.45m'],
     [10000000, '10m'],
   ])('shows %i as %s', (mesos, expected) => {
-    expect(formatMesosShort(mesos)).toBe(expected)
-  })
-})
+    expect(formatMesosShort(mesos)).toBe(expected);
+  });
+});
 
 describe('formatMesos', () => {
   it('shows exact prices with thousands separators', () => {
-    expect(formatMesos(1450000)).toBe('1,450,000')
-  })
-})
+    expect(formatMesos(1450000)).toBe('1,450,000');
+  });
+});
 
 describe('formatAgo', () => {
-  const now = new Date('2026-10-31T12:00:00Z')
-  const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000)
+  const now = new Date('2026-10-31T12:00:00Z');
+  const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
 
   it.each([
     [0, 'just now'],
@@ -35,8 +35,8 @@ describe('formatAgo', () => {
     [24 * 60, '1d ago'],
     [6 * 24 * 60, '6d ago'],
   ])('shows %i minutes ago as %s', (minutes, expected) => {
-    expect(formatAgo(before(minutes), now)).toBe(expected)
-  })
+    expect(formatAgo(before(minutes), now)).toBe(expected);
+  });
 
   it.each([
     [0, 'now'],
@@ -44,6 +44,6 @@ describe('formatAgo', () => {
     [180, '3h'],
     [2 * 24 * 60, '2d'],
   ])('shortly, shows %i minutes ago as %s', (minutes, expected) => {
-    expect(formatAgoShort(before(minutes), now)).toBe(expected)
-  })
-})
+    expect(formatAgoShort(before(minutes), now)).toBe(expected);
+  });
+});

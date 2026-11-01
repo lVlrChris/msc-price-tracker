@@ -5,6 +5,7 @@ Learning-first desktop app scaffold using Electron + React + TypeScript.
 ## Step 1 implemented: Electron shell
 
 This repo currently demonstrates:
+
 - Electron main process booting a BrowserWindow.
 - Preload script exposing a safe API bridge (`window.shellApi`).
 - React renderer calling IPC (`getShellInfo`) and rendering results.
@@ -136,7 +137,7 @@ Replaced by Drizzle in step 12. The first version was a hand-written runner appl
 - `drizzle.config.ts` - settings for the `drizzle-kit` CLI only.
 - Snapshots no longer repeat their visit's session, shop title and seller.
 - Before risky database work: `docker exec ms-price-tracker-db pg_dump -U postgres -Fc
-  ms_price_tracker > backups/<name>.dump` (`backups/` is git-ignored).
+ms_price_tracker > backups/<name>.dump` (`backups/` is git-ignored).
 
 ## Step 13 implemented: item list
 

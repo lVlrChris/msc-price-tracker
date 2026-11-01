@@ -58,7 +58,7 @@ its own owner.
 
 ## Storage in the database
 
-What you have *now* matters more than history:
+What you have _now_ matters more than history:
 
 - `characters`: name.
 - `inventory_slots`: owner (a character or storage), tab, slot number, item, quantity, seen at.

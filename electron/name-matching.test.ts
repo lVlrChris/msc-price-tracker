@@ -22,15 +22,27 @@ const catalog = buildCatalog([
 
 describe('matchName', () => {
   it('matches an exact name, ignoring case and extra spaces', () => {
-    expect(matchName('red  potion ', false, catalog)).toEqual({ itemId: 2000000, method: 'exact', candidates: 1 });
+    expect(matchName('red  potion ', false, catalog)).toEqual({
+      itemId: 2000000,
+      method: 'exact',
+      candidates: 1,
+    });
   });
 
   it('prefers the tradable item, then the lowest id, when a name belongs to several', () => {
-    expect(matchName('Red Cloth Vest', false, catalog)).toEqual({ itemId: 1040011, method: 'exact', candidates: 2 });
+    expect(matchName('Red Cloth Vest', false, catalog)).toEqual({
+      itemId: 1040011,
+      method: 'exact',
+      candidates: 2,
+    });
   });
 
   it('matches a truncated name by prefix when only one name fits', () => {
-    expect(matchName('Return Scroll to Lith...', true, catalog)).toEqual({ itemId: 2030001, method: 'prefix', candidates: 1 });
+    expect(matchName('Return Scroll to Lith...', true, catalog)).toEqual({
+      itemId: 2030001,
+      method: 'prefix',
+      candidates: 1,
+    });
   });
 
   it('leaves a truncated name unmatched when several different names fit', () => {
@@ -44,7 +56,11 @@ describe('matchName', () => {
   });
 
   it('fixes common misreads with a fuzzy match', () => {
-    expect(matchName('Blue Bamhoo Hat', false, catalog)).toEqual({ itemId: 1002000, method: 'fuzzy', candidates: 1 });
+    expect(matchName('Blue Bamhoo Hat', false, catalog)).toEqual({
+      itemId: 1002000,
+      method: 'fuzzy',
+      candidates: 1,
+    });
     expect(matchName('Walhi Throwing Stars', false, catalog)?.itemId).toBe(2070006);
     expect(matchName('Squishy Liguid', false, catalog)?.itemId).toBe(4000000);
   });

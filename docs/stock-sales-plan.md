@@ -9,7 +9,7 @@ Each row's stock is the small number on the item's icon, bottom left: 140 Slime 
 10 Return Scrolls. If the same listing has less stock on a later look, the difference
 was sold, at the price on the row.
 
-Today the only sales are greyed-out rows, and a row only turns grey when its *last*
+Today the only sales are greyed-out rows, and a row only turns grey when its _last_
 item sells. Stock drops catch every sale before that, so there will be far more of them.
 
 ## What the game does
@@ -21,7 +21,7 @@ Checked in the game, 2026-11-01:
   the icon is 3 bundles. A buyer takes whole bundles, so stock only drops in multiples of
   the bundle size. That gives a free check: a drop that isn't a multiple is a misread.
 - **A seller can't take back part of a stack.** A lower stock with the row still there is a
-  sale, *unless the shop was closed and reopened in between* (see below).
+  sale, _unless the shop was closed and reopened in between_ (see below).
 - **Greyed out means sold out.** A greyed row shows no number: its stock is 0.
 
 ## Closed and reopened shops
@@ -39,7 +39,7 @@ a shop was reopened between two looks:
 
 When any sign shows, treat it as a new shop: count no stock drops between those two looks,
 and this look becomes the new starting point. A reopen without
-either sign can't be seen, so stock-drop sales are *inferred*, not *seen*: keep the kind on
+either sign can't be seen, so stock-drop sales are _inferred_, not _seen_: keep the kind on
 every sale, so screens can tell them apart. Reopens get likelier the longer the gap, which is
 why the comparison window below is short.
 
@@ -71,17 +71,17 @@ up to 24 hours back (a first guess: longer finds more sales but more reopened sh
 
 A small pure function `stockSale(previous, current)`, unit tested:
 
-| Earlier | Now | Result |
-|---|---|---|
-| stock 10 | stock 7, same price | 3 sold at that price |
-| stock 4 | row greyed out | 4 sold (replaces counting the grey row as 1 sale) |
-| stock 300, bundle 100 | stock 250 | not a multiple of 100: misread, no sale |
-| stock 10 | stock 7, shop reopened | no sale (see above) |
-| stock 7 | stock 10 | restocked, no sale |
-| stock 10, price A | stock 7, price B | no sale counted: the 3 may have sold before or after the change, at either price |
-| row there | row gone (not greyed) | new shop: no sale, start over |
-| 2 identical rows | 1 of them left | new shop: no sale, start over |
-| stock unknown | anything | no sale |
+| Earlier               | Now                    | Result                                                                           |
+| --------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| stock 10              | stock 7, same price    | 3 sold at that price                                                             |
+| stock 4               | row greyed out         | 4 sold (replaces counting the grey row as 1 sale)                                |
+| stock 300, bundle 100 | stock 250              | not a multiple of 100: misread, no sale                                          |
+| stock 10              | stock 7, shop reopened | no sale (see above)                                                              |
+| stock 7               | stock 10               | restocked, no sale                                                               |
+| stock 10, price A     | stock 7, price B       | no sale counted: the 3 may have sold before or after the change, at either price |
+| row there             | row gone (not greyed)  | new shop: no sale, start over                                                    |
+| 2 identical rows      | 1 of them left         | new shop: no sale, start over                                                    |
+| stock unknown         | anything               | no sale                                                                          |
 
 The sale happened somewhere between the two looks, so store both times: `sold_after`
 (earlier look) and `sold_before` (this look). With looks days apart, that's a wide window,

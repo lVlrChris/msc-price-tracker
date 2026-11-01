@@ -23,9 +23,15 @@ function readAll(): Partial<Record<WindowName, Saved>> {
 
 // Only if it is still on a connected screen (a monitor may have been unplugged).
 function onScreen(bounds: Rectangle): boolean {
-  return screen.getAllDisplays().some(({ workArea: a }) =>
-    bounds.x < a.x + a.width && bounds.x + bounds.width > a.x && bounds.y < a.y + a.height && bounds.y + bounds.height > a.y,
-  );
+  return screen
+    .getAllDisplays()
+    .some(
+      ({ workArea: a }) =>
+        bounds.x < a.x + a.width &&
+        bounds.x + bounds.width > a.x &&
+        bounds.y < a.y + a.height &&
+        bounds.y + bounds.height > a.y,
+    );
 }
 
 export function savedWindow(name: WindowName): Saved | null {

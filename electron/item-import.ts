@@ -28,7 +28,11 @@ export async function importItems(): Promise<number> {
         .onConflictDoUpdate({
           target: items.id,
           // `excluded` is Postgres's name for the row this INSERT tried to add.
-          set: { name: sql`excluded.name`, category: sql`excluded.category`, isCash: sql`excluded.is_cash` },
+          set: {
+            name: sql`excluded.name`,
+            category: sql`excluded.category`,
+            isCash: sql`excluded.is_cash`,
+          },
         });
     }
   });

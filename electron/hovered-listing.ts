@@ -13,7 +13,11 @@ export type SlotMemory = { visitId: number; rows: Map<number, ShopRow> };
 // Adds a frame's rows to what's remembered about this visit. A slot that now shows a
 // different listing means you scrolled (or something sold), and then the other
 // remembered slots can't be trusted either: start over from this frame.
-export function rememberRows(memory: SlotMemory | null, visitId: number, rows: ShopRow[]): SlotMemory {
+export function rememberRows(
+  memory: SlotMemory | null,
+  visitId: number,
+  rows: ShopRow[],
+): SlotMemory {
   const remembered = memory?.visitId === visitId ? memory.rows : new Map<number, ShopRow>();
   const moved = rows.some((row) => {
     const before = remembered.get(row.slot);

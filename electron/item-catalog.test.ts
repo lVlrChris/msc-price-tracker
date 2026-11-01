@@ -14,7 +14,9 @@ describe('parseItemList', () => {
   });
 
   it('trims spaces around names', () => {
-    expect(parseItemList([apiItem(1002000, ' Blue Bandana ', 'Equip')])[0].name).toBe('Blue Bandana');
+    expect(parseItemList([apiItem(1002000, ' Blue Bandana ', 'Equip')])[0].name).toBe(
+      'Blue Bandana',
+    );
   });
 
   it('skips entries that are missing a field or have the wrong type', () => {

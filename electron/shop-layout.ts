@@ -18,11 +18,21 @@ export const TITLE: Region = { x: -124, y: -52, width: 480, height: 16 };
 export const SELLER: Region = { x: -125, y: 76, width: 81, height: 13 };
 
 export function nameLine(slot: number): Region {
-  return { x: ROWS.textX, y: ROWS.nameY + slot * ROWS.pitch, width: ROWS.textWidth, height: ROWS.lineHeight };
+  return {
+    x: ROWS.textX,
+    y: ROWS.nameY + slot * ROWS.pitch,
+    width: ROWS.textWidth,
+    height: ROWS.lineHeight,
+  };
 }
 
 export function priceLine(slot: number): Region {
-  return { x: ROWS.textX, y: ROWS.priceY + slot * ROWS.pitch, width: ROWS.textWidth, height: ROWS.lineHeight };
+  return {
+    x: ROWS.textX,
+    y: ROWS.priceY + slot * ROWS.pitch,
+    width: ROWS.textWidth,
+    height: ROWS.lineHeight,
+  };
 }
 
 // A hover tooltip opens just below and right of the cursor. Its box's top (where the

@@ -49,7 +49,9 @@ app.on('second-instance', () => {
 
 // item-icon:// serves item icons to the renderer. Declared before the app is ready, as
 // Electron requires; `standard` makes it parse like http (item-icon://item/2000000).
-protocol.registerSchemesAsPrivileged([{ scheme: ICON_SCHEME, privileges: { standard: true, secure: true } }]);
+protocol.registerSchemesAsPrivileged([
+  { scheme: ICON_SCHEME, privileges: { standard: true, secure: true } },
+]);
 
 function createWindow() {
   const saved = savedWindow('main');
@@ -97,7 +99,11 @@ function loadRenderer(window: BrowserWindow, hash?: string) {
 
 function showScanPanel() {
   afterPanel = 'scan-ended';
-  openScanPanel({ preload, load: (panel) => loadRenderer(panel, 'scan'), onClosed: scanPanelClosed });
+  openScanPanel({
+    preload,
+    load: (panel) => loadRenderer(panel, 'scan'),
+    onClosed: scanPanelClosed,
+  });
 }
 
 function scanPanelClosed() {
@@ -212,7 +218,8 @@ void app.whenReady().then(() => {
   });
 
   ipcMain.handle('captures:keep', (_event, input: unknown) => {
-    if (!isKeepCaptureInput(input)) throw new Error('input must be a shop capture with its reading');
+    if (!isKeepCaptureInput(input))
+      throw new Error('input must be a shop capture with its reading');
     return keepCapture(input);
   });
 
@@ -223,16 +230,21 @@ void app.whenReady().then(() => {
   });
 
   ipcMain.handle('capture:list-windows', () => {
-    const own = [mainWindow, getScanPanel()].flatMap((window) => (window ? [window.getMediaSourceId()] : []));
+    const own = [mainWindow, getScanPanel()].flatMap((window) =>
+      window ? [window.getMediaSourceId()] : [],
+    );
     return listWindows(own);
   });
 
   ipcMain.handle('ocr:read-shop', (_event, shopImage: unknown, origin: unknown) => {
     if (!isRgbaImage(shopImage)) throw new Error('shopImage must be RGBA pixels with their size');
     if (
-      typeof origin !== 'object' || origin === null ||
-      !('x' in origin) || !('y' in origin) ||
-      !Number.isInteger(origin.x) || !Number.isInteger(origin.y)
+      typeof origin !== 'object' ||
+      origin === null ||
+      !('x' in origin) ||
+      !('y' in origin) ||
+      !Number.isInteger(origin.x) ||
+      !Number.isInteger(origin.y)
     ) {
       throw new Error('origin must be { x, y } integers');
     }
@@ -250,7 +262,8 @@ void app.whenReady().then(() => {
 
   handleDb('items:resolve-names', (_event, names: unknown) => {
     if (
-      !Array.isArray(names) || names.length > 50 ||
+      !Array.isArray(names) ||
+      names.length > 50 ||
       !names.every((name) => typeof name === 'string' && name.length <= 200)
     ) {
       throw new Error('names must be a list of at most 50 strings');
@@ -283,13 +296,22 @@ void app.whenReady().then(() => {
       throw new Error('itemId must be an integer');
     }
     if (changes === undefined) return watchItem(itemId);
-    if (typeof changes !== 'object' || changes === null) throw new Error('changes must be an object');
+    if (typeof changes !== 'object' || changes === null)
+      throw new Error('changes must be an object');
     const { targetPrice, note } = changes as Record<string, unknown>;
     if (
-      targetPrice !== undefined && targetPrice !== null &&
-      !(typeof targetPrice === 'number' && Number.isInteger(targetPrice) && targetPrice >= 0 && targetPrice <= MAX_MESOS)
+      targetPrice !== undefined &&
+      targetPrice !== null &&
+      !(
+        typeof targetPrice === 'number' &&
+        Number.isInteger(targetPrice) &&
+        targetPrice >= 0 &&
+        targetPrice <= MAX_MESOS
+      )
     ) {
-      throw new Error(`targetPrice must be left out, null, or a whole number from 0 to ${MAX_MESOS}`);
+      throw new Error(
+        `targetPrice must be left out, null, or a whole number from 0 to ${MAX_MESOS}`,
+      );
     }
     if (note !== undefined && note !== null && !(typeof note === 'string' && note.length <= 500)) {
       throw new Error('note must be left out, null, or a string of at most 500 characters');
@@ -301,10 +323,8 @@ void app.whenReady().then(() => {
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
-    const { sessionId, capturedAt, shopTitle, sellerName, imageHash, rows, tooltip } = input as Record<
-      string,
-      unknown
-    >;
+    const { sessionId, capturedAt, shopTitle, sellerName, imageHash, rows, tooltip } =
+      input as Record<string, unknown>;
     if (typeof sessionId !== 'number' || !Number.isInteger(sessionId)) {
       throw new Error('sessionId must be an integer');
     }
@@ -320,8 +340,17 @@ void app.whenReady().then(() => {
     if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isShopRow)) {
       throw new Error('rows must be a non-empty list of shop rows');
     }
-    if (tooltip !== null && !isShopTooltip(tooltip)) throw new Error('tooltip must be null or a shop tooltip');
-    const saved = await saveShopSnapshot({ sessionId, capturedAt, shopTitle, sellerName, imageHash, rows, tooltip });
+    if (tooltip !== null && !isShopTooltip(tooltip))
+      throw new Error('tooltip must be null or a shop tooltip');
+    const saved = await saveShopSnapshot({
+      sessionId,
+      capturedAt,
+      shopTitle,
+      sellerName,
+      imageHash,
+      rows,
+      tooltip,
+    });
     // Match new names right away, without holding up the save or failing it.
     matchNewNames().catch((error) => console.error(error));
 

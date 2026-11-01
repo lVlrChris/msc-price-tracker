@@ -20,7 +20,10 @@ export const LIST_BOTTOM: Line = { y: 339, colors: [[104, 121, 137]] };
 // White normally; orange when you've clicked (selected) the row.
 const underline = (slot: number): Line => ({
   y: 114 + slot * ROWS.pitch,
-  colors: [[249, 255, 255], [228, 155, 45]],
+  colors: [
+    [249, 255, 255],
+    [228, 155, 45],
+  ],
 });
 const separatorBelow = (slot: number): Line => ({
   y: 134 + slot * ROWS.pitch,

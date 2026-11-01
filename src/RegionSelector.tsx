@@ -1,9 +1,9 @@
-import { useRef, useState, type PointerEvent } from 'react'
-import type { CaptureFrame, Region } from '../shared/types'
+import { useRef, useState, type PointerEvent } from 'react';
+import type { CaptureFrame, Region } from '../shared/types';
 
-type Point = { x: number; y: number }
+type Point = { x: number; y: number };
 
-export type Box = { region: Region; className: string }
+export type Box = { region: Region; className: string };
 
 function toRegion(a: Point, b: Point): Region {
   return {
@@ -11,57 +11,57 @@ function toRegion(a: Point, b: Point): Region {
     y: Math.min(a.y, b.y),
     width: Math.abs(a.x - b.x),
     height: Math.abs(a.y - b.y),
-  }
+  };
 }
 
 function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
+  return Math.min(Math.max(value, min), max);
 }
 
 type Props = {
-  frame: CaptureFrame
-  boxes: Box[]
-  onDraw: (region: Region) => void
-}
+  frame: CaptureFrame;
+  boxes: Box[];
+  onDraw: (region: Region) => void;
+};
 
 export function RegionSelector({ frame, boxes, onDraw }: Props) {
-  const imgRef = useRef<HTMLImageElement>(null)
-  const [dragStart, setDragStart] = useState<Point | null>(null)
-  const [draft, setDraft] = useState<Region | null>(null)
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [dragStart, setDragStart] = useState<Point | null>(null);
+  const [draft, setDraft] = useState<Region | null>(null);
 
   // The image is shown scaled down, so convert mouse position (screen pixels)
   // into image pixels before using it.
   const toImagePoint = (e: PointerEvent): Point => {
-    const rect = imgRef.current!.getBoundingClientRect()
-    const scale = frame.width / rect.width
+    const rect = imgRef.current!.getBoundingClientRect();
+    const scale = frame.width / rect.width;
     return {
       x: Math.round(clamp(e.clientX - rect.left, 0, rect.width) * scale),
       y: Math.round(clamp(e.clientY - rect.top, 0, rect.height) * scale),
-    }
-  }
+    };
+  };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     // Keep receiving move/up events even if the pointer leaves the image mid-drag.
-    e.currentTarget.setPointerCapture(e.pointerId)
-    const point = toImagePoint(e)
-    setDragStart(point)
-    setDraft(toRegion(point, point))
-  }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const point = toImagePoint(e);
+    setDragStart(point);
+    setDraft(toRegion(point, point));
+  };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragStart) return
-    setDraft(toRegion(dragStart, toImagePoint(e)))
-  }
+    if (!dragStart) return;
+    setDraft(toRegion(dragStart, toImagePoint(e)));
+  };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragStart) return
-    const finished = toRegion(dragStart, toImagePoint(e))
-    setDragStart(null)
-    setDraft(null)
-    if (finished.width > 5 && finished.height > 5) onDraw(finished)
-  }
+    if (!dragStart) return;
+    const finished = toRegion(dragStart, toImagePoint(e));
+    setDragStart(null);
+    setDraft(null);
+    if (finished.width > 5 && finished.height > 5) onDraw(finished);
+  };
 
-  const shown = draft ? [...boxes, { region: draft, className: 'region-box draft' }] : boxes
+  const shown = draft ? [...boxes, { region: draft, className: 'region-box draft' }] : boxes;
 
   return (
     <div
@@ -85,5 +85,5 @@ export function RegionSelector({ frame, boxes, onDraw }: Props) {
         />
       ))}
     </div>
-  )
+  );
 }
