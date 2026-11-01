@@ -7,6 +7,7 @@ import { ItemIcon } from './ItemIcon';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
 import { PriceChart } from './PriceChart';
+import { WatchButton, WatchedMark } from './WatchButton';
 
 const SEARCH_DELAY_MS = 200;
 
@@ -24,11 +25,48 @@ export function LookupView({ onScan }: Props) {
   const [selected, setSelected] = useState<ItemRef | null>(null);
   const [summary, setSummary] = useState<DataSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The ids of watched items. Kept here, not in the card, so the list's marks and the
+  // card's button always agree.
+  const [watchedIds, setWatchedIds] = useState<Set<number>>(new Set());
+
+  const isWatched = (item: ItemRef) => item.itemId !== null && watchedIds.has(item.itemId);
+
+  // Updates go through `prev`: a reply can arrive after another click changed the set.
+  const toggleWatch = (item: ItemRef) => {
+    // A const, unlike item.itemId, stays narrowed to number inside the callbacks below.
+    const { itemId } = item;
+    if (itemId === null) return; // a cut-off name with no item can't be watched
+    if (watchedIds.has(itemId)) {
+      window.shellApi
+        .unwatchItem(itemId)
+        // false means it was already gone; either way it isn't watched now.
+        .then(() =>
+          setWatchedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(itemId);
+            return next;
+          }),
+        )
+        .catch((err) => setError(errorText(err)));
+    } else {
+      window.shellApi
+        .watchItem(itemId)
+        .then(() => setWatchedIds((prev) => new Set(prev).add(itemId)))
+        .catch((err) => setError(errorText(err)));
+    }
+  };
 
   useEffect(() => {
     window.shellApi
       .getDataSummary()
       .then(setSummary)
+      .catch((err) => setError(errorText(err)));
+  }, []);
+
+  useEffect(() => {
+    window.shellApi
+      .listWatchlist()
+      .then((watched) => setWatchedIds(new Set(watched.map((w) => w.itemId))))
       .catch((err) => setError(errorText(err)));
   }, []);
 
@@ -113,6 +151,7 @@ export function LookupView({ onScan }: Props) {
                     <span className="item-label">
                       <ItemIcon itemId={item.itemId} />
                       <span className="item-name">{item.name}</span>
+                      {isWatched(item) ? <WatchedMark /> : null}
                     </span>
                     <ListFigure lead={headline(item)} />
                     <span className="age">
@@ -130,7 +169,11 @@ export function LookupView({ onScan }: Props) {
           {noDataYet ? (
             <FirstRun onScan={onScan} />
           ) : selected ? (
-            <ItemCard item={selected} />
+            <ItemCard
+              item={selected}
+              watched={isWatched(selected)}
+              onToggleWatch={() => toggleWatch(selected)}
+            />
           ) : null}
         </section>
       </div>
@@ -206,7 +249,13 @@ function sellerLabel(sellers: number): string {
   return `${sellers} ${sellers === 1 ? 'seller' : 'sellers'}`;
 }
 
-function ItemCard({ item }: { item: ItemRef }) {
+type ItemCardProps = {
+  item: ItemRef;
+  watched: boolean;
+  onToggleWatch: () => void;
+};
+
+function ItemCard({ item, watched, onToggleWatch }: ItemCardProps) {
   // Keyed by item: while a new item loads, the card shows its name, never the old numbers.
   const key = itemKey(item);
   const { itemId, name } = item;
@@ -241,6 +290,7 @@ function ItemCard({ item }: { item: ItemRef }) {
       <div className="item-heading">
         <ItemIcon itemId={itemId} large />
         <h2 className="item-title">{name}</h2>
+        {itemId !== null ? <WatchButton watched={watched} onToggle={onToggleWatch} /> : null}
       </div>
       {error ? <p className="error">{error}</p> : null}
       {overview === null ? (

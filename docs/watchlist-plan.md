@@ -1,6 +1,6 @@
 # Plan: watchlist
 
-Written 2026-11-01. Not built yet.
+Written 2026-11-01. Steps 1 and 2 (toggle) built; the Watchlist screen and the scan panel are next.
 
 ## The idea
 
@@ -48,13 +48,16 @@ names still count once they're matched.
 ## Design
 
 DESIGN.md gives each colour one job (gold price, jade selection, violet sold, apricot thin
-data), and "watched" isn't one of them. Decide in the design pass, with the impeccable skill,
-whether it's a glyph, a new colour, or something else. Don't borrow an existing one.
+data), and "watched" isn't one of them. Decided in the design pass (2026-11-01): a **bell**,
+with no colour of its own. Off is an outline in Latte, on is filled in Cream Ink. A bell says
+what a watch does (you get told), and the scan panel can make it "ring" for below-target finds.
+The card has a Watch / Watching button; a watched list line has a small bell after the name.
 
 ## Steps
 
 1. The `watchlist` table and main-process functions to add, remove and list (Drizzle).
-2. Watch toggles on Item detail and Lookup, and the Watchlist screen.
+2. Watch toggle on the item card and a mark on Lookup's list lines (done), and the Watchlist
+   screen.
 3. A pure function `watchMatch(row, watchlist)` → none, maybe, seen or below target, with
    tests (truncated names, bundles, no target set).
 4. Scan panel marks, log lines and the notification.

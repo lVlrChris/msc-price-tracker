@@ -404,6 +404,30 @@ input::placeholder {
   gap: 1rem;
 }
 
+/* Watched: a bell, no colour of its own (every colour already has a job). Off is an
+   outline in latte; on, the bell fills in ink. */
+.watch-button {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.watch-button svg {
+  color: var(--muted);
+}
+
+.watch-button[aria-pressed='true'] svg {
+  color: var(--ink);
+}
+
+.watched-mark {
+  flex: none;
+  display: inline-flex;
+  color: var(--muted);
+}
+
 .item-title {
   margin: 0;
   font-size: 1.45rem;

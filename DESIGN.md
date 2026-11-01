@@ -296,6 +296,7 @@ Quiet, warm and tactile; only one shouts.
 - **Low data:** when `dataStrength` (src/data-strength.ts) says low (fewer than 5 in 7 days, or fewer than 3 sellers), an apricot 14px warning glyph sits before the count ("⚠ 5 listings"); screen readers hear "Low data:" first, and the row's title gives the sellers.
 - **Nothing this week:** the last known price goes out of live colour (Latte price, greyed drop) and the evidence reads "none this week".
 - **Loading:** 48px Roasted Panel skeleton tiles at 60% opacity.
+- **Watched:** a 14px filled bell in Latte right after the name, outside its ellipsis so it stays visible on a cut-off name; screen readers hear "Watched". It has no colour of its own (every colour already has a job): the bell's shape carries the meaning.
 
 ### Item Icon
 
@@ -304,6 +305,7 @@ The item's own pixel-art icon from the game (maplestory.io), beside its name: th
 ### Cards / Containers
 
 - **Answer card:** 18px radius, Roasted Panel, Hairline border, card float shadow, 1.5rem 1.6rem 1.25rem padding. Order: item name, evidence line, headline (drop + headline price, key facts), chart.
+- **Watch toggle:** at the right of the card heading, a default button with a 16px bell: an outline in Latte and "Watch" when off, filled in Cream Ink and "Watching" when on (`aria-pressed`). Only for items; a cut-off name that fits several items has none, since a watch needs an item.
 - **Evidence line:** what the headline rests on, in Latte: "5 listings · 1 seller · seen on 1 of the last 7 days". On low data it starts with the Low data mark: the apricot glyph and "Low data" in Cream Ink at 600.
 - **Headline:** the price says which figure it is: "sold for · median of 5 sales" or "cheapest asking price" (asking, never passed off as sold). Facts beside it give the other figures: Typical asking and Sold for (with its sale count in Latte), or Cheapest asking when sales lead. Nothing this week: "Not seen in the last 7 days." and the last known price in Latte with a greyed drop, "cheapest asking price, last seen 22 Oct".
 - **Panels (developer tabs):** 16px radius, Roasted Panel, Hairline border, no shadow, 1.25rem 1.4rem padding; Latte paragraphs.

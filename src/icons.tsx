@@ -46,6 +46,19 @@ export function WarningIcon(props: IconProps) {
   );
 }
 
+// Watched items. Outline when off; `filled` (in the text colour) when the item is watched.
+export function BellIcon({ filled = false, ...props }: IconProps & { filled?: boolean }) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M10 3a4.75 4.75 0 0 0-4.75 4.75v3.75L3.75 14h12.5l-1.5-2.5V7.75A4.75 4.75 0 0 0 10 3z"
+        fill={filled ? 'currentColor' : 'none'}
+      />
+      <path d="M8.25 16.5a1.75 1.75 0 0 0 3.5 0" />
+    </Svg>
+  );
+}
+
 export function CheckIcon(props: IconProps) {
   return (
     <Svg {...props}>
