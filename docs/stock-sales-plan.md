@@ -34,8 +34,11 @@ a shop was reopened between two looks:
   has none. If the earlier look had greyed rows and this one doesn't, the shop was reopened.
 - **Rows changed order.** Rows only shift up when one is removed; a reopened shop can be in
   any order.
+- **A row vanished.** A sold-out row stays greyed, so a row that's simply gone means the
+  seller changed the shop.
 
-When either sign shows, count no stock drops between those two looks. A reopen without
+When any sign shows, treat it as a new shop: count no stock drops between those two looks,
+and this look becomes the new starting point. A reopen without
 either sign can't be seen, so stock-drop sales are *inferred*, not *seen*: keep the kind on
 every sale, so screens can tell them apart. Reopens get likelier the longer the gap, which is
 why the comparison window below is short.
@@ -56,8 +59,10 @@ fixtures. This is fast and exact, like the shop detection.
 ## Same listing, later look
 
 Two records are the same listing when they have the same seller, item name, bundle size and
-price. The slot doesn't count: rows move up when another row is removed. When one seller has
-two identical rows (rare), pair them in slot order.
+price. The slot doesn't count: rows move up when another row is removed. A seller can have
+identical rows. As long as their number stays the same, pair them in slot order. When one of
+them is gone, there's no telling which one sold what, so treat it as a new shop (decided
+2026-11-01).
 
 Compare with the latest earlier record of that listing, from this visit or an earlier one,
 up to 24 hours back (a first guess: longer finds more sales but more reopened shops).
@@ -74,7 +79,8 @@ A small pure function `stockSale(previous, current)`, unit tested:
 | stock 10 | stock 7, shop reopened | no sale (see above) |
 | stock 7 | stock 10 | restocked, no sale |
 | stock 10, price A | stock 7, price B | no sale counted: the 3 may have sold before or after the change, at either price |
-| row there | row gone | unknown (sold out and removed, or taken back): no sale |
+| row there | row gone (not greyed) | new shop: no sale, start over |
+| 2 identical rows | 1 of them left | new shop: no sale, start over |
 | stock unknown | anything | no sale |
 
 The sale happened somewhere between the two looks, so store both times: `sold_after`

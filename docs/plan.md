@@ -84,6 +84,9 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 - [stock-sales-plan.md](stock-sales-plan.md): sales from stock that dropped between looks.
 - [low-data-plan.md](low-data-plan.md): which figure leads, and the Low data mark.
 - [price-verdict-plan.md](price-verdict-plan.md): cheap / typical / pricey on scanned prices.
+- [inventory-plan.md](inventory-plan.md): read your inventory and storage by their icons.
+- [watchlist-plan.md](watchlist-plan.md): items you're looking for, marked while scanning.
+- [map-plan.md](map-plan.md): the map each shop is in, read from the minimap.
 
 ## Open questions
 

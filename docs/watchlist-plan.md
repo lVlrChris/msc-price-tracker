@@ -1,0 +1,67 @@
+# Plan: watchlist
+
+Written 2026-11-01. Not built yet.
+
+## The idea
+
+You put items you're looking for on a watchlist. When a scan reads a shop row with a watched
+item, the scan panel says so right away, more strongly when the price is at or below what you
+want to pay. Later a sound plays too, so you notice without watching the panel.
+
+## What a watched item holds
+
+`watchlist` table: the item (`items.id`), an optional **target price** per unit, an optional
+note, and when it was added. Watching by item, not by raw name, means misread and truncated
+names still count once they're matched.
+
+- **Truncated names that fit several items** ("Overall Armor DEF Scroll..."): if a watched item
+  is among them, it's a "maybe" until a tooltip settles it ([tooltip-plan.md](tooltip-plan.md)).
+- **Per unit,** so "100 for 500,000" is compared as 5,000 each, as in
+  [price-verdict-plan.md](price-verdict-plan.md).
+
+## Adding and removing
+
+- A watch toggle on Item detail and in Lookup's results.
+- From the scan panel: a row you see while scanning can be watched with one click.
+- A Watchlist screen: each item with its target, lowest asking price now, where it was last
+  seen (seller, shop title, when), sold median, and the Low data mark
+  ([low-data-plan.md](low-data-plan.md)).
+
+"Where" is the seller, the shop title and the map from the minimap
+([map-plan.md](map-plan.md)). An hour later the seller may be gone: show the age prominently.
+
+## In the scan panel
+
+- A watched row is marked, and the event log says "Watched: Red Bandana, 899 at Calbiin's shop".
+- **At or below target:** a stronger mark and a Windows notification, so it's noticed even
+  when the panel is covered.
+- Once per listing per visit. The duplicate check that already skips rows within a visit
+  decides what counts as "already told you".
+
+## Sound (later)
+
+- A short sound bundled with the app, played by the scan panel.
+- Only for at-or-below-target matches by default; a plain "watched item seen" sound would
+  go off constantly for common items.
+- On/off and volume in Settings.
+
+## Design
+
+DESIGN.md gives each colour one job (gold price, jade selection, violet sold, apricot thin
+data), and "watched" isn't one of them. Decide in the design pass, with the impeccable skill,
+whether it's a glyph, a new colour, or something else. Don't borrow an existing one.
+
+## Steps
+
+1. The `watchlist` table and main-process functions to add, remove and list (Drizzle).
+2. Watch toggles on Item detail and Lookup, and the Watchlist screen.
+3. A pure function `watchMatch(row, watchlist)` → none, maybe, seen or below target, with
+   tests (truncated names, bundles, no target set).
+4. Scan panel marks, log lines and the notification.
+5. Sound and its settings.
+
+## Later, with the inventory
+
+Watched items are what you're *looking for*; the inventory ([inventory-plan.md](inventory-plan.md))
+is what you *have*. The sell list is the other direction: things you have, priced, and maybe
+"watched to sell", to follow the price of something before you list it.
