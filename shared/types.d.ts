@@ -150,6 +150,13 @@ export type DataCounts = {
   lastSeen: Date | null; // the latest one ever, also before the window; null if never
 };
 
+// What a scanned price is compared with (docs/price-verdict-plan.md): the item's for-sale
+// listings over the last 7 days, from other shop visits than the one being judged.
+export type PriceContext = ItemRef & {
+  asking: DataCounts; // those listings: how many, from how many sellers
+  unitPrices: number[]; // their prices per unit (price / bundle), cheapest first
+};
+
 // An item's price figures over the recent window (7 days). The Lookup list and the item
 // card both get them, so both lead with the same number (headline() in src/headline.ts).
 export type PriceFigures = {
@@ -227,6 +234,8 @@ export interface ShellApi {
   getDataSummary: () => Promise<DataSummary>;
   getItemOverview: (item: ItemRef) => Promise<ItemOverview>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
+  // Leaves out the visit's own listings, so a row isn't compared with itself.
+  getPriceContext: (items: ItemRef[], excludeVisitId: number | null) => Promise<PriceContext[]>;
   keepCapture: (input: KeepCaptureInput) => Promise<void>;
   openCapturesFolder: () => Promise<void>;
   watchItem: (itemId: number, changes?: WatchChanges) => Promise<Watch>;

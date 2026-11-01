@@ -13,6 +13,7 @@ import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
 import type { SavedShop } from '../shared/types.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
+import { getPriceContext, isItemRefList } from './price-context.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
@@ -269,6 +270,16 @@ void app.whenReady().then(() => {
       throw new Error('names must be a list of at most 50 strings');
     }
     return resolveNames(names as string[]);
+  });
+
+  handleDb('items:price-context', (_event, items: unknown, excludeVisitId: unknown) => {
+    if (!isItemRefList(items)) {
+      throw new Error('items must be a list of at most 50 { itemId, name } objects');
+    }
+    if (excludeVisitId !== null && !Number.isInteger(excludeVisitId)) {
+      throw new Error('excludeVisitId must be null or an integer');
+    }
+    return getPriceContext(items, excludeVisitId as number | null);
   });
 
   handleDb('items:overview', (_event, item: unknown) => {

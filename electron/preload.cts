@@ -26,6 +26,8 @@ const shellApi: ShellApi = {
   getDataSummary: () => ipcRenderer.invoke('items:summary'),
   getItemOverview: (item) => ipcRenderer.invoke('items:overview', item),
   resolveNames: (names) => ipcRenderer.invoke('items:resolve-names', names),
+  getPriceContext: (items, excludeVisitId) =>
+    ipcRenderer.invoke('items:price-context', items, excludeVisitId),
   keepCapture: (input) => ipcRenderer.invoke('captures:keep', input),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
   watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
   CaptureSource,
+  ItemRef,
   MainView,
   Point,
+  PriceContext,
   ResolvedName,
   SavedShop,
   ScanSession,
@@ -13,6 +15,7 @@ import { openCapture, type CaptureStream } from './capture';
 import { formatMesos, formatMesosShort } from './format';
 import { CheckIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
+import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
 import { findShop, MATCH_THRESHOLD } from './template-match';
@@ -84,9 +87,24 @@ const STALE: Problem['kind'][] = ['no-shop', 'no-match', 'frozen', 'window-lost'
 
 type Visit = { id: number; title: string; seller: string; newRows: number };
 
-// What the scan knows about the names it read: the item each name was matched to, and
-// the full names hover tooltips showed for listings in the current shop.
-type Names = { matched: Record<string, ResolvedName>; hovered: Record<string, string> };
+// What the scan knows about the names it read: the item each name was matched to, the
+// full name (and its item) hover tooltips showed for listings in the current shop, and,
+// per item, what this shop's prices are compared with (keyed by itemKey).
+type Names = {
+  matched: Record<string, ResolvedName>;
+  hovered: Record<string, { title: string; itemId: number | null }>;
+  contexts: Record<string, PriceContext>;
+};
+
+// The item a row is a listing of, as Lookup groups them: the item its tooltip showed,
+// else its name's match, else its raw name.
+function rowItem(row: ShopRow, names: Names): ItemRef {
+  const tooltip = names.hovered[listingKey(row)];
+  if (tooltip?.itemId != null) return { itemId: tooltip.itemId, name: tooltip.title };
+  const match = names.matched[row.name];
+  if (match) return { itemId: match.itemId, name: match.itemName };
+  return { itemId: null, name: row.name };
+}
 
 // One listing, the same way the main process tells listings apart.
 function listingKey(row: ShopRow): string {
@@ -129,6 +147,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   const matched: Names['matched'] = {};
   const asked = new Set<string>(); // names already looked up (matched or not)
   let hovered: Names['hovered'] = {};
+  // Per shop visit: the visit's own listings are left out of its comparisons.
+  let contexts: Names['contexts'] = {};
   // The last reading of each slot in this shop: the hovered row is hidden by its own
   // tooltip, so its listing comes from an earlier capture.
   let slotRows = new Map<number, ShopRow>();
@@ -258,6 +278,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
               if (saved.visitId !== currentVisit) {
                 currentVisit = saved.visitId;
                 hovered = {};
+                contexts = {};
                 slotRows = new Map();
                 ui.addLog(
                   `${saved.newVisit ? 'New shop' : 'Back at'}: ${newReading.title || 'untitled shop'}`,
@@ -270,9 +291,15 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
               if (
                 saved.hovered &&
                 hoveredRow &&
-                hovered[listingKey(hoveredRow)] !== saved.hovered.title
+                hovered[listingKey(hoveredRow)]?.title !== saved.hovered.title
               ) {
-                hovered = { ...hovered, [listingKey(hoveredRow)]: saved.hovered.title };
+                hovered = {
+                  ...hovered,
+                  [listingKey(hoveredRow)]: {
+                    title: saved.hovered.title,
+                    itemId: saved.hovered.itemId,
+                  },
+                };
                 ui.addLog(`Row ${saved.hovered.slot + 1} is ${saved.hovered.title}`);
               }
               for (const row of newReading.rows) slotRows.set(row.slot, row);
@@ -286,7 +313,29 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 for (const found of await window.shellApi.resolveNames(fresh))
                   matched[found.nameRaw] = found;
               }
-              ui.setNames({ matched: { ...matched }, hovered });
+
+              // What each for-sale row's price is compared with, asked once per item per shop.
+              const names: Names = { matched: { ...matched }, hovered, contexts };
+              const wanted = new Map<string, ItemRef>();
+              for (const row of newReading.rows) {
+                if (row.price === null || row.soldOut) continue;
+                const item = rowItem(row, names);
+                if (!(itemKey(item) in contexts)) wanted.set(itemKey(item), item);
+              }
+              if (wanted.size > 0) {
+                try {
+                  const found = await window.shellApi.getPriceContext(
+                    [...wanted.values()].slice(0, 50),
+                    currentVisit,
+                  );
+                  contexts = { ...contexts };
+                  for (const context of found) contexts[itemKey(context)] = context;
+                } catch (err) {
+                  // Without it the rows just show no verdict; the scan goes on.
+                  ui.addLog(`Couldn't compare prices: ${errorText(err)}`, 'warn');
+                }
+              }
+              ui.setNames({ ...names, contexts });
             }
           }
         }
@@ -321,7 +370,7 @@ export function ScanPanel() {
   const [totals, setTotals] = useState({ shops: 0, rows: 0 });
   const [log, setLog] = useState<LogEntry[]>([]);
   const [now, setNow] = useState(() => new Date());
-  const [names, setNames] = useState<Names>({ matched: {}, hovered: {} });
+  const [names, setNames] = useState<Names>({ matched: {}, hovered: {}, contexts: {} });
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
@@ -598,7 +647,7 @@ function SoldCoin() {
 
 // The name to show, and where it came from when it isn't exactly what OCR read.
 function shownName(row: ShopRow, names: Names): { name: string; note: string | null } {
-  const tooltip = names.hovered[listingKey(row)];
+  const tooltip = names.hovered[listingKey(row)]?.title;
   if (tooltip) return { name: tooltip, note: row.truncated ? 'Full name from the tooltip' : null };
   const match = names.matched[row.name];
   if (!match || match.itemName === row.name) return { name: row.name, note: null };

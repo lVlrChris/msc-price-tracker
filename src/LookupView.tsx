@@ -4,6 +4,7 @@ import { formatAgo, formatAgoShort, formatDay, formatMesos, formatMesosShort } f
 import { countLabel, headline, type Headline } from './headline';
 import { SearchIcon, WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
+import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
 import { PriceChart } from './PriceChart';
 
@@ -11,12 +12,6 @@ const SEARCH_DELAY_MS = 200;
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-// Tells list lines apart: an item, or a raw name with no item. The prefixes keep an item
-// id from ever equalling a name.
-function itemKey(item: ItemRef): string {
-  return item.itemId !== null ? `item:${item.itemId}` : `name:${item.name}`;
 }
 
 type Props = {
