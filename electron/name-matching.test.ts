@@ -65,6 +65,19 @@ describe('matchName', () => {
     expect(matchName('Squishy Liguid', false, catalog)?.itemId).toBe(4000000);
   });
 
+  it('allows more edits when no other name comes close', () => {
+    // A stray character read off the shop border: 2 edits on a 12-character name.
+    expect(matchName('Red Potion :', false, catalog)?.itemId).toBe(2000000);
+    expect(matchName('Squishy Liquid |', false, catalog)?.itemId).toBe(4000000);
+  });
+
+  it('keeps to the tight limit when another name is nearly as close', () => {
+    // 2 edits from "Iron Ore", but only 3 from "Iron Orb".
+    const nearby = buildCatalog([item(1, 'Iron Ore'), item(2, 'Iron Orb')]);
+    expect(matchName('Iron Ore |', false, nearby)).toBeNull();
+    expect(matchName('Iron Ore', false, nearby)?.itemId).toBe(1);
+  });
+
   it('fuzzy-matches the visible part of a truncated name with a misread', () => {
     expect(matchName('Return Scroll to Lilh...', true, catalog)?.itemId).toBe(2030001);
   });

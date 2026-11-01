@@ -18,6 +18,13 @@ export const TRUNCATION = /(\.{2,}|…)$/;
 // shorter than 7 characters must match exactly, and junk readings stay unmatched.
 export const CHARS_PER_EDIT = 7;
 
+// More edits are allowed, 1 per 3 characters, when only one name is that close: every
+// other name is at least CLEAR_MARGIN edits further away. This catches a short name with
+// a stray character read off the shop border ("Silver Ore |"), while "heat" stays
+// unmatched: it's one edit from both "Heart" and "Meat".
+export const CHARS_PER_EDIT_ALONE = 3;
+export const CLEAR_MARGIN = 2;
+
 // Too short a prefix fits too many items to mean anything.
 const MIN_PREFIX = 3;
 
@@ -67,32 +74,39 @@ function pick(entry: Entry, method: NameMatch['method']): NameMatch {
   return { itemId: entry.items[0].id, method, candidates: entry.items.length };
 }
 
-// The closest name within the allowed number of edits. Two different names equally
-// close is a guess we don't make: the name stays unmatched for you to fix. For a truncated
-// name that includes several full names sharing the same start.
+// The closest name within the allowed number of edits, or within the looser number
+// when no other name comes near. Two different names equally close is a guess we don't
+// make: the name stays unmatched for you to fix. For a truncated name that includes
+// several full names sharing the same start.
 function fuzzy(
   target: string,
   keyOf: (entry: Entry) => string,
   catalog: Catalog,
 ): NameMatch | null {
   const allowed = Math.floor(target.length / CHARS_PER_EDIT);
-  if (allowed === 0) return null;
+  const allowedAlone = Math.floor(target.length / CHARS_PER_EDIT_ALONE);
+  if (allowedAlone === 0) return null;
 
-  let best = allowed;
-  let closest: Entry[] = [];
+  // Every name close enough to matter: as the best distance drops, so does the limit,
+  // since only names within CLEAR_MARGIN of the best can stop it from standing alone.
+  const near: { entry: Entry; distance: number }[] = [];
+  let limit = allowedAlone + CLEAR_MARGIN - 1;
   for (const entry of catalog.entries) {
-    const key = keyOf(entry);
-    const distance = editDistance(target, key, best);
-    if (distance > allowed) continue;
-    if (distance < best || closest.length === 0) {
-      best = distance;
-      closest = [entry];
-    } else if (distance === best) {
-      closest.push(entry);
-    }
+    const distance = editDistance(target, keyOf(entry), limit);
+    if (distance > limit) continue;
+    near.push({ entry, distance });
+    limit = Math.min(limit, distance + CLEAR_MARGIN - 1);
   }
-  if (closest.length !== 1) return null;
-  return pick(closest[0], 'fuzzy');
+  if (near.length === 0) return null;
+
+  near.sort((a, b) => a.distance - b.distance);
+  const [closest, runnerUp] = near;
+  if (runnerUp?.distance === closest.distance) return null;
+  const alone = !runnerUp || runnerUp.distance >= closest.distance + CLEAR_MARGIN;
+  if (closest.distance <= allowed || (alone && closest.distance <= allowedAlone)) {
+    return pick(closest.entry, 'fuzzy');
+  }
+  return null;
 }
 
 // Levenshtein distance: how many single-character insertions, deletions or replacements
