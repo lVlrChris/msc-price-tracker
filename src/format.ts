@@ -34,3 +34,8 @@ export function formatAgo(date: Date, now: Date = new Date()): string {
   if (hours < 24) return `${hours}h ago`;
   return `${Math.floor(hours / 24)}d ago`;
 }
+
+// A calendar day for "last seen 22 Oct": day and short month, in the user's time zone.
+export function formatDay(date: Date): string {
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}

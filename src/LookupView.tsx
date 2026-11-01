@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types';
-import { dataStrength } from './data-strength';
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
+import { formatAgo, formatAgoShort, formatDay, formatMesos, formatMesosShort } from './format';
+import { countLabel, headline, type Headline } from './headline';
 import { SearchIcon, WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
@@ -119,11 +119,7 @@ export function LookupView({ onScan }: Props) {
                       <ItemIcon itemId={item.itemId} />
                       <span className="item-name">{item.name}</span>
                     </span>
-                    <span className="price-cell">
-                      <MesoGlyph mesos={item.lowest} />
-                      <span className="price num">{formatMesosShort(item.lowest)}</span>
-                    </span>
-                    <span className="evidence">{listEvidence(item)}</span>
+                    <ListFigure lead={headline(item)} />
                     <span className="age">
                       <span className="age-long">{formatAgo(item.lastSeen)}</span>
                       <span className="age-short">{formatAgoShort(item.lastSeen)}</span>
@@ -165,20 +161,54 @@ export function LookupView({ onScan }: Props) {
   );
 }
 
-// The evidence column: how many for-sale listings the last 7 days hold, and whether
-// that's too few to trust. The asking price leads until the low-data plan's step 3.
-function listEvidence(item: ItemSummary): string {
-  const { count } = item.asking;
-  switch (dataStrength(item.asking)) {
-    case 'enough':
-      return `${count} listings`;
-    case 'low':
-      return `${count} · too few`;
-    case 'stale':
-      return 'none this week';
-    case 'none':
-      return 'only sold';
+// The list row's price and evidence columns, for the figure the item leads with. A
+// low-data figure carries the apricot mark; an old one goes out of live colour.
+function ListFigure({ lead }: { lead: Headline }) {
+  if (lead.kind === 'none') {
+    return (
+      <>
+        <span className="price-cell" />
+        <span className="evidence" />
+      </>
+    );
   }
+  if (lead.kind === 'last') {
+    return (
+      <>
+        <span className="price-cell old">
+          <MesoGlyph mesos={lead.price} />
+          <span className="price num">{formatMesosShort(lead.price)}</span>
+        </span>
+        <span className="evidence">none this week</span>
+      </>
+    );
+  }
+  const label = countLabel(lead.kind, lead.counts.count);
+  const low = lead.strength === 'low';
+  return (
+    <>
+      <span className="price-cell">
+        <MesoGlyph mesos={lead.price} />
+        <span className="price num">{formatMesosShort(lead.price)}</span>
+      </span>
+      {low ? (
+        <span
+          className="evidence low"
+          title={`Low data: ${label} from ${sellerLabel(lead.counts.sellers)}`}
+        >
+          <WarningIcon size={14} />
+          <span className="sr-only">Low data: </span>
+          {label}
+        </span>
+      ) : (
+        <span className="evidence">{label}</span>
+      )}
+    </>
+  );
+}
+
+function sellerLabel(sellers: number): string {
+  return `${sellers} ${sellers === 1 ? 'seller' : 'sellers'}`;
 }
 
 function ItemCard({ item }: { item: ItemRef }) {
@@ -220,69 +250,111 @@ function ItemCard({ item }: { item: ItemRef }) {
       {error ? <p className="error">{error}</p> : null}
       {overview === null ? (
         <div className="card-skeleton" aria-busy="true" />
-      ) : overview.listings === 0 ? (
-        <p className="muted-text">Not seen in the last {overview.days} days.</p>
       ) : (
-        <>
-          <p className="evidence-line">
-            {overview.listings} {overview.listings === 1 ? 'listing' : 'listings'} ·{' '}
-            {overview.shops} {overview.shops === 1 ? 'shop' : 'shops'} · seen on {overview.daysSeen}{' '}
-            of the last {overview.days} days
-          </p>
-          {dataStrength(overview.asking) === 'low' ? (
-            <p className="thin-note">
-              <WarningIcon size={16} /> Only {overview.asking.count}{' '}
-              {overview.asking.count === 1 ? 'listing' : 'listings'} for sale from{' '}
-              {overview.asking.sellers} {overview.asking.sellers === 1 ? 'seller' : 'sellers'}:
-              treat these numbers as a rough guide.
-            </p>
-          ) : null}
-
-          <div className="headline">
-            {overview.lowest !== null ? (
-              <div className="lowest">
-                <MesoGlyph mesos={overview.lowest} size={44} />
-                <div>
-                  <strong className="num">{formatMesos(overview.lowest)}</strong>
-                  <span>cheapest for sale</span>
-                </div>
-              </div>
-            ) : (
-              <div className="lowest">
-                <div>
-                  <strong className="none">None for sale</strong>
-                  <span>only sold listings this week</span>
-                </div>
-              </div>
-            )}
-            <dl className="facts">
-              {overview.median !== null ? (
-                <div>
-                  <dt>Typical</dt>
-                  <dd className="num">{formatMesos(Math.round(overview.median))}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt>Sold</dt>
-                <dd className="num">
-                  {overview.sold === 0
-                    ? 'none seen'
-                    : `${overview.sold} ${overview.sold === 1 ? 'listing' : 'listings'}`}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {overview.daysSeen >= 2 ? (
-            <PriceChart overview={overview} now={current!.at} />
-          ) : (
-            <p className="muted-text chart-wait">
-              A price chart appears once this item has been seen on two different days.
-            </p>
-          )}
-        </>
+        <CardFigures overview={overview} now={current!.at} />
       )}
     </article>
+  );
+}
+
+// The card below the name: what the figures rest on, the figure the item leads with
+// (the same one as its list row), the other figures beside it, and the chart.
+function CardFigures({ overview, now }: { overview: ItemOverview; now: Date }) {
+  const lead = headline(overview);
+  if (lead.kind === 'none' || lead.kind === 'last') {
+    return (
+      <>
+        <p className="evidence-line">Not seen in the last {overview.days} days.</p>
+        {lead.kind === 'last' ? (
+          <div className="headline">
+            <div className="lowest old">
+              <MesoGlyph mesos={lead.price} size={44} />
+              <div>
+                <strong className="num">{formatMesos(lead.price)}</strong>
+                <span>
+                  {lead.sold ? 'sold for' : 'cheapest asking price'}, last seen {formatDay(lead.at)}
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
+  const { count, sellers } = lead.counts;
+  const { medianAsking, medianSold, lowestAsking, sales } = overview;
+  return (
+    <>
+      <p className="evidence-line">
+        {lead.strength === 'low' ? (
+          <>
+            <span className="low-data">
+              <WarningIcon size={16} />
+              Low data
+            </span>
+            {' · '}
+          </>
+        ) : null}
+        {countLabel(lead.kind, count)} · {sellerLabel(sellers)} · seen on {overview.daysSeen} of the
+        last {overview.days} days
+      </p>
+
+      <div className="headline">
+        <div className="lowest">
+          <MesoGlyph mesos={lead.price} size={44} />
+          <div>
+            <strong className="num">{formatMesos(lead.price)}</strong>
+            <span>
+              {lead.kind === 'asking'
+                ? 'cheapest asking price'
+                : count === 1
+                  ? 'sold for · 1 sale'
+                  : `sold for · median of ${count} sales`}
+            </span>
+          </div>
+        </div>
+        <dl className="facts">
+          {lead.kind === 'sold' ? (
+            <div>
+              <dt>Cheapest asking</dt>
+              <dd className="num">
+                {lowestAsking !== null ? formatMesos(lowestAsking) : 'none this week'}
+              </dd>
+            </div>
+          ) : null}
+          {medianAsking !== null ? (
+            <div>
+              <dt>Typical asking</dt>
+              <dd className="num">{formatMesos(Math.round(medianAsking))}</dd>
+            </div>
+          ) : null}
+          {lead.kind === 'asking' ? (
+            <div>
+              <dt>Sold for</dt>
+              <dd className="num">
+                {medianSold !== null ? (
+                  <>
+                    {formatMesos(Math.round(medianSold))}{' '}
+                    <span className="fact-note">{countLabel('sold', sales.count)}</span>
+                  </>
+                ) : (
+                  'none seen'
+                )}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+
+      {overview.daysSeen >= 2 ? (
+        <PriceChart overview={overview} now={now} />
+      ) : (
+        <p className="muted-text chart-wait">
+          A price chart appears once this item has been seen on two different days.
+        </p>
+      )}
+    </>
   );
 }
 

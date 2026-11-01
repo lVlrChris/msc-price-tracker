@@ -316,10 +316,36 @@ input::placeholder {
 .age {
   color: var(--muted);
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .age {
   text-align: right;
+}
+
+/* Low data: the apricot mark before the count. The full reason is on the card. */
+.evidence.low {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.evidence.low svg,
+.low-data svg {
+  color: var(--warn);
+  flex: none;
+}
+
+/* Nothing this week: the last known price stays for reference, out of live colour. */
+.price-cell.old .price,
+.lowest.old strong {
+  color: var(--muted);
+}
+
+.price-cell.old .meso-glyph,
+.lowest.old .meso-glyph {
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
 .meso-glyph {
@@ -390,17 +416,14 @@ input::placeholder {
   color: var(--muted);
 }
 
-.thin-note {
-  display: flex;
+/* "Low data" is said in ink at 600, with the one apricot mark; the evidence follows in latte. */
+.low-data {
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.75rem 0 0;
-  font-size: 0.92rem;
-}
-
-.thin-note svg {
-  color: var(--warn);
-  flex: none;
+  gap: 0.35rem;
+  color: var(--ink);
+  font-weight: 600;
+  vertical-align: bottom;
 }
 
 .headline {
@@ -426,11 +449,6 @@ input::placeholder {
   color: var(--gold);
 }
 
-.lowest strong.none {
-  font-size: 1.4rem;
-  color: var(--ink);
-}
-
 .lowest span {
   color: var(--muted);
   font-size: 0.92rem;
@@ -451,6 +469,12 @@ input::placeholder {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 600;
+}
+
+.fact-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
 }
 
 .chart-wait {

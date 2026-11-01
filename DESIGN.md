@@ -188,7 +188,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 
 ### Status
 
-- **Apricot** (warn-apricot): data not to trust yet. The warning glyph on the "too few listings" note, and in the scan panel the ⚠ mark on an unsure reading, the glyph on problem notes and a refused input's border. Said plainly, in ink, with this one coloured mark.
+- **Apricot** (warn-apricot): data not to trust yet. The warning glyph of the Low data mark (on the card's evidence line and before the count in a list row), and in the scan panel the ⚠ mark on an unsure reading, the glyph on problem notes and a refused input's border. Said plainly, in ink, with this one coloured mark.
 - **Coral** (error-coral): error text and the error notice glyph.
 - Success has no colour of its own: it is Cream Ink at 600 with a plain tick (the setup's "Shop found" line, the DB check). A good read in the scan panel is a Latte tick.
 
@@ -222,7 +222,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 
 ### Hierarchy
 
-- **Display** (700, 2.35rem, 1.05, -0.01em, tabular): the lowest price on the item card, in Meso Gold. When nothing is for sale it drops to 1.4rem in Cream Ink.
+- **Display** (700, 2.35rem, 1.05, -0.01em, tabular): the item card's headline price, in Meso Gold. When nothing was seen this week it shows the last known price in Latte.
 - **Headline** (650, 1.45rem, 1.2, -0.01em): the item name at the top of the card.
 - **Title** (650, 1rem to 1.1rem): section headings ("Recent", panel titles) and the wordmark (1.05rem). Weight, not size, separates them from body.
 - **Body** (400, 15px, 1.45): all running text; list row names at 600 weight; key facts at 1.1rem/600. The search field sets its input at 1.15rem.
@@ -232,7 +232,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 
 **The Tabular Figures Rule.** Every price, count and table number is set with tabular figures, so columns of prices align by digit and a changing number does not jitter.
 
-**The Two Answers Rule.** The display cut is reserved for the item name and the lowest price. Everything else is the text cut, separated by weight (400 / 600 / 650) rather than by more sizes.
+**The Two Answers Rule.** The display cut is reserved for the item name and the headline price. Everything else is the text cut, separated by weight (400 / 600 / 650) rather than by more sizes.
 
 ## Layout
 
@@ -290,7 +290,9 @@ Quiet, warm and tactile; only one shouts.
 
 - **Style:** transparent four-column rows, 12px radius, 2px apart. The item icon, then the name in Cream Ink at 600, ellipsised; price in Meso Gold at 650 with its drop; evidence and age in Latte at 0.9rem.
 - **State:** hover fills Roasted Panel; selected fills Roasted Panel Raised with a 1px inset Jade ring.
-- **Thin data:** when `dataStrength` (src/data-strength.ts) says low (fewer than 5 for-sale listings in 7 days, or fewer than 3 sellers), the evidence column reads "N · too few". With none for sale this week it reads "none this week", or "only sold" if the item was never seen for sale.
+- **Headline figure:** the row shows the same figure as the card (`headline()` in src/headline.ts): the median sold price once sales are enough, otherwise the cheapest asking price. The evidence column says what it rests on: "6 sales" or "20 listings".
+- **Low data:** when `dataStrength` (src/data-strength.ts) says low (fewer than 5 in 7 days, or fewer than 3 sellers), an apricot 14px warning glyph sits before the count ("⚠ 5 listings"); screen readers hear "Low data:" first, and the row's title gives the sellers.
+- **Nothing this week:** the last known price goes out of live colour (Latte price, greyed drop) and the evidence reads "none this week".
 - **Loading:** 48px Roasted Panel skeleton tiles at 60% opacity.
 
 ### Item Icon
@@ -299,7 +301,9 @@ The item's own pixel-art icon from the game (maplestory.io), beside its name: th
 
 ### Cards / Containers
 
-- **Answer card:** 18px radius, Roasted Panel, Hairline border, card float shadow, 1.5rem 1.6rem 1.25rem padding. Order: item name, evidence line, optional thin-data note, headline (drop + lowest price, key facts), chart.
+- **Answer card:** 18px radius, Roasted Panel, Hairline border, card float shadow, 1.5rem 1.6rem 1.25rem padding. Order: item name, evidence line, headline (drop + headline price, key facts), chart.
+- **Evidence line:** what the headline rests on, in Latte: "5 listings · 1 seller · seen on 1 of the last 7 days". On low data it starts with the Low data mark: the apricot glyph and "Low data" in Cream Ink at 600.
+- **Headline:** the price says which figure it is: "sold for · median of 5 sales" or "cheapest asking price" (asking, never passed off as sold). Facts beside it give the other figures: Typical asking and Sold for (with its sale count in Latte), or Cheapest asking when sales lead. Nothing this week: "Not seen in the last 7 days." and the last known price in Latte with a greyed drop, "cheapest asking price, last seen 22 Oct".
 - **Panels (developer tabs):** 16px radius, Roasted Panel, Hairline border, no shadow, 1.25rem 1.4rem padding; Latte paragraphs.
 - **Notices:** 12px radius, Roasted Panel, Hairline Strong border, a coloured line icon (Coral for errors) beside Cream Ink text.
 - **Tables:** full width, collapsed, Hairline row dividers, Latte headers at 0.85rem/600. Sold-out rows go Latte.
@@ -347,7 +351,7 @@ Sticky at the foot on Cocoa Ground with a hairline above; Latte labels with the 
 - **Do** pick the drop by tier: copper under 1,000, gold coin under 100,000, bills under 10,000,000, sack above.
 - **Do** use Chart Gold (meso-gold-chart) for every chart mark and Sold Violet for sold coins; these two were validated together on the card surface.
 - **Do** use Jade for every selection and focus state, including a 2px outline at 2px offset on focus-visible.
-- **Do** say thin data plainly in words ("too few", "treat these numbers as a rough guide") with the apricot warning glyph.
+- **Do** say low data plainly in words ("Low data", with the counts it rests on) with the apricot warning glyph.
 - **Do** build depth from the cocoa tonal steps; keep shadows for the answer card and tooltip.
 - **Do** nest radii by container size (10px controls inside 18px cards).
 

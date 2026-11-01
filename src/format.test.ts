@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
+import { formatAgo, formatAgoShort, formatDay, formatMesos, formatMesosShort } from './format';
 
 describe('formatMesosShort', () => {
   it.each([
@@ -45,5 +45,11 @@ describe('formatAgo', () => {
     [2 * 24 * 60, '2d'],
   ])('shortly, shows %i minutes ago as %s', (minutes, expected) => {
     expect(formatAgoShort(before(minutes), now)).toBe(expected);
+  });
+});
+
+describe('formatDay', () => {
+  it('shows the day and short month', () => {
+    expect(formatDay(new Date(2026, 9, 22, 15, 30))).toBe('22 Oct');
   });
 });

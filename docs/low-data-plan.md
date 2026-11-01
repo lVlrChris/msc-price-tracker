@@ -1,6 +1,6 @@
 # Plan: low data
 
-Written 2026-11-01. Steps 1 and 2 built; step 3 (the headline and the Low data mark) is next.
+Written 2026-11-01. Steps 1 to 3 built; step 4 waits for the verdict plan.
 
 ## The idea
 
@@ -60,6 +60,17 @@ listings-only `THIN_DATA = 5` in `src/LookupView.tsx` and the "thin data" rule i
    list says "N listings", "N · too few", "none this week" or "only sold"; the card's note
    names listings and sellers. On the real data (559 lines): 51 enough, 428 low, 80 only
    sold; 3 items with 5+ listings were low because they came from 1 or 2 sellers.
-3. Item detail and Lookup: headline chooses sold or asking, Low data mark, evidence line.
-   A UI change: do it with the impeccable skill.
+3. Done, with the impeccable skill: `headline()` in `src/headline.ts` (tested) picks the
+   figure for both the list row and the card, from `PriceFigures` (`shared/types.d.ts`),
+   which `listItems` and `getItemOverview` both return, so the two always agree:
+   - enough sales: "Sold for" (median) leads, with cheapest and typical asking beside it;
+   - otherwise the cheapest asking price, labelled "cheapest asking price";
+   - sales but nothing for sale: the sales median leads, with the Low data mark (chosen
+     over an older asking price: recent sales say more);
+   - nothing in 7 days: the last known price (cheapest asking on the last day seen, else
+     the sold median that day) with its date, in Latte with a greyed drop.
+     The Low data mark is the apricot glyph: before the count in a list row ("⚠ 5 listings",
+     read as "Low data: 5 listings"), and "⚠ Low data" opening the card's evidence line
+     ("5 listings · 1 seller · seen on 1 of the last 7 days"). The old "too few" note is gone,
+     and the list no longer shows a sold price as the lowest for items with none for sale.
 4. Switch the verdict plan's thin-data rule to `dataStrength` when that plan is built.

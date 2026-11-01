@@ -150,33 +150,34 @@ export type DataCounts = {
   lastSeen: Date | null; // the latest one ever, also before the window; null if never
 };
 
-// One line in the Lookup list: everything seen of one item (or one unmatched name).
-export type ItemSummary = ItemRef & {
-  listings: number;
-  sellers: number;
-  lowest: number;
-  highest: number;
-  sold: number; // listings that were greyed out (already sold)
-  lastSeen: Date;
-  truncated: boolean; // the shown name is a raw name that was cut off with "..." in the shop
-  asking: DataCounts; // for-sale listings over the last 7 days
-  sales: DataCounts; // sold listings over the last 7 days
+// An item's price figures over the recent window (7 days). The Lookup list and the item
+// card both get them, so both lead with the same number (headline() in src/headline.ts).
+export type PriceFigures = {
+  asking: DataCounts; // for-sale listings
+  sales: DataCounts; // sold listings
+  lowestAsking: number | null; // cheapest for-sale listing
+  medianAsking: number | null; // typical for-sale price
+  medianSold: number | null; // typical sold price
+  // For when nothing is in the window: the cheapest asking price on the last day it was
+  // for sale, or, if it never was, the typical sold price on the last day it sold.
+  lastKnown: { price: number; at: Date; sold: boolean } | null;
 };
 
+// One line in the Lookup list: everything seen of one item (or one unmatched name).
+export type ItemSummary = ItemRef &
+  PriceFigures & {
+    lastSeen: Date;
+    truncated: boolean; // the shown name is a raw name that was cut off with "..." in the shop
+  };
+
 // One item over a recent window, for the item card and its chart.
-export type ItemOverview = ItemRef & {
-  days: number; // the window, e.g. 7
-  lowest: number | null; // cheapest for-sale listing in the window
-  median: number | null; // typical for-sale price in the window
-  listings: number;
-  shops: number;
-  daysSeen: number; // days in the window with at least one scan of this item
-  sold: number;
-  daily: { day: Date; low: number; median: number; high: number; count: number }[]; // for sale only
-  soldPrices: { at: Date; price: number }[];
-  asking: DataCounts; // for-sale listings in the window
-  sales: DataCounts; // sold listings in the window
-};
+export type ItemOverview = ItemRef &
+  PriceFigures & {
+    days: number; // the window, e.g. 7
+    daysSeen: number; // days in the window with at least one scan of this item
+    daily: { day: Date; low: number; median: number; high: number; count: number }[]; // for sale only
+    soldPrices: { at: Date; price: number }[];
+  };
 
 // The item a scanned name was matched to, and how: 'prefix' completed a cut-off name,
 // 'fuzzy' corrected a misread one.
