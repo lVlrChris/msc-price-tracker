@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { DataSummary, ItemOverview, ItemSummary } from '../shared/types'
+import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types'
 import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format'
 import { SearchIcon, WarningIcon } from './icons'
 import { ItemIcon } from './ItemIcon'
@@ -14,6 +14,12 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+// Tells list lines apart: an item, or a raw name with no item. The prefixes keep an item
+// id from ever equalling a name.
+function itemKey(item: ItemRef): string {
+  return item.itemId !== null ? `item:${item.itemId}` : `name:${item.name}`
+}
+
 type Props = {
   onScan: () => void
 }
@@ -21,7 +27,7 @@ type Props = {
 export function LookupView({ onScan }: Props) {
   const [search, setSearch] = useState('')
   const [items, setItems] = useState<ItemSummary[] | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<ItemRef | null>(null)
   const [summary, setSummary] = useState<DataSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -45,7 +51,7 @@ export function LookupView({ onScan }: Props) {
           setItems(result)
           setError(null)
           // Keep the selection while it's still in the list; otherwise show the first item.
-          setSelected((prev) => (prev && result.some((i) => i.name === prev) ? prev : (result[0]?.name ?? null)))
+          setSelected((prev) => (prev && result.some((i) => itemKey(i) === itemKey(prev)) ? prev : (result[0] ?? null)))
         })
         .catch((err) => {
           if (current) setError(errorText(err))
@@ -100,11 +106,11 @@ export function LookupView({ onScan }: Props) {
           ) : items ? (
             <ul className="item-list">
               {items.map((item) => (
-                <li key={item.name}>
+                <li key={itemKey(item)}>
                   <button
                     className="item-row"
-                    aria-current={item.name === selected ? 'true' : undefined}
-                    onClick={() => setSelected(item.name)}
+                    aria-current={selected && itemKey(item) === itemKey(selected) ? 'true' : undefined}
+                    onClick={() => setSelected(item)}
                   >
                     <span className="item-label">
                       <ItemIcon itemId={item.itemId} />
@@ -134,7 +140,7 @@ export function LookupView({ onScan }: Props) {
           {noDataYet ? (
             <FirstRun onScan={onScan} />
           ) : selected ? (
-            <ItemCard name={selected} />
+            <ItemCard item={selected} />
           ) : null}
         </section>
       </div>
@@ -154,17 +160,22 @@ export function LookupView({ onScan }: Props) {
   )
 }
 
-function ItemCard({ name }: { name: string }) {
-  // Keyed by name: while a new item loads, the card shows its name, never the old numbers.
-  const [loaded, setLoaded] = useState<{ name: string; overview: ItemOverview; at: Date } | null>(null)
+function ItemCard({ item }: { item: ItemRef }) {
+  // Keyed by item: while a new item loads, the card shows its name, never the old numbers.
+  const key = itemKey(item)
+  const { itemId, name } = item
+  const [loaded, setLoaded] = useState<{ key: string; overview: ItemOverview; at: Date } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Depends on itemId and name rather than `item`: a new search returns new objects
+  // for the same line, which shouldn't reload the card.
   useEffect(() => {
     let current = true
+    const ref = { itemId, name }
     window.shellApi
-      .getItemOverview(name)
+      .getItemOverview(ref)
       .then((overview) => {
-        if (current) setLoaded({ name, overview, at: new Date() })
+        if (current) setLoaded({ key: itemKey(ref), overview, at: new Date() })
       })
       .catch((err) => {
         if (current) setError(errorText(err))
@@ -172,15 +183,15 @@ function ItemCard({ name }: { name: string }) {
     return () => {
       current = false
     }
-  }, [name])
+  }, [itemId, name])
 
-  const current = loaded?.name === name ? loaded : null
+  const current = loaded?.key === key ? loaded : null
   const overview = current?.overview ?? null
 
   return (
     <article className="item-card">
       <div className="item-heading">
-        <ItemIcon itemId={overview?.itemId ?? null} large />
+        <ItemIcon itemId={itemId} large />
         <h2 className="item-title">{name}</h2>
       </div>
       {error ? <p className="error">{error}</p> : null}

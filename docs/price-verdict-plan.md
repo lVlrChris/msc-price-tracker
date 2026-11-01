@@ -26,8 +26,8 @@ wireframe shows; the panel can use the three words and the item screen the perce
 
 1. **Which listings count as the same item.** Group by the item (`price_records.item_id`
    from a tooltip, else the name's match in `item_name_matches`), falling back to the
-   raw name when neither exists. Today Lookup groups by raw name only; this plan and
-   the item detail screen should switch to the item together.
+   raw name when neither exists. Lookup does this already (`ItemRef` in
+   `shared/types.d.ts`, the `LISTINGS` join in `electron/lookup.ts`); reuse it.
 2. **Stacks.** Compare the price per unit (`price / bundle_size`), or "100 Elixirs for
    500,000" would look expensive next to single Elixirs.
 3. **Thin data.** With fewer than 5 listings (Lookup's existing `THIN_DATA`), say

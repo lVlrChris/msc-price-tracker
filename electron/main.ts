@@ -257,11 +257,16 @@ void app.whenReady().then(() => {
     return resolveNames(names as string[]);
   });
 
-  handleDb('items:overview', (_event, name: unknown) => {
+  handleDb('items:overview', (_event, item: unknown) => {
+    if (typeof item !== 'object' || item === null) throw new Error('item must be an object');
+    const { itemId, name } = item as Record<string, unknown>;
+    if (itemId !== null && !(typeof itemId === 'number' && Number.isInteger(itemId))) {
+      throw new Error('itemId must be null or an integer');
+    }
     if (typeof name !== 'string' || name.length === 0 || name.length > 200) {
       throw new Error('name must be a non-empty string of at most 200 characters');
     }
-    return getItemOverview(name, 7, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return getItemOverview({ itemId, name }, 7, Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 
   handleDb('shops:save', async (_event, input: unknown) => {

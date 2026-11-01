@@ -133,23 +133,27 @@ export type SavedShop = {
   hovered: { slot: number; name: string; title: string; itemId: number | null } | null;
 };
 
-// One line in the Lookup list: everything seen under one item name.
-export type ItemSummary = {
-  name: string;
+// What Lookup groups listings by: an item, or a raw name for listings without one (a
+// cut-off name that fits several items and wasn't hovered yet). A listing's item is
+// the one its tooltip showed, else the one its name was matched to.
+export type ItemRef = {
+  itemId: number | null; // null: the listings under `name` that have no item
+  name: string; // the item's name, or the raw name when itemId is null
+};
+
+// One line in the Lookup list: everything seen of one item (or one unmatched name).
+export type ItemSummary = ItemRef & {
   listings: number;
   sellers: number;
   lowest: number;
   highest: number;
   sold: number; // listings that were greyed out (already sold)
   lastSeen: Date;
-  truncated: boolean; // the name was cut off with "..." in the shop
-  itemId: number | null; // the item this name was matched to; null while unmatched
+  truncated: boolean; // the shown name is a raw name that was cut off with "..." in the shop
 };
 
 // One item over a recent window, for the item card and its chart.
-export type ItemOverview = {
-  name: string;
-  itemId: number | null; // the item this name was matched to; null while unmatched
+export type ItemOverview = ItemRef & {
   days: number; // the window, e.g. 7
   lowest: number | null; // cheapest for-sale listing in the window
   median: number | null; // typical for-sale price in the window
@@ -187,7 +191,7 @@ export interface ShellApi {
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   getDataSummary: () => Promise<DataSummary>;
-  getItemOverview: (name: string) => Promise<ItemOverview>;
+  getItemOverview: (item: ItemRef) => Promise<ItemOverview>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
   keepCapture: (input: KeepCaptureInput) => Promise<void>;
   openCapturesFolder: () => Promise<void>;

@@ -16,7 +16,7 @@ pagination and an overlay-only UI.
 | Scanning | Read-only: the user scrolls, the app watches, looking at every new frame (no interval). One scan = one session, closed on End, on closing the panel, or at the next start after a crash |
 | Shop visits | One visit per seller per session, so a title hidden by the seller's sprite can't split it (see [ocr-edge-cases.md](ocr-edge-cases.md)) |
 | Item names | Items table and name matching (exact, prefix, fuzzy), hover tooltips identify cut-off names per listing, item icons |
-| Main window | Meso Drops design (DESIGN.md). Tabs Lookup, Sessions, Settings; gold **Scan** button. Lookup: search, item list, item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table |
+| Main window | Meso Drops design (DESIGN.md). Tabs Lookup, Sessions, Settings; gold **Scan** button. Lookup: search, item list (one line per item), item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table |
 | Scan panel | Its own window beside the game, starts by itself. Current shop's rows in shop order with ✓ / ⚠ / covered marks, full names (tooltip or item list, OCR corrections shown), sold rows, counts, event log. Problems: no shop, no shop for 2 min, game minimised, window lost (it keeps looking) |
 | Setup | In the main window, only when something is missing: window picker (large previews), calibration on a full capture with a live test |
 | Settings | Game window, calibration, Keep captures (shop PNG + reading JSON for test fixtures), developer checks |
@@ -35,7 +35,8 @@ chart, data bar) is done; the full item screen from the wireframes is next.
   the "is this a good price?" percentile check, listings table with Sold / For sale filters.
 - Price chart ranges 24h / 7d / 30d (7d exists).
 - Listing provenance drawer: shop, seller, session, raw OCR text.
-- Group listings by matched item instead of raw OCR name (Lookup still groups by name).
+- Done: Lookup groups listings by item (tooltip item, else the name's match), falling back to
+  the raw name for listings with no item.
 - Shares its price comparison with [price-verdict-plan.md](price-verdict-plan.md).
 
 ### 2. Corrections and "To fix"
@@ -60,7 +61,8 @@ chart, data bar) is done; the full item screen from the wireframes is next.
   The scan panel shows the full name.
 - Done: item icons, fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached
   in the app's user data folder, served to the renderer through the `item-icon:` protocol.
-- Confirm a truncated name once and remember the match; group listings by matched item.
+- Done: group listings by matched item.
+- Confirm a truncated name once and remember the match.
 
 ### 4. Scan panel
 
