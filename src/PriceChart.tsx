@@ -17,41 +17,74 @@ const H = 220;
 const PAD = { left: 50, right: 12, top: 12, bottom: 28 };
 const PLOT_H = H - PAD.top - PAD.bottom;
 
+// One column of the chart: a calendar day, or an hour on the 24-hour chart.
 type Day = {
-  date: Date;
-  label: string;
+  date: Date; // the bucket's start
+  label: string; // under the axis; empty where labels would crowd
   data: { low: number; median: number; high: number; count: number } | null;
-  sold: { price: number; dayFraction: number }[];
+  sold: { price: number; dayFraction: number }[]; // dayFraction: how far into the bucket
 };
 
-function startOfDay(date: Date): Date {
+function startOfBucket(date: Date, bucket: ItemOverview['bucket']): Date {
   const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
+  if (bucket === 'hour') d.setMinutes(0, 0, 0);
+  else d.setHours(0, 0, 0, 0);
   return d;
 }
 
-// One entry per calendar day in the window, oldest first, whether scanned or not.
-function buildDays(overview: ItemOverview, now: Date): Day[] {
-  const today = startOfDay(now);
-  const days: Day[] = [];
-  for (let back = overview.days - 1; back >= 0; back--) {
-    const date = new Date(today);
-    date.setDate(today.getDate() - back);
-    const label = back === 0 ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' });
-    days.push({ date, label, data: null, sold: [] });
+const HOUR_MS = 3_600_000;
+
+// Which columns get a label: every one for a week, every third hour, every fifth day of a
+// month (counted back from today, so today always has one).
+function bucketLabel(date: Date, back: number, overview: ItemOverview): string {
+  if (overview.bucket === 'hour') {
+    if (back === 0) return 'Now';
+    // Not right beside "Now", where the two would run into each other.
+    if (back <= 2) return '';
+    return date.getHours() % 3 === 0 ? `${String(date.getHours()).padStart(2, '0')}:00` : '';
   }
-  const byDay = new Map(days.map((d) => [d.date.toDateString(), d]));
+  if (back === 0) return 'Today';
+  if (overview.days <= 7) return date.toLocaleDateString('en-US', { weekday: 'short' });
+  return back % 5 === 0 ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+}
+
+// One entry per bucket in the window, oldest first, whether scanned or not.
+function buildDays(overview: ItemOverview, now: Date): Day[] {
+  const hourly = overview.bucket === 'hour';
+  const latest = startOfBucket(now, overview.bucket);
+  const count = hourly ? overview.days * 24 : overview.days;
+  const days: Day[] = [];
+  for (let back = count - 1; back >= 0; back--) {
+    const date = new Date(latest);
+    if (hourly) date.setTime(latest.getTime() - back * HOUR_MS);
+    else date.setDate(latest.getDate() - back);
+    days.push({ date, label: bucketLabel(date, back, overview), data: null, sold: [] });
+  }
+  const byStart = new Map(days.map((d) => [d.date.getTime(), d]));
+  const bucketOf = (at: Date) => byStart.get(startOfBucket(at, overview.bucket).getTime());
   for (const d of overview.daily) {
-    const day = byDay.get(new Date(d.day).toDateString());
+    const day = bucketOf(new Date(d.day));
     if (day) day.data = { low: d.low, median: d.median, high: d.high, count: d.count };
   }
+  const bucketMs = hourly ? HOUR_MS : 86_400_000;
   for (const s of overview.soldPrices) {
     const at = new Date(s.at);
-    const day = byDay.get(at.toDateString());
-    const dayFraction = (at.getTime() - startOfDay(at).getTime()) / 86_400_000;
-    day?.sold.push({ price: s.price, dayFraction });
+    const dayFraction = (at.getTime() - startOfBucket(at, overview.bucket).getTime()) / bucketMs;
+    bucketOf(at)?.sold.push({ price: s.price, dayFraction });
   }
   return days;
+}
+
+// "Sunday, Nov 1" for a day, "Sun, Nov 1, 15:00–16:00" for an hour.
+function bucketName(date: Date, bucket: ItemOverview['bucket'], long: boolean): string {
+  const day = date.toLocaleDateString('en-US', {
+    weekday: long && bucket === 'day' ? 'long' : 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+  if (bucket === 'day') return day;
+  const hour = (h: number) => `${String(h % 24).padStart(2, '0')}:00`;
+  return `${day}, ${hour(date.getHours())}–${hour(date.getHours() + 1)}`;
 }
 
 function range(low: number, high: number): string {
@@ -81,6 +114,8 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
 
   const W = measured || 560;
   const colW = (W - PAD.left - PAD.right) / days.length;
+  // Narrow columns (24 hours, 30 days) get narrower bands, so neighbours don't touch.
+  const bandW = Math.min(10, colW * 0.45);
 
   const values = days.flatMap((d) => [
     ...(d.data ? [d.data.low, d.data.high] : []),
@@ -166,7 +201,11 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`Prices for ${overview.name} over the last ${overview.days} days. Use the arrow keys to read each day.`}
+          aria-label={
+            overview.bucket === 'hour'
+              ? `Prices for ${overview.name} over the last ${overview.days * 24} hours. Use the arrow keys to read each hour.`
+              : `Prices for ${overview.name} over the last ${overview.days} days. Use the arrow keys to read each day.`
+          }
           tabIndex={0}
           onPointerMove={onPointer}
           onPointerLeave={() => setActive(null)}
@@ -191,11 +230,13 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
               </text>
             </g>
           ))}
-          {days.map((d, i) => (
-            <text key={d.label + i} className="axis" x={x(i)} y={H - 8} textAnchor="middle">
-              {d.label}
-            </text>
-          ))}
+          {days.map((d, i) =>
+            d.label ? (
+              <text key={d.label + i} className="axis" x={x(i)} y={H - 8} textAnchor="middle">
+                {d.label}
+              </text>
+            ) : null,
+          )}
 
           {washLine ? (
             <g clipPath={`url(#${washId}clip)`}>
@@ -212,11 +253,11 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
               <rect
                 key={`band${i}`}
                 className="band"
-                x={x(i) - 5}
-                width={10}
+                x={x(i) - bandW / 2}
+                width={bandW}
                 y={y(d.data.high) - 3}
                 height={Math.max(6, y(d.data.low) - y(d.data.high) + 6)}
-                rx={5}
+                rx={bandW / 2}
               />
             ) : null,
           )}
@@ -258,13 +299,7 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
             style={{ left: `${(x(active!) / W) * 100}%` }}
             data-side={active! > days.length / 2 ? 'left' : 'right'}
           >
-            <div className="tip-day">
-              {day.date.toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'short',
-                day: 'numeric',
-              })}
-            </div>
+            <div className="tip-day">{bucketName(day.date, overview.bucket, true)}</div>
             {day.data ? (
               <>
                 <div className="tip-row">
@@ -299,7 +334,7 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
         <table>
           <thead>
             <tr>
-              <th>Day</th>
+              <th>{overview.bucket === 'hour' ? 'Hour' : 'Day'}</th>
               <th>Typical</th>
               <th>Cheapest – dearest</th>
               <th>Listings</th>
@@ -309,13 +344,7 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
           <tbody>
             {days.map((d, i) => (
               <tr key={i}>
-                <td>
-                  {d.date.toLocaleDateString('en-US', {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </td>
+                <td>{bucketName(d.date, overview.bucket, false)}</td>
                 <td className="num">{d.data ? formatMesos(Math.round(d.data.median)) : '—'}</td>
                 <td className="num">{d.data ? range(d.data.low, d.data.high) : '—'}</td>
                 <td className="num">{d.data?.count ?? 0}</td>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ItemListing, ItemOverview, ItemRef, PriceContext } from '../shared/types';
+import type { ChartRange, ItemListing, ItemOverview, ItemRef, PriceContext } from '../shared/types';
 import { dataStrength } from './data-strength';
 import { formatAgo, formatMesos, formatMesosShort, parseMesos } from './format';
 import { countLabel, sellerLabel } from './headline';
@@ -7,6 +7,7 @@ import { BackIcon, WarningIcon } from './icons';
 import { ItemFigures } from './ItemFigures';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
+import { PriceChart } from './PriceChart';
 import { LOW_CONFIDENCE } from './ocr-confidence';
 import { SoldCoin } from './SoldCoin';
 import { cheaperThan, verdict } from './verdict';
@@ -93,6 +94,7 @@ export function ItemDetail({ item, watched, onToggleWatch, onBack }: Props) {
             overview={loaded.overview}
             now={loaded.at}
             moreFacts={<RangeFact listings={loaded.listings} />}
+            chart={<RangeChart item={item} week={loaded.overview} weekAt={loaded.at} />}
           >
             <PriceCheck context={loaded.context} />
           </ItemFigures>
@@ -100,6 +102,76 @@ export function ItemDetail({ item, watched, onToggleWatch, onBack }: Props) {
       </article>
 
       {loaded ? <ListingsTable listings={loaded.listings} /> : null}
+    </div>
+  );
+}
+
+const RANGES: { range: ChartRange; label: string; long: string }[] = [
+  { range: '24h', label: '24h', long: '24 hours' },
+  { range: '7d', label: '7d', long: '7 days' },
+  { range: '30d', label: '30d', long: '30 days' },
+];
+
+// The chart with its range: the week by default (already loaded with the figures), or the
+// last 24 hours by the hour, or 30 days, loaded when chosen. The figures above stay on
+// the week either way.
+function RangeChart({ item, week, weekAt }: { item: ItemRef; week: ItemOverview; weekAt: Date }) {
+  const { itemId, name } = item;
+  const [range, setRange] = useState<ChartRange>('7d');
+  const [loaded, setLoaded] = useState<{
+    range: ChartRange;
+    overview: ItemOverview;
+    at: Date;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (range === '7d') return;
+    let current = true;
+    window.shellApi
+      .getItemOverview({ itemId, name }, range)
+      .then((overview) => {
+        if (current) setLoaded({ range, overview, at: new Date() });
+      })
+      .catch((err) => {
+        if (current) setError(errorText(err));
+      });
+    return () => {
+      current = false;
+    };
+  }, [range, itemId, name]);
+
+  const shown =
+    range === '7d' ? { overview: week, at: weekAt } : loaded?.range === range ? loaded : null;
+  const long = RANGES.find((r) => r.range === range)!.long;
+
+  return (
+    <div className="range-chart">
+      <div className="range-buttons" role="group" aria-label="Chart range">
+        {RANGES.map((r) => (
+          <button
+            key={r.range}
+            className={r.range === range ? 'active' : undefined}
+            aria-pressed={r.range === range}
+            title={`The last ${r.long}`}
+            onClick={() => {
+              setError(null);
+              setRange(r.range);
+            }}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+      {error ? (
+        <p className="error">{error}</p>
+      ) : shown === null ? (
+        <div className="chart-skeleton" aria-busy="true" />
+      ) : shown.overview.daily.length > 0 || shown.overview.soldPrices.length > 0 ? (
+        <PriceChart overview={shown.overview} now={shown.at} />
+      ) : (
+        <p className="muted-text chart-wait">No listings in the last {long}.</p>
+      )}
     </div>
   );
 }

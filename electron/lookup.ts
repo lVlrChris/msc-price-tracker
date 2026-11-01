@@ -126,15 +126,17 @@ export async function listItems(
   }));
 }
 
-// One item over the last `days` days: headline numbers, the for-sale price per day, and
-// every sold price. `timeZone` is the user's (e.g. "Europe/Amsterdam"), so a "day" is
-// their calendar day rather than the database's UTC day.
+// One item over the last `days` days: headline numbers, the for-sale price per day (or per
+// hour, for the item screen's 24-hour chart), and every sold price. `timeZone` is the
+// user's (e.g. "Europe/Amsterdam"), so a "day" is their calendar day rather than the
+// database's UTC day.
 // `item` is a line from listItems: with an item id, every listing of that item; without,
 // the listings under that raw name that have no item.
 export async function getItemOverview(
   item: ItemRef,
   days: number,
   timeZone: string,
+  bucket: ItemOverview['bucket'] = 'day',
 ): Promise<ItemOverview> {
   const pool = getPool();
   // IS NOT DISTINCT FROM is = that also counts null as equal to null.
@@ -152,7 +154,7 @@ export async function getItemOverview(
     [item.itemId, item.name, days, timeZone],
   );
 
-  // percentile_cont(0.5) is the median: half the listings that day were cheaper.
+  // percentile_cont(0.5) is the median: half the listings that day (or hour) were cheaper.
   const daily = await pool.query<{
     day: Date;
     low: number;
@@ -160,7 +162,7 @@ export async function getItemOverview(
     high: number;
     count: number;
   }>(
-    `SELECT date_trunc('day', s.captured_at, $4)                     AS day,
+    `SELECT date_trunc($5, s.captured_at, $4)                        AS day,
             min(p.price)                                             AS low,
             percentile_cont(0.5) WITHIN GROUP (ORDER BY p.price)     AS median,
             max(p.price)                                             AS high,
@@ -168,7 +170,7 @@ export async function getItemOverview(
      ${LISTINGS}
      WHERE ${window} AND NOT p.sold_out
      GROUP BY 1 ORDER BY 1`,
-    [item.itemId, item.name, days, timeZone],
+    [item.itemId, item.name, days, timeZone, bucket],
   );
 
   const sold = await pool.query<{ at: Date; price: number }>(
@@ -184,6 +186,7 @@ export async function getItemOverview(
     name: item.name,
     itemId: item.itemId,
     days,
+    bucket,
     daysSeen: s.days_seen,
     ...toFigures(s),
     daily: daily.rows.map((d) => ({

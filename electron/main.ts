@@ -307,7 +307,7 @@ void app.whenReady().then(() => {
     return getItemListings(item, days as number);
   });
 
-  handleDb('items:overview', (_event, item: unknown) => {
+  handleDb('items:overview', (_event, item: unknown, range: unknown) => {
     if (typeof item !== 'object' || item === null) throw new Error('item must be an object');
     const { itemId, name } = item as Record<string, unknown>;
     if (itemId !== null && !(typeof itemId === 'number' && Number.isInteger(itemId))) {
@@ -316,7 +316,13 @@ void app.whenReady().then(() => {
     if (typeof name !== 'string' || name.length === 0 || name.length > 200) {
       throw new Error('name must be a non-empty string of at most 200 characters');
     }
-    return getItemOverview({ itemId, name }, 7, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const ranges = { '24h': [1, 'hour'], '7d': [7, 'day'], '30d': [30, 'day'] } as const;
+    if (typeof range !== 'string' || !(range in ranges)) {
+      throw new Error("range must be '24h', '7d' or '30d'");
+    }
+    const [days, bucket] = ranges[range as keyof typeof ranges];
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return getItemOverview({ itemId, name }, days, timeZone, bucket);
   });
 
   handleDb('watchlist:unwatch', async (_event, itemId: unknown) => {

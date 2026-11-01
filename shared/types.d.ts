@@ -174,6 +174,9 @@ export type PriceContext = ItemRef & {
   unitPrices: number[]; // their prices per unit (price / bundle), cheapest first
 };
 
+// The item screen's chart ranges: 24 hours by the hour, or 7 or 30 days by the day.
+export type ChartRange = '24h' | '7d' | '30d';
+
 // An item's price figures over the recent window (7 days). The Lookup list and the item
 // card both get them, so both lead with the same number (headline() in src/headline.ts).
 export type PriceFigures = {
@@ -198,8 +201,10 @@ export type ItemSummary = ItemRef &
 export type ItemOverview = ItemRef &
   PriceFigures & {
     days: number; // the window, e.g. 7
+    bucket: 'hour' | 'day'; // what one entry of `daily` covers: hours for a 24-hour chart
     daysSeen: number; // days in the window with at least one scan of this item
-    daily: { day: Date; low: number; median: number; high: number; count: number }[]; // for sale only
+    // For sale only, one entry per bucket with listings; `day` is the bucket's start.
+    daily: { day: Date; low: number; median: number; high: number; count: number }[];
     soldPrices: { at: Date; price: number }[];
   };
 
@@ -264,7 +269,8 @@ export interface ShellApi {
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   getDataSummary: () => Promise<DataSummary>;
-  getItemOverview: (item: ItemRef) => Promise<ItemOverview>;
+  // range: the window, for the item screen's chart; the Lookup card's week by default.
+  getItemOverview: (item: ItemRef, range?: ChartRange) => Promise<ItemOverview>;
   getItemListings: (item: ItemRef, days: number) => Promise<ItemListing[]>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
   // Leaves out the visit's own listings, so a row isn't compared with itself.

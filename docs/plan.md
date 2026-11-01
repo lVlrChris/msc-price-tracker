@@ -43,7 +43,8 @@ chart, data bar) is done; the item screen is mostly built.
   check and the scan panel's arrows the price each, so "5 for 300,000" counts as 300,000 in
   one and 60,000 in the other. Per-unit figures everywhere is the "per-unit price" item in
   step 2.
-- Price chart ranges 24h / 7d / 30d (7d exists).
+- Done: chart ranges on the item screen, 24h (by the hour) / 7d / 30d; the figures stay on
+  the week, as in the wireframe ("median · 7d").
 - Listing provenance drawer: shop, seller, session, raw OCR text.
 - Done: Lookup groups listings by item (tooltip item, else the name's match), falling back to
   the raw name for listings with no item.

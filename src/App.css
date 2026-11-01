@@ -1705,3 +1705,35 @@ td.num-col {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The chart's range: three small toggles above it, on the right, ruled off from the price
+   check like the chart itself. */
+.range-chart {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.range-chart .chart-wait {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.range-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+
+.range-buttons button {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-skeleton {
+  height: 250px;
+  border-radius: 12px;
+  background: var(--panel-hi);
+  opacity: 0.5;
+}

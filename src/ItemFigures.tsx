@@ -11,12 +11,13 @@ type Props = {
   now: Date; // when the overview was loaded: the chart's "today"
   moreFacts?: ReactNode; // more <div><dt/><dd/></div> beside the headline (the item screen's range)
   children?: ReactNode; // between the headline and the chart (the item screen's price check)
+  chart?: ReactNode; // instead of the week's chart (the item screen's chart with ranges)
 };
 
 // Below an item's name, on the Lookup card and the item screen: what the figures rest on,
 // the figure the item leads with (the same one as its list row), the other figures
 // beside it, and the chart.
-export function ItemFigures({ overview, now, moreFacts, children }: Props) {
+export function ItemFigures({ overview, now, moreFacts, children, chart }: Props) {
   const lead = headline(overview);
   if (lead.kind === 'none' || lead.kind === 'last') {
     return (
@@ -36,6 +37,7 @@ export function ItemFigures({ overview, now, moreFacts, children }: Props) {
           </div>
         ) : null}
         {children}
+        {chart}
       </>
     );
   }
@@ -108,13 +110,14 @@ export function ItemFigures({ overview, now, moreFacts, children }: Props) {
 
       {children}
 
-      {overview.daysSeen >= 2 ? (
-        <PriceChart overview={overview} now={now} />
-      ) : (
-        <p className="muted-text chart-wait">
-          A price chart appears once this item has been seen on two different days.
-        </p>
-      )}
+      {chart ??
+        (overview.daysSeen >= 2 ? (
+          <PriceChart overview={overview} now={now} />
+        ) : (
+          <p className="muted-text chart-wait">
+            A price chart appears once this item has been seen on two different days.
+          </p>
+        ))}
     </>
   );
 }
