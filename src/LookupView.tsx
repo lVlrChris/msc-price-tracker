@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types';
-import { formatAgo, formatAgoShort, formatDay, formatMesos, formatMesosShort } from './format';
-import { countLabel, headline, type Headline } from './headline';
+import { formatAgo, formatAgoShort, formatMesosShort } from './format';
+import { countLabel, headline, sellerLabel, type Headline } from './headline';
 import { SearchIcon, WarningIcon } from './icons';
+import { ItemDetail } from './ItemDetail';
+import { ItemFigures } from './ItemFigures';
 import { ItemIcon } from './ItemIcon';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
-import { PriceChart } from './PriceChart';
 import { WatchButton, WatchedMark } from './WatchButton';
 
 const SEARCH_DELAY_MS = 200;
@@ -25,6 +26,9 @@ export function LookupView({ initialItem, onScan }: Props) {
   const [search, setSearch] = useState(initialItem?.name ?? '');
   const [items, setItems] = useState<ItemSummary[] | null>(null);
   const [selected, setSelected] = useState<ItemRef | null>(initialItem);
+  // The item screen, opened from the card. Lookup stays as it was underneath, so going
+  // back finds the same search and selection.
+  const [detail, setDetail] = useState<ItemRef | null>(null);
   const [summary, setSummary] = useState<DataSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The ids of watched items. Kept here, not in the card, so the list's marks and the
@@ -102,6 +106,17 @@ export function LookupView({ initialItem, onScan }: Props) {
   const searching = search.trim() !== '';
   const noDataYet = summary !== null && summary.listings === 0;
 
+  if (detail) {
+    return (
+      <ItemDetail
+        item={detail}
+        watched={isWatched(detail)}
+        onToggleWatch={() => toggleWatch(detail)}
+        onBack={() => setDetail(null)}
+      />
+    );
+  }
+
   return (
     <div className="lookup-page">
       <div className="lookup">
@@ -175,6 +190,7 @@ export function LookupView({ initialItem, onScan }: Props) {
               item={selected}
               watched={isWatched(selected)}
               onToggleWatch={() => toggleWatch(selected)}
+              onOpen={() => setDetail(selected)}
             />
           ) : null}
         </section>
@@ -247,17 +263,14 @@ function ListFigure({ lead }: { lead: Headline }) {
   );
 }
 
-function sellerLabel(sellers: number): string {
-  return `${sellers} ${sellers === 1 ? 'seller' : 'sellers'}`;
-}
-
 type ItemCardProps = {
   item: ItemRef;
   watched: boolean;
   onToggleWatch: () => void;
+  onOpen: () => void; // to the item screen
 };
 
-function ItemCard({ item, watched, onToggleWatch }: ItemCardProps) {
+function ItemCard({ item, watched, onToggleWatch, onOpen }: ItemCardProps) {
   // Keyed by item: while a new item loads, the card shows its name, never the old numbers.
   const key = itemKey(item);
   const { itemId, name } = item;
@@ -298,110 +311,14 @@ function ItemCard({ item, watched, onToggleWatch }: ItemCardProps) {
       {overview === null ? (
         <div className="card-skeleton" aria-busy="true" />
       ) : (
-        <CardFigures overview={overview} now={current!.at} />
+        <>
+          <ItemFigures overview={overview} now={current!.at} />
+          <button className="link see-all" onClick={onOpen}>
+            See all listings
+          </button>
+        </>
       )}
     </article>
-  );
-}
-
-// The card below the name: what the figures rest on, the figure the item leads with
-// (the same one as its list row), the other figures beside it, and the chart.
-function CardFigures({ overview, now }: { overview: ItemOverview; now: Date }) {
-  const lead = headline(overview);
-  if (lead.kind === 'none' || lead.kind === 'last') {
-    return (
-      <>
-        <p className="evidence-line">Not seen in the last {overview.days} days.</p>
-        {lead.kind === 'last' ? (
-          <div className="headline">
-            <div className="lowest old">
-              <MesoGlyph mesos={lead.price} size={44} />
-              <div>
-                <strong className="num">{formatMesos(lead.price)}</strong>
-                <span>
-                  {lead.sold ? 'sold for' : 'cheapest asking price'}, last seen {formatDay(lead.at)}
-                </span>
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </>
-    );
-  }
-
-  const { count, sellers } = lead.counts;
-  const { medianAsking, medianSold, lowestAsking, sales } = overview;
-  return (
-    <>
-      <p className="evidence-line">
-        {lead.strength === 'low' ? (
-          <>
-            <span className="low-data">
-              <WarningIcon size={16} />
-              Low data
-            </span>
-            {' · '}
-          </>
-        ) : null}
-        {countLabel(lead.kind, count)} · {sellerLabel(sellers)} · seen on {overview.daysSeen} of the
-        last {overview.days} days
-      </p>
-
-      <div className="headline">
-        <div className="lowest">
-          <MesoGlyph mesos={lead.price} size={44} />
-          <div>
-            <strong className="num">{formatMesos(lead.price)}</strong>
-            <span>
-              {lead.kind === 'asking'
-                ? 'cheapest asking price'
-                : count === 1
-                  ? 'sold for · 1 sale'
-                  : `sold for · median of ${count} sales`}
-            </span>
-          </div>
-        </div>
-        <dl className="facts">
-          {lead.kind === 'sold' ? (
-            <div>
-              <dt>Cheapest asking</dt>
-              <dd className="num">
-                {lowestAsking !== null ? formatMesos(lowestAsking) : 'none this week'}
-              </dd>
-            </div>
-          ) : null}
-          {medianAsking !== null ? (
-            <div>
-              <dt>Typical asking</dt>
-              <dd className="num">{formatMesos(Math.round(medianAsking))}</dd>
-            </div>
-          ) : null}
-          {lead.kind === 'asking' ? (
-            <div>
-              <dt>Sold for</dt>
-              <dd className="num">
-                {medianSold !== null ? (
-                  <>
-                    {formatMesos(Math.round(medianSold))}{' '}
-                    <span className="fact-note">{countLabel('sold', sales.count)}</span>
-                  </>
-                ) : (
-                  'none seen'
-                )}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      </div>
-
-      {overview.daysSeen >= 2 ? (
-        <PriceChart overview={overview} now={now} />
-      ) : (
-        <p className="muted-text chart-wait">
-          A price chart appears once this item has been seen on two different days.
-        </p>
-      )}
-    </>
   );
 }
 

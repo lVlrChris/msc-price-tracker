@@ -109,3 +109,12 @@ export function StopIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function BackIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M16 10H4.5" />
+      <path d="M9 5 4 10l5 5" />
+    </Svg>
+  );
+}

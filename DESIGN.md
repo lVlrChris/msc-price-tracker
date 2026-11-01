@@ -308,9 +308,18 @@ The item's own pixel-art icon from the game (maplestory.io), beside its name: th
 - **Watch toggle:** at the right of the card heading, a default button with a 16px bell: an outline in Latte and "Watch" when off, filled in Cream Ink and "Watching" when on (`aria-pressed`). Only for items; a cut-off name that fits several items has none, since a watch needs an item.
 - **Evidence line:** what the headline rests on, in Latte: "5 listings · 1 seller · seen on 1 of the last 7 days". On low data it starts with the Low data mark: the apricot glyph and "Low data" in Cream Ink at 600.
 - **Headline:** the price says which figure it is: "sold for · median of 5 sales" or "cheapest asking price" (asking, never passed off as sold). Facts beside it give the other figures: Typical asking and Sold for (with its sale count in Latte), or Cheapest asking when sales lead. Nothing this week: "Not seen in the last 7 days." and the last known price in Latte with a greyed drop, "cheapest asking price, last seen 22 Oct".
+- **See all listings:** a Jade link at the foot of the Lookup card, right-aligned; it opens the item screen.
 - **Panels (developer tabs):** 16px radius, Roasted Panel, Hairline border, no shadow, 1.25rem 1.4rem padding; Latte paragraphs.
 - **Notices:** 12px radius, Roasted Panel, Hairline Strong border, a coloured line icon (Coral for errors) beside Cream Ink text.
 - **Tables:** full width, collapsed, Hairline row dividers, Latte headers at 0.85rem/600. Sold-out rows go Latte.
+
+### Item Screen (main window)
+
+Opened from the Lookup card's "See all listings"; it replaces Lookup in the content area, and Lookup is unchanged underneath, so going back finds the same search and selection. One column, 1080px wide:
+
+- **Answer card:** the Lookup card's content at full width (`ItemFigures`), led by a Latte back-arrow icon button before the item icon (Escape does the same; in a filled price box Escape clears the box first). The facts gain **Range**, cheapest to dearest asking price this week.
+- **Is this a good price?:** between the headline and the chart, ruled off with Hairlines: the question at 600, a 13rem price box ("Price each, e.g. 1.3m"; it reads 1,300,000, 1.3m, 300k), and the answer, "Cheaper than 70% of listings this week" at 600, with the scan panel's verdict arrow when it's cheap or pricey. On low data the box is disabled and the answer is the Low data mark: "Too few listings to judge · 2 listings from 1 seller this week". Empty, it says what it compares with.
+- **Listings:** on the page ground below the card, not in another card. "Listings · last 7 days" at 1rem/650 with three toggle buttons at the right (For sale, Sold, Low confidence, each with its count in Latte; on is the active toggle, Jade border on Jade Tint). All on by default, since every listing counts in the figures. The table: price (drop or violet sold coin, Meso Gold or Latte when sold, "N for … · N/ea" for stacks, a lilac "sold" word), seller, shop (ellipsised), seen (age), and OCR confidence, Apricot below 70.
 
 ### Scan Setup (main window)
 

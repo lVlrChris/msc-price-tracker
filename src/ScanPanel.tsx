@@ -17,12 +17,13 @@ import { CheckIcon, CoveredIcon, SearchIcon, StopIcon, WarningIcon } from './ico
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
+import { LOW_CONFIDENCE } from './ocr-confidence';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
+import { SoldCoin } from './SoldCoin';
 import { findShop, MATCH_THRESHOLD } from './template-match';
 import { median, verdict } from './verdict';
+import { VerdictMark } from './VerdictMark';
 
-// Below this OCR score a reading gets the ⚠ mark: probably worth checking.
-const LOW_CONFIDENCE = 70;
 // Not finding a shop for this long usually means the calibration no longer fits.
 const NO_MATCH_ALERT_MS = 2 * 60 * 1000;
 // The game animates all the time; no new frame for this long means it's minimised.
@@ -648,16 +649,6 @@ function ShopRows({ reading, names, onOpen }: ShopRowsProps) {
   );
 }
 
-// The world's sold mark: a violet coin with a lilac ring, as in the price chart.
-function SoldCoin() {
-  return (
-    <svg className="meso-glyph" width={16} height={16} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" fill="var(--violet)" />
-      <circle cx="12" cy="12" r="5" fill="none" stroke="#d9ccf7" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 // Cheap or pricey: an arrow after the price, down or up, drawn like the other line icons.
 // Typical gets nothing, so the panel stays quiet and the arrows stand out.
 function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
@@ -671,24 +662,7 @@ function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
   const percent = Math.round(Math.abs(each / usual - 1) * 100);
   const what = found === 'cheap' ? `Cheap: ${percent}% below` : `Pricey: ${percent}% above`;
   const tip = `${what} the usual ${formatMesos(Math.round(usual))}${row.bundle && row.bundle > 1 ? ' each' : ''} (${context.asking.count} listings this week)`;
-  return (
-    <span className={`verdict ${found}`} title={tip}>
-      <svg
-        width={16}
-        height={16}
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        {found === 'cheap' ? <path d="M10 4v12M5 11l5 5 5-5" /> : <path d="M10 16V4M5 9l5-5 5 5" />}
-      </svg>
-      <span className="sr-only">{tip}</span>
-    </span>
-  );
+  return <VerdictMark verdict={found} label={tip} />;
 }
 
 // The name to show, and where it came from when it isn't exactly what OCR read.

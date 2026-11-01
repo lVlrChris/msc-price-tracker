@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatAgo, formatAgoShort, formatDay, formatMesos, formatMesosShort } from './format';
+import {
+  formatAgo,
+  formatAgoShort,
+  formatDay,
+  formatMesos,
+  formatMesosShort,
+  parseMesos,
+} from './format';
 
 describe('formatMesosShort', () => {
   it.each([
@@ -51,5 +58,24 @@ describe('formatAgo', () => {
 describe('formatDay', () => {
   it('shows the day and short month', () => {
     expect(formatDay(new Date(2026, 9, 22, 15, 30))).toBe('22 Oct');
+  });
+});
+
+describe('parseMesos', () => {
+  it.each([
+    ['1300000', 1_300_000],
+    ['1,300,000', 1_300_000],
+    ['1.3m', 1_300_000],
+    ['1.3M', 1_300_000],
+    ['300k', 300_000],
+    [' 2 b ', 2_000_000_000],
+    ['45', 45],
+    ['.5m', 500_000],
+  ])('reads %s as %i', (text, expected) => {
+    expect(parseMesos(text)).toBe(expected);
+  });
+
+  it.each(['', 'abc', '1.3x', '0', '-5', '1.2.3', 'k'])('rejects %j', (text) => {
+    expect(parseMesos(text)).toBeNull();
   });
 });

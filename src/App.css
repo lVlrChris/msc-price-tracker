@@ -1495,3 +1495,108 @@ th.num-col,
 td.num-col {
   text-align: right;
 }
+
+/* ---------- Item screen ---------- */
+
+/* One column: the answer card on top, every listing behind it below. */
+.detail-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  gap: 1.75rem;
+}
+
+/* The back arrow leads the heading, before the item's icon. */
+.item-heading .back {
+  flex: none;
+  margin-left: -0.5rem;
+}
+
+/* "See all listings" at the foot of the Lookup card. */
+.see-all {
+  display: block;
+  margin: 0.9rem 0 0 auto;
+}
+
+/* "Is this a good price?": question, price and answer on one line, ruled off from the
+   figures above and the chart below. */
+.price-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  padding: 0.9rem 0 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.price-check label {
+  font-weight: 600;
+}
+
+.price-check input {
+  flex: 0 1 13rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-check input:disabled {
+  opacity: 0.5;
+}
+
+.check-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.check-answer strong {
+  font-weight: 600;
+}
+
+/* The listings sit on the page ground below the card: a table, not another card. */
+.listings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.listings-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.filters {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.filters button {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.listings-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.listing-price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+/* Sold, not on offer: the price goes latte beside the violet coin, as in the scan panel. */
+.listings-table tr.sold .price {
+  color: var(--muted);
+}
+
+.shop-cell {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

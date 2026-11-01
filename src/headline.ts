@@ -31,6 +31,11 @@ export function headline(figures: PriceFigures): Headline {
   return { kind: 'none' };
 }
 
+// "1 seller", "3 sellers".
+export function sellerLabel(sellers: number): string {
+  return `${sellers} ${sellers === 1 ? 'seller' : 'sellers'}`;
+}
+
 // "1 listing", "5 listings", "1 sale", "6 sales": what the figure rests on.
 export function countLabel(kind: 'sold' | 'asking', count: number): string {
   const noun = kind === 'sold' ? 'sale' : 'listing';

@@ -39,3 +39,14 @@ export function formatAgo(date: Date, now: Date = new Date()): string {
 export function formatDay(date: Date): string {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
+
+// A price as players type it: "1300000", "1,300,000", "1.3m", "300k", "2b". Null when it
+// isn't one, or isn't a whole positive number of mesos.
+export function parseMesos(text: string): number | null {
+  const match = /^([\d,]*\.?\d+)\s*([kmb]?)$/i.exec(text.trim().replaceAll(' ', ''));
+  if (!match) return null;
+  const digits = match[1].replaceAll(',', '');
+  const scale = { '': 1, k: 1e3, m: 1e6, b: 1e9 }[match[2].toLowerCase() as '' | 'k' | 'm' | 'b'];
+  const mesos = Math.round(Number(digits) * scale);
+  return Number.isFinite(mesos) && mesos > 0 ? mesos : null;
+}

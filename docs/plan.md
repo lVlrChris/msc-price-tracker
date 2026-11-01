@@ -29,10 +29,20 @@ pagination and an overlay-only UI.
 ### 1. Item detail (main window)
 
 The hot path: "what does this item go for?" Lookup (search, item list, item card with a 7-day
-chart, data bar) is done; the full item screen from the wireframes is next.
+chart, data bar) is done; the item screen is mostly built.
 
-- Item detail: lowest now, median and range over 7 days, "based on N listings · shops · days",
-  the "is this a good price?" percentile check, listings table with Sold / For sale filters.
+- Done: the item screen, from the card's "See all listings" (`src/ItemDetail.tsx`): the card's
+  figures plus the 7-day range, "is this a good price?" (`cheaperThan`, same low-data rule as
+  the scan panel's arrows), and a listings table with For sale / Sold / Low confidence
+  filters (`getItemListings`).
+- Changed from the wireframe: low-confidence readings are **shown** by default, not hidden.
+  In real scans most low-scored readings are right (183 of 2,395 score under 70), and they
+  count in the figures, so hiding them made "cheapest 4,900" point at a row you couldn't see.
+  Deciding which readings to leave out of the figures belongs to "To fix" below.
+- Known gap: stacks. Lookup's figures and the chart use the whole listing price, the price
+  check and the scan panel's arrows the price each, so "5 for 300,000" counts as 300,000 in
+  one and 60,000 in the other. Per-unit figures everywhere is the "per-unit price" item in
+  step 2.
 - Price chart ranges 24h / 7d / 30d (7d exists).
 - Listing provenance drawer: shop, seller, session, raw OCR text.
 - Done: Lookup groups listings by item (tooltip item, else the name's match), falling back to
