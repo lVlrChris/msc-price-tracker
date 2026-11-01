@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, protocol } from 'electron';
+import { app, BrowserWindow, ipcMain, protocol, shell } from 'electron';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -15,6 +16,7 @@ import { getDataSummary, getItemOverview, listItems } from './lookup.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
+import { capturesFolder, isKeepCaptureInput, keepCapture } from './captures.js';
 import type { MainView } from '../shared/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -205,6 +207,17 @@ void app.whenReady().then(() => {
     }
     afterPanel = next;
     getScanPanel()?.close();
+  });
+
+  ipcMain.handle('captures:keep', (_event, input: unknown) => {
+    if (!isKeepCaptureInput(input)) throw new Error('input must be a shop capture with its reading');
+    return keepCapture(input);
+  });
+
+  ipcMain.handle('captures:open-folder', async () => {
+    await fs.mkdir(capturesFolder(), { recursive: true });
+    const error = await shell.openPath(capturesFolder()); // '' when it worked
+    if (error) throw new Error(error);
   });
 
   ipcMain.handle('capture:list-windows', () => {

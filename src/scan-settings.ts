@@ -33,6 +33,17 @@ export function findWindow(windows: CaptureSource[], name: string | null): Captu
   return windows.find((w) => w.name === name) ?? null
 }
 
+const KEEP_CAPTURES_KEY = 'keepCaptures'
+
+// Whether the scan keeps each new shop capture for test fixtures (off by default).
+export function loadKeepCaptures(): boolean {
+  return localStorage.getItem(KEEP_CAPTURES_KEY) === 'true'
+}
+
+export function saveKeepCaptures(keep: boolean) {
+  localStorage.setItem(KEEP_CAPTURES_KEY, String(keep))
+}
+
 const INTERVAL_KEY = 'scanIntervalSeconds'
 export const MIN_INTERVAL_S = 0.2 // faster keeps a CPU core busy and can make the game stutter
 export const MAX_INTERVAL_S = 30

@@ -8,7 +8,11 @@
     "strict": true,
     "skipLibCheck": true,
     "types": ["node", "electron"],
-    "sourceMap": true
+    "sourceMap": true,
+    // Remember the last build (electron-dist/.tsbuildinfo), so the
+    // watcher in npm run dev doesn't rewrite unchanged files, which restarted Electron.
+    "incremental": true,
+    "tsBuildInfoFile": "electron-dist/.tsbuildinfo"
   },
   "include": ["electron/**/*.ts", "electron/**/*.cts"],
   "exclude": ["electron/**/*.test.ts"]

@@ -102,6 +102,15 @@ export type SaveShopInput = {
   tooltip: ShopReading['tooltip'];
 };
 
+// A shop capture kept for test fixtures, with what OCR read from it.
+export type KeepCaptureInput = {
+  sessionId: number;
+  capturedAt: Date;
+  shopImage: string; // PNG data URL of the shop crop
+  layoutOrigin: Point; // where the built-in button image is, within the crop
+  reading: ShopReading;
+};
+
 export type SavedShop = {
   sessionId: number;
   visitId: number;
@@ -170,6 +179,8 @@ export interface ShellApi {
   getDataSummary: () => Promise<DataSummary>;
   getItemOverview: (name: string) => Promise<ItemOverview>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
+  keepCapture: (input: KeepCaptureInput) => Promise<void>;
+  openCapturesFolder: () => Promise<void>;
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;

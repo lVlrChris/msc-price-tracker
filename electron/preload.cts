@@ -25,6 +25,8 @@ const shellApi: ShellApi = {
   getDataSummary: () => ipcRenderer.invoke('items:summary'),
   getItemOverview: (name) => ipcRenderer.invoke('items:overview', name),
   resolveNames: (names) => ipcRenderer.invoke('items:resolve-names', names),
+  keepCapture: (input) => ipcRenderer.invoke('captures:keep', input),
+  openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

@@ -5,11 +5,13 @@ import {
   findWindow,
   isValidInterval,
   loadInterval,
+  loadKeepCaptures,
   loadTemplate,
   loadWindowName,
   MAX_INTERVAL_S,
   MIN_INTERVAL_S,
   saveInterval,
+  saveKeepCaptures,
 } from './scan-settings'
 import type { SetupStep } from './ScanSetup'
 
@@ -24,6 +26,8 @@ export function SettingsView({ onSetup }: Props) {
   const calibrated = loadTemplate() !== null
   const [windows, setWindows] = useState<CaptureSource[] | null>(null)
   const [intervalText, setIntervalText] = useState(() => String(loadInterval()))
+  const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures)
+  const [folderError, setFolderError] = useState<string | null>(null)
 
   useEffect(() => {
     window.shellApi
@@ -102,6 +106,44 @@ export function SettingsView({ onSetup }: Props) {
                 : `Between ${MIN_INTERVAL_S} and ${MAX_INTERVAL_S} seconds. Still using ${loadInterval()} s.`}
             </span>
           </dd>
+        </div>
+      </dl>
+
+      <h3>Test data</h3>
+      <dl className="settings-list">
+        <div className="setting">
+          <dt>
+            <label htmlFor="keep-captures">Keep captures</label>
+          </dt>
+          <dd>
+            <span className="checkbox-field">
+              <input
+                id="keep-captures"
+                type="checkbox"
+                checked={keepCaptures}
+                onChange={(e) => {
+                  setKeepCaptures(e.target.checked)
+                  saveKeepCaptures(e.target.checked)
+                }}
+              />
+              <span className="setting-value">{keepCaptures ? 'On' : 'Off'}</span>
+            </span>
+            <span className="setting-help">
+              Saves every new shop capture with what was read from it, to turn into OCR test fixtures. About
+              200 KB each. Applies from the next scan.
+            </span>
+            {folderError ? <span className="setting-help invalid">{folderError}</span> : null}
+          </dd>
+          <button
+            onClick={() =>
+              window.shellApi
+                .openCapturesFolder()
+                .then(() => setFolderError(null))
+                .catch((err) => setFolderError(`Couldn't open the folder: ${err instanceof Error ? err.message : err}`))
+            }
+          >
+            Open folder
+          </button>
         </div>
       </dl>
 

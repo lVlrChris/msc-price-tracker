@@ -1365,6 +1365,20 @@ td > button {
   text-align: right;
 }
 
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.checkbox-field input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--jade);
+}
+
 .interval-field input[aria-invalid='true'] {
   border-color: var(--warn);
 }

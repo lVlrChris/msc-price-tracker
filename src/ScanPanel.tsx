@@ -5,7 +5,7 @@ import { formatMesos, formatMesosShort } from './format'
 import { CheckIcon, CoveredIcon, StopIcon, WarningIcon } from './icons'
 import { cropImage } from './image'
 import { MesoGlyph } from './MesoGlyph'
-import { findWindow, loadInterval, loadTemplate, loadWindowName, onIntervalChange } from './scan-settings'
+import { findWindow, loadInterval, loadKeepCaptures, loadTemplate, loadWindowName, onIntervalChange } from './scan-settings'
 import { findShop, MATCH_THRESHOLD } from './template-match'
 
 // Below this OCR score a reading gets the ⚠ mark: probably worth checking.
@@ -93,6 +93,7 @@ type ScanUi = {
 async function runScan(stop: AbortSignal, ui: ScanUi) {
   const template = loadTemplate()
   const windowName = loadWindowName()
+  const keepCaptures = loadKeepCaptures() // for this whole scan
   if (!template) {
     ui.setProblem({ kind: 'not-calibrated' })
     ui.setPhase('stopped')
@@ -188,6 +189,18 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
             previousShopImage = shopImage
             const newReading = await window.shellApi.readShop(frame.image, match.layoutOrigin)
             ui.setReading(newReading)
+            if (keepCaptures) {
+              // Test data is extra: a failed write mustn't stop the scan.
+              window.shellApi
+                .keepCapture({
+                  sessionId,
+                  capturedAt: frame.capturedAt,
+                  shopImage,
+                  layoutOrigin: { x: match.layoutOrigin.x - match.region.x, y: match.layoutOrigin.y - match.region.y },
+                  reading: newReading,
+                })
+                .catch((err) => ui.addLog(`Capture not kept: ${errorText(err)}`, 'warn'))
+            }
             if (newReading.rows.length > 0) {
               // Duplicates within a shop visit are skipped in the main process.
               const saved = await window.shellApi.saveShop({

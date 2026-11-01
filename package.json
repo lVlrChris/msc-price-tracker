@@ -5,7 +5,7 @@
   "type": "module",
   "main": "electron-dist/main.js",
   "scripts": {
-    "dev": "npm run build:electron && concurrently -k -n vite,tsc,electron -c cyan,yellow,magenta \"vite\" \"tsc -p tsconfig.electron.json --watch --preserveWatchOutput\" \"wait-on tcp:5173 && nodemon --watch electron-dist --watch drizzle --ext js,cjs,sql --delay 1 --exec electron .\"",
+    "dev": "tsc -p tsconfig.electron.json && concurrently -k -n vite,tsc,electron -c cyan,yellow,magenta \"vite\" \"tsc -p tsconfig.electron.json --watch --preserveWatchOutput\" \"wait-on tcp:5173 && nodemon --watch electron-dist --watch drizzle --ext js,cjs,sql --delay 1 --exec electron .\"",
     "start": "npm run build:electron && electron .",
     "build": "tsc -b && vite build && npm run build:electron",
     "build:electron": "tsc -p tsconfig.electron.json",
