@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-31T03:29:17.914Z",
+  "generatedAt": "2026-11-01T21:05:15.532Z",
   "title": "Design System: MapleStory Price Tracker",
   "extensions": {
     "colorMeta": {
@@ -292,6 +292,22 @@
           "#ffe8d4"
         ]
       },
+      "cheap-green": {
+        "role": "status",
+        "displayName": "Cheap Green",
+        "canonical": "#74c784",
+        "oklch": "oklch(75.9% 0.126 149)",
+        "tonalRamp": [
+          "#001003",
+          "#012d0f",
+          "#034e1e",
+          "#157032",
+          "#419455",
+          "#64b775",
+          "#87db97",
+          "#c8ffd0"
+        ]
+      },
       "error-coral": {
         "role": "status",
         "displayName": "Coral",
@@ -306,22 +322,6 @@
           "#e08575",
           "#ffab99",
           "#ffe4dc"
-        ]
-      },
-      "ok-mint": {
-        "role": "status",
-        "displayName": "Mint",
-        "canonical": "#8fd19e",
-        "oklch": "oklch(80.3% 0.098 150)",
-        "tonalRamp": [
-          "#001400",
-          "#003005",
-          "#024e22",
-          "#2c6d40",
-          "#519161",
-          "#72b382",
-          "#98daa7",
-          "#dcf7e1"
         ]
       },
       "drop-copper": {
@@ -503,7 +503,7 @@
       "refersTo": "button-primary",
       "description": "The single gold action per window (the top bar's scan action). Its label names what it does.",
       "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M6 4.5v11l9-5.5z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linejoin=\"round\"/></svg>Open scanner</button>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-btn-primary{display:inline-flex;align-items:center;gap:0.45rem;background:var(--gold);border-color:var(--gold);color:#2b1c05;font-weight:650;} .ds-btn-primary:hover{background:#f6c262;}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-btn-primary{display:inline-flex;align-items:center;gap:0.45rem;background:var(--gold);border-color:var(--gold);color:#2b1c05;font-weight:650;} .ds-btn-primary:hover{background:#f6c262;}"
     },
     {
       "name": "Default Button",
@@ -511,7 +511,7 @@
       "refersTo": "button-secondary",
       "description": "Every other action: raised roasted panel with a strong hairline; jade border on jade tint when toggled on.",
       "html": "<button class=\"ds-btn\">Start session</button> <button class=\"ds-btn ds-btn-active\">Selected</button> <button class=\"ds-btn\" disabled>Disabled</button>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-btn:hover:not(:disabled){background:#3e3026;} .ds-btn-active{border-color:var(--jade);background:#23352f;} .ds-btn:disabled{opacity:0.5;cursor:default;}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-btn:hover:not(:disabled){background:#3e3026;} .ds-btn-active{border-color:var(--jade);background:#23352f;} .ds-btn:disabled{opacity:0.5;cursor:default;}"
     },
     {
       "name": "Top Bar Tabs",
@@ -519,7 +519,7 @@
       "refersTo": "tab",
       "description": "Lookup / Sessions / Scanner tabs; the current tab keeps a panel fill and a jade inset underline.",
       "html": "<nav class=\"ds-topbar\"><strong class=\"ds-wordmark\">MapleStory Price Tracker</strong><button class=\"ds-tab\" aria-current=\"page\">Lookup</button><button class=\"ds-tab\">Sessions</button><button class=\"ds-tab\">Scanner</button></nav>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-topbar{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.25rem;height:60px;padding:0 1.5rem;background:var(--ground-deep);border-bottom:1px solid var(--line);color:var(--ink);} .ds-wordmark{font-size:1.05rem;font-weight:650;margin-right:2rem;} .ds-tab{font:inherit;background:transparent;border:0;color:var(--muted);padding:0.5rem 0.9rem;border-radius:10px;cursor:pointer;transition:background-color 120ms ease-out;} .ds-tab:hover{background:var(--panel);color:var(--ink);} .ds-tab[aria-current=page]{color:var(--ink);background:var(--panel);box-shadow:inset 0 -2px 0 var(--jade);} .ds-tab:focus-visible{outline:2px solid var(--jade);outline-offset:2px;}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-topbar{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.25rem;height:60px;padding:0 1.5rem;background:var(--ground-deep);border-bottom:1px solid var(--line);color:var(--ink);} .ds-wordmark{font-size:1.05rem;font-weight:650;margin-right:2rem;} .ds-tab{font:inherit;background:transparent;border:0;color:var(--muted);padding:0.5rem 0.9rem;border-radius:10px;cursor:pointer;transition:background-color 120ms ease-out;} .ds-tab:hover{background:var(--panel);color:var(--ink);} .ds-tab[aria-current=page]{color:var(--ink);background:var(--panel);box-shadow:inset 0 -2px 0 var(--jade);} .ds-tab:focus-visible{outline:2px solid var(--jade);outline-offset:2px;}"
     },
     {
       "name": "Search Field",
@@ -527,7 +527,7 @@
       "refersTo": "input-search",
       "description": "The hero control of Lookup: 56px tall, 14px radius; the whole field border turns jade on focus.",
       "html": "<label class=\"ds-search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"m13 13 4.5 4.5\"/></svg><input placeholder=\"Search an item…\" aria-label=\"Search an item\"></label>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-search{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.75rem;height:56px;padding:0 1.1rem;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--muted);} .ds-search:focus-within{border-color:var(--jade);} .ds-search input{flex:1;height:100%;border:0;background:transparent;padding:0;font:inherit;font-size:1.15rem;color:var(--ink);outline:none;caret-color:var(--jade);} .ds-search input::placeholder{color:var(--muted);}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-search{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.75rem;height:56px;padding:0 1.1rem;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--muted);} .ds-search:focus-within{border-color:var(--jade);} .ds-search input{flex:1;height:100%;border:0;background:transparent;padding:0;font:inherit;font-size:1.15rem;color:var(--ink);outline:none;caret-color:var(--jade);} .ds-search input::placeholder{color:var(--muted);}"
     },
     {
       "name": "Item Row",
@@ -535,7 +535,7 @@
       "refersTo": "item-row",
       "description": "Lookup list row: name, drop + gold price, evidence, age. The selected row is raised with a jade inset ring.",
       "html": "<div class=\"ds-list\"><button class=\"ds-row\" aria-current=\"true\"><span class=\"ds-name\">Steely Throwing-Knives</span><span class=\"ds-pc\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><span class=\"ds-price\">1.15m</span></span><span class=\"ds-ev\">11 listings</span><span class=\"ds-ev ds-age\">3h ago</span></button><button class=\"ds-row\"><span class=\"ds-name\">Brown Bamboo Hat</span><span class=\"ds-pc\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\" fill=\"none\" stroke=\"#b07a1c\" stroke-width=\"1.25\"/><path d=\"M8.25 9.25a5 5 0 0 1 3.25-2.5\" stroke=\"#ffe3a3\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><span class=\"ds-price\">1,888</span></span><span class=\"ds-ev\">2 listings · low data</span><span class=\"ds-ev ds-age\">1d ago</span></button></div>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-list{display:grid;gap:2px;background:var(--ground);padding:0.5rem;} .ds-row{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;width:100%;display:grid;grid-template-columns:minmax(0,1fr) 7.5rem 7rem 4.5rem;align-items:center;gap:0.9rem;padding:0.65rem 0.8rem;border:0;border-radius:12px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;} .ds-row:hover{background:var(--panel);} .ds-row[aria-current=true]{background:var(--panel-hi);box-shadow:inset 0 0 0 1px var(--jade);} .ds-row:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .ds-pc{display:flex;align-items:center;justify-content:flex-end;gap:0.5rem;} .ds-price{color:var(--gold);font-weight:650;font-variant-numeric:tabular-nums;} .ds-ev{color:var(--muted);font-size:0.9rem;} .ds-age{text-align:right;}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-list{display:grid;gap:2px;background:var(--ground);padding:0.5rem;} .ds-row{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;width:100%;display:grid;grid-template-columns:minmax(0,1fr) 7.5rem 7rem 4.5rem;align-items:center;gap:0.9rem;padding:0.65rem 0.8rem;border:0;border-radius:12px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;} .ds-row:hover{background:var(--panel);} .ds-row[aria-current=true]{background:var(--panel-hi);box-shadow:inset 0 0 0 1px var(--jade);} .ds-row:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .ds-pc{display:flex;align-items:center;justify-content:flex-end;gap:0.5rem;} .ds-price{color:var(--gold);font-weight:650;font-variant-numeric:tabular-nums;} .ds-ev{color:var(--muted);font-size:0.9rem;} .ds-age{text-align:right;}"
     },
     {
       "name": "Meso Drop Ladder",
@@ -543,7 +543,7 @@
       "refersTo": "drop-copper",
       "description": "The signature: copper coin under 1k, gold coin under 100k, bills under 10m, sack at 10m and above. Decorative; the price is always written beside it.",
       "html": "<div class=\"ds-drops\"><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\" fill=\"#c97b3a\" stroke=\"#7e4519\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"4.75\" fill=\"none\" stroke=\"#8f5223\" stroke-width=\"1.25\"/><path d=\"M8.5 9.5a4.5 4.5 0 0 1 3-2.25\" stroke=\"#e8a466\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><b>899</b></span><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\" fill=\"none\" stroke=\"#b07a1c\" stroke-width=\"1.25\"/><path d=\"M8.25 9.25a5 5 0 0 1 3.25-2.5\" stroke=\"#ffe3a3\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><b>35.6k</b></span><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><b>1.4m</b></span><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5.5h6l-1.5 2.75c3.75 1.75 6 5.25 6 8.25a3.5 3.5 0 0 1-3.5 3.5H8a3.5 3.5 0 0 1-3.5-3.5c0-3 2.25-6.5 6-8.25z\" fill=\"#c49a5c\" stroke=\"#6e4c22\" stroke-width=\"1.25\" stroke-linejoin=\"round\"/><path d=\"M9.75 8.25h4.5\" stroke=\"#6e4c22\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"15\" r=\"2.75\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.1\"/></svg><b>18m</b></span></div>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-drops{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;gap:1.5rem;padding:1rem;background:var(--ground);} .ds-drops span{display:flex;align-items:center;gap:0.5rem;} .ds-drops b{color:var(--gold);font-weight:650;font-variant-numeric:tabular-nums;}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-drops{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;gap:1.5rem;padding:1rem;background:var(--ground);} .ds-drops span{display:flex;align-items:center;gap:0.5rem;} .ds-drops b{color:var(--gold);font-weight:650;font-variant-numeric:tabular-nums;}"
     },
     {
       "name": "Answer Card",
@@ -551,7 +551,7 @@
       "refersTo": "item-card",
       "description": "Item card: display-cut name, evidence line, lowest price in gold with a 44px drop, and key facts.",
       "html": "<article class=\"ds-card\"><h2 class=\"ds-title\">Steely Throwing-Knives</h2><p class=\"ds-evl\">11 listings · 6 shops · seen on 6 of the last 7 days</p><div class=\"ds-head\"><div class=\"ds-low\"><svg width=\"44\" height=\"44\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><div><strong>1,150,000</strong><span>cheapest for sale</span></div></div><dl class=\"ds-facts\"><div><dt>Typical</dt><dd>1,350,000</dd></div><div><dt>Sold</dt><dd>2 listings</dd></div></dl></div></article>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-card{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:1.5rem 1.6rem 1.25rem;box-shadow:0 14px 34px rgba(0,0,0,0.35);color:var(--ink);max-width:560px;} .ds-title,.ds-low strong{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;letter-spacing:-0.01em;} .ds-title{margin:0;font-size:1.45rem;font-weight:650;line-height:1.2;} .ds-evl{margin:0.35rem 0 0;color:var(--muted);} .ds-head{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin:1.25rem 0 0.5rem;} .ds-low{display:flex;align-items:center;gap:0.9rem;} .ds-low strong{display:block;font-size:2.35rem;line-height:1.05;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;} .ds-low span{color:var(--muted);font-size:0.92rem;} .ds-facts{display:flex;gap:1.75rem;margin:0;} .ds-facts dt{color:var(--muted);font-size:0.85rem;} .ds-facts dd{margin:0;font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums;}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-card{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:1.5rem 1.6rem 1.25rem;box-shadow:0 14px 34px rgba(0,0,0,0.35);color:var(--ink);max-width:560px;} .ds-title,.ds-low strong{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;letter-spacing:-0.01em;} .ds-title{margin:0;font-size:1.45rem;font-weight:650;line-height:1.2;} .ds-evl{margin:0.35rem 0 0;color:var(--muted);} .ds-head{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin:1.25rem 0 0.5rem;} .ds-low{display:flex;align-items:center;gap:0.9rem;} .ds-low strong{display:block;font-size:2.35rem;line-height:1.05;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;} .ds-low span{color:var(--muted);font-size:0.92rem;} .ds-facts{display:flex;gap:1.75rem;margin:0;} .ds-facts dt{color:var(--muted);font-size:0.85rem;} .ds-facts dd{margin:0;font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums;}"
     },
     {
       "name": "Chart Legend and Tooltip",
@@ -559,12 +559,20 @@
       "refersTo": "chart-tooltip",
       "description": "Chart Gold keys for the median and band, the violet sold coin, and the Cocoa Deep tooltip with tabular figures.",
       "html": "<div class=\"ds-chart\"><div class=\"ds-legend\"><span><i class=\"ds-k ds-k-line\"></i>Typical for sale</span><span><i class=\"ds-k ds-k-band\"></i>Cheapest to dearest</span><span><i class=\"ds-k ds-k-sold\"></i>Sold</span></div><div class=\"ds-tip\"><div class=\"ds-tip-day\">Wed</div><div class=\"ds-tip-row\"><i class=\"ds-k ds-k-line\"></i>Typical <strong>1,600,000</strong></div><div class=\"ds-tip-row\"><i class=\"ds-k ds-k-sold\"></i>Sold <strong>1,550,000</strong></div></div></div>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--ok:#8fd19e;} .ds-chart{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel);padding:1rem;color:var(--ink);} .ds-legend{display:flex;gap:1.25rem;flex-wrap:wrap;color:var(--muted);font-size:0.85rem;margin-bottom:0.75rem;} .ds-legend span{display:inline-flex;align-items:center;gap:0.45rem;} .ds-k{display:inline-block;flex:none;} .ds-k-line{width:16px;height:2px;border-radius:1px;background:var(--gold-chart);} .ds-k-band{width:8px;height:14px;border-radius:4px;background:var(--gold-chart);opacity:0.4;} .ds-k-sold{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle,var(--violet) 0 2px,#d9ccf7 2px 3.2px,var(--violet) 3.2px);} .ds-tip{display:inline-block;min-width:190px;padding:0.6rem 0.75rem;border-radius:10px;background:var(--ground-deep);border:1px solid var(--line-strong);box-shadow:0 8px 24px rgba(0,0,0,0.45);font-size:0.85rem;} .ds-tip-day{color:var(--muted);margin-bottom:0.3rem;} .ds-tip-row{display:flex;align-items:center;gap:0.5rem;white-space:nowrap;font-variant-numeric:tabular-nums;} .ds-tip-row strong{font-weight:650;}"
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-chart{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel);padding:1rem;color:var(--ink);} .ds-legend{display:flex;gap:1.25rem;flex-wrap:wrap;color:var(--muted);font-size:0.85rem;margin-bottom:0.75rem;} .ds-legend span{display:inline-flex;align-items:center;gap:0.45rem;} .ds-k{display:inline-block;flex:none;} .ds-k-line{width:16px;height:2px;border-radius:1px;background:var(--gold-chart);} .ds-k-band{width:8px;height:14px;border-radius:4px;background:var(--gold-chart);opacity:0.4;} .ds-k-sold{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle,var(--violet) 0 2px,#d9ccf7 2px 3.2px,var(--violet) 3.2px);} .ds-tip{display:inline-block;min-width:190px;padding:0.6rem 0.75rem;border-radius:10px;background:var(--ground-deep);border:1px solid var(--line-strong);box-shadow:0 8px 24px rgba(0,0,0,0.45);font-size:0.85rem;} .ds-tip-day{color:var(--muted);margin-bottom:0.3rem;} .ds-tip-row{display:flex;align-items:center;gap:0.5rem;white-space:nowrap;font-variant-numeric:tabular-nums;} .ds-tip-row strong{font-weight:650;}"
+    },
+    {
+      "name": "Watch Toggle",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The item card's watch toggle: a default button with a bell, outline in Latte when off, filled in Cream Ink when on. No colour of its own.",
+      "html": "<button class=\"ds-watch\" aria-pressed=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3a4.75 4.75 0 0 0-4.75 4.75v3.75L3.75 14h12.5l-1.5-2.5V7.75A4.75 4.75 0 0 0 10 3z\" fill=\"none\"/><path d=\"M8.25 16.5a1.75 1.75 0 0 0 3.5 0\"/></svg>Watch</button> <button class=\"ds-watch\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3a4.75 4.75 0 0 0-4.75 4.75v3.75L3.75 14h12.5l-1.5-2.5V7.75A4.75 4.75 0 0 0 10 3z\" fill=\"currentColor\"/><path d=\"M8.25 16.5a1.75 1.75 0 0 0 3.5 0\"/></svg>Watching</button>",
+      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-watch{display:inline-flex;align-items:center;gap:0.45rem;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-watch svg{color:var(--muted);} .ds-watch[aria-pressed='true'] svg{color:var(--ink);} .ds-watch:hover{background:#3e3026;} .ds-watch:focus-visible{outline:2px solid var(--jade);outline-offset:2px;}"
     }
   ],
   "narrative": {
     "northStar": "Meso Drops",
-    "overview": "The window is a warm, dim room beside the game: a cocoa ground, roasted-brown panels, cream ink. Every price is written in meso gold and carries a small drop beside it, sized by what it is worth, the way bigger amounts drop as bigger loot in MapleStory: a copper coin, a gold coin, a bundle of green bills, a burlap sack. That ladder is the one place the game shows through. The rest stays a calm, dense lookup tool, MapleStory-flavoured but never a fan-made game skin, and less stern than a trading terminal.\n\nColour variation comes from the world's own materials, and each has one job. Gold means price (and the single primary action). Jade means \"selected\" or \"focused\". Violet means \"sold\". Apricot means \"too little data to trust\". Nothing else is coloured, so a glance from the game lands on the gold number first, the drop beside it second, and the evidence (listings, shops, age) in latte third.\n\nThe system deliberately refuses the category default of a neutral charcoal table with one blue accent. Depth is tonal (ground, panel, raised panel) with one soft float under the answer card. Corners are soft and nest by size. Type is the Windows system sans with tabular figures on every number.",
+    "overview": "**Creative North Star: \"Meso Drops\"**\n\nThe window is a warm, dim room beside the game: a cocoa ground, roasted-brown panels, cream ink. Every price is written in meso gold and carries a small drop beside it, sized by what it is worth, the way bigger amounts drop as bigger loot in MapleStory: a copper coin, a gold coin, a bundle of green bills, a burlap sack. That ladder is the one place the game shows through. The rest stays a calm, dense lookup tool, MapleStory-flavoured but never a fan-made game skin, and less stern than a trading terminal.\n\nColour variation comes from the world's own materials, and each has one job. Gold means price (and the single primary action). Jade means \"selected\" or \"focused\". Violet means \"sold\". Apricot means \"too little data to trust\". Nothing else is coloured, so a glance from the game lands on the gold number first, the drop beside it second, and the evidence (listings, shops, age) in latte third.\n\nThe system deliberately refuses the category default of a neutral charcoal table with one blue accent. Depth is tonal (ground, panel, raised panel) with one soft float under the answer card. Corners are soft and nest by size. Type is the Windows system sans with tabular figures on every number.",
     "keyCharacteristics": [
       "Warm cocoa ground with roasted-brown tonal layers; no neutral greys.",
       "Meso gold reserved for price text and the one primary action.",
@@ -576,7 +584,7 @@
     "rules": [
       {
         "name": "The One Job Rule",
-        "body": "Each saturated colour has one meaning. Gold is price, jade is selection and focus, violet is sold, apricot is thin data. Never borrow one for decoration or for a second meaning.",
+        "body": "Each saturated colour has one meaning. Gold is price, jade is selection, focus and \"live\", violet is sold, apricot is data not to trust yet, cheap green is a price well under the usual, coral is an error. Never borrow one for decoration or for a second meaning.",
         "section": "colors"
       },
       {
@@ -614,6 +622,7 @@
       "**Don't** give gold, jade or violet a second meaning, or use them as decorative borders, tints or heading colours.",
       "**Don't** let the meso drop stand in for the number; it is decorative and always accompanies a written price.",
       "**Don't** add a second gold primary button to a window.",
+      "**Don't** keep showing a shop the game no longer shows as if it were current; take it out of live colour.",
       "**Don't** fall back to a neutral charcoal ground with a single blue accent; the ground is warm cocoa.",
       "**Don't** add coloured glows or halos to controls, text or cards.",
       "**Don't** push the MapleStory flavour beyond the drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type)."
