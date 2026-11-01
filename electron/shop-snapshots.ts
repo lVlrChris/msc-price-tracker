@@ -46,9 +46,12 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
     if (session.rows[0].ended_at) throw new Error(`Scan session ${sessionId} has already ended.`);
 
     // Seen this shop earlier in this session, recently enough? Then continue that visit.
+    // A shop is known by its seller: a character runs one shop at a time, and the title
+    // is unreliable (the seller's own sprite can cover it, and OCR then reads something
+    // different every capture). Only when no seller name was read does the title decide.
     const latest = await client.query<{ id: string; last_seen_at: Date }>(
       `SELECT id, last_seen_at FROM shop_visits
-       WHERE session_id = $1 AND shop_title = $2 AND seller_name = $3
+       WHERE session_id = $1 AND seller_name = $3 AND ($3 <> '' OR shop_title = $2)
        ORDER BY last_seen_at DESC LIMIT 1`,
       [sessionId, input.shopTitle, input.sellerName],
     );

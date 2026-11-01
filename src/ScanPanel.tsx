@@ -339,9 +339,9 @@ export function ScanPanel() {
 
 
   // The save count belongs to the shop on screen only if that shop was saved (an empty
-  // or fully covered shop has nothing to save).
-  const visitOfReading =
-    visit && reading && visit.title === reading.title && visit.seller === reading.seller ? visit : null
+  // or fully covered shop has nothing to save). Matched by seller, like the main process
+  // does: the title can read differently from one capture to the next.
+  const visitOfReading = visit && reading && visit.seller === reading.seller ? visit : null
   const stale = problem !== null && STALE.includes(problem.kind)
   const live = phase === 'scanning' && !stale
   const status =

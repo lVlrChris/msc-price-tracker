@@ -19,7 +19,11 @@ items count three times. Captures, in `captures/session-31/`:
 - `2026-11-01T14-19-33-364Z` reads `"he \"`
 - `2026-11-01T14-19-34-939Z` reads `"a"`
 
-The 18 duplicated listings in visits 98 and 99 need cleaning up once the fix is in.
+**Fixed.** A visit now continues by seller alone (`shop-snapshots.ts`); the title only
+decides when no seller name was read. Two of these captures are OCR fixtures
+(`title-covered-meeker`, `title-covered-bageltoast`) that check the rows but not the
+hidden title. The same split happened, more mildly, to Reiner and Chihayafuru (stray
+characters after the title) and to two sellers in session 16.
 
 What to check with the capture:
 

@@ -23,10 +23,11 @@ function summarize(reading) {
 }
 
 // Only the differences, one per line, so a failure points straight at the problem.
+// A field the fixture leaves out isn't checked (e.g. a title hidden under a sprite).
 function differences(expected, actual) {
   const lines = [];
   for (const field of ['title', 'seller', 'coveredSlots', 'tooltip']) {
-    if (!isDeepStrictEqual(expected[field], actual[field])) {
+    if (field in expected && !isDeepStrictEqual(expected[field], actual[field])) {
       lines.push(`${field}: expected ${JSON.stringify(expected[field])}, got ${JSON.stringify(actual[field])}`);
     }
   }
@@ -51,9 +52,10 @@ const HOVER_SEQUENCE = [
   ['tooltip-bottom-row', 'Jr. Necki Skin'],
 ];
 
+// Fixtures cut from a different calibration carry their own layout origin.
 function read(name) {
   const image = nativeImage.createFromPath(path.join(fixtures, `${name}.png`));
-  return readShop(image.toDataURL(), origin);
+  return readShop(image.toDataURL(), shops[name]?.origin ?? origin);
 }
 
 async function checkHoverSequence() {

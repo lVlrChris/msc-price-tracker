@@ -442,6 +442,112 @@
           "soldOut": true
         }
       ]
+    },
+    "title-covered-meeker": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "seller": "Meeker",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Slime Slippers",
+          "bundle": 1,
+          "price": 99999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Ink-and-Wash Thought B...",
+          "bundle": 1,
+          "price": 1099999,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Angel Halo",
+          "bundle": 1,
+          "price": 349999,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Michael Wings",
+          "bundle": 1,
+          "price": 300000,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Pet Equip Speed Scroll: L...",
+          "bundle": 1,
+          "price": 18999,
+          "soldOut": true
+        },
+        {
+          "slot": 5,
+          "name": "Wooden Top",
+          "bundle": 800,
+          "price": 120000,
+          "soldOut": true
+        }
+      ]
+    },
+    "title-covered-bageltoast": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "seller": "BagelToast",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Blue Axe",
+          "bundle": 1,
+          "price": 25999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Titan",
+          "bundle": 1,
+          "price": 29999,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Black Jangoon Skirt",
+          "bundle": 1,
+          "price": 8888,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Red Viper",
+          "bundle": 1,
+          "price": 14999,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Red Viper",
+          "bundle": 1,
+          "price": 19999,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Slime T-Shirt",
+          "bundle": 1,
+          "price": 35999,
+          "soldOut": false
+        }
+      ]
     }
   }
 }
