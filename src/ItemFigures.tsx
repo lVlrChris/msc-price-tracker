@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ItemOverview } from '../shared/types';
-import { formatDay, formatMesos } from './format';
+import { formatDay, formatMesos, roundMesos } from './format';
 import { countLabel, headline, sellerLabel } from './headline';
 import { WarningIcon } from './icons';
 import { MesoGlyph } from './MesoGlyph';
@@ -30,7 +30,8 @@ export function ItemFigures({ overview, now, moreFacts, children, chart }: Props
               <div>
                 <strong className="num">{formatMesos(lead.price)}</strong>
                 <span>
-                  {lead.sold ? 'sold for' : 'cheapest asking price'}, last seen {formatDay(lead.at)}
+                  {lead.sold ? 'sold for' : 'cheapest asking price'}
+                  {overview.stacked ? ' each' : ''}, last seen {formatDay(lead.at)}
                 </span>
               </div>
             </div>
@@ -66,11 +67,13 @@ export function ItemFigures({ overview, now, moreFacts, children, chart }: Props
           <div>
             <strong className="num">{formatMesos(lead.price)}</strong>
             <span>
+              {lead.kind === 'asking' ? 'cheapest asking price' : 'sold for'}
+              {overview.stacked ? ' each' : ''}
               {lead.kind === 'asking'
-                ? 'cheapest asking price'
+                ? ''
                 : count === 1
-                  ? 'sold for · 1 sale'
-                  : `sold for · median of ${count} sales`}
+                  ? ' · 1 sale'
+                  : ` · median of ${count} sales`}
             </span>
           </div>
         </div>
@@ -79,14 +82,14 @@ export function ItemFigures({ overview, now, moreFacts, children, chart }: Props
             <div>
               <dt>Cheapest asking</dt>
               <dd className="num">
-                {lowestAsking !== null ? formatMesos(lowestAsking) : 'none this week'}
+                {lowestAsking !== null ? formatMesos(roundMesos(lowestAsking)) : 'none this week'}
               </dd>
             </div>
           ) : null}
           {medianAsking !== null ? (
             <div>
               <dt>Typical asking</dt>
-              <dd className="num">{formatMesos(Math.round(medianAsking))}</dd>
+              <dd className="num">{formatMesos(roundMesos(medianAsking))}</dd>
             </div>
           ) : null}
           {lead.kind === 'asking' ? (
@@ -95,7 +98,7 @@ export function ItemFigures({ overview, now, moreFacts, children, chart }: Props
               <dd className="num">
                 {medianSold !== null ? (
                   <>
-                    {formatMesos(Math.round(medianSold))}{' '}
+                    {formatMesos(roundMesos(medianSold))}{' '}
                     <span className="fact-note">{countLabel('sold', sales.count)}</span>
                   </>
                 ) : (

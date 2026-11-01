@@ -6,6 +6,7 @@ import {
   formatMesos,
   formatMesosShort,
   parseMesos,
+  roundMesos,
 } from './format';
 
 describe('formatMesosShort', () => {
@@ -77,5 +78,17 @@ describe('parseMesos', () => {
 
   it.each(['', 'abc', '1.3x', '0', '-5', '1.2.3', 'k'])('rejects %j', (text) => {
     expect(parseMesos(text)).toBeNull();
+  });
+});
+
+describe('roundMesos', () => {
+  it.each([
+    [1_450_000.4, 1_450_000],
+    [10.5, 11],
+    [0.888, 0.89], // 1,000 arrows for 888 mesos
+    [0.45, 0.45],
+    [5000.01, 5000],
+  ])('rounds %f to %f', (mesos, expected) => {
+    expect(roundMesos(mesos)).toBe(expected);
   });
 });

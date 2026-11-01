@@ -23,7 +23,12 @@ const LISTINGS = `
   LEFT JOIN item_name_matches m ON m.name_raw = p.item_name_raw`;
 const ITEM_ID = 'coalesce(p.item_id, m.item_id)';
 
+// What one of a listing costs: 100 Elixirs for 500,000 is 5,000 each. float8, so a price
+// that doesn't divide evenly keeps its fraction until it's shown.
+const UNIT = '(p.price::float8 / coalesce(p.bundle_size, 1))';
+
 // Every priced listing with its group: the item, or the raw name when there's none.
+// `unit` is its price each, `stack` whether it came as more than one.
 // `recent` says whether it's in the window; `last_asking_at` and `last_sold_at` are when
 // its group was last seen for sale and sold (window functions: the latest over the whole
 // group, put on every row). `days` and `where` are SQL, so each query can pass its own
@@ -32,6 +37,7 @@ function groupedListings(days: string, where = 'TRUE'): string {
   return `
     SELECT ${ITEM_ID} AS item_id, coalesce(i.name, p.item_name_raw) AS name,
            p.item_name_raw, p.name_truncated, p.price, p.sold_out, s.captured_at, v.seller_name,
+           ${UNIT} AS unit, coalesce(p.bundle_size, 1) > 1 AS stack,
            s.captured_at >= now() - make_interval(days => ${days}) AS recent,
            max(s.captured_at) FILTER (WHERE NOT p.sold_out) OVER grp AS last_asking_at,
            max(s.captured_at) FILTER (WHERE p.sold_out) OVER grp     AS last_sold_at
@@ -41,29 +47,31 @@ function groupedListings(days: string, where = 'TRUE'): string {
     WINDOW grp AS (PARTITION BY ${ITEM_ID}, coalesce(i.name, p.item_name_raw))`;
 }
 
-// PriceFigures per group, as columns. percentile_cont(0.5) is the median. "Last known"
+// PriceFigures per group, as columns, in prices each. percentile_cont(0.5) is the median. "Last known"
 // takes the day before the group was last seen, so one odd listing doesn't decide it.
 const FIGURES = `
   count(*) FILTER (WHERE l.recent AND NOT l.sold_out)::int                       AS asking_count,
   count(DISTINCT l.seller_name) FILTER (WHERE l.recent AND NOT l.sold_out)::int  AS asking_sellers,
   max(l.last_asking_at)                                                          AS asking_last_seen,
-  min(l.price) FILTER (WHERE l.recent AND NOT l.sold_out)                        AS lowest_asking,
-  percentile_cont(0.5) WITHIN GROUP (ORDER BY l.price)
+  bool_or(l.stack)                                                               AS stacked,
+  min(l.unit) FILTER (WHERE l.recent AND NOT l.sold_out)                        AS lowest_asking,
+  percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)
     FILTER (WHERE l.recent AND NOT l.sold_out)                                   AS median_asking,
   count(*) FILTER (WHERE l.recent AND l.sold_out)::int                           AS sold_count,
   count(DISTINCT l.seller_name) FILTER (WHERE l.recent AND l.sold_out)::int      AS sold_sellers,
   max(l.last_sold_at)                                                            AS sold_last_seen,
-  percentile_cont(0.5) WITHIN GROUP (ORDER BY l.price)
+  percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)
     FILTER (WHERE l.recent AND l.sold_out)                                       AS median_sold,
-  min(l.price)
+  min(l.unit)
     FILTER (WHERE NOT l.sold_out AND l.captured_at > l.last_asking_at - interval '1 day') AS last_asking_price,
-  percentile_cont(0.5) WITHIN GROUP (ORDER BY l.price)
+  percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)
     FILTER (WHERE l.sold_out AND l.captured_at > l.last_sold_at - interval '1 day')       AS last_sold_price`;
 
 type FiguresRow = {
   asking_count: number;
   asking_sellers: number;
   asking_last_seen: Date | null;
+  stacked: boolean;
   lowest_asking: number | null;
   median_asking: number | null;
   sold_count: number;
@@ -84,10 +92,12 @@ function toFigures(r: FiguresRow): PriceFigures {
   return {
     asking: { count: r.asking_count, sellers: r.asking_sellers, lastSeen: r.asking_last_seen },
     sales: { count: r.sold_count, sellers: r.sold_sellers, lastSeen: r.sold_last_seen },
+    // Prices each can be fractions; the screens round them with roundMesos.
     lowestAsking: r.lowest_asking,
     medianAsking: r.median_asking,
     medianSold: r.median_sold,
     lastKnown,
+    stacked: r.stacked,
   };
 }
 
@@ -163,9 +173,9 @@ export async function getItemOverview(
     count: number;
   }>(
     `SELECT date_trunc($5, s.captured_at, $4)                        AS day,
-            min(p.price)                                             AS low,
-            percentile_cont(0.5) WITHIN GROUP (ORDER BY p.price)     AS median,
-            max(p.price)                                             AS high,
+            min(${UNIT})                                             AS low,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY ${UNIT})     AS median,
+            max(${UNIT})                                             AS high,
             count(*)::int                                            AS count
      ${LISTINGS}
      WHERE ${window} AND NOT p.sold_out
@@ -174,7 +184,7 @@ export async function getItemOverview(
   );
 
   const sold = await pool.query<{ at: Date; price: number }>(
-    `SELECT s.captured_at AS at, p.price
+    `SELECT s.captured_at AS at, ${UNIT} AS price
      ${LISTINGS}
      WHERE ${window} AND p.sold_out
      ORDER BY s.captured_at`,

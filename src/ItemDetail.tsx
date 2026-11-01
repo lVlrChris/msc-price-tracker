@@ -8,7 +8,7 @@ import type {
   PriceContext,
 } from '../shared/types';
 import { dataStrength } from './data-strength';
-import { formatAgo, formatMesos, formatMesosShort, parseMesos } from './format';
+import { formatAgo, formatMesos, formatMesosShort, parseMesos, roundMesos } from './format';
 import { countLabel, sellerLabel } from './headline';
 import { BackIcon, CloseIcon, WarningIcon } from './icons';
 import { ItemFigures } from './ItemFigures';
@@ -188,13 +188,12 @@ function RangeChart({ item, week, weekAt }: { item: ItemRef; week: ItemOverview;
   );
 }
 
-// Cheapest to dearest asking price this week, beside the other figures. Whole listing
-// prices, like the figures beside it (per-unit prices for stacks are a later step).
+// Cheapest to dearest asking price this week, beside the other figures: each, like them.
 function RangeFact({ listings }: { listings: ItemListing[] }) {
-  const prices = listings.filter((l) => !l.soldOut).map((l) => l.price);
+  const prices = listings.filter((l) => !l.soldOut).map((l) => l.price / (l.bundle ?? 1));
   if (prices.length < 2) return null;
-  const low = Math.round(Math.min(...prices));
-  const high = Math.round(Math.max(...prices));
+  const low = roundMesos(Math.min(...prices));
+  const high = roundMesos(Math.max(...prices));
   if (low === high) return null;
   return (
     <div>
@@ -374,7 +373,7 @@ function ListingPrice({ listing: l }: { listing: ItemListing }) {
         {stack ? (
           <span className="muted-text">
             {' '}
-            · {formatMesosShort(Math.round(l.price / l.bundle!))}/ea
+            · {formatMesosShort(roundMesos(l.price / l.bundle!))}/ea
           </span>
         ) : null}
       </span>

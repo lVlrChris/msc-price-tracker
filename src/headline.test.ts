@@ -15,6 +15,7 @@ const figures = (changes: Partial<PriceFigures>): PriceFigures => ({
   medianAsking: null,
   medianSold: null,
   lastKnown: null,
+  stacked: false,
   ...changes,
 });
 

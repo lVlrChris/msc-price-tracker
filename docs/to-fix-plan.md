@@ -24,7 +24,7 @@ Each step is one commit with its tests.
 
 - `parsePriceLine` accepts a space (or ", ") between digit groups of three: "44 999" is
   44,999. Only groups of exactly three, so "1 for 5 0" stays unparsed.
-- A row with no price line and no letters in its name is an empty slot, not a listing:
+- A row with no price line and fewer than two letters in its name is an empty slot, not a listing:
   `readShop` leaves it out.
 - A migration re-parses the existing unparsed rows from `raw_price_text` and deletes the
   empty-slot ones. After it, no reading in the real data is unparsed.
@@ -32,12 +32,15 @@ Each step is one commit with its tests.
   rolled-back transaction: 12 prices read, 6 empty slots removed, none left unparsed. The
   OCR check still reads all 26 fixture shops correctly.
 
-### 2. Per-unit prices for stacks
+### 2. Per-unit prices for stacks (done)
 
 - Lookup's figures, the list, the chart and the item screen use the price each
   (`price / bundle`), like the price check and the scan panel's arrows already do. Today
   "5 for 300,000" counts as 300,000 in one place and 60,000 in another.
 - Prices of stackable items read "each" where they show: "60,000 each".
+- Done. Prices each can be fractions: 1,000 arrows for 888 mesos are 0.89 each, so
+  `roundMesos` keeps two decimals below 10 mesos instead of showing 0. An item counts as
+  stacked when any of its listings came as more than one (10 items in the real scans).
 
 ### 3. Correct or exclude a reading
 

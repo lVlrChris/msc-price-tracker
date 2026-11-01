@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from 'react';
 import type { ItemOverview } from '../shared/types';
-import { formatMesos, formatMesosShort } from './format';
+import { formatMesos, formatMesosShort, roundMesos } from './format';
 import { niceTicks } from './scale';
 
 // The chart measures its real width, so one SVG unit is one screen pixel and text
@@ -304,7 +304,7 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
               <>
                 <div className="tip-row">
                   <i className="key key-line" />
-                  <strong>{formatMesos(Math.round(day.data.median))}</strong> typical
+                  <strong>{formatMesos(roundMesos(day.data.median))}</strong> typical
                 </div>
                 {day.data.low !== day.data.high ? (
                   <div className="tip-row">
@@ -345,7 +345,7 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
             {days.map((d, i) => (
               <tr key={i}>
                 <td>{bucketName(d.date, overview.bucket, false)}</td>
-                <td className="num">{d.data ? formatMesos(Math.round(d.data.median)) : '—'}</td>
+                <td className="num">{d.data ? formatMesos(roundMesos(d.data.median)) : '—'}</td>
                 <td className="num">{d.data ? range(d.data.low, d.data.high) : '—'}</td>
                 <td className="num">{d.data?.count ?? 0}</td>
                 <td className="num">

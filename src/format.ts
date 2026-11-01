@@ -10,6 +10,12 @@ export function formatMesosShort(mesos: number): string {
   return compact.format(mesos).toLowerCase();
 }
 
+// A price each, ready to show: whole mesos, except below 10, where a stack can make it a
+// fraction (1,000 arrows for 888 mesos are 0.89 each), so two decimals are kept.
+export function roundMesos(mesos: number): number {
+  return mesos >= 10 ? Math.round(mesos) : Math.round(mesos * 100) / 100;
+}
+
 // Exact prices, as the game shows them: 1450000 -> "1,450,000".
 export function formatMesos(mesos: number): string {
   return mesos.toLocaleString('en-US');

@@ -189,6 +189,7 @@ export type ChartRange = '24h' | '7d' | '30d';
 
 // An item's price figures over the recent window (7 days). The Lookup list and the item
 // card both get them, so both lead with the same number (headline() in src/headline.ts).
+// Prices are each: 100 Elixirs for 500,000 count as 5,000.
 export type PriceFigures = {
   asking: DataCounts; // for-sale listings
   sales: DataCounts; // sold listings
@@ -198,6 +199,7 @@ export type PriceFigures = {
   // For when nothing is in the window: the cheapest asking price on the last day it was
   // for sale, or, if it never was, the typical sold price on the last day it sold.
   lastKnown: { price: number; at: Date; sold: boolean } | null;
+  stacked: boolean; // some listing came as a stack, so the prices are each
 };
 
 // One line in the Lookup list: everything seen of one item (or one unmatched name).
@@ -214,6 +216,7 @@ export type ItemOverview = ItemRef &
     bucket: 'hour' | 'day'; // what one entry of `daily` covers: hours for a 24-hour chart
     daysSeen: number; // days in the window with at least one scan of this item
     // For sale only, one entry per bucket with listings; `day` is the bucket's start.
+    // Prices each, like the figures; soldPrices too.
     daily: { day: Date; low: number; median: number; high: number; count: number }[];
     soldPrices: { at: Date; price: number }[];
   };

@@ -12,7 +12,7 @@ import type {
   ShopRow,
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
-import { formatMesos, formatMesosShort } from './format';
+import { formatMesos, formatMesosShort, roundMesos } from './format';
 import { CheckIcon, CoveredIcon, SearchIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { itemKey } from './item-ref';
@@ -661,7 +661,7 @@ function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
   const usual = median(context.unitPrices)!;
   const percent = Math.round(Math.abs(each / usual - 1) * 100);
   const what = found === 'cheap' ? `Cheap: ${percent}% below` : `Pricey: ${percent}% above`;
-  const tip = `${what} the usual ${formatMesos(Math.round(usual))}${row.bundle && row.bundle > 1 ? ' each' : ''} (${context.asking.count} listings this week)`;
+  const tip = `${what} the usual ${formatMesos(roundMesos(usual))}${row.bundle && row.bundle > 1 ? ' each' : ''} (${context.asking.count} listings this week)`;
   return <VerdictMark verdict={found} label={tip} />;
 }
 
@@ -725,7 +725,7 @@ function RowLine({ row, names, onOpen }: RowLineProps) {
               {stack ? (
                 <span className="muted-text">
                   {' '}
-                  · {formatMesosShort(Math.round(row.price / row.bundle!))}/ea
+                  · {formatMesosShort(roundMesos(row.price / row.bundle!))}/ea
                 </span>
               ) : null}
             </span>

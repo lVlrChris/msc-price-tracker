@@ -294,6 +294,7 @@ Quiet, warm and tactile; only one shouts.
 - **State:** hover fills Roasted Panel; selected fills Roasted Panel Raised with a 1px inset Jade ring.
 - **Headline figure:** the row shows the same figure as the card (`headline()` in src/headline.ts): the median sold price once sales are enough, otherwise the cheapest asking price. The evidence column says what it rests on: "6 sales" or "20 listings".
 - **Low data:** when `dataStrength` (src/data-strength.ts) says low (fewer than 5 in 7 days, or fewer than 3 sellers), an apricot 14px warning glyph sits before the count ("⚠ 5 listings"); screen readers hear "Low data:" first, and the row's title gives the sellers.
+- **Stacks:** every price is each (`price / bundle`). An item sold in stacks shows "/ea" after its list price in Latte at 400 (0.85em), and its headline reads "cheapest asking price each". Below 10 mesos a price each keeps two decimals ("0.45").
 - **Nothing this week:** the last known price goes out of live colour (Latte price, greyed drop) and the evidence reads "none this week".
 - **Loading:** 48px Roasted Panel skeleton tiles at 60% opacity.
 - **Watched:** a 14px filled bell in Latte right after the name, outside its ellipsis so it stays visible on a cut-off name; screen readers hear "Watched". It has no colour of its own (every colour already has a job): the bell's shape carries the meaning.

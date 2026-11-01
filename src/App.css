@@ -1922,10 +1922,10 @@ td.num-col {
   font-size: 0.85rem;
 }
 
-/* A stack's price is each: a quiet "/ea" after it, in latte. */
-.per-unit {
+/* A stack's price is each: a quiet "/ea" inside Lookup's price, in latte. (The Watchlist's
+   .per-unit sits beside its price instead, with its own spacing above.) */
+.price .per-unit {
   margin-left: 0.1rem;
-  color: var(--muted);
   font-weight: 400;
   font-size: 0.85em;
 }

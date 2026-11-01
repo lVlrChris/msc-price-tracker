@@ -1,5 +1,6 @@
 import type { DataCounts, PriceFigures } from '../shared/types';
 import { dataStrength, type DataStrength } from './data-strength';
+import { roundMesos } from './format';
 
 // The figure an item leads with, in the Lookup list and on its card (docs/low-data-plan.md):
 // - sold: the median sold price, once there are enough sales to go by
@@ -14,9 +15,10 @@ export type Headline =
   | { kind: 'none' };
 
 export function headline(figures: PriceFigures): Headline {
-  const { asking, sales, lowestAsking, lastKnown } = figures;
-  // A median can fall between two prices; mesos are whole.
-  const medianSold = figures.medianSold === null ? null : Math.round(figures.medianSold);
+  const { asking, sales, lastKnown } = figures;
+  // Prices each can be fractions (stacks, medians); round them once, here, for showing.
+  const medianSold = figures.medianSold === null ? null : roundMesos(figures.medianSold);
+  const lowestAsking = figures.lowestAsking === null ? null : roundMesos(figures.lowestAsking);
   const salesStrength = dataStrength(sales);
   if (salesStrength === 'enough' && medianSold !== null) {
     return { kind: 'sold', price: medianSold, counts: sales, strength: salesStrength };
@@ -27,7 +29,7 @@ export function headline(figures: PriceFigures): Headline {
   if (sales.count > 0 && medianSold !== null) {
     return { kind: 'sold', price: medianSold, counts: sales, strength: salesStrength };
   }
-  if (lastKnown) return { kind: 'last', ...lastKnown, price: Math.round(lastKnown.price) };
+  if (lastKnown) return { kind: 'last', ...lastKnown, price: roundMesos(lastKnown.price) };
   return { kind: 'none' };
 }
 

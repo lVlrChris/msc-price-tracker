@@ -170,7 +170,7 @@ export function LookupView({ initialItem, onScan }: Props) {
                       <span className="item-name">{item.name}</span>
                       {isWatched(item) ? <WatchedMark /> : null}
                     </span>
-                    <ListFigure lead={headline(item)} />
+                    <ListFigure lead={headline(item)} each={item.stacked} />
                     <span className="age">
                       <span className="age-long">{formatAgo(item.lastSeen)}</span>
                       <span className="age-short">{formatAgoShort(item.lastSeen)}</span>
@@ -219,7 +219,8 @@ export function LookupView({ initialItem, onScan }: Props) {
 
 // The list row's price and evidence columns, for the figure the item leads with. A
 // low-data figure carries the apricot mark; an old one goes out of live colour.
-function ListFigure({ lead }: { lead: Headline }) {
+// `each`: the item comes in stacks, so its price is per unit ("60k/ea").
+function ListFigure({ lead, each }: { lead: Headline; each: boolean }) {
   if (lead.kind === 'none') {
     return (
       <>
@@ -233,7 +234,10 @@ function ListFigure({ lead }: { lead: Headline }) {
       <>
         <span className="price-cell old">
           <MesoGlyph mesos={lead.price} />
-          <span className="price num">{formatMesosShort(lead.price)}</span>
+          <span className="price num">
+            {formatMesosShort(lead.price)}
+            {each ? <span className="per-unit">/ea</span> : null}
+          </span>
         </span>
         <span className="evidence">none this week</span>
       </>
@@ -245,7 +249,10 @@ function ListFigure({ lead }: { lead: Headline }) {
     <>
       <span className="price-cell">
         <MesoGlyph mesos={lead.price} />
-        <span className="price num">{formatMesosShort(lead.price)}</span>
+        <span className="price num">
+          {formatMesosShort(lead.price)}
+          {each ? <span className="per-unit">/ea</span> : null}
+        </span>
       </span>
       {low ? (
         <span
