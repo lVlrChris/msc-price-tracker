@@ -238,7 +238,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 
 ## Layout
 
-A fixed top bar (60px, Cocoa Deep, hairline below) over a centred content area capped at 1480px with a 2.5rem side gutter. Lookup is a two-column grid: the list column takes 1.15fr and the answer card at least 380px of 1fr, with a 2rem column gap. The card is sticky below the top bar so the answer stays in view while the list scrolls. A sticky data bar (listings, shops, last scan) sits at the foot of the window with a hairline above.
+A fixed top bar (60px, Cocoa Deep, hairline below) over a centred content area capped at 1480px with a 2.5rem side gutter. Lookup is a two-column grid: the list column takes 1.15fr and the answer card at least 380px of 1fr, with a 2rem column gap. The card holds everything about the item, its listings included, so it is usually the taller column; it is not sticky, since a sticky card taller than the window would hide its own bottom. A sticky data bar (listings, shops, last scan) sits at the foot of the window with a hairline above.
 
 List rows are a four-column grid (name, drop + price, evidence, age) with 2px between rows, so hover and selection read as raised tiles rather than striped lines. Prices sit right-aligned with their drop immediately to the left: the drop belongs to the price, not the item.
 
@@ -252,7 +252,7 @@ Depth is tonal first: Cocoa Deep for wells and chrome, Cocoa Ground for the page
 
 ### Shadow Vocabulary
 
-- **Card float** (`box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35)`): the item card, the first-run card and the item screen's listing drawer.
+- **Card float** (`box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35)`): the item card, the first-run card and the listing drawer.
 - **Tooltip float** (`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45)`): the chart tooltip.
 - **Selection ring** (`box-shadow: inset 0 0 0 1px #5fb8a6`): the selected list row. An inset stroke, not a lift.
 - **Tab underline** (`box-shadow: inset 0 -2px 0 #5fb8a6`): the active top-bar tab.
@@ -305,24 +305,22 @@ The item's own pixel-art icon from the game (maplestory.io), beside its name: th
 
 ### Cards / Containers
 
-- **Answer card:** 18px radius, Roasted Panel, Hairline border, card float shadow, 1.5rem 1.6rem 1.25rem padding. Order: item name, evidence line, headline (drop + headline price, key facts), chart.
+- **Answer card:** 18px radius, Roasted Panel, Hairline border, card float shadow, 1.5rem 1.6rem 1.25rem padding. Everything about one item on one screen beside the list (there is no separate item page). Order: item name, evidence line, headline (drop + headline price, key facts, Range), chart with its ranges, listings.
 - **Watch toggle:** at the right of the card heading, a default button with a 16px bell: an outline in Latte and "Watch" when off, filled in Cream Ink and "Watching" when on (`aria-pressed`). Only for items; a cut-off name that fits several items has none, since a watch needs an item.
 - **Evidence line:** what the headline rests on, in Latte: "5 listings · 1 seller · seen on 1 of the last 7 days". On low data it starts with the Low data mark: the apricot glyph and "Low data" in Cream Ink at 600.
 - **Headline:** the price says which figure it is: "sold for · median of 5 sales" or "cheapest asking price" (asking, never passed off as sold). Facts beside it give the other figures: Typical asking and Sold for (with its sale count in Latte), or Cheapest asking when sales lead. Nothing this week: "Not seen in the last 7 days." and the last known price in Latte with a greyed drop, "cheapest asking price, last seen 22 Oct".
-- **See all listings:** a Jade link at the foot of the Lookup card, right-aligned; it opens the item screen.
 - **Panels (developer tabs):** 16px radius, Roasted Panel, Hairline border, no shadow, 1.25rem 1.4rem padding; Latte paragraphs.
 - **Notices:** 12px radius, Roasted Panel, Hairline Strong border, a coloured line icon (Coral for errors) beside Cream Ink text.
 - **Tables:** full width, collapsed, Hairline row dividers, Latte headers at 0.85rem/600. Sold-out rows go Latte.
 
-### Item Screen (main window)
+### Answer Card: Range, Chart Ranges, Listings, Drawer
 
-Opened from the Lookup card's "See all listings"; it replaces Lookup in the content area, and Lookup is unchanged underneath, so going back finds the same search and selection. One column, 1080px wide:
+What the answer card adds below the figures (`src/ItemCard.tsx`):
 
-- **Answer card:** the Lookup card's content at full width (`ItemFigures`), led by a Latte back-arrow icon button before the item icon (Escape does the same; in a filled price box Escape clears the box first). The facts gain **Range**, cheapest to dearest asking price this week.
-- **Is this a good price?:** between the headline and the chart, ruled off with Hairlines: the question at 600, a 13rem price box ("Price each, e.g. 1.3m"; it reads 1,300,000, 1.3m, 300k), and the answer, "Cheaper than 70% of listings this week" at 600, with the scan panel's verdict arrow when it's cheap or pricey. On low data the box is disabled and the answer is the Low data mark: "Too few listings to judge · 2 listings from 1 seller this week". Empty, it says what it compares with.
-- **Listing drawer:** clicking a listing row (or its price, which is the row's button) opens a 380px drawer at the right, below the top bar: Roasted Panel, a Hairline left edge, the card float, sliding in over 180ms (not at all with reduced motion). "Listing" at 1rem/650 and a close icon button; the listing's price at 1.25rem; then Hairline-ruled facts, a Latte label column and the value with a Latte note under it: Price line (what OCR read, its confidence, Apricot with "worth checking" below 70), Name (what OCR read, and how it became the item: tooltip, exact, cut-off name completed, misread corrected), Shop and seller, Seen (time, age, scan session), Visit (rows read there, when). A Latte line says that correcting or excluding a reading comes with the To fix list. The open row keeps the Jade selection ring; Escape closes the drawer before it leaves the screen.
+- **Range:** a fact beside the others, cheapest to dearest asking price this week, each.
+- **Listing drawer:** clicking a listing row (or its price, which is the row's button) opens a 380px drawer at the right, below the top bar: Roasted Panel, a Hairline left edge, the card float, sliding in over 180ms (not at all with reduced motion). "Listing" at 1rem/650 and a close icon button; the listing's price at 1.25rem; then Hairline-ruled facts, a Latte label column and the value with a Latte note under it: Price line (what OCR read, its confidence, Apricot with "worth checking" below 70), Name (what OCR read, and how it became the item: tooltip, exact, cut-off name completed, misread corrected), Shop and seller, Seen (time, age, scan session), Visit (rows read there, when). A Latte line says that correcting or excluding a reading comes with the To fix list. The open row keeps the Jade selection ring; Escape closes the drawer.
 - **Chart ranges:** 24h, 7d and 30d as small toggle buttons (active toggle) at the right above the chart, 7d first shown. They change only the chart; the figures stay on the week. 24h has a column per hour, labelled every third hour and "Now" (never two labels side by side); 30d labels every fifth day and "Today". Bands narrow with the columns (at most 45% of one). A range with nothing in it says "No listings in the last 24 hours." in Latte.
-- **Listings:** on the page ground below the card, not in another card. "Listings · last 7 days" at 1rem/650 with three toggle buttons at the right (For sale, Sold, Low confidence, each with its count in Latte; on is the active toggle, Jade border on Jade Tint). All on by default, since every listing counts in the figures. The table: price (drop or violet sold coin, Meso Gold or Latte when sold, "N for … · N/ea" for stacks, a lilac "sold" word), seller, shop (ellipsised), seen (age), and OCR confidence, Apricot below 70.
+- **Listings:** the card's last section, ruled off from the chart with a Hairline; a table, not a card in a card. "Listings · last 7 days" at 1rem/650 with three toggle buttons at the right (For sale, Sold, Low confidence, each with its count in Latte; on is the active toggle, Jade border on Jade Tint). All on by default, since every listing counts in the figures. The table has a fixed layout so it fits the card's column: price each (drop or violet sold coin, Meso Gold or Latte when sold, "/ea" for stacks, a lilac "sold" word), shop (the seller, then the shop title in Latte, cut off with an ellipsis: the seller is how you find the shop in the game), seen (short age, the full time on hover), and OCR confidence, Apricot below 70. The drawer shows a stack in full, "5 for 300,000 · 60k/ea".
 
 ### Scan Setup (main window)
 

@@ -185,10 +185,10 @@ input::placeholder {
   min-width: 0;
 }
 
+/* Not sticky: the card holds the item's listings too, so it's usually the taller column,
+   and a sticky card taller than the window would hide its own bottom. */
 .lookup-card {
   grid-area: card;
-  position: sticky;
-  top: calc(60px + 1.75rem);
 }
 
 .search {
@@ -1655,63 +1655,15 @@ td.num-col {
   text-align: right;
 }
 
-/* ---------- Item screen ---------- */
+/* ---------- Item card: price check, chart range, listings ---------- */
 
-/* One column: the answer card on top, every listing behind it below. */
-.detail-page {
-  max-width: 1080px;
-  margin: 0 auto;
-  display: grid;
-  gap: 1.75rem;
-}
-
-/* The back arrow leads the heading, before the item's icon. */
-.item-heading .back {
-  flex: none;
-  margin-left: -0.5rem;
-}
-
-/* "See all listings" at the foot of the Lookup card. */
-.see-all {
-  display: block;
-  margin: 0.9rem 0 0 auto;
-}
-
-/* "Is this a good price?": question, price and answer on one line, ruled off from the
-   figures above and the chart below. */
-.price-check {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.6rem 0.9rem;
-  padding: 0.9rem 0 1.1rem;
+/* The listings close the card, ruled off from the chart: a table, not a card in a card. */
+.item-card .listings {
+  margin-top: 1rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--line);
 }
 
-.price-check label {
-  font-weight: 600;
-}
-
-.price-check input {
-  flex: 0 1 13rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.price-check input:disabled {
-  opacity: 0.5;
-}
-
-.check-answer {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.check-answer strong {
-  font-weight: 600;
-}
-
-/* The listings sit on the page ground below the card: a table, not another card. */
 .listings-head {
   display: flex;
   align-items: center;
@@ -1737,8 +1689,30 @@ td.num-col {
   font-size: 0.9rem;
 }
 
+/* Fixed layout in the card's column: every cell stays on one line, and the shop column
+   takes what the others leave, cut off with an ellipsis. */
+.listings-table {
+  table-layout: fixed;
+}
+
+.listings-table th,
 .listings-table td {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listings-table .col-price {
+  width: 9.5rem;
+}
+
+.listings-table .col-seen {
+  width: 3.25rem;
+}
+
+.listings-table .col-conf {
+  width: 3.5rem;
 }
 
 .listing-price {
@@ -1751,13 +1725,6 @@ td.num-col {
 /* Sold, not on offer: the price goes latte beside the violet coin, as in the scan panel. */
 .listings-table tr.sold .price {
   color: var(--muted);
-}
-
-.shop-cell {
-  max-width: 16rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The chart's range: three small toggles above it, on the right, ruled off from the price

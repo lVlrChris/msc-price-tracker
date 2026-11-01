@@ -1,6 +1,6 @@
 # Plan: "cheap" or "expensive" on scanned prices
 
-Asked for while testing the scan panel. Written 2026-11-01. Steps 1 to 3 built; step 4 waits for the item detail screen.
+Asked for while testing the scan panel. Written 2026-11-01. Built; step 4 dropped.
 
 ## The idea
 
@@ -56,4 +56,5 @@ wireframe shows; the panel can use the three words and the item screen the perce
    data and sold rows draw nothing. The arrow's title and screen-reader text carry the
    word and the numbers: "Cheap: 31% below the usual 1,300 (5 listings this week)".
    Checked through the real pipeline (stand-in game window, review database).
-4. Reuse it for the item detail screen's good-price check.
+4. Dropped: the item card's "Is this a good price?" check was built, then removed as not
+   wanted. The arrows in the scan panel are the verdict's only use.

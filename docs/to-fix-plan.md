@@ -34,7 +34,7 @@ Each step is one commit with its tests.
 
 ### 2. Per-unit prices for stacks (done)
 
-- Lookup's figures, the list, the chart and the item screen use the price each
+- Lookup's figures, the list, the chart and the card's listings use the price each
   (`price / bundle`), like the price check and the scan panel's arrows already do. Today
   "5 for 300,000" counts as 300,000 in one place and 60,000 in another.
 - Prices of stackable items read "each" where they show: "60,000 each".

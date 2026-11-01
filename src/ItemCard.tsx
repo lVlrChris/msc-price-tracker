@@ -1,27 +1,16 @@
 import { useEffect, useState } from 'react';
-import type {
-  ChartRange,
-  ItemListing,
-  ItemOverview,
-  ItemRef,
-  ListingVisit,
-  PriceContext,
-} from '../shared/types';
-import { dataStrength } from './data-strength';
-import { formatAgo, formatMesos, formatMesosShort, parseMesos, roundMesos } from './format';
-import { countLabel, sellerLabel } from './headline';
-import { BackIcon, CloseIcon, WarningIcon } from './icons';
+import type { ChartRange, ItemListing, ItemOverview, ItemRef, ListingVisit } from '../shared/types';
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort, roundMesos } from './format';
+import { CloseIcon } from './icons';
 import { ItemFigures } from './ItemFigures';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
 import { PriceChart } from './PriceChart';
 import { LOW_CONFIDENCE } from './ocr-confidence';
 import { SoldCoin } from './SoldCoin';
-import { cheaperThan, verdict } from './verdict';
-import { VerdictMark } from './VerdictMark';
 import { WatchButton } from './WatchButton';
 
-// The item screen's window: the same week as the Lookup card.
+// The card's window for figures and listings: a week.
 const DAYS = 7;
 // What getItemListings returns at most; at the cap, the table says so.
 const LISTINGS_CAP = 500;
@@ -34,36 +23,30 @@ type Props = {
   item: ItemRef;
   watched: boolean;
   onToggleWatch: () => void;
-  onBack: () => void;
 };
 
 type Loaded = {
   overview: ItemOverview;
   listings: ItemListing[];
-  context: PriceContext; // this week's for-sale prices per unit, for the price check
   at: Date;
 };
 
-// Everything about one item (docs/wireframes.md, Item detail): its figures, "is this a
-// good price?", the chart, and every listing behind them.
-export function ItemDetail({ item, watched, onToggleWatch, onBack }: Props) {
+// Lookup's answer card: everything about one item (docs/wireframes.md, Item detail) on
+// one screen beside the list: its figures, the chart, and every listing behind them. Lookup keys it by item, so another item starts it fresh.
+export function ItemCard({ item, watched, onToggleWatch }: Props) {
   const { itemId, name } = item;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The listing whose drawer is open (its row is selected in the table).
   const [open, setOpen] = useState<ItemListing | null>(null);
 
-  // Three questions at once: Promise.all waits for all of them, and fails if one does.
+  // Two questions at once: Promise.all waits for both, and fails if one does.
   useEffect(() => {
     let current = true;
     const ref = { itemId, name };
-    Promise.all([
-      window.shellApi.getItemOverview(ref),
-      window.shellApi.getItemListings(ref, DAYS),
-      window.shellApi.getPriceContext([ref], null),
-    ])
-      .then(([overview, listings, [context]]) => {
-        if (current) setLoaded({ overview, listings, context, at: new Date() });
+    Promise.all([window.shellApi.getItemOverview(ref), window.shellApi.getItemListings(ref, DAYS)])
+      .then(([overview, listings]) => {
+        if (current) setLoaded({ overview, listings, at: new Date() });
       })
       .catch((err) => {
         if (current) setError(errorText(err));
@@ -73,48 +56,39 @@ export function ItemDetail({ item, watched, onToggleWatch, onBack }: Props) {
     };
   }, [itemId, name]);
 
-  // Escape closes the listing drawer, or else goes back, like the arrow. (In a filled price
-  // box it clears the box instead, and stops the key there: see PriceCheck.)
+  // Escape closes the listing drawer.
   useEffect(() => {
+    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (open) setOpen(null);
-      else onBack();
+      if (event.key === 'Escape') setOpen(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onBack]);
+  }, [open]);
 
   return (
-    <div className="detail-page">
-      <article className="item-card detail-card">
-        <div className="item-heading">
-          <button className="icon-button back" title="Back to Lookup (Esc)" onClick={onBack}>
-            <BackIcon size={20} />
-            <span className="sr-only">Back to Lookup</span>
-          </button>
-          <ItemIcon itemId={itemId} large />
-          <h2 className="item-title">{name}</h2>
-          {itemId !== null ? <WatchButton watched={watched} onToggle={onToggleWatch} /> : null}
-        </div>
-        {error ? <p className="error">{error}</p> : null}
-        {loaded === null ? (
-          <div className="card-skeleton" aria-busy="true" />
-        ) : (
+    <article className="item-card">
+      <div className="item-heading">
+        <ItemIcon itemId={itemId} large />
+        <h2 className="item-title">{name}</h2>
+        {itemId !== null ? <WatchButton watched={watched} onToggle={onToggleWatch} /> : null}
+      </div>
+      {error ? <p className="error">{error}</p> : null}
+      {loaded === null ? (
+        <div className="card-skeleton" aria-busy="true" />
+      ) : (
+        <>
           <ItemFigures
             overview={loaded.overview}
             now={loaded.at}
             moreFacts={<RangeFact listings={loaded.listings} />}
             chart={<RangeChart item={item} week={loaded.overview} weekAt={loaded.at} />}
-          >
-            <PriceCheck context={loaded.context} />
-          </ItemFigures>
-        )}
-      </article>
-
-      {loaded ? <ListingsTable listings={loaded.listings} open={open} onOpen={setOpen} /> : null}
+          />
+          <ListingsTable listings={loaded.listings} open={open} onOpen={setOpen} />
+        </>
+      )}
       {open ? <ListingDrawer key={open.id} listing={open} onClose={() => setOpen(null)} /> : null}
-    </div>
+    </article>
   );
 }
 
@@ -205,80 +179,6 @@ function RangeFact({ listings }: { listings: ItemListing[] }) {
   );
 }
 
-// "Is this a good price?": type a price, see where it falls among this week's listings.
-// Same rule as the scan panel's arrows: no answer on low data.
-function PriceCheck({ context }: { context: PriceContext }) {
-  const [text, setText] = useState('');
-  const price = parseMesos(text);
-  const enough = dataStrength(context.asking) === 'enough';
-
-  let answer: React.ReactNode;
-  if (!enough) {
-    answer = (
-      <span className="check-answer">
-        <span className="low-data">
-          <WarningIcon size={16} />
-          Too few listings to judge
-        </span>{' '}
-        · {countLabel('asking', context.asking.count)} from {sellerLabel(context.asking.sellers)}{' '}
-        this week
-      </span>
-    );
-  } else if (text.trim() === '') {
-    answer = (
-      <span className="check-answer muted-text">
-        Compared with {countLabel('asking', context.asking.count)} for sale this week.
-      </span>
-    );
-  } else if (price === null) {
-    answer = (
-      <span className="check-answer muted-text">Type a price like 1,300,000, 1.3m or 300k.</span>
-    );
-  } else {
-    const share = cheaperThan(price, context.unitPrices)!;
-    const found = verdict(price, context);
-    const percent = Math.round(share * 100);
-    const sentence =
-      share === 1
-        ? 'Cheaper than every listing this week'
-        : share === 0
-          ? 'Not cheaper than any listing this week'
-          : `Cheaper than ${percent}% of listings this week`;
-    answer = (
-      <span className="check-answer" aria-live="polite">
-        {found ? (
-          <VerdictMark verdict={found} label={found === 'cheap' ? 'Cheap' : 'Pricey'} />
-        ) : null}
-        <strong>{sentence}</strong>
-      </span>
-    );
-  }
-
-  return (
-    <div className="price-check">
-      <label htmlFor="price-check-input">Is this a good price?</label>
-      <input
-        id="price-check-input"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          // React handles keys on its root element, below the window, and has re-rendered
-          // by the time the key reaches the window. So stop it here, not check it there.
-          if (e.key === 'Escape' && text !== '') {
-            setText('');
-            e.stopPropagation();
-          }
-        }}
-        placeholder="Price each, e.g. 1.3m"
-        inputMode="decimal"
-        disabled={!enough}
-        autoComplete="off"
-      />
-      {answer}
-    </div>
-  );
-}
-
 type Filters = { forSale: boolean; sold: boolean; lowConfidence: boolean };
 
 // Every listing behind the figures, newest first. All of them count in the figures, so all
@@ -329,10 +229,16 @@ function ListingsTable({ listings, open, onOpen }: ListingsTableProps) {
         <p className="muted-text">No listings match these filters.</p>
       ) : (
         <table className="listings-table">
+          {/* Fixed widths, so the shop (the one long text) takes what's left and is cut off. */}
+          <colgroup>
+            <col className="col-price" />
+            <col />
+            <col className="col-seen" />
+            <col className="col-conf" />
+          </colgroup>
           <thead>
             <tr>
               <th className="num-col">Price</th>
-              <th>Seller</th>
               <th>Shop</th>
               <th>Seen</th>
               <th className="num-col">
@@ -362,21 +268,34 @@ function ListingsTable({ listings, open, onOpen }: ListingsTableProps) {
 
 // A listing's price as the table and drawer show it: the drop (or the sold coin), the
 // price, "N for ... · N/ea" for a stack, and "sold".
-function ListingPrice({ listing: l }: { listing: ItemListing }) {
+// `compact` (the table): a stack shows its price each, "60,000/ea", like the figures and the
+// list. In full (the drawer): "5 for 300,000 · 60k/ea".
+function ListingPrice({
+  listing: l,
+  compact = false,
+}: {
+  listing: ItemListing;
+  compact?: boolean;
+}) {
   const stack = l.bundle !== null && l.bundle > 1;
+  const each = roundMesos(l.price / (l.bundle ?? 1));
   return (
     <span className="listing-price">
-      {l.soldOut ? <SoldCoin /> : <MesoGlyph mesos={l.price} size={16} />}
-      <span className="num">
-        {stack ? <span className="muted-text">{l.bundle} for </span> : null}
-        <span className="price">{formatMesos(l.price)}</span>
-        {stack ? (
-          <span className="muted-text">
-            {' '}
-            · {formatMesosShort(roundMesos(l.price / l.bundle!))}/ea
+      {l.soldOut ? <SoldCoin /> : <MesoGlyph mesos={each} size={16} />}
+      {compact ? (
+        <span className="num" title={stack ? `${l.bundle} for ${formatMesos(l.price)}` : undefined}>
+          <span className="price">
+            {formatMesos(each)}
+            {stack ? <span className="per-unit">/ea</span> : null}
           </span>
-        ) : null}
-      </span>
+        </span>
+      ) : (
+        <span className="num">
+          {stack ? <span className="muted-text">{l.bundle} for </span> : null}
+          <span className="price">{formatMesos(l.price)}</span>
+          {stack ? <span className="muted-text"> · {formatMesosShort(each)}/ea</span> : null}
+        </span>
+      )}
       {l.soldOut ? <span className="sold-tag">sold</span> : null}
     </span>
   );
@@ -407,14 +326,17 @@ function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
           }}
           aria-label={`Where the ${formatMesos(l.price)} listing from ${from} came from`}
         >
-          <ListingPrice listing={l} />
+          <ListingPrice listing={l} compact />
         </button>
       </td>
-      <td>{l.seller || <span className="muted-text">unknown</span>}</td>
-      <td className="shop-cell" title={l.shopTitle}>
-        {l.shopTitle || <span className="muted-text">untitled</span>}
+      {/* The seller first: it's how you find the shop in the game. The title may be cut off. */}
+      <td title={`${l.seller || 'Unknown seller'} · ${l.shopTitle || 'untitled shop'}`}>
+        {l.seller || 'Unknown seller'}
+        <span className="muted-text"> · {l.shopTitle || 'untitled shop'}</span>
       </td>
-      <td className="muted-text">{formatAgo(l.seenAt)}</td>
+      <td className="muted-text" title={formatWhen(l.seenAt)}>
+        {formatAgoShort(l.seenAt)}
+      </td>
       <td className={low ? 'num-col num warn-text' : 'num-col num muted-text'}>
         {Math.round(l.confidence)}
       </td>

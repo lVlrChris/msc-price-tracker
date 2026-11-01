@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PriceContext } from '../shared/types';
-import { cheaperThan, median, verdict } from './verdict';
+import { median, verdict } from './verdict';
 
 const seen = new Date('2026-11-01T12:00:00Z');
 const context = (unitPrices: number[], sellers = 3): PriceContext => ({
@@ -21,24 +21,6 @@ describe('median', () => {
 
   it('is null for no values', () => {
     expect(median([])).toBeNull();
-  });
-});
-
-describe('cheaperThan', () => {
-  const week = [300, 360, 380, 400, 500];
-
-  it.each([
-    [250, 1], // under every listing
-    [300, 0.8], // ties don't count: four listings cost more
-    [390, 0.4],
-    [500, 0],
-    [9999, 0],
-  ])('%i is cheaper than %f of them', (price, expected) => {
-    expect(cheaperThan(price, week)).toBe(expected);
-  });
-
-  it('has no answer without listings', () => {
-    expect(cheaperThan(100, [])).toBeNull();
   });
 });
 

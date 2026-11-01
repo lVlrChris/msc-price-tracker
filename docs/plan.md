@@ -29,12 +29,14 @@ pagination and an overlay-only UI.
 ### 1. Item detail (main window)
 
 The hot path: "what does this item go for?" Lookup (search, item list, item card with a 7-day
-chart, data bar) is done; the item screen is mostly built.
+chart, data bar) is done, and the card now holds the whole item.
 
-- Done: the item screen, from the card's "See all listings" (`src/ItemDetail.tsx`): the card's
-  figures plus the 7-day range, "is this a good price?" (`cheaperThan`, same low-data rule as
-  the scan panel's arrows), and a listings table with For sale / Sold / Low confidence
-  filters (`getItemListings`).
+- Done: everything about an item on Lookup's card, beside the list (`src/ItemCard.tsx`): the
+  figures plus the 7-day range, the chart with 24h / 7d / 30d, and a listings table with
+  For sale / Sold / Low confidence filters (`getItemListings`). Built first as a separate
+  item screen; merged into the card because two screens for one item was too much.
+- Dropped: the wireframe's "Is this a good price?" box (not wanted). The scan panel's
+  arrows still say cheap or pricey while scanning.
 - Changed from the wireframe: low-confidence readings are **shown** by default, not hidden.
   In real scans most low-scored readings are right (183 of 2,395 score under 70), and they
   count in the figures, so hiding them made "cheapest 4,900" point at a row you couldn't see.
@@ -43,9 +45,9 @@ chart, data bar) is done; the item screen is mostly built.
   check and the scan panel's arrows the price each, so "5 for 300,000" counts as 300,000 in
   one and 60,000 in the other. Per-unit figures everywhere is the "per-unit price" item in
   step 2.
-- Done: chart ranges on the item screen, 24h (by the hour) / 7d / 30d; the figures stay on
-  the week, as in the wireframe ("median · 7d").
-- Done: the listing drawer, from any row of the item screen's table: what OCR read on the
+- Done: chart ranges, 24h (by the hour) / 7d / 30d; the figures stay on the week, as in the
+  wireframe ("median · 7d").
+- Done: the listing drawer, from any row of the card's listings table: what OCR read on the
   price line (with its confidence), the name OCR read and how it became the item, shop and
   seller, when (and the scan session), and the visit's row count. The wireframe's row crop
   and Edit / Exclude buttons come with step 2 (crops are only stored for flagged rows).

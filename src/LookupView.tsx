@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types';
+import type { DataSummary, ItemRef, ItemSummary } from '../shared/types';
 import { formatAgo, formatAgoShort, formatMesosShort } from './format';
 import { countLabel, headline, sellerLabel, type Headline } from './headline';
 import { SearchIcon, WarningIcon } from './icons';
-import { ItemDetail } from './ItemDetail';
-import { ItemFigures } from './ItemFigures';
+import { ItemCard } from './ItemCard';
 import { ItemIcon } from './ItemIcon';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
-import { WatchButton, WatchedMark } from './WatchButton';
+import { WatchedMark } from './WatchButton';
 
 const SEARCH_DELAY_MS = 200;
 
@@ -26,9 +25,6 @@ export function LookupView({ initialItem, onScan }: Props) {
   const [search, setSearch] = useState(initialItem?.name ?? '');
   const [items, setItems] = useState<ItemSummary[] | null>(null);
   const [selected, setSelected] = useState<ItemRef | null>(initialItem);
-  // The item screen, opened from the card. Lookup stays as it was underneath, so going
-  // back finds the same search and selection.
-  const [detail, setDetail] = useState<ItemRef | null>(null);
   const [summary, setSummary] = useState<DataSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The ids of watched items. Kept here, not in the card, so the list's marks and the
@@ -106,17 +102,6 @@ export function LookupView({ initialItem, onScan }: Props) {
   const searching = search.trim() !== '';
   const noDataYet = summary !== null && summary.listings === 0;
 
-  if (detail) {
-    return (
-      <ItemDetail
-        item={detail}
-        watched={isWatched(detail)}
-        onToggleWatch={() => toggleWatch(detail)}
-        onBack={() => setDetail(null)}
-      />
-    );
-  }
-
   return (
     <div className="lookup-page">
       <div className="lookup">
@@ -187,10 +172,10 @@ export function LookupView({ initialItem, onScan }: Props) {
             <FirstRun onScan={onScan} />
           ) : selected ? (
             <ItemCard
+              key={itemKey(selected)}
               item={selected}
               watched={isWatched(selected)}
               onToggleWatch={() => toggleWatch(selected)}
-              onOpen={() => setDetail(selected)}
             />
           ) : null}
         </section>
@@ -267,65 +252,6 @@ function ListFigure({ lead, each }: { lead: Headline; each: boolean }) {
         <span className="evidence">{label}</span>
       )}
     </>
-  );
-}
-
-type ItemCardProps = {
-  item: ItemRef;
-  watched: boolean;
-  onToggleWatch: () => void;
-  onOpen: () => void; // to the item screen
-};
-
-function ItemCard({ item, watched, onToggleWatch, onOpen }: ItemCardProps) {
-  // Keyed by item: while a new item loads, the card shows its name, never the old numbers.
-  const key = itemKey(item);
-  const { itemId, name } = item;
-  const [loaded, setLoaded] = useState<{ key: string; overview: ItemOverview; at: Date } | null>(
-    null,
-  );
-  const [error, setError] = useState<string | null>(null);
-
-  // Depends on itemId and name rather than `item`: a new search returns new objects
-  // for the same line, which shouldn't reload the card.
-  useEffect(() => {
-    let current = true;
-    const ref = { itemId, name };
-    window.shellApi
-      .getItemOverview(ref)
-      .then((overview) => {
-        if (current) setLoaded({ key: itemKey(ref), overview, at: new Date() });
-      })
-      .catch((err) => {
-        if (current) setError(errorText(err));
-      });
-    return () => {
-      current = false;
-    };
-  }, [itemId, name]);
-
-  const current = loaded?.key === key ? loaded : null;
-  const overview = current?.overview ?? null;
-
-  return (
-    <article className="item-card">
-      <div className="item-heading">
-        <ItemIcon itemId={itemId} large />
-        <h2 className="item-title">{name}</h2>
-        {itemId !== null ? <WatchButton watched={watched} onToggle={onToggleWatch} /> : null}
-      </div>
-      {error ? <p className="error">{error}</p> : null}
-      {overview === null ? (
-        <div className="card-skeleton" aria-busy="true" />
-      ) : (
-        <>
-          <ItemFigures overview={overview} now={current!.at} />
-          <button className="link see-all" onClick={onOpen}>
-            See all listings
-          </button>
-        </>
-      )}
-    </article>
   );
 }
 
