@@ -88,16 +88,20 @@ Each step is one commit with its tests.
 - "Fits" compares normalized names and allows a misread letter (the existing
   `editDistance`), since either reading can be off by one letter.
 
-### 3. Store the item on the listing
+### 3. Store the item on the listing (done)
 
-- `schema.ts`: `price_records.item_id` (nullable, references `items`) and
-  `item_source` (`'tooltip'` for now, later `'manual'` from the To fix screen). Generate
-  the migration with drizzle-kit.
-- On save: match the title with `matchName(title, false, catalog)`. If it matches, set
-  `item_id` on this visit's price records whose listing (name, bundle, price, sold out:
-  the existing `listingKey`) is the hovered one and that don't have an item yet.
+- `schema.ts`: `price_records.item_id` (nullable, references `items`, set to null if
+  the item is deleted), migration `0006_tooltip_item_ids`. No `item_source` column yet:
+  with one source it would always say `'tooltip'`. Add it with manual fixes (the To fix
+  screen).
+- `item-matching.ts`: `identifyListing` matches the title with
+  `matchName(title, false, catalog)` and sets `item_id` on this visit's price records for
+  the hovered listing (same name, bundle, price and sold out as `listingKey`) that don't
+  have an item yet.
 - The listing was usually saved by an earlier frame (before you hovered), so this is an
   update of existing rows, not part of the insert.
+- Known gap: two listings with the same truncated name *and* the same price in one shop
+  count as one listing, so hovering one identifies both.
 
 ### 4. Use it in the lookup
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
-import { matchNewNames } from './item-matching.js';
+import { identifyListing, matchNewNames } from './item-matching.js';
 import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
@@ -210,9 +210,16 @@ void app.whenReady().then(() => {
     // The hovered row is hidden in this frame, so look it up among earlier readings.
     slotMemory = rememberRows(slotMemory, saved.visitId, rows);
     const hovered = tooltip ? hoveredListing(tooltip, slotMemory.rows) : null;
+    if (!hovered || !tooltip) return { ...saved, hovered: null } satisfies SavedShop;
+
+    // Storing the item is extra: if it fails, the save still counts.
+    const itemId = await identifyListing(saved.visitId, hovered, tooltip.title).catch((error) => {
+      console.error(error);
+      return null;
+    });
     return {
       ...saved,
-      hovered: hovered && tooltip ? { slot: hovered.slot, name: hovered.name, title: tooltip.title } : null,
+      hovered: { slot: hovered.slot, name: hovered.name, title: tooltip.title, itemId },
     } satisfies SavedShop;
   });
 

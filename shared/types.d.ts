@@ -109,8 +109,9 @@ export type SavedShop = {
   snapshotId: number;
   savedRows: number; // rows not seen before in this visit
   skippedRows: number; // rows already recorded in this visit
-  // The listing whose tooltip this capture showed, if it could be told apart.
-  hovered: { slot: number; name: string; title: string } | null;
+  // The listing whose tooltip this capture showed, if it could be told apart, and the
+  // item its title matched (null if none). Its records that had no item now have it.
+  hovered: { slot: number; name: string; title: string; itemId: number | null } | null;
 };
 
 // One line in the Lookup list: everything seen under one item name.

@@ -54,8 +54,13 @@ export const priceRecords = pgTable('price_records', {
   rawPriceText: text('raw_price_text').notNull(),
   ocrConfidence: smallint('ocr_confidence').notNull(),
   soldOut: boolean('sold_out').default(false).notNull(),
+  // The item, when a hover tooltip showed this listing's full name. Beats the name's
+  // match in item_name_matches: a truncated name can fit several items, a tooltip
+  // can't. A function, because items is defined further down.
+  itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
 }, (table) => [
   index('price_records_item_name_idx').on(table.itemNameRaw),
+  index('price_records_item_id_idx').on(table.itemId),
   index('price_records_snapshot_id_idx').on(table.snapshotId),
   foreignKey({ columns: [table.snapshotId], foreignColumns: [shopSnapshots.id], name: 'price_records_snapshot_id_fkey' })
     .onDelete('cascade'),

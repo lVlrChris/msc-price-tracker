@@ -1,7 +1,8 @@
-import { eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
+import type { Listing } from './listings.js';
 import { buildCatalog, matchName, type Catalog } from './name-matching.js';
-import { itemNameMatches, items, priceRecords } from './schema.js';
+import { itemNameMatches, items, priceRecords, shopSnapshots } from './schema.js';
 
 // The item list, loaded once: 7,000+ names are matched against on every save.
 let catalog: Catalog | null = null;
@@ -51,4 +52,35 @@ export async function matchNewNames(): Promise<number> {
   // Another save may have matched the same name a moment ago: keep whichever came first.
   if (matches.length > 0) await db.insert(itemNameMatches).values(matches).onConflictDoNothing();
   return matches.length;
+}
+
+// A hover tooltip showed this listing's full name: store its item on the listing's
+// records in this visit (usually saved by an earlier capture, before you hovered).
+// Records that already have an item keep it. Returns the item, or null when the title
+// matches no item.
+export async function identifyListing(visitId: number, listing: Listing, title: string): Promise<number | null> {
+  const current = await getCatalog();
+  if (!current) return null;
+  const match = matchName(title, false, current);
+  if (!match) return null;
+
+  const db = getDb();
+  const visitSnapshots = db.select({ id: shopSnapshots.id }).from(shopSnapshots).where(eq(shopSnapshots.visitId, visitId));
+  // The same listing as listingKey() means: an unreadable price compares by its raw text.
+  await db
+    .update(priceRecords)
+    .set({ itemId: match.itemId })
+    .where(
+      and(
+        inArray(priceRecords.snapshotId, visitSnapshots),
+        isNull(priceRecords.itemId),
+        eq(priceRecords.itemNameRaw, listing.name),
+        listing.bundle === null ? isNull(priceRecords.bundleSize) : eq(priceRecords.bundleSize, listing.bundle),
+        listing.price === null
+          ? and(isNull(priceRecords.price), eq(priceRecords.rawPriceText, listing.rawPrice))
+          : eq(priceRecords.price, listing.price),
+        eq(priceRecords.soldOut, listing.soldOut),
+      ),
+    );
+  return match.itemId;
 }
