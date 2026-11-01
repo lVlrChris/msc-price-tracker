@@ -350,6 +350,7 @@ A page in the main window (1120px max): "Watchlist" at 1.3rem/650 with the item 
 
 - **At or below target:** those rows come first, under their own heading "At or below your target" at 1rem/650, above "Watching" for the rest. Said in words, as structure: no colour has that job.
 - **Row:** hover fills Roasted Panel; the name is the row's button, stretched over the whole row, so a click anywhere opens the item in Lookup (other controls in the row sit above it).
+- **Target, edited in place:** the target reads as text until pointed at, then lifts like a default button (Roasted Panel Raised, Hairline Strong, 6px radius). A click turns it into a small right-aligned plain input (6px radius) with "Enter saves · Esc cancels" in Latte at 0.75rem below. Players' shorthand works ("10k", "1.5m"); an empty input clears the target. A price it can't read gets the apricot border of a refused input and says so in Cream Ink ("Not a price: try 800 or 1.5m"). Enter or Esc gives the focus back to the target; clicking away saves a valid price and drops anything else.
 - **Not seen:** "none this week" or "never seen" as the evidence, with no price.
 - **Empty:** "Nothing on your watchlist yet.", one Latte line saying how to watch an item (62ch max), and a Jade "Go to Lookup" link.
 

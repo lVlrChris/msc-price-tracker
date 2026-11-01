@@ -504,6 +504,60 @@ input::placeholder {
   text-align: right;
 }
 
+/* The target is its own control, above the row's stretched name button. It reads as text
+   until you point at it: then it lifts like a default button. */
+.target-button,
+.watch-target.editing {
+  position: relative;
+  z-index: 1;
+}
+
+.target-button {
+  padding: 0.2rem 0.45rem;
+  margin-right: -0.45rem;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: inherit;
+}
+
+.target-button:hover:not(:disabled) {
+  background: var(--panel-hi);
+  border-color: var(--line-strong);
+}
+
+.watch-target.editing {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+}
+
+.target-input {
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  text-align: right;
+}
+
+.target-input:focus-visible {
+  outline-offset: 1px;
+}
+
+/* A price it can't read: the apricot border of a refused input, and the reason in words. */
+.target-input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+
+.target-hint {
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap; /* wider than the column: it runs left, under the free space */
+}
+
+.target-hint.problem {
+  color: var(--ink);
+}
+
 .per-unit {
   margin-left: -0.35rem;
   color: var(--muted);
@@ -1866,4 +1920,12 @@ td.num-col {
 .drawer-later {
   margin: 1.25rem 0 0;
   font-size: 0.85rem;
+}
+
+/* A stack's price is each: a quiet "/ea" after it, in latte. */
+.per-unit {
+  margin-left: 0.1rem;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.85em;
 }

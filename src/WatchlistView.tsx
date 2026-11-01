@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ItemRef, WatchlistEntry } from '../shared/types';
 import { dataStrength } from './data-strength';
 import { formatAgo, formatAgoShort, formatMesosShort } from './format';
@@ -6,6 +6,7 @@ import { countLabel } from './headline';
 import { WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
+import { parseMesos } from './mesos-input';
 import { atOrBelowTarget, orderWatchlist } from './watchlist-order';
 
 function errorText(error: unknown): string {
@@ -29,6 +30,32 @@ export function WatchlistView({ onOpen, onLookup }: Props) {
       .then((result) => setEntries(orderWatchlist(result)))
       .catch((err) => setError(errorText(err)));
   }, []);
+
+  // Saves a target (null clears it). The list sorts again, so a row that now reaches its
+  // target moves up under "At or below your target" straight away.
+  const setTarget = async (itemId: number, targetPrice: number | null) => {
+    await window.shellApi.watchItem(itemId, { targetPrice });
+    setEntries(
+      (prev) =>
+        prev && orderWatchlist(prev.map((e) => (e.itemId === itemId ? { ...e, targetPrice } : e))),
+    );
+  };
+  // Whose target gets the keyboard focus back after an edit ends with Enter or Esc. Kept
+  // here, not in the row: saving can move a row to the other group, where React draws it
+  // anew, and the new row picks the focus up from this.
+  const refocus = useRef<number | null>(null);
+  const actions: RowActions = {
+    onOpen,
+    onSetTarget: setTarget,
+    requestFocus: (itemId) => {
+      refocus.current = itemId;
+    },
+    takeFocus: (itemId) => {
+      if (refocus.current !== itemId) return false;
+      refocus.current = null;
+      return true;
+    },
+  };
 
   const atTarget = entries?.filter(atOrBelowTarget) ?? [];
   const rest = entries?.filter((entry) => !atOrBelowTarget(entry)) ?? [];
@@ -64,12 +91,12 @@ export function WatchlistView({ onOpen, onLookup }: Props) {
       ) : entries ? (
         <>
           {atTarget.length > 0 ? (
-            <WatchGroup title="At or below your target" entries={atTarget} onOpen={onOpen} />
+            <WatchGroup title="At or below your target" entries={atTarget} actions={actions} />
           ) : null}
           <WatchGroup
             title={atTarget.length > 0 ? 'Watching' : null}
             entries={rest}
-            onOpen={onOpen}
+            actions={actions}
           />
         </>
       ) : null}
@@ -77,14 +104,21 @@ export function WatchlistView({ onOpen, onLookup }: Props) {
   );
 }
 
+type RowActions = {
+  onOpen: (item: ItemRef) => void;
+  onSetTarget: (itemId: number, targetPrice: number | null) => Promise<void>;
+  requestFocus: (itemId: number) => void; // this row's target gets the focus next
+  takeFocus: (itemId: number) => boolean; // true once, if this row's target should take it
+};
+
 function WatchGroup({
   title,
   entries,
-  onOpen,
+  actions,
 }: {
   title: string | null;
   entries: WatchlistEntry[];
-  onOpen: (item: ItemRef) => void;
+  actions: RowActions;
 }) {
   if (entries.length === 0) return null;
   return (
@@ -92,14 +126,15 @@ function WatchGroup({
       {title ? <h3 className="watch-group">{title}</h3> : null}
       <ul className="item-list">
         {entries.map((entry) => (
-          <WatchRow key={entry.itemId} entry={entry} onOpen={onOpen} />
+          <WatchRow key={entry.itemId} entry={entry} actions={actions} />
         ))}
       </ul>
     </>
   );
 }
 
-function WatchRow({ entry, onOpen }: { entry: WatchlistEntry; onOpen: (item: ItemRef) => void }) {
+function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActions }) {
+  const { onOpen, onSetTarget, requestFocus, takeFocus } = actions;
   const { itemId, name, targetPrice, cheapest, asking } = entry;
   // The row isn't one big button (unlike Lookup's): the target gets its own control.
   return (
@@ -112,16 +147,13 @@ function WatchRow({ entry, onOpen }: { entry: WatchlistEntry; onOpen: (item: Ite
         <ItemIcon itemId={itemId} />
         <span className="item-name">{name}</span>
       </button>
-      <span className="watch-target">
-        {targetPrice === null ? (
-          <span className="muted-text">no target</span>
-        ) : (
-          <>
-            <span className="muted-text">target </span>
-            <span className="num">{formatMesosShort(targetPrice)}</span>
-          </>
-        )}
-      </span>
+      <TargetCell
+        name={name}
+        targetPrice={targetPrice}
+        onSave={(target) => onSetTarget(itemId, target)}
+        requestFocus={() => requestFocus(itemId)}
+        takeFocus={() => takeFocus(itemId)}
+      />
       {cheapest ? (
         <span
           className="price-cell"
@@ -184,6 +216,117 @@ function Age({ at }: { at: Date | null }) {
     <span className="age">
       <span className="age-long">{formatAgo(at)}</span>
       <span className="age-short">{formatAgoShort(at)}</span>
+    </span>
+  );
+}
+
+// The target, edited in place: click it, type a price ("1.5m"), Enter saves, Esc cancels.
+// Clicking away saves a valid price and drops anything else. Empty clears the target.
+function TargetCell({
+  name,
+  targetPrice,
+  onSave,
+  requestFocus,
+  takeFocus,
+}: {
+  name: string;
+  targetPrice: number | null;
+  onSave: (targetPrice: number | null) => Promise<void>;
+  requestFocus: () => void;
+  takeFocus: () => boolean;
+}) {
+  // null while not editing; otherwise what's in the input.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  // A ref, not state: Enter and then the blur from clicking away can both arrive before a
+  // re-render, and the second must see that a save is already running.
+  const saving = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const hintId = useId();
+
+  // Back to the target button when an edit ended from the keyboard. Also runs when the row
+  // was just drawn anew in the other group.
+  useEffect(() => {
+    if (draft === null && takeFocus()) button.current?.focus();
+  }, [draft, takeFocus]);
+
+  // Ends editing. `keyboard`: it ended with Enter or Esc, so the focus comes back here.
+  // Not after a click elsewhere: that click put the focus where it wanted it.
+  const stop = (keyboard: boolean) => {
+    if (keyboard) requestFocus();
+    setDraft(null);
+    setProblem(null);
+  };
+
+  const save = async (fromBlur: boolean) => {
+    if (draft === null || saving.current) return;
+    const text = draft.trim();
+    const value = text === '' ? null : parseMesos(text);
+    if (text !== '' && value === null) {
+      if (fromBlur) stop(false);
+      else setProblem('Not a price: try 800 or 1.5m');
+      return;
+    }
+    if (value === targetPrice) return stop(!fromBlur);
+    saving.current = true;
+    try {
+      // Set before saving: the save re-sorts the list, which may draw this row anew.
+      if (!fromBlur) requestFocus();
+      await onSave(value);
+      stop(!fromBlur);
+    } catch (err) {
+      setProblem(errorText(err));
+    } finally {
+      saving.current = false;
+    }
+  };
+
+  if (draft === null) {
+    return (
+      <span className="watch-target">
+        <button
+          ref={button}
+          className="target-button"
+          onClick={() => setDraft(targetPrice === null ? '' : formatMesosShort(targetPrice))}
+          title={targetPrice === null ? 'Set a target price' : 'Change the target price'}
+        >
+          {targetPrice === null ? (
+            <span className="muted-text">no target</span>
+          ) : (
+            <>
+              <span className="muted-text">target </span>
+              <span className="num">{formatMesosShort(targetPrice)}</span>
+            </>
+          )}
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <span className="watch-target editing">
+      <input
+        className="target-input num"
+        value={draft}
+        autoFocus
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          setProblem(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') void save(false);
+          if (e.key === 'Escape') stop(true);
+        }}
+        onBlur={() => void save(true)}
+        placeholder="e.g. 1.5m"
+        aria-label={`Target price for ${name}, per unit`}
+        aria-invalid={problem !== null}
+        aria-describedby={hintId}
+      />
+      <span id={hintId} className={problem ? 'target-hint problem' : 'target-hint'} role="status">
+        {problem ?? 'Enter saves · Esc cancels'}
+      </span>
     </span>
   );
 }
