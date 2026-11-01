@@ -30,7 +30,7 @@ wireframe shows; the panel can use the three words and the item screen the perce
    `shared/types.d.ts`, the `LISTINGS` join in `electron/lookup.ts`); reuse it.
 2. **Stacks.** Compare the price per unit (`price / bundle_size`), or "100 Elixirs for
    500,000" would look expensive next to single Elixirs.
-3. **Thin data.** With fewer than 5 listings (Lookup's existing `THIN_DATA`), say
+3. **Thin data.** Unless `dataStrength` (`src/data-strength.ts`) says `'enough'`, say
    nothing rather than guess. The panel shows no word; the item screen says "too few".
 4. **Leave this listing out.** The row being judged was just saved, so it is already in
    the data. With little data, it would pull the median toward itself.

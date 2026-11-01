@@ -1,4 +1,4 @@
-import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types.js';
+import type { DataCounts, DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types.js';
 import { getPool } from './db.js';
 
 // In a LIKE pattern, % and _ are wildcards and \ escapes them. Escape all three in
@@ -17,9 +17,14 @@ const LISTINGS = `
   LEFT JOIN item_name_matches m ON m.name_raw = p.item_name_raw`;
 const ITEM_ID = 'coalesce(p.item_id, m.item_id)';
 
+function counts(count: number, sellers: number, lastSeen: Date | null): DataCounts {
+  return { count, sellers, lastSeen };
+}
+
 // One line per item, and one per raw name for listings without an item: recent ones
 // when search is null, otherwise those whose item name or scanned name contains it.
-export async function listItems(search: string | null, limit = 20): Promise<ItemSummary[]> {
+// `days` is the window for the asking and sales counts.
+export async function listItems(search: string | null, limit = 20, days = 7): Promise<ItemSummary[]> {
   const pattern = search ? `%${escapeLike(search)}%` : null;
   const { rows } = await getPool().query<{
     name: string;
@@ -31,12 +36,19 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
     last_seen: Date;
     truncated: boolean;
     item_id: number | null;
+    asking_count: number;
+    asking_sellers: number;
+    asking_last_seen: Date | null;
+    sold_sellers: number;
+    sold_last_seen: Date | null;
+    sold_recent: number;
   }>(
     // Grouping by the item and the shown name gives one group per item (its name is
     // the same on every row) and one per raw name where the item is null.
     `WITH listings AS (
        SELECT ${ITEM_ID} AS item_id, p.item_name_raw, p.name_truncated, p.price, p.sold_out,
-              s.captured_at, v.seller_name
+              s.captured_at, v.seller_name,
+              s.captured_at >= now() - make_interval(days => $3) AS recent
        ${LISTINGS}
        WHERE p.price IS NOT NULL
      )
@@ -48,7 +60,13 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
             max(l.price)                       AS highest,
             count(*) FILTER (WHERE l.sold_out)::int AS sold,
             max(l.captured_at)                 AS last_seen,
-            l.item_id IS NULL AND bool_or(l.name_truncated) AS truncated
+            l.item_id IS NULL AND bool_or(l.name_truncated) AS truncated,
+            count(*) FILTER (WHERE l.recent AND NOT l.sold_out)::int                     AS asking_count,
+            count(DISTINCT l.seller_name) FILTER (WHERE l.recent AND NOT l.sold_out)::int AS asking_sellers,
+            max(l.captured_at) FILTER (WHERE NOT l.sold_out)                             AS asking_last_seen,
+            count(*) FILTER (WHERE l.recent AND l.sold_out)::int                         AS sold_recent,
+            count(DISTINCT l.seller_name) FILTER (WHERE l.recent AND l.sold_out)::int     AS sold_sellers,
+            max(l.captured_at) FILTER (WHERE l.sold_out)                                 AS sold_last_seen
      FROM listings l
      LEFT JOIN items i ON i.id = l.item_id
      GROUP BY l.item_id, coalesce(i.name, l.item_name_raw)
@@ -57,7 +75,7 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
          OR bool_or(l.item_name_raw ILIKE $1)
      ORDER BY last_seen DESC
      LIMIT $2`,
-    [pattern, limit],
+    [pattern, limit, days],
   );
   return rows.map((r) => ({
     name: r.name,
@@ -69,6 +87,8 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
     lastSeen: r.last_seen,
     truncated: r.truncated,
     itemId: r.item_id,
+    asking: counts(r.asking_count, r.asking_sellers, r.asking_last_seen),
+    sales: counts(r.sold_recent, r.sold_sellers, r.sold_last_seen),
   }));
 }
 
@@ -80,10 +100,10 @@ export async function listItems(search: string | null, limit = 20): Promise<Item
 export async function getItemOverview(item: ItemRef, days: number, timeZone: string): Promise<ItemOverview> {
   const pool = getPool();
   // IS NOT DISTINCT FROM is = that also counts null as equal to null.
-  const window = `${ITEM_ID} IS NOT DISTINCT FROM $1::int
+  const ofItem = `${ITEM_ID} IS NOT DISTINCT FROM $1::int
                   AND ($1::int IS NOT NULL OR p.item_name_raw = $2)
-                  AND p.price IS NOT NULL
-                  AND s.captured_at >= now() - make_interval(days => $3)`;
+                  AND p.price IS NOT NULL`;
+  const window = `${ofItem} AND s.captured_at >= now() - make_interval(days => $3)`;
 
   const summary = await pool.query<{
     lowest: number | null;
@@ -92,6 +112,8 @@ export async function getItemOverview(item: ItemRef, days: number, timeZone: str
     shops: number;
     days_seen: number;
     sold: number;
+    asking_sellers: number;
+    sold_sellers: number;
   }>(
     `SELECT min(p.price) FILTER (WHERE NOT p.sold_out)                  AS lowest,
             percentile_cont(0.5) WITHIN GROUP (ORDER BY p.price)
@@ -99,7 +121,9 @@ export async function getItemOverview(item: ItemRef, days: number, timeZone: str
             count(*)::int                                               AS listings,
             count(DISTINCT v.seller_name)::int                          AS shops,
             count(DISTINCT date_trunc('day', s.captured_at, $4))::int   AS days_seen,
-            count(*) FILTER (WHERE p.sold_out)::int                     AS sold
+            count(*) FILTER (WHERE p.sold_out)::int                     AS sold,
+            count(DISTINCT v.seller_name) FILTER (WHERE NOT p.sold_out)::int AS asking_sellers,
+            count(DISTINCT v.seller_name) FILTER (WHERE p.sold_out)::int     AS sold_sellers
      ${LISTINGS}
      WHERE ${window}`,
     [item.itemId, item.name, days, timeZone],
@@ -126,7 +150,17 @@ export async function getItemOverview(item: ItemRef, days: number, timeZone: str
     [item.itemId, item.name, days],
   );
 
+  // Last seen ever, not just in the window: tells "nothing recent" from "never seen".
+  const lastSeen = await pool.query<{ asking: Date | null; sold: Date | null }>(
+    `SELECT max(s.captured_at) FILTER (WHERE NOT p.sold_out) AS asking,
+            max(s.captured_at) FILTER (WHERE p.sold_out)     AS sold
+     ${LISTINGS}
+     WHERE ${ofItem}`,
+    [item.itemId, item.name],
+  );
+
   const s = summary.rows[0];
+  const seen = lastSeen.rows[0];
   return {
     name: item.name,
     itemId: item.itemId,
@@ -139,6 +173,8 @@ export async function getItemOverview(item: ItemRef, days: number, timeZone: str
     sold: s.sold,
     daily: daily.rows.map((d) => ({ day: d.day, low: d.low, median: d.median, high: d.high, count: d.count })),
     soldPrices: sold.rows.map((r) => ({ at: r.at, price: r.price })),
+    asking: counts(s.listings - s.sold, s.asking_sellers, seen.asking),
+    sales: counts(s.sold, s.sold_sellers, seen.sold),
   };
 }
 

@@ -1,6 +1,6 @@
 # Plan: low data
 
-Written 2026-11-01. Not built yet.
+Written 2026-11-01. Steps 1 and 2 built; step 3 (the headline and the Low data mark) is next.
 
 ## The idea
 
@@ -50,8 +50,16 @@ listings-only `THIN_DATA = 5` in `src/LookupView.tsx` and the "thin data" rule i
 
 ## Steps
 
-1. `dataStrength` with tests, in shared code both processes can use.
-2. The lookup queries return distinct sellers and last-seen per figure (sellers already
-   exist in `listItems`).
+1. Done: `dataStrength(counts)` in `src/data-strength.ts`, with tests. It returns `'enough'`,
+   `'low'`, `'stale'` (nothing recent) or `'none'`. In `src/`, not `shared/`: the Electron
+   build only compiles `electron/` (its `rootDir`), so `shared/` holds types only. Both
+   windows that need it (Lookup, and the scan panel for the verdict) are renderer code.
+2. Done: `listItems` and `getItemOverview` return `asking` and `sales` as `DataCounts`
+   (count and distinct sellers in the window, last seen ever). `THIN_DATA` is gone: Lookup
+   asks `dataStrength` about the asking figure, which leads everywhere until step 3. The
+   list says "N listings", "N · too few", "none this week" or "only sold"; the card's note
+   names listings and sellers. On the real data (559 lines): 51 enough, 428 low, 80 only
+   sold; 3 items with 5+ listings were low because they came from 1 or 2 sellers.
 3. Item detail and Lookup: headline chooses sold or asking, Low data mark, evidence line.
+   A UI change: do it with the impeccable skill.
 4. Switch the verdict plan's thin-data rule to `dataStrength` when that plan is built.

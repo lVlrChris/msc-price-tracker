@@ -141,6 +141,15 @@ export type ItemRef = {
   name: string; // the item's name, or the raw name when itemId is null
 };
 
+// What one price figure rests on, for deciding whether to trust it (dataStrength in
+// src/data-strength.ts). For an asking price these are for-sale listings, for "Sold
+// for" they are sales.
+export type DataCounts = {
+  count: number; // listings or sales in the recent window
+  sellers: number; // distinct sellers of those
+  lastSeen: Date | null; // the latest one ever, also before the window; null if never
+};
+
 // One line in the Lookup list: everything seen of one item (or one unmatched name).
 export type ItemSummary = ItemRef & {
   listings: number;
@@ -150,6 +159,8 @@ export type ItemSummary = ItemRef & {
   sold: number; // listings that were greyed out (already sold)
   lastSeen: Date;
   truncated: boolean; // the shown name is a raw name that was cut off with "..." in the shop
+  asking: DataCounts; // for-sale listings over the last 7 days
+  sales: DataCounts; // sold listings over the last 7 days
 };
 
 // One item over a recent window, for the item card and its chart.
@@ -163,6 +174,8 @@ export type ItemOverview = ItemRef & {
   sold: number;
   daily: { day: Date; low: number; median: number; high: number; count: number }[]; // for sale only
   soldPrices: { at: Date; price: number }[];
+  asking: DataCounts; // for-sale listings in the window
+  sales: DataCounts; // sold listings in the window
 };
 
 // The item a scanned name was matched to, and how: 'prefix' completed a cut-off name,

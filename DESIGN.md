@@ -273,7 +273,7 @@ Quiet, warm and tactile; only one shouts.
 ### Item Rows
 - **Style:** transparent four-column rows, 12px radius, 2px apart. The item icon, then the name in Cream Ink at 600, ellipsised; price in Meso Gold at 650 with its drop; evidence and age in Latte at 0.9rem.
 - **State:** hover fills Roasted Panel; selected fills Roasted Panel Raised with a 1px inset Jade ring.
-- **Thin data:** fewer than five listings reads "N · too few" in the evidence column.
+- **Thin data:** when `dataStrength` (src/data-strength.ts) says low (fewer than 5 for-sale listings in 7 days, or fewer than 3 sellers), the evidence column reads "N · too few". With none for sale this week it reads "none this week", or "only sold" if the item was never seen for sale.
 - **Loading:** 48px Roasted Panel skeleton tiles at 60% opacity.
 
 ### Item Icon

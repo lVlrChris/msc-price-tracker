@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types'
+import { dataStrength } from './data-strength'
 import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format'
 import { SearchIcon, WarningIcon } from './icons'
 import { ItemIcon } from './ItemIcon'
 import { MesoGlyph } from './MesoGlyph'
 import { PriceChart } from './PriceChart'
 
-// Fewer listings than this and the numbers come with a warning: too little data to trust.
-const THIN_DATA = 5
 const SEARCH_DELAY_MS = 200
 
 function errorText(error: unknown): string {
@@ -120,11 +119,7 @@ export function LookupView({ onScan }: Props) {
                       <MesoGlyph mesos={item.lowest} />
                       <span className="price num">{formatMesosShort(item.lowest)}</span>
                     </span>
-                    <span className="evidence">
-                      {item.listings < THIN_DATA
-                        ? `${item.listings} · too few`
-                        : `${item.listings} listings`}
-                    </span>
+                    <span className="evidence">{listEvidence(item)}</span>
                     <span className="age">
                       <span className="age-long">{formatAgo(item.lastSeen)}</span>
                       <span className="age-short">{formatAgoShort(item.lastSeen)}</span>
@@ -158,6 +153,22 @@ export function LookupView({ onScan }: Props) {
       </footer>
     </div>
   )
+}
+
+// The evidence column: how many for-sale listings the last 7 days hold, and whether
+// that's too few to trust. The asking price leads until the low-data plan's step 3.
+function listEvidence(item: ItemSummary): string {
+  const { count } = item.asking
+  switch (dataStrength(item.asking)) {
+    case 'enough':
+      return `${count} listings`
+    case 'low':
+      return `${count} · too few`
+    case 'stale':
+      return 'none this week'
+    case 'none':
+      return 'only sold'
+  }
 }
 
 function ItemCard({ item }: { item: ItemRef }) {
@@ -205,9 +216,11 @@ function ItemCard({ item }: { item: ItemRef }) {
             {overview.listings} {overview.listings === 1 ? 'listing' : 'listings'} · {overview.shops}{' '}
             {overview.shops === 1 ? 'shop' : 'shops'} · seen on {overview.daysSeen} of the last {overview.days} days
           </p>
-          {overview.listings < THIN_DATA ? (
+          {dataStrength(overview.asking) === 'low' ? (
             <p className="thin-note">
-              <WarningIcon size={16} /> Only {overview.listings} {overview.listings === 1 ? 'listing' : 'listings'}: treat these numbers as a rough guide.
+              <WarningIcon size={16} /> Only {overview.asking.count}{' '}
+              {overview.asking.count === 1 ? 'listing' : 'listings'} for sale from {overview.asking.sellers}{' '}
+              {overview.asking.sellers === 1 ? 'seller' : 'sellers'}: treat these numbers as a rough guide.
             </p>
           ) : null}
 
