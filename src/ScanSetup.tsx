@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { CaptureFrame, CaptureSource, Region, ShopMatch, ShopTemplate } from '../shared/types'
 import { captureFrame } from './capture'
 import { CheckIcon, CloseIcon, RefreshIcon, ScanIcon, StepIcon } from './icons'
+import { loadImageData } from './image'
 import { RegionSelector, type Box } from './RegionSelector'
 import { findWindow, loadTemplate, loadWindowName, saveTemplate, saveWindowName } from './scan-settings'
 import { findShop, makeShopTemplate, MATCH_THRESHOLD } from './template-match'
@@ -206,7 +207,7 @@ function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: Calibra
     try {
       const template = await makeShopTemplate(frame.image, shop, anchor)
       const fresh = await captureFrame(source.id)
-      setTest({ state: 'done', template, match: await findShop(fresh.image, template) })
+      setTest({ state: 'done', template, match: await findShop(await loadImageData(fresh.image), template) })
     } catch (err) {
       setTest({ state: 'failed', message: errorText(err) })
     }

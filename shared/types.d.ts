@@ -43,6 +43,15 @@ export type CaptureFrame = {
   image: string; // PNG data URL
 };
 
+// Raw pixels, 4 bytes each in R, G, B, A order (a canvas's ImageData), row by row.
+// Sent between processes instead of PNGs: encoding and decoding those took longer
+// than finding the shop.
+export type RgbaImage = {
+  width: number;
+  height: number;
+  data: Uint8Array;
+};
+
 // A rectangle in image pixels (not screen pixels).
 export type Region = {
   x: number;
@@ -68,6 +77,7 @@ export type ShopTemplate = {
 
 export type ShopMatch = {
   score: number; // 1 = perfect match, around 0.3 = nothing like it
+  anchor: Point; // where the anchor's top-left corner matched best
   region: Region; // where the shop would be, based on the best match
   layoutOrigin: Point; // where the built-in button image is in this frame
 };
@@ -97,7 +107,7 @@ export type SaveShopInput = {
   capturedAt: Date;
   shopTitle: string;
   sellerName: string;
-  shopImage: string; // PNG data URL of the shop crop; only its hash is stored
+  imageHash: string; // SHA-256 of the shop crop's pixels, as hex
   rows: ShopRow[];
   tooltip: ShopReading['tooltip'];
 };
@@ -106,7 +116,7 @@ export type SaveShopInput = {
 export type KeepCaptureInput = {
   sessionId: number;
   capturedAt: Date;
-  shopImage: string; // PNG data URL of the shop crop
+  shopImage: RgbaImage; // the shop as it was read, saved as a PNG
   layoutOrigin: Point; // where the built-in button image is, within the crop
   reading: ShopReading;
 };
@@ -115,7 +125,7 @@ export type SavedShop = {
   sessionId: number;
   visitId: number;
   newVisit: boolean; // false = this capture continued the visit you were already in
-  snapshotId: number;
+  snapshotId: number | null; // null when every row was already recorded: nothing saved
   savedRows: number; // rows not seen before in this visit
   skippedRows: number; // rows already recorded in this visit
   // The listing whose tooltip this capture showed, if it could be told apart, and the
@@ -173,7 +183,7 @@ export type MainView = 'scan-ended' | 'setup-window' | 'setup-calibrate';
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
-  readShop: (frameImage: string, layoutOrigin: Point) => Promise<ShopReading>;
+  readShop: (shopImage: RgbaImage, layoutOrigin: Point) => Promise<ShopReading>;
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   getDataSummary: () => Promise<DataSummary>;

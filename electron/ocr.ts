@@ -108,8 +108,9 @@ function ocr(img: NativeImage): Promise<OcrResult> {
   return result;
 }
 
-export async function readShop(frameImage: string, origin: Point): Promise<ShopReading> {
-  const frame = nativeImage.createFromDataURL(frameImage);
+// `frame` is usually just the shop, cropped by the scan; `origin` is where the button
+// image sits in it.
+export async function readShop(frame: NativeImage, origin: Point): Promise<ShopReading> {
   const { width, height } = frame.getSize();
 
   const left = origin.x + Math.min(ROWS.textX, TITLE.x, SELLER.x);

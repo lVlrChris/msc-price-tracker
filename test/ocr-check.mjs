@@ -7,6 +7,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { hoveredListing, rememberRows } from '../electron-dist/hovered-listing.js';
 import { readShop } from '../electron-dist/ocr.js';
+import { toNativeImage } from '../electron-dist/rgba-image.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'shops');
 const { origin, shops } = JSON.parse(fs.readFileSync(path.join(fixtures, 'expected.json'), 'utf8'));
@@ -52,10 +53,18 @@ const HOVER_SEQUENCE = [
   ['tooltip-bottom-row', 'Jr. Necki Skin'],
 ];
 
+// The pixels as the scan panel sends them: R, G, B, A, like a canvas. NativeImage gives
+// B, G, R, A, so swapping here and back in toNativeImage also checks that swap.
+function asRgba(image) {
+  const data = image.toBitmap();
+  for (let i = 0; i < data.length; i += 4) [data[i], data[i + 2]] = [data[i + 2], data[i]];
+  return { ...image.getSize(), data };
+}
+
 // Fixtures cut from a different calibration carry their own layout origin.
 function read(name) {
   const image = nativeImage.createFromPath(path.join(fixtures, `${name}.png`));
-  return readShop(image.toDataURL(), shops[name]?.origin ?? origin);
+  return readShop(toNativeImage(asRgba(image)), shops[name]?.origin ?? origin);
 }
 
 async function checkHoverSequence() {

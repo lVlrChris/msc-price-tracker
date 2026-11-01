@@ -1,6 +1,46 @@
 # Plan: scan as fast as you scroll
 
-Asked for after scanning felt slow. Written 2026-11-01. Not built yet.
+Asked for after scanning felt slow. Written 2026-11-01. Built the same day: steps 1–4,
+in the order the measurements gave, plus continuous scanning instead of an interval.
+
+## Result
+
+One look while scrolling a shop, median ms, measured with `performance.now()` per stage:
+
+| Stage | Before | After | What changed |
+|---|---|---|---|
+| grab | 115 | 31 | Raw pixels (`getImageData`) instead of a PNG of the whole window |
+| find | 280 | 1 | Search around the last spot first; the anchor decoded once |
+| crop | 8 | 1 | Raw pixels |
+| read | 85 | 10 | Only the shop sent to main, as pixels; known rows come from the OCR cache |
+| save | 25 | 19 | |
+| **one look** | **~500** | **~60** | |
+| **between looks** | **~700** | **~71** | No wait after the work: the next look starts at the game's next frame |
+
+So about 14 looks a second instead of 1.4. Reading quality didn't drop (no more unparsed or
+low-confidence rows than before), so frames caught mid-scroll don't seem to be a problem.
+
+What was built:
+
+- **Continuous scanning.** After a look, the loop waits for the game's next frame
+  (`requestVideoFrameCallback`), not a timer. The "Look every" setting is gone. An
+  unchanged shop costs a few ms: its pixels are compared and reading is skipped. With
+  no shop on screen it searches once a second, because a full-frame search is slow.
+- **Raw pixels end to end.** `RgbaImage` between processes; main swaps R and B for
+  NativeImage (`electron/rgba-image.ts`). OCR gets the shop plus 100 px right and below,
+  for tooltips that open past its edge. `npm run test:ocr` reads the fixtures through
+  the same RGBA path.
+- **Find near the last spot.** `findShop(frame, template, near)` tries the anchor's old
+  spot ± 32 px, then the whole frame.
+- **Snapshots only with new rows.** With every changed frame saved, empty snapshots
+  went from 0.07 to 7 a second. A save that records nothing new now inserts nothing;
+  the data bar's "last scan" comes from `shop_visits.last_seen_at`.
+
+Not needed for now: the pipeline (step 5), Web Workers (step 6) and a "reading behind"
+indicator (step 7). Reading no longer holds the scan up. Measure again if the inventory
+or minimap detection makes a look much slower.
+
+The rest of this file is the plan as written before building.
 
 ## The goal
 

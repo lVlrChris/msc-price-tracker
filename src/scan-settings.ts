@@ -43,32 +43,3 @@ export function loadKeepCaptures(): boolean {
 export function saveKeepCaptures(keep: boolean) {
   localStorage.setItem(KEEP_CAPTURES_KEY, String(keep))
 }
-
-const INTERVAL_KEY = 'scanIntervalSeconds'
-export const MIN_INTERVAL_S = 0.2 // faster keeps a CPU core busy and can make the game stutter
-export const MAX_INTERVAL_S = 30
-
-export function isValidInterval(seconds: number): boolean {
-  return seconds >= MIN_INTERVAL_S && seconds <= MAX_INTERVAL_S
-}
-
-// How long the scan waits between looks at the game.
-export function loadInterval(): number {
-  const seconds = Number(localStorage.getItem(INTERVAL_KEY))
-  return isValidInterval(seconds) ? seconds : 2
-}
-
-export function saveInterval(seconds: number) {
-  localStorage.setItem(INTERVAL_KEY, String(seconds))
-}
-
-// Calls `listener` when another window (Settings) changes the interval. The browser
-// fires 'storage' only in the *other* windows of the same origin, which is exactly
-// what the scan panel needs. Returns a function that stops listening.
-export function onIntervalChange(listener: (seconds: number) => void): () => void {
-  const handler = (event: StorageEvent) => {
-    if (event.key === INTERVAL_KEY) listener(loadInterval())
-  }
-  window.addEventListener('storage', handler)
-  return () => window.removeEventListener('storage', handler)
-}

@@ -13,13 +13,13 @@ pagination and an overlay-only UI.
 | Detection | Calibration (shop + anchor), aligned to a built-in button image; shop found per frame |
 | Reading | Names, prices, bundles, title, seller, sold-out rows; rows covered by tooltips or the cursor are skipped; parallel, cached OCR |
 | Storage | Sessions → shop visits → snapshots → price records; duplicate rows skipped per visit (2 h gap) |
-| Scanning | Read-only: the user scrolls, the app watches. One scan = one session, closed on End, on closing the panel, or at the next start after a crash |
+| Scanning | Read-only: the user scrolls, the app watches, looking at every new frame (no interval). One scan = one session, closed on End, on closing the panel, or at the next start after a crash |
 | Shop visits | One visit per seller per session, so a title hidden by the seller's sprite can't split it (see [ocr-edge-cases.md](ocr-edge-cases.md)) |
 | Item names | Items table and name matching (exact, prefix, fuzzy), hover tooltips identify cut-off names per listing, item icons |
 | Main window | Meso Drops design (DESIGN.md). Tabs Lookup, Sessions, Settings; gold **Scan** button. Lookup: search, item list, item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table |
 | Scan panel | Its own window beside the game, starts by itself. Current shop's rows in shop order with ✓ / ⚠ / covered marks, full names (tooltip or item list, OCR corrections shown), sold rows, counts, event log. Problems: no shop, no shop for 2 min, game minimised, window lost (it keeps looking) |
 | Setup | In the main window, only when something is missing: window picker (large previews), calibration on a full capture with a live test |
-| Settings | Game window, calibration, scan interval (applies to a running scan), Keep captures (shop PNG + reading JSON for test fixtures), developer checks |
+| Settings | Game window, calibration, Keep captures (shop PNG + reading JSON for test fixtures), developer checks |
 | Windows | Both reopen where you left them |
 | Tests | Vitest unit tests (parsing, dedupe, pixel checks on real fixtures) and an OCR integration check (12 fixtures) |
 | Repo | Private on GitHub, one commit per change |
@@ -86,7 +86,7 @@ chart, data bar) is done; the full item screen from the wireframes is next.
 
 ## Planned in their own files
 
-- [scan-speed-plan.md](scan-speed-plan.md): scan as fast as you scroll.
+- [scan-speed-plan.md](scan-speed-plan.md): scan as fast as you scroll. Done: ~14 looks a second.
 - [stock-sales-plan.md](stock-sales-plan.md): sales from stock that dropped between looks.
 - [low-data-plan.md](low-data-plan.md): which figure leads, and the Low data mark.
 - [price-verdict-plan.md](price-verdict-plan.md): cheap / typical / pricey on scanned prices.

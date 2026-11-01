@@ -131,7 +131,7 @@ export async function getDataSummary(): Promise<DataSummary> {
   const { rows } = await getPool().query<{ listings: number; shops: number; last_scan: Date | null }>(
     `SELECT (SELECT count(*) FROM price_records WHERE price IS NOT NULL)::int AS listings,
             (SELECT count(DISTINCT seller_name) FROM shop_visits)::int    AS shops,
-            (SELECT max(captured_at) FROM shop_snapshots)                 AS last_scan`,
+            (SELECT max(last_seen_at) FROM shop_visits)                   AS last_scan`,
   );
   const r = rows[0];
   return { listings: r.listings, shops: r.shops, lastScan: r.last_scan };

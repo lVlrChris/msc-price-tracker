@@ -2,6 +2,7 @@ import { app } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { KeepCaptureInput } from '../shared/types.js';
+import { isRgbaImage, toNativeImage } from './rgba-image.js';
 
 // Shop captures kept for test fixtures (Settings → Keep captures): each one a PNG of the
 // shop as the scan saw it, and a JSON file with what OCR read from it, to check by hand.
@@ -18,8 +19,7 @@ export function isKeepCaptureInput(value: unknown): value is KeepCaptureInput {
   return (
     Number.isInteger(input.sessionId) &&
     input.capturedAt instanceof Date &&
-    typeof input.shopImage === 'string' &&
-    input.shopImage.startsWith('data:image/png;base64,') &&
+    isRgbaImage(input.shopImage) &&
     typeof origin === 'object' && origin !== null &&
     Number.isInteger(origin.x) && Number.isInteger(origin.y) &&
     typeof input.reading === 'object' && input.reading !== null
@@ -31,8 +31,7 @@ export async function keepCapture(input: KeepCaptureInput): Promise<void> {
   const folder = path.join(capturesFolder(), `session-${input.sessionId}`);
   const name = input.capturedAt.toISOString().replace(/[:.]/g, '-');
   await fs.mkdir(folder, { recursive: true });
-  const png = Buffer.from(input.shopImage.slice('data:image/png;base64,'.length), 'base64');
-  await fs.writeFile(path.join(folder, `${name}.png`), png);
+  await fs.writeFile(path.join(folder, `${name}.png`), toNativeImage(input.shopImage).toPNG());
   // The same shape as test/fixtures/shops/expected.json, so a checked capture can join it.
   const { title, seller, coveredSlots, tooltip, rows } = input.reading;
   const expected = {

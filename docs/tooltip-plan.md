@@ -122,9 +122,9 @@ Each step is one commit with its tests.
 
 ## What you need to do
 
-- **Hover long enough.** The tooltip appears after a short delay, and a frame is only
-  read every scan interval (2 s by default). Hovering each ambiguous row for about two
-  intervals should be enough; a shorter interval makes it quicker.
+- **Hover until the tooltip shows.** It appears after a short delay. The scan looks at
+  every new frame (about 14 a second, see [scan-speed-plan.md](scan-speed-plan.md)), so a
+  moment after it appears is enough.
 - **Capture a few more fixtures**, because the five we have don't cover these cases yet:
   - a tooltip near the right or bottom edge of the game window (it may open the other way)
   - a very long title, for example `One-Handed Sword Attack Scroll: Intermediate`

@@ -1,31 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { CaptureSource } from '../shared/types'
 import { DevPanel } from './DevPanel'
-import {
-  findWindow,
-  isValidInterval,
-  loadInterval,
-  loadKeepCaptures,
-  loadTemplate,
-  loadWindowName,
-  MAX_INTERVAL_S,
-  MIN_INTERVAL_S,
-  saveInterval,
-  saveKeepCaptures,
-} from './scan-settings'
+import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName, saveKeepCaptures } from './scan-settings'
 import type { SetupStep } from './ScanSetup'
 
 type Props = {
   onSetup: (step: SetupStep) => void
 }
 
-// Settings: the game window, the shop calibration and the scan interval. Scan asks for
-// the first two on its own when they're missing; here you can change them any time.
+// Settings: the game window and the shop calibration, and test data. Scan asks for the
+// first two on its own when they're missing; here you can change them any time.
 export function SettingsView({ onSetup }: Props) {
   const windowName = loadWindowName()
   const calibrated = loadTemplate() !== null
   const [windows, setWindows] = useState<CaptureSource[] | null>(null)
-  const [intervalText, setIntervalText] = useState(() => String(loadInterval()))
   const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures)
   const [folderError, setFolderError] = useState<string | null>(null)
 
@@ -37,8 +25,6 @@ export function SettingsView({ onSetup }: Props) {
   }, [])
 
   const gameOpen = windows === null ? null : findWindow(windows, windowName) !== null
-  const seconds = Number(intervalText.replace(',', '.'))
-  const intervalValid = isValidInterval(seconds)
 
   return (
     <section className="settings" aria-labelledby="settings-title">
@@ -74,38 +60,6 @@ export function SettingsView({ onSetup }: Props) {
           <button onClick={() => onSetup('calibrate')} disabled={!windowName}>
             {calibrated ? 'Recalibrate' : 'Calibrate'}
           </button>
-        </div>
-
-        <div className="setting">
-          <dt>
-            <label htmlFor="interval">Look every</label>
-          </dt>
-          <dd>
-            <span className="interval-field">
-              <input
-                id="interval"
-                // A text input keeps half-typed numbers like "0." as you type them; a number
-                // input reports those as "" and React would reset the box to 0.
-                type="text"
-                inputMode="decimal"
-                value={intervalText}
-                aria-invalid={!intervalValid}
-                aria-describedby="interval-help"
-                onChange={(e) => {
-                  setIntervalText(e.target.value)
-                  const next = Number(e.target.value.replace(',', '.'))
-                  // A running scan picks this up straight away.
-                  if (isValidInterval(next)) saveInterval(next)
-                }}
-              />
-              seconds
-            </span>
-            <span id="interval-help" className={intervalValid ? 'setting-help' : 'setting-help invalid'}>
-              {intervalValid
-                ? 'Shorter catches more of a quick scroll; longer leaves the game more room.'
-                : `Between ${MIN_INTERVAL_S} and ${MAX_INTERVAL_S} seconds. Still using ${loadInterval()} s.`}
-            </span>
-          </dd>
         </div>
       </dl>
 

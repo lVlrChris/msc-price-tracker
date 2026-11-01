@@ -1,4 +1,5 @@
 import type { CaptureFrame } from '../shared/types'
+import { toDataUrl } from './image'
 
 // Chromium-only constraint for capturing a specific window. It isn't part of the
 // web standard, so TypeScript's DOM types don't know about it.
@@ -7,8 +8,18 @@ type DesktopCaptureConstraints = {
   video: { mandatory: { chromeMediaSource: 'desktop'; chromeMediaSourceId: string } }
 }
 
+// The window's latest frame as raw pixels. Scanning works on these directly: encoding
+// a PNG of the whole window took longer than reading the shop.
+export type PixelFrame = {
+  capturedAt: Date
+  pixels: ImageData
+}
+
 export type CaptureStream = {
-  grab: () => Promise<CaptureFrame>
+  grab: () => Promise<PixelFrame>
+  // Resolves when the window sends its next frame. A minimised window sends none, so
+  // never wait for this without a timeout.
+  nextFrame: () => Promise<void>
   // When the window last sent a new frame. A minimised window stops sending them.
   lastFrameAt: () => number
   close: () => void
@@ -33,7 +44,9 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
   await video.play()
 
   const canvas = document.createElement('canvas')
-  const ctx = canvas.getContext('2d')!
+  // Pixels are read back after every draw. This keeps the canvas in ordinary memory
+  // instead of on the graphics card, which makes reading back much cheaper.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
 
   // Note the time of every new frame the window sends.
   let lastFrameAt = Date.now()
@@ -66,17 +79,13 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
           })
         })
       }
-      canvas.width = video.videoWidth
-      canvas.height = video.videoHeight
+      // Setting a canvas's size throws its memory away, even for the same size: only on a change.
+      if (canvas.width !== video.videoWidth) canvas.width = video.videoWidth
+      if (canvas.height !== video.videoHeight) canvas.height = video.videoHeight
       ctx.drawImage(video, 0, 0)
-      return {
-        sourceId,
-        width: canvas.width,
-        height: canvas.height,
-        capturedAt: new Date(),
-        image: canvas.toDataURL('image/png'),
-      }
+      return { capturedAt: new Date(), pixels: ctx.getImageData(0, 0, canvas.width, canvas.height) }
     },
+    nextFrame: () => new Promise<void>((resolve) => video.requestVideoFrameCallback(() => resolve())),
     lastFrameAt: () => lastFrameAt,
     close() {
       closed = true
@@ -86,10 +95,12 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
   }
 }
 
+// One frame as a PNG, for setup to show and draw on.
 export async function captureFrame(sourceId: string): Promise<CaptureFrame> {
   const capture = await openCapture(sourceId)
   try {
-    return await capture.grab()
+    const { capturedAt, pixels } = await capture.grab()
+    return { sourceId, width: pixels.width, height: pixels.height, capturedAt, image: toDataUrl(pixels) }
   } finally {
     capture.close()
   }

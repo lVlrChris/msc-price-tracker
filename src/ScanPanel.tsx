@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { CaptureSource, MainView, ResolvedName, SavedShop, ScanSession, ShopReading, ShopRow } from '../shared/types'
+import type { CaptureSource, MainView, Point, ResolvedName, SavedShop, ScanSession, ShopReading, ShopRow } from '../shared/types'
 import { openCapture, type CaptureStream } from './capture'
 import { formatMesos, formatMesosShort } from './format'
 import { CheckIcon, CoveredIcon, StopIcon, WarningIcon } from './icons'
-import { cropImage } from './image'
+import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image'
 import { MesoGlyph } from './MesoGlyph'
-import { findWindow, loadInterval, loadKeepCaptures, loadTemplate, loadWindowName, onIntervalChange } from './scan-settings'
+import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings'
 import { findShop, MATCH_THRESHOLD } from './template-match'
 
 // Below this OCR score a reading gets the ⚠ mark: probably worth checking.
@@ -16,13 +16,24 @@ const NO_MATCH_ALERT_MS = 2 * 60 * 1000
 const FROZEN_MS = 10_000
 // How often to look for the game window again after losing it.
 const WINDOW_RETRY_MS = 3000
+// With no shop open, every look searches the whole window, the slowest step there is.
+// Searching once a second is quick enough to catch a shop as you open it.
+const NO_SHOP_WAIT_MS = 1000
+// After an error, so a lasting one (shop partly off-screen) can't flood the log.
+const ERROR_WAIT_MS = 1000
+// The longest to wait for the game's next frame. A minimised game sends none; the
+// frozen check notices that.
+const FRAME_WAIT_MS = 500
+// What OCR gets is the shop plus this much to its right and below: a hovered row's
+// tooltip can open past the shop window's edge.
+const TOOLTIP_MARGIN = 100
 const LOG_LENGTH = 4
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-// Waits, but wakes up early when the scan is stopped, so End never waits out a long interval.
+// Waits, but wakes up early when the scan is stopped, so End never has to wait it out.
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     if (signal.aborted) return resolve()
@@ -85,7 +96,6 @@ type ScanUi = {
   addLog: (text: string, tone?: LogEntry['tone']) => void
   recordSave: (saved: SavedShop, reading: ShopReading) => void
   setNames: (names: Names) => void
-  intervalMs: () => number
 }
 
 // One scan, from finding the game window to ending the session. It lives outside the
@@ -103,7 +113,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let stream: CaptureStream | null = null
   let started: ScanSession | null = null
   let lost = false // the window went missing at some point; say so when it's back
-  let previousShopImage: string | null = null
+  let previousShop: ImageData | null = null // the shop's pixels when it was last read
+  let lastAnchor: Point | null = null // where the shop was last found; kept while it's closed
   let lastMatchAt = Date.now()
   let currentVisit: number | null = null
   const matched: Names['matched'] = {}
@@ -117,15 +128,16 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   const loseWindow = () => {
     stream?.close()
     stream = null
-    previousShopImage = null
+    previousShop = null
     ui.setProblem({ kind: 'window-lost' })
     if (!lost) ui.addLog('Lost the game window', 'warn')
     lost = true
   }
 
   try {
-    // A loop that waits *after* each capture, unlike setInterval, can never start a
-    // new capture while the previous one is still being read.
+    // As fast as the game sends frames: after each look, wait for the next new frame.
+    // A look never starts while the previous one is still being read, and a look at an
+    // unchanged shop costs little, because reading is skipped.
     while (!stop.aborted) {
       // (Re)connect to the game window, found by its title.
       if (!stream) {
@@ -168,26 +180,41 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
 
       if (Date.now() - stream.lastFrameAt() > FROZEN_MS) {
         ui.setProblem({ kind: 'frozen' })
-        await sleep(ui.intervalMs(), stop)
+        await sleep(NO_SHOP_WAIT_MS, stop)
         continue
       }
 
+      // How long to wait before the next look; 0 means "until the next frame".
+      let wait = 0
       try {
-        const match = await findShop(frame.image, template)
+        const { pixels } = frame
+        const match = await findShop(pixels, template, lastAnchor)
         if (match.score < MATCH_THRESHOLD) {
           const long = Date.now() - lastMatchAt > NO_MATCH_ALERT_MS
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' })
           if (seenShop) ui.addLog('Shop closed')
           seenShop = false
+          wait = NO_SHOP_WAIT_MS
         } else {
           lastMatchAt = Date.now()
+          lastAnchor = match.anchor
           seenShop = true
           ui.setProblem(null)
-          const shopImage = await cropImage(frame.image, match.region)
-          // Exactly the same pixels as last time: nothing new to read (saves ~1 s of OCR).
-          if (shopImage !== previousShopImage) {
-            previousShopImage = shopImage
-            const newReading = await window.shellApi.readShop(frame.image, match.layoutOrigin)
+          const shopRegion = clipRegion(match.region, pixels.width, pixels.height)
+          if (!shopRegion) throw new Error('The shop is outside the captured window.')
+          const shop = cropPixels(pixels, shopRegion)
+          // Exactly the same pixels as last time: nothing new to read.
+          if (!previousShop || !samePixels(shop, previousShop)) {
+            previousShop = shop
+            // OCR gets the shop and room for a tooltip; positions become relative to it.
+            const readRegion = clipRegion(
+              { ...shopRegion, width: shopRegion.width + TOOLTIP_MARGIN, height: shopRegion.height + TOOLTIP_MARGIN },
+              pixels.width,
+              pixels.height,
+            )!
+            const readImage = toRgbaImage(cropPixels(pixels, readRegion))
+            const origin = { x: match.layoutOrigin.x - readRegion.x, y: match.layoutOrigin.y - readRegion.y }
+            const newReading = await window.shellApi.readShop(readImage, origin)
             ui.setReading(newReading)
             if (keepCaptures) {
               // Test data is extra: a failed write mustn't stop the scan.
@@ -195,8 +222,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 .keepCapture({
                   sessionId,
                   capturedAt: frame.capturedAt,
-                  shopImage,
-                  layoutOrigin: { x: match.layoutOrigin.x - match.region.x, y: match.layoutOrigin.y - match.region.y },
+                  shopImage: readImage,
+                  layoutOrigin: origin,
                   reading: newReading,
                 })
                 .catch((err) => ui.addLog(`Capture not kept: ${errorText(err)}`, 'warn'))
@@ -208,7 +235,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 capturedAt: frame.capturedAt,
                 shopTitle: newReading.title,
                 sellerName: newReading.seller,
-                shopImage,
+                imageHash: await hashPixels(shop),
                 rows: newReading.rows,
                 tooltip: newReading.tooltip,
               })
@@ -242,8 +269,10 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         // One bad capture shouldn't end the scan: say so and try the next one.
         ui.setProblem({ kind: 'error', message: errorText(err) })
         ui.addLog(`Not saved: ${errorText(err)}`, 'error')
+        wait = ERROR_WAIT_MS
       }
-      await sleep(ui.intervalMs(), stop)
+      if (wait > 0) await sleep(wait, stop)
+      else await Promise.race([stream.nextFrame(), sleep(FRAME_WAIT_MS, stop)])
     }
   } catch (err) {
     // Only starting the session gets here: without one there is nothing to save to.
@@ -268,9 +297,6 @@ export function ScanPanel() {
   const [log, setLog] = useState<LogEntry[]>([])
   const [now, setNow] = useState(() => new Date())
   const [names, setNames] = useState<Names>({ matched: {}, hovered: {} })
-  // Set in Settings; a ref, so the running loop always reads the current value.
-  const intervalRef = useRef(loadInterval() * 1000)
-  useEffect(() => onIntervalChange((seconds) => (intervalRef.current = seconds * 1000)), [])
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
@@ -320,7 +346,6 @@ export function ScanPanel() {
         addLog,
         recordSave,
         setNames,
-        intervalMs: () => intervalRef.current,
       })
     }, 0)
     return () => {

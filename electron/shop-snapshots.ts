@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { SavedShop, SaveShopInput, ShopRow } from '../shared/types.js';
 import { getPool } from './db.js';
 import { pickNewRows, type Listing } from './listings.js';
@@ -28,7 +27,7 @@ export function isShopRow(value: unknown): value is ShopRow {
 
 // The hovered listing is worked out afterwards, in main.ts.
 export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<SavedShop, 'hovered'>> {
-  const imageHash = createHash('sha256').update(input.shopImage).digest('hex');
+  const { imageHash } = input;
 
   // One transaction: the visit, snapshot and rows are saved together, or not at all.
   const client = await getPool().connect();
@@ -100,14 +99,19 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
       }));
     }
 
-    const snapshot = await client.query<{ id: string }>(
-      `INSERT INTO shop_snapshots (visit_id, captured_at, image_hash)
-       VALUES ($1, $2, $3) RETURNING id`,
-      [visitId, input.capturedAt, imageHash],
-    );
-    const snapshotId = snapshot.rows[0].id;
-
+    // A snapshot only when something new was seen. The scan saves every frame in which
+    // the shop changed, many a second while the mouse moves over it; a snapshot for
+    // each would be thousands an hour with nothing in them.
     const newRows = pickNewRows(recorded, input.rows);
+    let snapshotId: string | null = null;
+    if (newRows.length > 0) {
+      const snapshot = await client.query<{ id: string }>(
+        `INSERT INTO shop_snapshots (visit_id, captured_at, image_hash)
+         VALUES ($1, $2, $3) RETURNING id`,
+        [visitId, input.capturedAt, imageHash],
+      );
+      snapshotId = snapshot.rows[0].id;
+    }
     for (const row of newRows) {
       await client.query(
         `INSERT INTO price_records
@@ -132,7 +136,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
       sessionId: Number(sessionId),
       visitId: Number(visitId),
       newVisit: !continues,
-      snapshotId: Number(snapshotId),
+      snapshotId: snapshotId === null ? null : Number(snapshotId),
       savedRows: newRows.length,
       skippedRows: input.rows.length - newRows.length,
     };

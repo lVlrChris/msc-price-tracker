@@ -1352,19 +1352,6 @@ td > button {
   color: var(--warn);
 }
 
-.interval-field {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--muted);
-}
-
-.interval-field input {
-  flex: none;
-  width: 4.5rem;
-  text-align: right;
-}
-
 .checkbox-field {
   display: flex;
   align-items: center;
@@ -1377,10 +1364,6 @@ td > button {
   height: 18px;
   margin: 0;
   accent-color: var(--jade);
-}
-
-.interval-field input[aria-invalid='true'] {
-  border-color: var(--warn);
 }
 
 /* ---------- Narrow windows ---------- */

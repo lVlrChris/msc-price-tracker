@@ -17,6 +17,7 @@ import { closeStaleSessions, listSessions, startSession, endSession } from './sc
 import { getScanPanel, openScanPanel } from './scan-window.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
 import { capturesFolder, isKeepCaptureInput, keepCapture } from './captures.js';
+import { isRgbaImage, toNativeImage } from './rgba-image.js';
 import type { MainView } from '../shared/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -225,10 +226,8 @@ void app.whenReady().then(() => {
     return listWindows(own);
   });
 
-  ipcMain.handle('ocr:read-shop', (_event, frameImage: unknown, origin: unknown) => {
-    if (typeof frameImage !== 'string' || !frameImage.startsWith('data:image/png;base64,')) {
-      throw new Error('frameImage must be a PNG data URL');
-    }
+  ipcMain.handle('ocr:read-shop', (_event, shopImage: unknown, origin: unknown) => {
+    if (!isRgbaImage(shopImage)) throw new Error('shopImage must be RGBA pixels with their size');
     if (
       typeof origin !== 'object' || origin === null ||
       !('x' in origin) || !('y' in origin) ||
@@ -236,7 +235,7 @@ void app.whenReady().then(() => {
     ) {
       throw new Error('origin must be { x, y } integers');
     }
-    return readShop(frameImage, { x: origin.x as number, y: origin.y as number });
+    return readShop(toNativeImage(shopImage), { x: origin.x as number, y: origin.y as number });
   });
 
   handleDb('items:list', (_event, search: unknown) => {
@@ -267,7 +266,7 @@ void app.whenReady().then(() => {
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
-    const { sessionId, capturedAt, shopTitle, sellerName, shopImage, rows, tooltip } = input as Record<
+    const { sessionId, capturedAt, shopTitle, sellerName, imageHash, rows, tooltip } = input as Record<
       string,
       unknown
     >;
@@ -280,12 +279,14 @@ void app.whenReady().then(() => {
     if (typeof shopTitle !== 'string' || typeof sellerName !== 'string') {
       throw new Error('shopTitle and sellerName must be strings');
     }
-    if (typeof shopImage !== 'string') throw new Error('shopImage must be a string');
+    if (typeof imageHash !== 'string' || !/^[0-9a-f]{64}$/.test(imageHash)) {
+      throw new Error('imageHash must be a SHA-256 in hex');
+    }
     if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isShopRow)) {
       throw new Error('rows must be a non-empty list of shop rows');
     }
     if (tooltip !== null && !isShopTooltip(tooltip)) throw new Error('tooltip must be null or a shop tooltip');
-    const saved = await saveShopSnapshot({ sessionId, capturedAt, shopTitle, sellerName, shopImage, rows, tooltip });
+    const saved = await saveShopSnapshot({ sessionId, capturedAt, shopTitle, sellerName, imageHash, rows, tooltip });
     // Match new names right away, without holding up the save or failing it.
     matchNewNames().catch((error) => console.error(error));
 
