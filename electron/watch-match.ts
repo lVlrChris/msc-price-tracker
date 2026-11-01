@@ -1,24 +1,13 @@
-import type { ItemRef, ShopRow, WatchedItem } from '../shared/types.js';
+import type { ItemRef, WatchedItem, WatchMatch, WatchMatchInput } from '../shared/types.js';
 import { nameFitsTitle } from './hovered-listing.js';
+import { isItemRef } from './price-context.js';
 import { TRUNCATION } from './name-matching.js';
 
-// What a scanned shop row means for the watchlist:
-// - none: not a watched item (or sold, so there's nothing to buy)
-// - maybe: a cut-off name with no item yet that fits one or more watched items; a hover
-//   tooltip settles it
-// - seen: a watched item, above its target or without one (unitPrice null when the
-//   price couldn't be read)
-// - below: a watched item at or below its target
-export type WatchMatch =
-  | { kind: 'none' }
-  | { kind: 'maybe'; watches: WatchedItem[] }
-  | { kind: 'seen'; watch: WatchedItem; unitPrice: number | null }
-  | { kind: 'below'; watch: WatchedItem; unitPrice: number };
-
-// `item` is the row's item as the scan panel resolved it (tooltip first, then the name's
+// What a scanned row means for the watchlist (the kinds are described at WatchMatch in
+// shared/types.d.ts). `item` is the row's item as the scan panel resolved it (tooltip first, then the name's
 // match); its itemId is null when neither knows. Prices compare per unit, like the target.
 export function watchMatch(
-  row: Pick<ShopRow, 'name' | 'truncated' | 'soldOut' | 'bundle' | 'price'>,
+  row: WatchMatchInput['row'],
   item: ItemRef,
   watchlist: WatchedItem[],
 ): WatchMatch {
@@ -43,4 +32,27 @@ export function watchMatch(
     if (watches.length > 0) return { kind: 'maybe', watches };
   }
   return { kind: 'none' };
+}
+
+// Is `value` a list of rows to match, as the scan panel sends it? Checked before use.
+export function isWatchMatchInputList(value: unknown, maxRows = 50): value is WatchMatchInput[] {
+  const whole = (v: unknown, min: number) => Number.isInteger(v) && (v as number) >= min;
+  return (
+    Array.isArray(value) &&
+    value.length <= maxRows &&
+    value.every((entry) => {
+      if (typeof entry !== 'object' || entry === null) return false;
+      const { row, item } = entry as Record<string, unknown>;
+      if (typeof row !== 'object' || row === null || !isItemRef(item)) return false;
+      const { name, truncated, soldOut, bundle, price } = row as Record<string, unknown>;
+      return (
+        typeof name === 'string' &&
+        name.length <= 200 &&
+        typeof truncated === 'boolean' &&
+        typeof soldOut === 'boolean' &&
+        (bundle === null || whole(bundle, 1)) &&
+        (price === null || whole(price, 0))
+      );
+    })
+  );
 }

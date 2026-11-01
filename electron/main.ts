@@ -20,6 +20,7 @@ import {
   setListingExcluded,
 } from './item-listings.js';
 import { getPriceContext, isItemRef, isItemRefList } from './price-context.js';
+import { isWatchMatchInputList, watchMatch } from './watch-match.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
@@ -391,6 +392,15 @@ void app.whenReady().then(() => {
   handleDb('watchlist:list', () => listWatchlist());
 
   handleDb('watchlist:overview', () => getWatchlistOverview());
+
+  // The scan panel asks which of a shop's rows are watched items, as it reads them.
+  handleDb('watchlist:match', async (_event, rows: unknown) => {
+    if (!isWatchMatchInputList(rows)) {
+      throw new Error('rows must be a list of at most 50 scanned rows, each with its item');
+    }
+    const watchlist = await listWatchlist();
+    return rows.map(({ row, item }) => watchMatch(row, item, watchlist));
+  });
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');

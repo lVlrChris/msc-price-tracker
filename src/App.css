@@ -1347,6 +1347,7 @@ td > button {
   grid-template-columns: 22px minmax(0, 1fr) auto;
   grid-template-areas:
     'mark name open'
+    '. watch watch'
     '. note note'
     '. price price';
   column-gap: 0.4rem;
@@ -1419,6 +1420,41 @@ td > button {
   color: var(--muted);
   font-size: 0.8rem;
   overflow-wrap: anywhere;
+}
+
+/* Watched items: a bell after the name, like Lookup's list. Latte for a watched item, an
+   outline when a cut-off name only might be one, ink when it's at or below the target. */
+.row-bell {
+  display: inline-flex;
+  align-self: center;
+  color: var(--muted);
+}
+
+.row-bell.below {
+  color: var(--ink);
+}
+
+/* At or below the target, said in words; the row lifts to Roasted Panel Raised, so it
+   stands out at a glance from the game. No colour: none has that job. */
+.row-watch {
+  grid-area: watch;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.row-watch.maybe {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.scan-row.at-target {
+  background: var(--panel-hi);
+  border-radius: 12px;
+}
+
+.scan-row.at-target + .scan-row,
+.scan-row + .scan-row.at-target {
+  border-top-color: transparent;
 }
 
 .scan-row.covered .row-name {

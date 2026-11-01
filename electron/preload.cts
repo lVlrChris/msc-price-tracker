@@ -44,6 +44,7 @@ const shellApi: ShellApi = {
   unwatchItem: (itemId) => ipcRenderer.invoke('watchlist:unwatch', itemId),
   listWatchlist: () => ipcRenderer.invoke('watchlist:list'),
   getWatchlistOverview: () => ipcRenderer.invoke('watchlist:overview'),
+  matchWatches: (rows) => ipcRenderer.invoke('watchlist:match', rows),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

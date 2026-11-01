@@ -10,10 +10,12 @@ import type {
   ScanSession,
   ShopReading,
   ShopRow,
+  WatchMatch,
+  WatchMatchInput,
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
 import { formatMesos, formatMesosShort, roundMesos } from './format';
-import { CheckIcon, CoveredIcon, SearchIcon, StopIcon, WarningIcon } from './icons';
+import { BellIcon, CheckIcon, CoveredIcon, SearchIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
@@ -96,6 +98,7 @@ type Names = {
   matched: Record<string, ResolvedName>;
   hovered: Record<string, { title: string; itemId: number | null }>;
   contexts: Record<string, PriceContext>;
+  watches: Record<string, WatchMatch>; // per listing (listingKey), in the current shop visit
 };
 
 // The item a row is a listing of, as Lookup groups them: the item its tooltip showed,
@@ -113,6 +116,38 @@ function listingKey(row: ShopRow): string {
   return `${row.name}|${row.bundle}|${row.price ?? row.rawPrice}`;
 }
 type LogEntry = { id: number; at: Date; text: string; tone?: 'warn' | 'error' };
+
+// A price each, as the log says it: "899", or "5,000 each" for a stack.
+function priceEach(unitPrice: number | null, row: ShopRow): string {
+  if (unitPrice === null) return 'price not read';
+  const price = formatMesos(roundMesos(unitPrice));
+  return row.bundle !== null && row.bundle > 1 ? `${price} each` : price;
+}
+
+// Tells you about a watched listing: a log line, and for one at or below its target a
+// Windows notification too, so it's noticed while the game covers the panel. Silent:
+// sound comes with its own setting (docs/watchlist-plan.md, step 5).
+function announceWatch(match: WatchMatch, row: ShopRow, reading: ShopReading, ui: ScanUi) {
+  const shop = reading.seller ? `${reading.seller}'s shop` : 'this shop';
+  if (match.kind === 'maybe') {
+    ui.addLog(`Maybe watched: ${row.name} (hover it to check)`);
+  } else if (match.kind === 'seen') {
+    ui.addLog(`Watched: ${match.watch.name}, ${priceEach(match.unitPrice, row)} at ${shop}`);
+  } else if (match.kind === 'below') {
+    const price = priceEach(match.unitPrice, row);
+    const target = formatMesos(match.watch.targetPrice!);
+    ui.addLog(`At your target: ${match.watch.name}, ${price} at ${shop}`);
+    try {
+      new Notification(`${match.watch.name} at ${price}`, {
+        body: `Your target is ${target}.
+${[reading.seller, reading.title].filter(Boolean).join(' · ')}`,
+        silent: true,
+      });
+    } catch {
+      // No notifications on this system: the panel and its log still say it.
+    }
+  }
+}
 type Phase = 'starting' | 'scanning' | 'stopped' | 'ending';
 
 // What the scan loop reports to the panel (all React state setters, in the end).
@@ -155,6 +190,11 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   // tooltip, so its listing comes from an earlier capture.
   let slotRows = new Map<number, ShopRow>();
   let seenShop = false;
+  // Per shop visit: which listings are watched items, the item each was last asked with
+  // (asked again when a tooltip settles it), and what the log already said about them.
+  let watches: Names['watches'] = {};
+  let watchAskedFor = new Map<string, string>();
+  let announced = new Set<string>();
 
   const loseWindow = () => {
     stream?.close();
@@ -282,6 +322,9 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 hovered = {};
                 contexts = {};
                 slotRows = new Map();
+                watches = {};
+                watchAskedFor = new Map();
+                announced = new Set();
                 ui.addLog(
                   `${saved.newVisit ? 'New shop' : 'Back at'}: ${newReading.title || 'untitled shop'}`,
                 );
@@ -317,7 +360,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
               }
 
               // What each for-sale row's price is compared with, asked once per item per shop.
-              const names: Names = { matched: { ...matched }, hovered, contexts };
+              const names: Names = { matched: { ...matched }, hovered, contexts, watches };
               const wanted = new Map<string, ItemRef>();
               for (const row of newReading.rows) {
                 if (row.price === null || row.soldOut) continue;
@@ -337,7 +380,38 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                   ui.addLog(`Couldn't compare prices: ${errorText(err)}`, 'warn');
                 }
               }
-              ui.setNames({ ...names, contexts });
+
+              // Which rows are watched items. Asked for rows not asked yet, or whose item
+              // changed since (a tooltip settled a cut-off name).
+              const toAsk: { key: string; asked: string; input: WatchMatchInput; row: ShopRow }[] =
+                [];
+              for (const row of newReading.rows) {
+                const key = listingKey(row);
+                const item = rowItem(row, names);
+                if (watchAskedFor.get(key) === itemKey(item)) continue;
+                toAsk.push({ key, asked: itemKey(item), input: { row, item }, row });
+              }
+              if (toAsk.length > 0) {
+                try {
+                  const found = await window.shellApi.matchWatches(
+                    toAsk.slice(0, 50).map((ask) => ask.input),
+                  );
+                  watches = { ...watches };
+                  found.forEach((match, i) => {
+                    const { key, asked, row } = toAsk[i];
+                    watchAskedFor.set(key, asked);
+                    watches[key] = match;
+                    // Once per listing per visit, and again only when it says something new.
+                    const said = `${key}|${match.kind}`;
+                    if (match.kind === 'none' || announced.has(said)) return;
+                    announced.add(said);
+                    announceWatch(match, row, newReading, ui);
+                  });
+                } catch (err) {
+                  ui.addLog(`Couldn't check the watchlist: ${errorText(err)}`, 'warn');
+                }
+              }
+              ui.setNames({ ...names, contexts, watches });
             }
           }
         }
@@ -372,7 +446,12 @@ export function ScanPanel() {
   const [totals, setTotals] = useState({ shops: 0, rows: 0 });
   const [log, setLog] = useState<LogEntry[]>([]);
   const [now, setNow] = useState(() => new Date());
-  const [names, setNames] = useState<Names>({ matched: {}, hovered: {}, contexts: {} });
+  const [names, setNames] = useState<Names>({
+    matched: {},
+    hovered: {},
+    contexts: {},
+    watches: {},
+  });
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
@@ -686,7 +765,13 @@ function RowLine({ row, names, onOpen }: RowLineProps) {
   const item = rowItem(row, names);
   const unsure = row.price === null || row.confidence < LOW_CONFIDENCE;
   const stack = row.bundle !== null && row.bundle > 1;
-  const classes = ['scan-row', unsure ? 'unsure' : '', row.soldOut ? 'sold' : '']
+  const watch = names.watches[listingKey(row)];
+  const classes = [
+    'scan-row',
+    unsure ? 'unsure' : '',
+    row.soldOut ? 'sold' : '',
+    watch?.kind === 'below' ? 'at-target' : '',
+  ]
     .filter(Boolean)
     .join(' ');
   return (
@@ -700,6 +785,7 @@ function RowLine({ row, names, onOpen }: RowLineProps) {
           {name || 'Unnamed item'}
         </span>
         {row.soldOut ? <span className="sold-tag">sold</span> : null}
+        <WatchBell match={watch} />
       </span>
       {/* Shown on hover and focus: a glance at the panel sees prices, not a column of icons. */}
       {item.name ? (
@@ -711,6 +797,12 @@ function RowLine({ row, names, onOpen }: RowLineProps) {
         >
           <SearchIcon size={16} />
         </button>
+      ) : null}
+      {watch?.kind === 'below' ? (
+        <span className="row-watch">at your target ({formatMesos(watch.watch.targetPrice!)})</span>
+      ) : null}
+      {watch?.kind === 'maybe' ? (
+        <span className="row-watch maybe">maybe watched: hover to check</span>
       ) : null}
       {note ? <span className="row-note">{note}</span> : null}
       <span className="row-price">
@@ -738,5 +830,19 @@ function RowLine({ row, names, onOpen }: RowLineProps) {
         </span>
       </span>
     </li>
+  );
+}
+
+// After a watched item's name: a bell, like Lookup's list. Filled in latte for a watched
+// item, in ink when it's at or below the target, an outline when the cut-off name only
+// might be one.
+function WatchBell({ match }: { match: WatchMatch | undefined }) {
+  if (!match || match.kind === 'none') return null;
+  const label = { maybe: 'Maybe watched', seen: 'Watched', below: 'At your target' }[match.kind];
+  return (
+    <span className={`row-bell ${match.kind}`} title={label}>
+      <BellIcon size={14} filled={match.kind !== 'maybe'} />
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }

@@ -1,6 +1,6 @@
 # Plan: watchlist
 
-Written 2026-11-01. Steps 1 to 3 built; step 4 (the scan panel) is next.
+Written 2026-11-01. Steps 1 to 4 built; step 5 (sound) is next.
 
 ## The idea
 
@@ -63,7 +63,11 @@ The card has a Watch / Watching button; a watched list line has a small bell aft
    tests (truncated names, bundles, no target set). Done, in electron/watch-match.ts: it reuses
    the tooltip code's `nameFitsTitle`, so the scan panel gets its answers over IPC. Sold rows
    are none; a whole name without an item is none, not a guess.
-4. Scan panel marks, log lines and the notification.
+4. Scan panel marks, log lines and the notification. Done: the panel asks `watchlist:match` for
+   rows it hasn't asked about (or whose item a tooltip settled since), shows a bell after the
+   name, lifts at-target rows with "at your target (900)", logs once per listing, visit and
+   kind, and raises a silent notification at or below target. The watchlist is read on each
+   ask, so watching an item mid-scan counts from the next shop or newly read row.
 5. Sound and its settings.
 
 ## Later, with the inventory

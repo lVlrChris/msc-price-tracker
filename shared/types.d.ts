@@ -258,6 +258,25 @@ export type WatchedItem = Watch & {
   category: string;
 };
 
+// What a scanned shop row means for the watchlist (watchMatch in electron/watch-match.ts):
+// - none: not a watched item (or sold, so there's nothing to buy)
+// - maybe: a cut-off name with no item yet that fits one or more watched items; a hover
+//   tooltip settles it
+// - seen: a watched item, above its target or without one (unitPrice null when the
+//   price couldn't be read)
+// - below: a watched item at or below its target
+export type WatchMatch =
+  | { kind: 'none' }
+  | { kind: 'maybe'; watches: WatchedItem[] }
+  | { kind: 'seen'; watch: WatchedItem; unitPrice: number | null }
+  | { kind: 'below'; watch: WatchedItem; unitPrice: number };
+
+// A scanned row as watchMatch needs it, with the item the scan panel resolved for it.
+export type WatchMatchInput = {
+  row: Pick<ShopRow, 'name' | 'truncated' | 'soldOut' | 'bundle' | 'price'>;
+  item: ItemRef;
+};
+
 // A watched item with where it stands this week, for the Watchlist screen. Prices are per
 // unit, like the target: 100 for 500,000 counts as 5,000.
 export type WatchlistEntry = WatchedItem & {
@@ -300,6 +319,7 @@ export interface ShellApi {
   unwatchItem: (itemId: number) => Promise<boolean>; // false when it wasn't watched
   listWatchlist: () => Promise<WatchedItem[]>;
   getWatchlistOverview: () => Promise<WatchlistEntry[]>;
+  matchWatches: (rows: WatchMatchInput[]) => Promise<WatchMatch[]>; // one answer per row
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;
