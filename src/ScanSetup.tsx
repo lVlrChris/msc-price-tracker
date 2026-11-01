@@ -12,25 +12,30 @@ function errorText(error: unknown): string {
 
 export type SetupStep = 'window' | 'calibrate'
 
+// 'scan': asked for by Scan, which starts once it's done. 'settings': changing one thing.
+export type SetupPurpose = 'scan' | 'settings'
+
 type Props = {
   step: SetupStep
+  purpose: SetupPurpose
   onCancel: () => void
-  onStart: () => void
+  onDone: () => void
 }
 
 // Scan setup, in the main window: pick the game window, then teach the tracker what a
 // shop looks like. Only the parts that are missing are asked for (see App.tsx).
-export function ScanSetup({ step: firstStep, onCancel, onStart }: Props) {
+export function ScanSetup({ step: firstStep, purpose, onCancel, onDone }: Props) {
   const [step, setStep] = useState(firstStep)
   const [source, setSource] = useState<CaptureSource | null>(null)
-  const steps = firstStep === 'window' && !loadTemplate() ? 2 : 1
+  // Picking the window leads on to calibrating only for a first scan.
+  const thenCalibrate = purpose === 'scan' && firstStep === 'window' && !loadTemplate()
+  const steps = thenCalibrate ? 2 : 1
 
   const pickWindow = (picked: CaptureSource) => {
     saveWindowName(picked.name)
     setSource(picked)
-    // Already calibrated and only the window was missing: ready to go.
-    if (loadTemplate() && firstStep === 'window') onStart()
-    else setStep('calibrate')
+    if (thenCalibrate || firstStep === 'calibrate') setStep('calibrate')
+    else onDone()
   }
 
   return (
@@ -40,20 +45,26 @@ export function ScanSetup({ step: firstStep, onCancel, onStart }: Props) {
         {steps === 2 ? (
           <span className="muted-text">Step {step === 'window' ? 1 : 2} of 2</span>
         ) : null}
-        <button className="icon-button" onClick={onCancel} aria-label="Cancel scan setup">
+        <button className="icon-button" onClick={onCancel} aria-label="Cancel">
           <CloseIcon size={18} />
         </button>
       </header>
       {step === 'window' ? (
-        <WindowStep onPick={pickWindow} />
+        <WindowStep
+          onPick={pickWindow}
+          pickLabel={
+            thenCalibrate || firstStep === 'calibrate' ? 'Next' : purpose === 'scan' ? 'Start scan' : 'Use this window'
+          }
+        />
       ) : (
-        <CalibrateStep source={source} onPickWindow={() => setStep('window')} onStart={onStart} />
+        <CalibrateStep source={source} purpose={purpose} onPickWindow={() => setStep('window')} onDone={onDone} />
       )}
     </section>
   )
 }
 
-function WindowStep({ onPick }: { onPick: (source: CaptureSource) => void }) {
+// Like picking a window to share on a call: every open window as a large preview.
+function WindowStep({ onPick, pickLabel }: { onPick: (source: CaptureSource) => void; pickLabel: string }) {
   const [windows, setWindows] = useState<CaptureSource[] | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -83,29 +94,42 @@ function WindowStep({ onPick }: { onPick: (source: CaptureSource) => void }) {
   const picked = windows?.find((w) => w.id === chosen) ?? null
 
   return (
-    <div className="setup-body setup-narrow">
+    <div className="setup-body">
       <p className="muted-text">
-        MapleStory runs in a window beside the scan panel. Pick it here; the tracker only looks at it.
+        Run MapleStory in a window and pick it here. The tracker only looks at it; it never clicks or types in
+        the game.
       </p>
       {error ? <p className="error">Couldn't list the open windows: {error}</p> : null}
       {windows === null ? (
-        <div className="row-skeleton" />
+        <div className="window-grid">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="window-tile-skeleton" />
+          ))}
+        </div>
       ) : windows.length === 0 ? (
         <p>No windows found. Start MapleStory in windowed mode, then refresh.</p>
       ) : (
-        <ul className="window-list" role="listbox" aria-label="Open windows">
+        <ul className="window-grid" role="listbox" aria-label="Open windows">
           {windows.map((w) => (
             <li key={w.id}>
               <button
                 role="option"
                 aria-selected={w.id === chosen}
-                className="window-option"
+                className="window-tile"
                 onClick={() => setChosen(w.id)}
                 onDoubleClick={() => onPick(w)}
               >
-                <img src={w.thumbnail} alt="" />
-                <span>{w.name}</span>
-                {w.id === chosen ? <CheckIcon size={18} /> : null}
+                <span className="window-preview">
+                  <img src={w.thumbnail} alt="" />
+                  {w.id === chosen ? (
+                    <span className="window-tick">
+                      <CheckIcon size={16} />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="window-title" title={w.name}>
+                  {w.name}
+                </span>
               </button>
             </li>
           ))}
@@ -116,7 +140,7 @@ function WindowStep({ onPick }: { onPick: (source: CaptureSource) => void }) {
           <RefreshIcon size={16} /> Refresh
         </button>
         <button className="next" onClick={() => picked && onPick(picked)} disabled={!picked}>
-          Next
+          {pickLabel}
         </button>
       </div>
     </div>
@@ -125,8 +149,9 @@ function WindowStep({ onPick }: { onPick: (source: CaptureSource) => void }) {
 
 type CalibrateProps = {
   source: CaptureSource | null // null when only recalibrating: use the remembered window
+  purpose: SetupPurpose
   onPickWindow: () => void
-  onStart: () => void
+  onDone: () => void
 }
 
 type Test =
@@ -135,7 +160,7 @@ type Test =
   | { state: 'done'; template: ShopTemplate; match: ShopMatch }
   | { state: 'failed'; message: string }
 
-function CalibrateStep({ source: given, onPickWindow, onStart }: CalibrateProps) {
+function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: CalibrateProps) {
   const [source, setSource] = useState<CaptureSource | null>(given)
   const [frame, setFrame] = useState<CaptureFrame | null>(null)
   const [capturing, setCapturing] = useState(false)
@@ -206,7 +231,7 @@ function CalibrateStep({ source: given, onPickWindow, onStart }: CalibrateProps)
   const saveAndStart = () => {
     if (test.state !== 'done' || !found) return
     saveTemplate(test.template)
-    onStart()
+    onDone()
   }
 
   const boxes: Box[] = []
@@ -269,7 +294,13 @@ function CalibrateStep({ source: given, onPickWindow, onStart }: CalibrateProps)
             Redo
           </button>
           <button className="primary" onClick={saveAndStart} disabled={!found}>
-            <ScanIcon size={16} /> Save &amp; start
+            {purpose === 'scan' ? (
+              <>
+                <ScanIcon size={16} /> Save &amp; start
+              </>
+            ) : (
+              'Save calibration'
+            )}
           </button>
         </div>
         <p className="small muted-text">

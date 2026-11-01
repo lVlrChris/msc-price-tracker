@@ -142,6 +142,15 @@ export type ItemOverview = {
   soldPrices: { at: Date; price: number }[];
 };
 
+// The item a scanned name was matched to, and how: 'prefix' completed a cut-off name,
+// 'fuzzy' corrected a misread one.
+export type ResolvedName = {
+  nameRaw: string;
+  itemId: number;
+  itemName: string;
+  method: 'exact' | 'prefix' | 'fuzzy' | 'manual';
+};
+
 export type DataSummary = {
   listings: number;
   shops: number;
@@ -160,6 +169,7 @@ export interface ShellApi {
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   getDataSummary: () => Promise<DataSummary>;
   getItemOverview: (name: string) => Promise<ItemOverview>;
+  resolveNames: (names: string[]) => Promise<ResolvedName[]>;
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;

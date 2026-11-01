@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { CaptureSource, MainView, SavedShop, ScanSession, ShopReading, ShopRow } from '../shared/types'
+import type { CaptureSource, MainView, ResolvedName, SavedShop, ScanSession, ShopReading, ShopRow } from '../shared/types'
 import { openCapture, type CaptureStream } from './capture'
 import { formatMesos, formatMesosShort } from './format'
 import { CheckIcon, CoveredIcon, StopIcon, WarningIcon } from './icons'
 import { cropImage } from './image'
 import { MesoGlyph } from './MesoGlyph'
-import { findWindow, loadTemplate, loadWindowName } from './scan-settings'
+import { findWindow, loadInterval, loadTemplate, loadWindowName, onIntervalChange } from './scan-settings'
 import { findShop, MATCH_THRESHOLD } from './template-match'
 
 // Below this OCR score a reading gets the ⚠ mark: probably worth checking.
@@ -16,8 +16,6 @@ const NO_MATCH_ALERT_MS = 2 * 60 * 1000
 const FROZEN_MS = 10_000
 // How often to look for the game window again after losing it.
 const WINDOW_RETRY_MS = 3000
-const MIN_INTERVAL_S = 0.2 // faster keeps a CPU core busy and can make the game stutter
-const MAX_INTERVAL_S = 30
 const LOG_LENGTH = 4
 
 function errorText(error: unknown): string {
@@ -65,6 +63,15 @@ type Problem =
 const STALE: Problem['kind'][] = ['no-shop', 'no-match', 'frozen', 'window-lost']
 
 type Visit = { id: number; title: string; seller: string; newRows: number }
+
+// What the scan knows about the names it read: the item each name was matched to, and
+// the full names hover tooltips showed for listings in the current shop.
+type Names = { matched: Record<string, ResolvedName>; hovered: Record<string, string> }
+
+// One listing, the same way the main process tells listings apart.
+function listingKey(row: ShopRow): string {
+  return `${row.name}|${row.bundle}|${row.price ?? row.rawPrice}`
+}
 type LogEntry = { id: number; at: Date; text: string; tone?: 'warn' | 'error' }
 type Phase = 'starting' | 'scanning' | 'stopped' | 'ending'
 
@@ -77,6 +84,7 @@ type ScanUi = {
   setPhase: Dispatch<SetStateAction<Phase>>
   addLog: (text: string, tone?: LogEntry['tone']) => void
   recordSave: (saved: SavedShop, reading: ShopReading) => void
+  setNames: (names: Names) => void
   intervalMs: () => number
 }
 
@@ -97,6 +105,12 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let previousShopImage: string | null = null
   let lastMatchAt = Date.now()
   let currentVisit: number | null = null
+  const matched: Names['matched'] = {}
+  const asked = new Set<string>() // names already looked up (matched or not)
+  let hovered: Names['hovered'] = {}
+  // The last reading of each slot in this shop: the hovered row is hidden by its own
+  // tooltip, so its listing comes from an earlier capture.
+  let slotRows = new Map<number, ShopRow>()
   let seenShop = false
 
   const loseWindow = () => {
@@ -187,9 +201,27 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
               })
               if (saved.visitId !== currentVisit) {
                 currentVisit = saved.visitId
+                hovered = {}
+                slotRows = new Map()
                 ui.addLog(`${saved.newVisit ? 'New shop' : 'Back at'}: ${newReading.title || 'untitled shop'}`)
               }
               ui.recordSave(saved, newReading)
+
+              // A tooltip named the hidden row's listing.
+              const hoveredRow = saved.hovered ? slotRows.get(saved.hovered.slot) : undefined
+              if (saved.hovered && hoveredRow && hovered[listingKey(hoveredRow)] !== saved.hovered.title) {
+                hovered = { ...hovered, [listingKey(hoveredRow)]: saved.hovered.title }
+                ui.addLog(`Row ${saved.hovered.slot + 1} is ${saved.hovered.title}`)
+              }
+              for (const row of newReading.rows) slotRows.set(row.slot, row)
+
+              // Look up each name once per scan: its full name, or the misread corrected.
+              const fresh = [...new Set(newReading.rows.map((row) => row.name))].filter((name) => !asked.has(name))
+              for (const name of fresh) asked.add(name)
+              if (fresh.length > 0) {
+                for (const found of await window.shellApi.resolveNames(fresh)) matched[found.nameRaw] = found
+              }
+              ui.setNames({ matched: { ...matched }, hovered })
             }
           }
         }
@@ -222,10 +254,10 @@ export function ScanPanel() {
   const [totals, setTotals] = useState({ shops: 0, rows: 0 })
   const [log, setLog] = useState<LogEntry[]>([])
   const [now, setNow] = useState(() => new Date())
-  const [intervalText, setIntervalText] = useState('2')
-  // The interval in use: state for the screen, a ref for the running loop.
-  const [interval, setIntervalSeconds] = useState(2)
-  const intervalRef = useRef(2000)
+  const [names, setNames] = useState<Names>({ matched: {}, hovered: {} })
+  // Set in Settings; a ref, so the running loop always reads the current value.
+  const intervalRef = useRef(loadInterval() * 1000)
+  useEffect(() => onIntervalChange((seconds) => (intervalRef.current = seconds * 1000)), [])
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
@@ -258,7 +290,6 @@ export function ScanPanel() {
       shops: t.shops + (saved.newVisit ? 1 : 0),
       rows: t.rows + saved.savedRows,
     }))
-    if (saved.hovered) addLog(`Row ${saved.hovered.slot + 1} is ${saved.hovered.title}`)
   }
 
   // Start on open. The timeout matters in development: StrictMode mounts, unmounts and
@@ -275,6 +306,7 @@ export function ScanPanel() {
         setPhase,
         addLog,
         recordSave,
+        setNames,
         intervalMs: () => intervalRef.current,
       })
     }, 0)
@@ -292,8 +324,6 @@ export function ScanPanel() {
     await window.shellApi.closeScanPanel(next)
   }
 
-  const intervalSeconds = Number(intervalText.replace(',', '.'))
-  const intervalValid = intervalSeconds >= MIN_INTERVAL_S && intervalSeconds <= MAX_INTERVAL_S
 
   // The save count belongs to the shop on screen only if that shop was saved (an empty
   // or fully covered shop has nothing to save).
@@ -349,7 +379,7 @@ export function ScanPanel() {
               </span>
             </p>
           </div>
-          <ShopRows reading={reading} />
+          <ShopRows reading={reading} names={names} />
         </section>
       ) : phase === 'scanning' && !problem ? (
         <p className="scan-empty muted-text">Looking for a shop…</p>
@@ -363,30 +393,6 @@ export function ScanPanel() {
             </li>
           ))}
         </ol>
-        <label className="interval">
-          Look every
-          <input
-            // A text input keeps half-typed numbers like "0." as you type them; a number
-            // input reports those as "" and React would reset the box to 0.
-            type="text"
-            inputMode="decimal"
-            value={intervalText}
-            aria-invalid={!intervalValid}
-            aria-describedby="interval-range"
-            onChange={(e) => {
-              setIntervalText(e.target.value)
-              const seconds = Number(e.target.value.replace(',', '.'))
-              if (seconds >= MIN_INTERVAL_S && seconds <= MAX_INTERVAL_S) {
-                intervalRef.current = seconds * 1000
-                setIntervalSeconds(seconds)
-              }
-            }}
-          />
-          s
-          <span id="interval-range" className={intervalValid ? 'interval-range' : 'interval-range invalid'}>
-            {intervalValid ? null : `${MIN_INTERVAL_S} to ${MAX_INTERVAL_S} s; still every ${interval} s`}
-          </span>
-        </label>
       </footer>
     </div>
   )
@@ -475,14 +481,14 @@ function shopLines(reading: ShopReading): Line[] {
   return lines.sort((a, b) => a.slot - b.slot)
 }
 
-function ShopRows({ reading }: { reading: ShopReading }) {
+function ShopRows({ reading, names }: { reading: ShopReading; names: Names }) {
   const lines = shopLines(reading)
   if (lines.length === 0) return <p className="scan-empty muted-text">This shop is empty.</p>
 
   return (
     <ol className="scan-rows">
       {lines.map((line) => {
-        if ('row' in line) return <RowLine key={line.slot} row={line.row} />
+        if ('row' in line) return <RowLine key={line.slot} row={line.row} names={names} />
         const one = line.lastSlot === line.slot
         return (
           <li key={line.slot} className="scan-row covered">
@@ -512,7 +518,18 @@ function SoldCoin() {
   )
 }
 
-function RowLine({ row }: { row: ShopRow }) {
+// The name to show, and where it came from when it isn't exactly what OCR read.
+function shownName(row: ShopRow, names: Names): { name: string; note: string | null } {
+  const tooltip = names.hovered[listingKey(row)]
+  if (tooltip) return { name: tooltip, note: row.truncated ? 'Full name from the tooltip' : null }
+  const match = names.matched[row.name]
+  if (!match || match.itemName === row.name) return { name: row.name, note: null }
+  // A cut-off name completed from the item list needs no note: only one item fits it.
+  return { name: match.itemName, note: match.method === 'fuzzy' ? `OCR read “${row.name}”` : null }
+}
+
+function RowLine({ row, names }: { row: ShopRow; names: Names }) {
+  const { name, note } = shownName(row, names)
   const unsure = row.price === null || row.confidence < LOW_CONFIDENCE
   const stack = row.bundle !== null && row.bundle > 1
   const classes = ['scan-row', unsure ? 'unsure' : '', row.soldOut ? 'sold' : ''].filter(Boolean).join(' ')
@@ -523,9 +540,12 @@ function RowLine({ row }: { row: ShopRow }) {
         <span className="sr-only">{unsure ? 'Unsure reading:' : 'Read:'}</span>
       </span>
       <span className="row-name">
-        <span className="name-text">{row.name || 'Unnamed item'}</span>
+        <span className="name-text" title={name}>
+          {name || 'Unnamed item'}
+        </span>
         {row.soldOut ? <span className="sold-tag">sold</span> : null}
       </span>
+      {note ? <span className="row-note">{note}</span> : null}
       <span className="row-price">
         {row.price === null ? (
           <span className="warn-text">Couldn't read “{row.rawPrice}”</span>

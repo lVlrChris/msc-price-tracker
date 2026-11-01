@@ -287,18 +287,21 @@ The item's own pixel-art icon from the game (maplestory.io), beside its name: th
 
 ### Scan Setup (main window)
 Not a modal: a page in the content area, shown only when something is missing. A heading at 1.3rem/650 in the text cut, "Step N of 2" in Latte beside it (only when both steps are needed), and a Latte close icon button at the right.
-- **Window picker:** rows like Item Rows (a 96×54 thumbnail in a Cocoa Deep well, then the window title); the selected row fills Jade Tint with a 1px inset Jade ring and a Jade tick. A scrollbar gutter keeps titles and the ring clear of the scrollbar.
+- **Window picker:** like choosing a window to share on a call. A grid of tiles (240px minimum) with a 16:9 preview in a Cocoa Deep well (8px radius) and the window title below, ellipsised. Hover fills Roasted Panel; the selected tile fills Jade Tint with a 2px inset Jade ring and a round Jade tick on the preview's corner.
 - **Calibration:** instructions (340px) beside the full capture, which gets the room. Each instruction has a Latte circle that becomes a Cream Ink tick when done. Drawn boxes: the shop in Jade with a 15% Jade fill, the anchor in Cream Ink; both carry a 1px Cocoa Deep outline so they show on the game's pale windows. Below a hairline, the test line says what a fresh capture found.
 
 ### Scan Panel (its own window)
-A narrow (360px default, 320px minimum) always-on-top window on Cocoa Ground, beside the game. Top to bottom:
+A narrow (360px default, 320px minimum) ordinary window on Cocoa Ground, beside the game; the main window stays open behind it. Top to bottom:
 - **Header:** a 10px Jade live dot that breathes in opacity (2.4s, static under reduced motion; Latte and still whenever the panel isn't reading the game), the status in Cream Ink at 650 ("Scanning", "Waiting for a shop", "Paused", "Waiting for the game", "Stopped"), the elapsed time in Latte tabular figures, and End as a default button with a stop icon.
 - **Counts:** "N shops · N rows saved" in Latte, hairline below.
 - **Problem note:** a Notice (12px radius, Roasted Panel, Hairline Strong) that names the problem in Cream Ink at 600 and the way out in Latte, with a Jade link when the way out is an action. Apricot glyph for problems, Coral for errors, none for "no shop open".
-- **Shop:** title at 1.1rem/650, "by seller" and "N rows · N new" in Latte. Rows in shop order, hairline-divided, two lines each: a 16px drawn mark (Latte tick, Apricot ⚠, Latte dashed covered square), the name at 600; then the drop and the Meso Gold price, "N for" and "/ea" in Latte, and the OCR confidence right-aligned in Latte (Apricot when unsure). Neighbouring covered rows collapse into one line that says how to uncover them.
+- **Shop:** title at 1.1rem/650, "by seller" and "N rows · N new" in Latte. Rows in shop order, hairline-divided, two lines each: a 16px drawn mark (Latte tick, Apricot ⚠, Latte dashed covered square), the name at 600, wrapping rather than cut off; under it, in Latte at 0.8rem, where the name came from when it isn't what OCR read ("Full name from the tooltip", "OCR read “…”"); then the drop and the Meso Gold price, "N for" and "/ea" in Latte, and the OCR confidence right-aligned in Latte (Apricot when unsure). Neighbouring covered rows collapse into one line that says how to uncover them.
 - **Sold rows:** a lilac "sold" word after the name, the violet sold coin in place of the drop, and the price in Latte: sold, not on offer.
 - **Stale shop:** when the shop is no longer on screen, the block stays for reference with names and prices in Latte, drops greyed, and "no longer open" in place of the counts.
-- **Foot:** on Cocoa Deep with a hairline above: the four latest events (time in Latte, newest in Cream Ink, warnings Apricot, errors Coral), then "Look every [2] s".
+- **Foot:** on Cocoa Deep with a hairline above: the four latest events (time in Latte, newest in Cream Ink, warnings Apricot, errors Coral). The interval lives in Settings.
+
+### Settings
+A page in the main window (880px max): "Settings" at 1.3rem/650, a "Scanning" group heading at 1rem/650, then a hairline-ruled list. Each row is a three-column grid: the setting's name in Latte (11rem), its value in Cream Ink at 600 with one line of Latte help, and a default button for its action (Change, Recalibrate). The interval is a plain input with "seconds"; an out-of-range value gets an Apricot border and help that says which value is still in use. Developer checks sit collapsed below.
 
 ### Meso Drop Glyph (signature)
 A 24px decorative SVG (44px in the card headline, 48px on the first-run card) chosen by price tier: copper coin under 1k, gold coin under 100k, green bills under 10m, burlap sack with a gold coin badge at 10m and above. Each is drawn with a fill, a darker outline in the same hue and a single highlight stroke. It is `aria-hidden`: the price is always written beside it.

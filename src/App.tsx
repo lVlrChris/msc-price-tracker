@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
-import { DevPanel } from './DevPanel'
 import { ScanIcon } from './icons'
 import { LookupView } from './LookupView'
 import { findWindow, loadTemplate, loadWindowName } from './scan-settings'
-import { ScanSetup, type SetupStep } from './ScanSetup'
+import { ScanSetup, type SetupPurpose, type SetupStep } from './ScanSetup'
 import { SessionsPanel } from './SessionsPanel'
+import { SettingsView } from './SettingsView'
 
-type Tab = 'lookup' | 'sessions'
-type View = Tab | { setup: SetupStep }
+type Tab = 'lookup' | 'sessions' | 'settings'
+type View = Tab | { setup: SetupStep; purpose: SetupPurpose }
 
 const TABS: { tab: Tab; label: string }[] = [
   { tab: 'lookup', label: 'Lookup' },
   { tab: 'sessions', label: 'Sessions' },
+  { tab: 'settings', label: 'Settings' },
 ]
 
 function App() {
@@ -27,7 +28,7 @@ function App() {
           setView('sessions')
           setSessionsVersion((v) => v + 1)
         } else {
-          setView({ setup: next === 'setup-window' ? 'window' : 'calibrate' })
+          setView({ setup: next === 'setup-window' ? 'window' : 'calibrate', purpose: 'scan' })
         }
       }),
     [],
@@ -39,15 +40,23 @@ function App() {
   const scan = async () => {
     const windows = await window.shellApi.listWindows().catch(() => [])
     const gameOpen = findWindow(windows, loadWindowName()) !== null
-    if (!gameOpen) setView({ setup: 'window' })
-    else if (!loadTemplate()) setView({ setup: 'calibrate' })
+    if (!gameOpen) setView({ setup: 'window', purpose: 'scan' })
+    else if (!loadTemplate()) setView({ setup: 'calibrate', purpose: 'scan' })
     else await window.shellApi.openScanPanel()
   }
 
-  const startFromSetup = async () => {
+  // Setup finished: start the scan it was for, or go back to Settings.
+  const setupDone = async (purpose: SetupPurpose) => {
+    if (purpose === 'settings') {
+      setView('settings')
+      return
+    }
     setView('lookup')
     await window.shellApi.openScanPanel()
   }
+
+  // Setup opened from Settings still belongs to the Settings tab.
+  const currentTab = typeof view === 'object' ? (view.purpose === 'settings' ? 'settings' : null) : view
 
   return (
     <div className="shell">
@@ -55,7 +64,7 @@ function App() {
         <h1 className="wordmark">MapleStory Price Tracker</h1>
         <nav aria-label="Main">
           {TABS.map(({ tab, label }) => (
-            <button key={tab} className="tab" aria-current={view === tab ? 'page' : undefined} onClick={() => setView(tab)}>
+            <button key={tab} className="tab" aria-current={currentTab === tab ? 'page' : undefined} onClick={() => setView(tab)}>
               {label}
             </button>
           ))}
@@ -69,17 +78,16 @@ function App() {
 
       <main className="content">
         {view === 'lookup' ? <LookupView onScan={scan} /> : null}
-        {view === 'sessions' ? (
-          <div className="stack">
-            <SessionsPanel key={sessionsVersion} />
-            <details className="dev-details">
-              <summary>Developer checks</summary>
-              <DevPanel />
-            </details>
-          </div>
-        ) : null}
+        {view === 'sessions' ? <SessionsPanel key={sessionsVersion} /> : null}
+        {view === 'settings' ? <SettingsView onSetup={(step) => setView({ setup: step, purpose: 'settings' })} /> : null}
         {typeof view === 'object' ? (
-          <ScanSetup key={view.setup} step={view.setup} onCancel={() => setView('lookup')} onStart={startFromSetup} />
+          <ScanSetup
+            key={`${view.purpose}-${view.setup}`}
+            step={view.setup}
+            purpose={view.purpose}
+            onCancel={() => setView(view.purpose === 'settings' ? 'settings' : 'lookup')}
+            onDone={() => setupDone(view.purpose)}
+          />
         ) : null}
       </main>
     </div>

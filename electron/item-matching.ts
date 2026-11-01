@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
+import type { ResolvedName } from '../shared/types.js';
 import type { Listing } from './listings.js';
 import { buildCatalog, matchName, type Catalog } from './name-matching.js';
 import { itemNameMatches, items, priceRecords, shopSnapshots } from './schema.js';
@@ -83,4 +84,21 @@ export async function identifyListing(visitId: number, listing: Listing, title: 
       ),
     );
   return match.itemId;
+}
+
+// Which item each of these scanned names was matched to, for the scan panel to show
+// the full or corrected name. Matches any new names first. Unmatched names are left out.
+export async function resolveNames(names: string[]): Promise<ResolvedName[]> {
+  await matchNewNames();
+  if (names.length === 0) return [];
+  return getDb()
+    .select({
+      nameRaw: itemNameMatches.nameRaw,
+      itemId: items.id,
+      itemName: items.name,
+      method: itemNameMatches.method,
+    })
+    .from(itemNameMatches)
+    .innerJoin(items, eq(items.id, itemNameMatches.itemId))
+    .where(inArray(itemNameMatches.nameRaw, names));
 }

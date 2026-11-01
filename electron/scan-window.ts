@@ -57,8 +57,6 @@ export function openScanPanel({ preload, load, onClosed }: OpenOptions): Browser
     minHeight: 420,
     title: 'Scanning · MapleStory Price Tracker',
     backgroundColor: '#1b1512',
-    // Stays visible when you click into the game beside it.
-    alwaysOnTop: true,
     autoHideMenuBar: true,
     webPreferences: {
       preload,

@@ -24,6 +24,7 @@ const shellApi: ShellApi = {
   listItems: (search) => ipcRenderer.invoke('items:list', search),
   getDataSummary: () => ipcRenderer.invoke('items:summary'),
   getItemOverview: (name) => ipcRenderer.invoke('items:overview', name),
+  resolveNames: (names) => ipcRenderer.invoke('items:resolve-names', names),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

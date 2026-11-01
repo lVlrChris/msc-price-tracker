@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
-import { identifyListing, matchNewNames } from './item-matching.js';
+import { identifyListing, matchNewNames, resolveNames } from './item-matching.js';
 import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
@@ -85,11 +85,9 @@ function loadRenderer(window: BrowserWindow, hash?: string) {
   void window.loadFile(path.join(__dirname, '../dist/index.html'), { hash });
 }
 
-// The panel sits beside the game, so the main window steps aside while it is open.
 function showScanPanel() {
   afterPanel = 'sessions';
   openScanPanel({ preload, load: (panel) => loadRenderer(panel, 'scan'), onClosed: scanPanelClosed });
-  mainWindow?.minimize();
 }
 
 function scanPanelClosed() {
@@ -99,9 +97,12 @@ function scanPanelClosed() {
     panelSessionId = null;
   }
   if (!mainWindow) return;
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.focus();
   mainWindow.webContents.send('main:show', afterPanel);
+  // Problems that need setup bring the main window forward; after End it just updates.
+  if (afterPanel !== 'sessions') {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
 }
 
 // Like ipcMain.handle, for handlers that query the database: they wait until the
@@ -228,6 +229,16 @@ void app.whenReady().then(() => {
   });
 
   handleDb('items:summary', () => getDataSummary());
+
+  handleDb('items:resolve-names', (_event, names: unknown) => {
+    if (
+      !Array.isArray(names) || names.length > 50 ||
+      !names.every((name) => typeof name === 'string' && name.length <= 200)
+    ) {
+      throw new Error('names must be a list of at most 50 strings');
+    }
+    return resolveNames(names as string[]);
+  });
 
   handleDb('items:overview', (_event, name: unknown) => {
     if (typeof name !== 'string' || name.length === 0 || name.length > 200) {
