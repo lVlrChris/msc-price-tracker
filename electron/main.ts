@@ -13,7 +13,12 @@ import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
 import type { SavedShop } from '../shared/types.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
-import { getItemListings, getListingVisit } from './item-listings.js';
+import {
+  correctListing,
+  getItemListings,
+  getListingVisit,
+  setListingExcluded,
+} from './item-listings.js';
 import { getPriceContext, isItemRef, isItemRefList } from './price-context.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
@@ -305,6 +310,23 @@ void app.whenReady().then(() => {
       throw new Error('days must be a whole number from 1 to 90');
     }
     return getItemListings(item, days as number);
+  });
+
+  handleDb('listings:correct', (_event, id: unknown, price: unknown, bundle: unknown) => {
+    if (!Number.isInteger(id)) throw new Error('id must be an integer');
+    if (!Number.isInteger(price) || (price as number) < 1 || (price as number) > MAX_MESOS) {
+      throw new Error(`price must be a whole number of mesos from 1 to ${MAX_MESOS}`);
+    }
+    if (!Number.isInteger(bundle) || (bundle as number) < 1 || (bundle as number) > 10_000) {
+      throw new Error('bundle must be a whole number from 1 to 10,000');
+    }
+    return correctListing(id as number, price as number, bundle as number);
+  });
+
+  handleDb('listings:exclude', (_event, id: unknown, excluded: unknown) => {
+    if (!Number.isInteger(id)) throw new Error('id must be an integer');
+    if (typeof excluded !== 'boolean') throw new Error('excluded must be true or false');
+    return setListingExcluded(id as number, excluded);
   });
 
   handleDb('items:listing-visit', (_event, visitId: unknown) => {

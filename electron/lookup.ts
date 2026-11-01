@@ -43,7 +43,7 @@ function groupedListings(days: string, where = 'TRUE'): string {
            max(s.captured_at) FILTER (WHERE p.sold_out) OVER grp     AS last_sold_at
     ${LISTINGS}
     LEFT JOIN items i ON i.id = ${ITEM_ID}
-    WHERE p.price IS NOT NULL AND ${where}
+    WHERE p.price IS NOT NULL AND p.excluded_at IS NULL AND ${where}
     WINDOW grp AS (PARTITION BY ${ITEM_ID}, coalesce(i.name, p.item_name_raw))`;
 }
 
@@ -152,7 +152,8 @@ export async function getItemOverview(
   // IS NOT DISTINCT FROM is = that also counts null as equal to null.
   const ofItem = `${ITEM_ID} IS NOT DISTINCT FROM $1::int
                   AND ($1::int IS NOT NULL OR p.item_name_raw = $2)
-                  AND p.price IS NOT NULL`;
+                  AND p.price IS NOT NULL
+                  AND p.excluded_at IS NULL`;
   const window = `${ofItem} AND s.captured_at >= now() - make_interval(days => $3)`;
 
   // Without GROUP BY, the aggregates cover every listing the WHERE kept: one row.

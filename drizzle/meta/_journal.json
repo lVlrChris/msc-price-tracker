@@ -64,6 +64,13 @@
       "when": 1793571062769,
       "tag": "0008_spaced_prices_and_empty_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793571805306,
+      "tag": "0009_price_corrections",
+      "breakpoints": true
     }
   ]
 }

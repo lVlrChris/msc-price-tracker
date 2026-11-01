@@ -1,4 +1,4 @@
-import { and, count, countDistinct, eq, gte, isNotNull, max, ne, sql } from 'drizzle-orm';
+import { and, count, countDistinct, eq, gte, isNotNull, isNull, max, ne, sql } from 'drizzle-orm';
 import type { ItemRef, PriceContext } from '../shared/types.js';
 import { getDb } from './db.js';
 import { listingItemId, listingRawName, ofItems } from './item-group.js';
@@ -52,6 +52,7 @@ export async function getPriceContext(
     .where(
       and(
         isNotNull(priceRecords.price),
+        isNull(priceRecords.excludedAt), // left out of the prices by you
         eq(priceRecords.soldOut, false),
         gte(shopSnapshots.capturedAt, sql`now() - make_interval(days => ${days})`),
         excludeVisitId !== null ? ne(shopSnapshots.visitId, excludeVisitId) : undefined,

@@ -42,7 +42,7 @@ Each step is one commit with its tests.
   `roundMesos` keeps two decimals below 10 mesos instead of showing 0. An item counts as
   stacked when any of its listings came as more than one (10 items in the real scans).
 
-### 3. Correct or exclude a reading
+### 3. Correct or exclude a reading (done)
 
 - `price_records` gets `price_source` (`'ocr'` or `'manual'`) and `excluded_at`. A
   correction overwrites `price` and `bundle_size`; the raw OCR text stays in
@@ -50,6 +50,10 @@ Each step is one commit with its tests.
 - The listing drawer's Edit (price, bundle) and Exclude ("leave out of prices"). Excluded
   readings drop out of every figure, the chart and the verdicts, and show struck through
   in the listings table, where they can be included again.
+- Done: migration `0009_price_corrections`; "Correct the price" and "Leave out of prices" /
+  "Count it again" in the drawer; prices typed with the shared `parseMesos`, which refuses
+  fractions and prices too big to store. The Watchlist's own query is the watchlist
+  session's to switch over.
 
 ### 4. Pick the item for a cut-off name
 

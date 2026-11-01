@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { ChartRange, ItemListing, ItemOverview, ItemRef, ListingVisit } from '../shared/types';
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort, roundMesos } from './format';
+import {
+  formatAgo,
+  formatAgoShort,
+  formatMesos,
+  formatMesosShort,
+  parseMesos,
+  roundMesos,
+} from './format';
 import { CloseIcon } from './icons';
 import { ItemFigures } from './ItemFigures';
 import { ItemIcon } from './ItemIcon';
@@ -39,6 +46,9 @@ export function ItemCard({ item, watched, onToggleWatch }: Props) {
   const [error, setError] = useState<string | null>(null);
   // The listing whose drawer is open (its row is selected in the table).
   const [open, setOpen] = useState<ItemListing | null>(null);
+  // Bumped after you correct or exclude a reading, so the card loads again and every
+  // figure, the chart and the table show the change.
+  const [version, setVersion] = useState(0);
 
   // Two questions at once: Promise.all waits for both, and fails if one does.
   useEffect(() => {
@@ -46,7 +56,10 @@ export function ItemCard({ item, watched, onToggleWatch }: Props) {
     const ref = { itemId, name };
     Promise.all([window.shellApi.getItemOverview(ref), window.shellApi.getItemListings(ref, DAYS)])
       .then(([overview, listings]) => {
-        if (current) setLoaded({ overview, listings, at: new Date() });
+        if (!current) return;
+        setLoaded({ overview, listings, at: new Date() });
+        // Keep the drawer on the same reading, now with its new values.
+        setOpen((prev) => (prev ? (listings.find((l) => l.id === prev.id) ?? null) : null));
       })
       .catch((err) => {
         if (current) setError(errorText(err));
@@ -54,7 +67,7 @@ export function ItemCard({ item, watched, onToggleWatch }: Props) {
     return () => {
       current = false;
     };
-  }, [itemId, name]);
+  }, [itemId, name, version]);
 
   // Escape closes the listing drawer.
   useEffect(() => {
@@ -82,12 +95,21 @@ export function ItemCard({ item, watched, onToggleWatch }: Props) {
             overview={loaded.overview}
             now={loaded.at}
             moreFacts={<RangeFact listings={loaded.listings} />}
-            chart={<RangeChart item={item} week={loaded.overview} weekAt={loaded.at} />}
+            chart={
+              <RangeChart item={item} week={loaded.overview} weekAt={loaded.at} version={version} />
+            }
           />
           <ListingsTable listings={loaded.listings} open={open} onOpen={setOpen} />
         </>
       )}
-      {open ? <ListingDrawer key={open.id} listing={open} onClose={() => setOpen(null)} /> : null}
+      {open ? (
+        <ListingDrawer
+          key={open.id}
+          listing={open}
+          onClose={() => setOpen(null)}
+          onChanged={() => setVersion((v) => v + 1)}
+        />
+      ) : null}
     </article>
   );
 }
@@ -101,7 +123,14 @@ const RANGES: { range: ChartRange; label: string; long: string }[] = [
 // The chart with its range: the week by default (already loaded with the figures), or the
 // last 24 hours by the hour, or 30 days, loaded when chosen. The figures above stay on
 // the week either way.
-function RangeChart({ item, week, weekAt }: { item: ItemRef; week: ItemOverview; weekAt: Date }) {
+type RangeChartProps = {
+  item: ItemRef;
+  week: ItemOverview;
+  weekAt: Date;
+  version: number; // the card's: a fix loads the chosen range again too
+};
+
+function RangeChart({ item, week, weekAt, version }: RangeChartProps) {
   const { itemId, name } = item;
   const [range, setRange] = useState<ChartRange>('7d');
   const [loaded, setLoaded] = useState<{
@@ -125,7 +154,7 @@ function RangeChart({ item, week, weekAt }: { item: ItemRef; week: ItemOverview;
     return () => {
       current = false;
     };
-  }, [range, itemId, name]);
+  }, [range, itemId, name, version]);
 
   const shown =
     range === '7d' ? { overview: week, at: weekAt } : loaded?.range === range ? loaded : null;
@@ -164,7 +193,9 @@ function RangeChart({ item, week, weekAt }: { item: ItemRef; week: ItemOverview;
 
 // Cheapest to dearest asking price this week, beside the other figures: each, like them.
 function RangeFact({ listings }: { listings: ItemListing[] }) {
-  const prices = listings.filter((l) => !l.soldOut).map((l) => l.price / (l.bundle ?? 1));
+  const prices = listings
+    .filter((l) => !l.soldOut && !l.excluded)
+    .map((l) => l.price / (l.bundle ?? 1));
   if (prices.length < 2) return null;
   const low = roundMesos(Math.min(...prices));
   const high = roundMesos(Math.max(...prices));
@@ -313,7 +344,9 @@ function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
   const from = l.seller || 'an unknown seller';
   return (
     <tr
-      className={l.soldOut ? 'listing-row sold' : 'listing-row'}
+      className={['listing-row', l.soldOut ? 'sold' : '', l.excluded ? 'excluded' : '']
+        .filter(Boolean)
+        .join(' ')}
       aria-selected={selected}
       onClick={onOpen}
     >
@@ -368,12 +401,38 @@ function formatTime(date: Date): string {
   return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
+type ListingDrawerProps = {
+  listing: ItemListing;
+  onClose: () => void;
+  onChanged: () => void; // after a correction or exclusion was saved
+};
+
 // Where one listing came from (docs/wireframes.md, Listing provenance): what OCR read, how
-// the name became the item, the shop, the scan and the visit. Fixing or excluding a reading
-// comes with the To fix list.
-function ListingDrawer({ listing: l, onClose }: { listing: ItemListing; onClose: () => void }) {
+// the name became the item, the shop, the scan and the visit. And the two fixes for a bad
+// reading: correct its price, or leave it out of the prices.
+function ListingDrawer({ listing: l, onClose, onChanged }: ListingDrawerProps) {
   const [visit, setVisit] = useState<ListingVisit | null | 'loading'>('loading');
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const low = l.confidence < LOW_CONFIDENCE;
+
+  // A fix, then the card loads again. The button stays disabled while it's saving.
+  const save = async (fix: () => Promise<boolean>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (!(await fix())) setError('This reading is no longer stored.');
+      else {
+        setEditing(false);
+        onChanged();
+      }
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     let current = true;
@@ -399,9 +458,10 @@ function ListingDrawer({ listing: l, onClose }: { listing: ItemListing; onClose:
           <span className="sr-only">Close</span>
         </button>
       </div>
-      <div className="drawer-price">
+      <div className={l.excluded ? 'drawer-price excluded' : 'drawer-price'}>
         <ListingPrice listing={l} />
       </div>
+      {l.excluded ? <p className="drawer-state">Left out of the prices.</p> : null}
       <dl className="drawer-facts">
         <div>
           <dt>Price line</dt>
@@ -411,6 +471,9 @@ function ListingDrawer({ listing: l, onClose }: { listing: ItemListing; onClose:
               confidence {Math.round(l.confidence)}
               {low ? ', worth checking' : ''}
             </span>
+            {l.priceSource === 'manual' ? (
+              <span className="drawer-note">price corrected by you</span>
+            ) : null}
           </dd>
         </div>
         <div>
@@ -458,9 +521,110 @@ function ListingDrawer({ listing: l, onClose }: { listing: ItemListing; onClose:
           </dd>
         </div>
       </dl>
-      <p className="drawer-later muted-text">
-        Correcting a misread or leaving a reading out of the prices comes with the To fix list.
-      </p>
+      {editing ? (
+        <CorrectForm
+          listing={l}
+          busy={busy}
+          onSave={(price, bundle) =>
+            save(() => window.shellApi.correctListing(l.id, price, bundle))
+          }
+          onCancel={() => {
+            setEditing(false);
+            setError(null);
+          }}
+        />
+      ) : (
+        <div className="drawer-actions">
+          <button onClick={() => setEditing(true)} disabled={busy}>
+            Correct the price
+          </button>
+          <button
+            onClick={() => save(() => window.shellApi.setListingExcluded(l.id, !l.excluded))}
+            disabled={busy}
+          >
+            {l.excluded ? 'Count it again' : 'Leave out of prices'}
+          </button>
+        </div>
+      )}
+      {error ? (
+        <p className="error small" role="alert">
+          {error}
+        </p>
+      ) : null}
     </aside>
+  );
+}
+
+type CorrectFormProps = {
+  listing: ItemListing;
+  busy: boolean;
+  onSave: (price: number, bundle: number) => void;
+  onCancel: () => void;
+};
+
+// The price as the shop asked it: the whole bundle's price and the bundle, typed the way
+// players write prices. What OCR read stays beside it, so a correction never hides it.
+function CorrectForm({ listing: l, busy, onSave, onCancel }: CorrectFormProps) {
+  const [priceText, setPriceText] = useState(formatMesos(l.price));
+  const [bundleText, setBundleText] = useState(String(l.bundle ?? 1));
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const price = parseMesos(priceText);
+    const bundle = Number(bundleText.trim());
+    if (price === null) setProblem('Type the price as a whole number, like 45,000 or 45k.');
+    else if (!Number.isInteger(bundle) || bundle < 1 || bundle > 10_000)
+      setProblem('The bundle is how many for that price, a whole number from 1.');
+    else {
+      setProblem(null);
+      onSave(price, bundle);
+    }
+  };
+
+  // Escape leaves the form, not the drawer: stop it before the card's listener sees it.
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      onCancel();
+    }
+  };
+
+  return (
+    <form className="correct-form" onSubmit={submit} onKeyDown={onKeyDown}>
+      <div className="correct-fields">
+        <label>
+          <span>Price</span>
+          <input
+            id="correct-price"
+            value={priceText}
+            onChange={(e) => setPriceText(e.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+            autoFocus
+          />
+        </label>
+        <label className="correct-bundle">
+          <span>For</span>
+          <input
+            id="correct-bundle"
+            value={bundleText}
+            onChange={(e) => setBundleText(e.target.value)}
+            inputMode="numeric"
+            autoComplete="off"
+          />
+        </label>
+      </div>
+      <p className="drawer-note">The price for the whole bundle, as the shop showed it.</p>
+      {problem ? <p className="drawer-note warn-text">{problem}</p> : null}
+      <div className="drawer-actions">
+        <button type="submit" disabled={busy}>
+          Save
+        </button>
+        <button type="button" onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }

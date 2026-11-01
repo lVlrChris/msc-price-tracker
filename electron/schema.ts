@@ -85,6 +85,14 @@ export const priceRecords = pgTable(
     // match in item_name_matches: a truncated name can fit several items, a tooltip
     // can't. A function, because items is defined further down.
     itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
+    // 'manual' once you corrected the price or bundle by hand. What OCR read stays in
+    // raw_price_text, so a correction is always told apart from the reading.
+    priceSource: text('price_source', { enum: ['ocr', 'manual'] })
+      .default('ocr')
+      .notNull(),
+    // When you left this reading out of the prices (a misread, a joke price). Null while
+    // it counts. Kept, not deleted, so it can count again.
+    excludedAt: timestamp('excluded_at', { withTimezone: true }),
   },
   (table) => [
     index('price_records_item_name_idx').on(table.itemNameRaw),

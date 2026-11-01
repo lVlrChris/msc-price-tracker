@@ -1884,9 +1884,80 @@ td.num-col {
   color: var(--warn);
 }
 
-.drawer-later {
-  margin: 1.25rem 0 0;
+/* A reading left out of the prices: struck through, out of live colour, in the table and
+   the drawer. It stays listed so it can count again. */
+.listing-row.excluded td {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* The price sits in the row's button, which text-decoration doesn't reach: strike it here. */
+.listing-row.excluded .price {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.listing-row.excluded .meso-glyph,
+.drawer-price.excluded .meso-glyph {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.drawer-price.excluded .price {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.drawer-state {
+  margin: -0.5rem 0 1rem;
+  font-weight: 600;
+}
+
+.drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+/* Correcting a price: the bundle's price and how many, side by side. */
+.correct-form {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.correct-fields {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.correct-fields label {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1;
+  min-width: 0;
   font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.correct-fields .correct-bundle {
+  flex: 0 0 5.5rem;
+}
+
+.correct-fields input {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.correct-form .drawer-note {
+  margin: 0.45rem 0 0;
+}
+
+.correct-form .drawer-actions {
+  margin-top: 0.9rem;
 }
 
 /* A stack's price is each: a quiet "/ea" inside Lookup's price, in latte. (The Watchlist's

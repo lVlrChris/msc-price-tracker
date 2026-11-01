@@ -159,6 +159,8 @@ export type ItemListing = {
   soldOut: boolean;
   confidence: number; // OCR's 0-100 score
   rawPrice: string; // exactly what OCR read on the price line
+  priceSource: 'ocr' | 'manual'; // 'manual': you corrected price or bundle; rawPrice is still OCR's
+  excluded: boolean; // you left it out of the prices
   nameRaw: string; // exactly what OCR read as the name
   // How that name became this item: its hover tooltip, or the name's match. Null for a
   // raw name with no item.
@@ -286,6 +288,9 @@ export interface ShellApi {
   getItemOverview: (item: ItemRef, range?: ChartRange) => Promise<ItemOverview>;
   getItemListings: (item: ItemRef, days: number) => Promise<ItemListing[]>;
   getListingVisit: (visitId: number) => Promise<ListingVisit | null>;
+  // Your fixes to one reading. Both return false when the reading no longer exists.
+  correctListing: (id: number, price: number, bundle: number) => Promise<boolean>;
+  setListingExcluded: (id: number, excluded: boolean) => Promise<boolean>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
   // Leaves out the visit's own listings, so a row isn't compared with itself.
   getPriceContext: (items: ItemRef[], excludeVisitId: number | null) => Promise<PriceContext[]>;

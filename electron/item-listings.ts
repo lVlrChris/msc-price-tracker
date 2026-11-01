@@ -5,7 +5,7 @@ import { ofItems } from './item-group.js';
 import { itemNameMatches, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Every listing of one item over the last `days` days, newest first, with where it was
-// seen: for the item screen's listings table. Capped, so a common item can't send
+// seen: for the item screen's listings table. Excluded ones too, so they can count again. Capped, so a common item can't send
 // thousands of rows to the window.
 export async function getItemListings(
   item: ItemRef,
@@ -20,6 +20,8 @@ export async function getItemListings(
       soldOut: priceRecords.soldOut,
       confidence: priceRecords.ocrConfidence,
       rawPrice: priceRecords.rawPriceText,
+      priceSource: priceRecords.priceSource,
+      excluded: sql<boolean>`${priceRecords.excludedAt} is not null`,
       nameRaw: priceRecords.itemNameRaw,
       // How the name became the item: a tooltip on this listing beats the name's match.
       nameSource: sql<ItemListing['nameSource']>`case when ${priceRecords.itemId} is not null
@@ -60,4 +62,26 @@ export async function getListingVisit(visitId: number): Promise<ListingVisit | n
     .where(eq(shopVisits.id, visitId))
     .groupBy(shopVisits.id);
   return visit ?? null;
+}
+
+// Your correction of a misread price line: the price for the whole bundle, and the bundle.
+// What OCR read stays in raw_price_text. False if there's no such reading.
+export async function correctListing(id: number, price: number, bundle: number): Promise<boolean> {
+  const changed = await getDb()
+    .update(priceRecords)
+    .set({ price, bundleSize: bundle, priceSource: 'manual' })
+    .where(eq(priceRecords.id, id))
+    .returning({ id: priceRecords.id });
+  return changed.length > 0;
+}
+
+// Leave a reading out of every price (a misread, a joke price), or let it count again.
+// False if there's no such reading.
+export async function setListingExcluded(id: number, excluded: boolean): Promise<boolean> {
+  const changed = await getDb()
+    .update(priceRecords)
+    .set({ excludedAt: excluded ? new Date() : null })
+    .where(eq(priceRecords.id, id))
+    .returning({ id: priceRecords.id });
+  return changed.length > 0;
 }
