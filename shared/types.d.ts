@@ -99,6 +99,7 @@ export type SaveShopInput = {
   sellerName: string;
   shopImage: string; // PNG data URL of the shop crop; only its hash is stored
   rows: ShopRow[];
+  tooltip: ShopReading['tooltip'];
 };
 
 export type SavedShop = {
@@ -108,6 +109,8 @@ export type SavedShop = {
   snapshotId: number;
   savedRows: number; // rows not seen before in this visit
   skippedRows: number; // rows already recorded in this visit
+  // The listing whose tooltip this capture showed, if it could be told apart.
+  hovered: { slot: number; name: string; title: string } | null;
 };
 
 // One line in the Lookup list: everything seen under one item name.

@@ -26,7 +26,8 @@ export function isShopRow(value: unknown): value is ShopRow {
   );
 }
 
-export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop> {
+// The hovered listing is worked out afterwards, in main.ts.
+export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<SavedShop, 'hovered'>> {
   const imageHash = createHash('sha256').update(input.shopImage).digest('hex');
 
   // One transaction: the visit, snapshot and rows are saved together, or not at all.

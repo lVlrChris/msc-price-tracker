@@ -119,6 +119,7 @@ export function CapturePanel() {
         sellerName: newReading.seller,
         shopImage,
         rows: newReading.rows,
+        tooltip: newReading.tooltip,
       })
       setSaved(savedShop)
       setSaveError(null)

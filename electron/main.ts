@@ -9,6 +9,8 @@ import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
+import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
+import type { SavedShop } from '../shared/types.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 
@@ -16,6 +18,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let mainWindow: BrowserWindow | null = null;
+// The last reading of each slot in the current shop visit, to tell which listing a
+// tooltip belongs to (hovered-listing.ts). Scans save one capture at a time.
+let slotMemory: SlotMemory | null = null;
 
 dotenv.config();
 
@@ -180,7 +185,10 @@ void app.whenReady().then(() => {
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
-    const { sessionId, capturedAt, shopTitle, sellerName, shopImage, rows } = input as Record<string, unknown>;
+    const { sessionId, capturedAt, shopTitle, sellerName, shopImage, rows, tooltip } = input as Record<
+      string,
+      unknown
+    >;
     if (typeof sessionId !== 'number' || !Number.isInteger(sessionId)) {
       throw new Error('sessionId must be an integer');
     }
@@ -194,10 +202,18 @@ void app.whenReady().then(() => {
     if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isShopRow)) {
       throw new Error('rows must be a non-empty list of shop rows');
     }
-    const saved = await saveShopSnapshot({ sessionId, capturedAt, shopTitle, sellerName, shopImage, rows });
+    if (tooltip !== null && !isShopTooltip(tooltip)) throw new Error('tooltip must be null or a shop tooltip');
+    const saved = await saveShopSnapshot({ sessionId, capturedAt, shopTitle, sellerName, shopImage, rows, tooltip });
     // Match new names right away, without holding up the save or failing it.
     matchNewNames().catch((error) => console.error(error));
-    return saved;
+
+    // The hovered row is hidden in this frame, so look it up among earlier readings.
+    slotMemory = rememberRows(slotMemory, saved.visitId, rows);
+    const hovered = tooltip ? hoveredListing(tooltip, slotMemory.rows) : null;
+    return {
+      ...saved,
+      hovered: hovered && tooltip ? { slot: hovered.slot, name: hovered.name, title: tooltip.title } : null,
+    } satisfies SavedShop;
   });
 
   createWindow();

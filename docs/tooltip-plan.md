@@ -71,10 +71,15 @@ Each step is one commit with its tests.
 - The bold title is harder for Tesseract than the row names: at a cut-off of 135 or 160
   instead of 150, one letter slips somewhere ("Hecki" for "Necki").
 
-### 2. Work out which listing was hovered
+### 2. Work out which listing was hovered (done)
 
-- `main.ts` / `shop-snapshots.ts`: keep the last reading of each slot per visit, in
-  memory, updated by every save. A new visit starts empty.
+- `hovered-listing.ts` (pure) and `main.ts`: keep the last reading of each slot per
+  visit, in memory, updated by every save. A new visit starts empty, and so does a
+  scroll: when a slot shows a different listing than before, nothing else remembered
+  can be trusted.
+- The save returns `hovered` (slot, name, title). Nothing stores it yet; that's step 3.
+- `npm run test:ocr` also replays four captures of one shop in order and checks each
+  tooltip lands on the right listing.
 - A pure function, `hoveredListing(tooltip, lastRowsBySlot)`, picks the candidate slot
   whose name fits the title. Exactly one fits: that's the listing. None or two: do
   nothing (better no answer than a wrong one). Unit-tested.

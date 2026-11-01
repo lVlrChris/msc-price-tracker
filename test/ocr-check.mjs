@@ -5,6 +5,7 @@ import { app, nativeImage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { hoveredListing, rememberRows } from '../electron-dist/hovered-listing.js';
 import { readShop } from '../electron-dist/ocr.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'shops');
@@ -40,12 +41,43 @@ function differences(expected, actual) {
   return lines;
 }
 
+// Captures of one shop in the order you'd take them: rows first seen uncovered, then
+// hovered one after another. Each tooltip must land on the listing it belongs to,
+// which the frame showing it hides. (All one visit, so visit id 1.)
+const HOVER_SEQUENCE = [
+  ['cursor-touches-row-6', null], // its hovered slot 5 hasn't been read yet: no answer
+  ['tooltip-rows-2-5', 'Overall Armor DEX Scroll...'],
+  ['tooltip-rows-3-6', 'Gloves Accuracy Scroll: G...'],
+  ['tooltip-bottom-row', 'Jr. Necki Skin'],
+];
+
+function read(name) {
+  const image = nativeImage.createFromPath(path.join(fixtures, `${name}.png`));
+  return readShop(image.toDataURL(), origin);
+}
+
+async function checkHoverSequence() {
+  let memory = null;
+  let failures = 0;
+  for (const [name, want] of HOVER_SEQUENCE) {
+    const reading = await read(name);
+    memory = rememberRows(memory, 1, reading.rows);
+    const got = reading.tooltip ? (hoveredListing(reading.tooltip, memory.rows)?.name ?? null) : null;
+    if (got === want) {
+      console.log(`  ok    hover ${name}: ${got ?? 'no answer'}`);
+    } else {
+      failures++;
+      console.log(`  FAIL  hover ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+    }
+  }
+  return failures;
+}
+
 app.whenReady().then(async () => {
   let failures = 0;
   const started = Date.now();
   for (const [name, expected] of Object.entries(shops)) {
-    const image = nativeImage.createFromPath(path.join(fixtures, `${name}.png`));
-    const actual = summarize(await readShop(image.toDataURL(), origin));
+    const actual = summarize(await read(name));
     const problems = differences(expected, actual);
     if (problems.length === 0) {
       console.log(`  ok    ${name}`);
@@ -56,6 +88,7 @@ app.whenReady().then(async () => {
     }
   }
   const total = Object.keys(shops).length;
-  console.log(`\n${total - failures}/${total} shops read correctly in ${Date.now() - started} ms`);
-  app.exit(failures === 0 ? 0 : 1);
+  console.log(`\n${total - failures}/${total} shops read correctly in ${Date.now() - started} ms\n`);
+  const hoverFailures = await checkHoverSequence();
+  app.exit(failures === 0 && hoverFailures === 0 ? 0 : 1);
 });

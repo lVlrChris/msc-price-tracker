@@ -8,11 +8,11 @@ type Entry = { key: string; items: CatalogItem[] };
 export type Catalog = { entries: Entry[]; byKey: Map<string, Entry> };
 
 // The shop cuts long names off with "..." (sometimes OCR'd as fewer dots or "…").
-const TRUNCATION = /(\.{2,}|…)$/;
+export const TRUNCATION = /(\.{2,}|…)$/;
 
 // Edits allowed per character of the name for a fuzzy match: 1 per 7, so names
 // shorter than 7 characters must match exactly, and junk readings stay unmatched.
-const CHARS_PER_EDIT = 7;
+export const CHARS_PER_EDIT = 7;
 
 // Too short a prefix fits too many items to mean anything.
 const MIN_PREFIX = 3;
