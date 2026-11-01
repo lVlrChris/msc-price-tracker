@@ -24,6 +24,8 @@ decides when no seller name was read. Two of these captures are OCR fixtures
 (`title-covered-meeker`, `title-covered-bageltoast`) that check the rows but not the
 hidden title. The same split happened, more mildly, to Reiner and Chihayafuru (stray
 characters after the title) and to two sellers in session 16.
+The duplicates were merged on 2026-11-01: 81 repeated price records deleted, each split
+shop folded into its first visit (backup: `backups/before-visit-merge-2026-11-01.dump`).
 
 What to check with the capture:
 
