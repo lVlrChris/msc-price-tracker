@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ItemRef, WatchlistEntry } from '../shared/types';
 import { dataStrength } from './data-strength';
-import { formatAgo, formatAgoShort, formatMesosShort } from './format';
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
 import { countLabel } from './headline';
 import { WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
@@ -150,6 +150,7 @@ function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActio
       <TargetCell
         name={name}
         targetPrice={targetPrice}
+        lowest={cheapest?.unitPrice ?? null}
         onSave={(target) => onSetTarget(itemId, target)}
         requestFocus={() => requestFocus(itemId)}
         takeFocus={() => takeFocus(itemId)}
@@ -225,12 +226,14 @@ function Age({ at }: { at: Date | null }) {
 function TargetCell({
   name,
   targetPrice,
+  lowest,
   onSave,
   requestFocus,
   takeFocus,
 }: {
   name: string;
   targetPrice: number | null;
+  lowest: number | null; // the cheapest price each this week, offered as a first target
   onSave: (targetPrice: number | null) => Promise<void>;
   requestFocus: () => void;
   takeFocus: () => boolean;
@@ -287,7 +290,7 @@ function TargetCell({
         <button
           ref={button}
           className="target-button"
-          onClick={() => setDraft(targetPrice === null ? '' : formatMesosShort(targetPrice))}
+          onClick={() => setDraft(startingText(targetPrice, lowest))}
           title={targetPrice === null ? 'Set a target price' : 'Change the target price'}
         >
           {targetPrice === null ? (
@@ -329,4 +332,14 @@ function TargetCell({
       </span>
     </span>
   );
+}
+
+// What the input starts with: the target to change, or else this week's lowest price, so
+// "buy at today's price" is one Enter away. Exact, not "13.5k": the short form of 13,499
+// would save as 13,500. Rounded up to whole mesos, since targets are whole and a target
+// just above the lowest still counts it as at target.
+function startingText(targetPrice: number | null, lowest: number | null): string {
+  if (targetPrice !== null) return formatMesos(targetPrice);
+  if (lowest !== null) return formatMesos(Math.max(1, Math.ceil(lowest)));
+  return '';
 }
