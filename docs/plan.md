@@ -13,24 +13,30 @@ pagination and an overlay-only UI.
 | Detection | Calibration (shop + anchor), aligned to a built-in button image; shop found per frame |
 | Reading | Names, prices, bundles, title, seller, sold-out rows; rows covered by tooltips or the cursor are skipped; parallel, cached OCR |
 | Storage | Sessions → shop visits → snapshots → price records; duplicate rows skipped per visit (2 h gap) |
-| Scanning | Read-only scan mode with an adjustable interval; the user scrolls, the app watches |
-| Tests | Vitest unit tests (parsing, dedupe, pixel checks on real fixtures) and an OCR integration check |
+| Scanning | Read-only: the user scrolls, the app watches. One scan = one session, closed on End, on closing the panel, or at the next start after a crash |
+| Shop visits | One visit per seller per session, so a title hidden by the seller's sprite can't split it (see [ocr-edge-cases.md](ocr-edge-cases.md)) |
+| Item names | Items table and name matching (exact, prefix, fuzzy), hover tooltips identify cut-off names per listing, item icons |
+| Main window | Meso Drops design (DESIGN.md). Tabs Lookup, Sessions, Settings; gold **Scan** button. Lookup: search, item list, item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table |
+| Scan panel | Its own window beside the game, starts by itself. Current shop's rows in shop order with ✓ / ⚠ / covered marks, full names (tooltip or item list, OCR corrections shown), sold rows, counts, event log. Problems: no shop, no shop for 2 min, game minimised, window lost (it keeps looking) |
+| Setup | In the main window, only when something is missing: window picker (large previews), calibration on a full capture with a live test |
+| Settings | Game window, calibration, scan interval (applies to a running scan), Keep captures (shop PNG + reading JSON for test fixtures), developer checks |
+| Windows | Both reopen where you left them |
+| Tests | Vitest unit tests (parsing, dedupe, pixel checks on real fixtures) and an OCR integration check (12 fixtures) |
 | Repo | Private on GitHub, one commit per change |
-
-The current renderer is a developer scaffold. Every screen below replaces part of it.
 
 ## Next, in order
 
-### 1. Lookup and item detail (main window)
+### 1. Item detail (main window)
 
-The hot path: "what does this item go for?" Uses the data already being collected.
+The hot path: "what does this item go for?" Lookup (search, item list, item card with a 7-day
+chart, data bar) is done; the full item screen from the wireframes is next.
 
-- Lookup queries: search by name, recent items, the data summary bar (listings, shops, last scan).
 - Item detail: lowest now, median and range over 7 days, "based on N listings · shops · days",
   the "is this a good price?" percentile check, listings table with Sold / For sale filters.
-- Price chart (24h / 7d / 30d): median line, min–max band, sold marks.
+- Price chart ranges 24h / 7d / 30d (7d exists).
 - Listing provenance drawer: shop, seller, session, raw OCR text.
-- Navigation between Lookup, Item detail and Sessions in the main window.
+- Group listings by matched item instead of raw OCR name (Lookup still groups by name).
+- Shares its price comparison with [price-verdict-plan.md](price-verdict-plan.md).
 
 ### 2. Corrections and "To fix"
 
@@ -49,20 +55,19 @@ The hot path: "what does this item go for?" Uses the data already being collecte
   manual) and the number of candidates. Fixing one match fixes every listing with that name.
   Matching: exact name; truncated names by prefix, only when a single name fits; misreads by edit
   distance (1 edit per 7 characters). Never a guess between different names: those stay unmatched.
-- Truncated names that fit several items ("Overall Armor DEF Scroll..." = Lesser, Greater, ...):
-  identify them per listing from the hover tooltip, which shows the full name. Plan:
-  [tooltip-plan.md](tooltip-plan.md).
+- Done: truncated names that fit several items ("Overall Armor DEF Scroll..." = Lesser,
+  Greater, ...) are identified per listing from the hover tooltip ([tooltip-plan.md](tooltip-plan.md)).
+  The scan panel shows the full name.
 - Done: item icons, fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached
   in the app's user data folder, served to the renderer through the `item-icon:` protocol.
 - Confirm a truncated name once and remember the match; group listings by matched item.
 
 ### 4. Scan panel
 
-- Main window turns into a ~320 px panel beside the game on **▶ Scan**, back on **End**.
-- Setup inside Start scan: remembered window, calibration only on first run.
-- Live list of the current shop visit in shop order, To fix count, event log.
-- Problem states: no shop visible, no match for 2 minutes, window lost.
-- Session summary after End.
+- Done, with changes from the wireframes: the panel is its own window and the main window stays
+  open; setup and calibration live in the main window (and Settings).
+- Left: the To fix count, which needs step 2.
+- Dropped: a session summary after End (not wanted).
 
 ### 5. Overlay
 
@@ -73,7 +78,8 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 
 ### 6. Finish
 
-- Design pass with the impeccable skill (fonts, colours, spacing).
+- Design pass with the impeccable skill: done for Lookup, the scan panel, setup and Settings;
+  the Sessions table is still plain.
 - Log file for scan problems.
 - GitHub Actions running `npm test` on every push.
 - Package as a Windows installer, usable by a friend without this repo's setup.
@@ -93,3 +99,6 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 - Sold-out rows: tag per listing, or their own "sold at" headline figure (start with tags).
 - How the overlay gets the game window's screen bounds.
 - When a reading counts as "needs fixing" (decide from real scan data).
+- Stopping `npm run dev` takes two Ctrl+C presses, also with `node --run dev`; next step is to
+  see which process is still running after the first one.
+- Sessions 28–30 are empty, zero-length sessions (probably dev restarts); remove them or not.
