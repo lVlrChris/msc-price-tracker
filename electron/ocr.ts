@@ -75,8 +75,9 @@ function cropAt(frame: NativeImage, origin: Point, region: Region): NativeImage 
 // For white text on a coloured background (the seller label, a tooltip's title): keep
 // only near-white pixels as black text, turn everything else (label, overlapping
 // character sprites) white, and add a white margin, because Tesseract misreads text
-// touching the edge. A pixel counts as white if all three channels are above minimum.
-function isolateWhiteText(img: NativeImage, minimum = 170): NativeImage {
+// touching the edge. A pixel counts as white if all three channels are above minimum;
+// with ignoreBlue, red and green only, so orange text counts too.
+function isolateWhiteText(img: NativeImage, minimum = 170, ignoreBlue = false): NativeImage {
   const { width, height } = img.getSize();
   const src = img.toBitmap();
   const margin = 4;
@@ -85,7 +86,8 @@ function isolateWhiteText(img: NativeImage, minimum = 170): NativeImage {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
-      if (Math.min(src[i], src[i + 1], src[i + 2]) > minimum) {
+      // NativeImage pixels are B, G, R, A.
+      if (Math.min(ignoreBlue ? 255 : src[i], src[i + 1], src[i + 2]) > minimum) {
         const o = ((y + margin) * outWidth + x + margin) * 4;
         out[o] = out[o + 1] = out[o + 2] = 0;
       }
@@ -94,7 +96,8 @@ function isolateWhiteText(img: NativeImage, minimum = 170): NativeImage {
   return nativeImage.createFromBitmap(out, { width: outWidth, height: height + 2 * margin });
 }
 
-// A tooltip's title is pure white, in bold. Below this: the text under the see-through
+// A tooltip's title is bold, and white, or orange (about 224, 160, 48) for an enhanced
+// item, so blue isn't checked. Red and green below this: the text under the see-through
 // box, which shows faintly, and the title's pale blue bullet. Lower than the white
 // itself on purpose: the letters' soft edge pixels help Tesseract with the bold font.
 // On the fixtures 120 and 150 read every title right, 135, 160 and 200 each misread
@@ -155,7 +158,7 @@ export async function readShop(frame: NativeImage, origin: Point): Promise<ShopR
     titleRegion &&
     tooltipSlotList.length > 0 &&
     origin.y + titleRegion.y + titleRegion.height <= height
-      ? ocr(isolateWhiteText(cropAt(frame, origin, titleRegion), TOOLTIP_TITLE_MIN))
+      ? ocr(isolateWhiteText(cropAt(frame, origin, titleRegion), TOOLTIP_TITLE_MIN, true))
       : null;
 
   const slotJobs = visibleSlots.map((slot) => ({

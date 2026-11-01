@@ -30,6 +30,10 @@ describe('nameFitsTitle', () => {
     expect(nameFitsTitle(row(0, 'Jr. Necki Skin'), 'Jr. Necki Skin Piece')).toBe(false);
     expect(nameFitsTitle(row(0, 'Metal Wand'), 'Return Scroll to Sleepywood')).toBe(false);
   });
+
+  it("ignores an enhanced item's level, which only the title shows", () => {
+    expect(nameFitsTitle(row(0, "Cat's Eye"), "Cat's Eye (+5)")).toBe(true);
+  });
 });
 
 describe('hoveredListing', () => {

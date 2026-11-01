@@ -19,3 +19,11 @@ export function cleanSellerName(text: string): string {
 export function cleanTooltipTitle(text: string): string {
   return text.replace(/^[^A-Za-z0-9]+/, '').trim();
 }
+
+// An enhanced item's tooltip title ends in its level, "Cat's Eye (+5)", which the row
+// and the item catalog don't show. OCR reads the brackets as "(", "{" or not at all.
+const ENHANCEMENT = /\s*[({]?\+\d+[)}]?$/;
+
+export function withoutEnhancement(title: string): string {
+  return title.replace(ENHANCEMENT, '');
+}

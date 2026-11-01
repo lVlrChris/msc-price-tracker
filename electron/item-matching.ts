@@ -3,6 +3,7 @@ import { getDb } from './db.js';
 import type { ResolvedName } from '../shared/types.js';
 import type { Listing } from './listings.js';
 import { buildCatalog, matchName, type Catalog } from './name-matching.js';
+import { withoutEnhancement } from './parsing.js';
 import { itemNameMatches, items, priceRecords, shopSnapshots } from './schema.js';
 
 // The item list, loaded once: 7,000+ names are matched against on every save.
@@ -68,7 +69,7 @@ export async function identifyListing(
 ): Promise<number | null> {
   const current = await getCatalog();
   if (!current) return null;
-  const match = matchName(title, false, current);
+  const match = matchName(withoutEnhancement(title), false, current);
   if (!match) return null;
 
   const db = getDb();

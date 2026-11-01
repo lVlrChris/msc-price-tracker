@@ -200,10 +200,14 @@
     "tooltip-bottom-row": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [5],
+      "coveredSlots": [
+        5
+      ],
       "tooltip": {
         "title": "Jr. Necki Skin",
-        "slots": [5]
+        "slots": [
+          5
+        ]
       },
       "rows": [
         {
@@ -246,10 +250,17 @@
     "tooltip-rows-3-6": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [2, 3, 4, 5],
+      "coveredSlots": [
+        2,
+        3,
+        4,
+        5
+      ],
       "tooltip": {
         "title": "Gloves Accuracy Scroll: Greater",
-        "slots": [2]
+        "slots": [
+          2
+        ]
       },
       "rows": [
         {
@@ -271,10 +282,17 @@
     "tooltip-rows-2-5": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [1, 2, 3, 4],
+      "coveredSlots": [
+        1,
+        2,
+        3,
+        4
+      ],
       "tooltip": {
         "title": "Overall Armor DEX Scroll: Greater",
-        "slots": [1]
+        "slots": [
+          1
+        ]
       },
       "rows": [
         {
@@ -296,10 +314,14 @@
     "cursor-touches-row-6": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [5],
+      "coveredSlots": [
+        5
+      ],
       "tooltip": {
         "title": "Jr. Necki Skin",
-        "slots": [5]
+        "slots": [
+          5
+        ]
       },
       "rows": [
         {
@@ -392,10 +414,17 @@
     "selected-row-with-tooltip": {
       "title": "Claw att and random stuff",
       "seller": "Calbiin",
-      "coveredSlots": [2, 3, 4, 5],
+      "coveredSlots": [
+        2,
+        3,
+        4,
+        5
+      ],
       "tooltip": {
         "title": "Return Scroll to Sleepywood",
-        "slots": [2]
+        "slots": [
+          2
+        ]
       },
       "rows": [
         {

@@ -6,6 +6,7 @@
 import type { ShopReading, ShopRow } from '../shared/types.js';
 import { listingKey } from './listings.js';
 import { CHARS_PER_EDIT, editDistance, normalize, TRUNCATION } from './name-matching.js';
+import { withoutEnhancement } from './parsing.js';
 
 export type ShopTooltip = NonNullable<ShopReading['tooltip']>;
 export type SlotMemory = { visitId: number; rows: Map<number, ShopRow> };
@@ -30,10 +31,10 @@ export function rememberRows(
 
 // Whether a row's name can be the tooltip's full name. A truncated name must be the
 // start of it. Either reading can have a letter wrong, so allow 1 edit per 7 characters
-// (at least 1), like fuzzy name matching does.
+// (at least 1), like fuzzy name matching does. The row doesn't show an enhancement level.
 export function nameFitsTitle(row: Pick<ShopRow, 'name' | 'truncated'>, title: string): boolean {
   const name = normalize(row.name);
-  const full = normalize(title);
+  const full = normalize(withoutEnhancement(title));
   const truncated = row.truncated || TRUNCATION.test(name);
   const visible = truncated ? name.replace(TRUNCATION, '').trimEnd() : name;
   const compared = truncated ? full.slice(0, visible.length) : full;

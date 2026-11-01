@@ -82,12 +82,17 @@ const isTooltipBlue = (r: number, g: number, b: number) => b - r >= 35 && b - g 
 // Finding its edges: anything dark and not reddish, which includes the fill over an
 // orange row. Too loose to search with, fine for walking along a line inside the box.
 const isTooltipDark = (r: number, g: number, b: number) => Math.max(r, g, b) <= 140 && b >= r - 15;
+// The box's border is a dark, a light and a dark line. The light one is the only thing
+// this bright on the edge lines, so it marks the edge even where dark text outside the
+// box (a row's name, the fee notice) would carry the walk on past it.
+const isTooltipBorderLight = (r: number, g: number, b: number) => Math.min(r, g, b) >= 190;
 const TOOLTIP_MIN_RUN = 80;
-// Faint text under the box shows through, breaking the fill for a few px; so do the
-// box's own light border line and the cursor's outline.
+// Faint text under the box shows through, breaking the fill for a few px; so does the
+// cursor's outline.
 const TOOLTIP_GAP = 4;
-// Lines between the title and the item's picture: plain fill, and below the cursor.
-const TOOLTIP_EDGE_LINES = [19, 20, 21];
+// Lines between the title and the item's picture: plain fill, below the cursor and
+// below the title's descenders ("y", "(+5)"), which reach 23 px into the box.
+const TOOLTIP_EDGE_LINES = [24, 25, 26];
 
 type Test = (r: number, g: number, b: number) => boolean;
 
@@ -113,11 +118,16 @@ function blueRunStart(bitmap: Bitmap, y: number, fromX: number, maxStart: number
   return null;
 }
 
-// From x, how far the box goes in one direction (-1 left, +1 right) along line y.
+// From x, how far the box goes in one direction (-1 left, +1 right) along line y: its
+// outer dark border line, just past the light one.
 function walkToEdge(bitmap: Bitmap, x: number, y: number, step: -1 | 1): number {
   let edge = x;
   let gap = 0;
   for (let at = x; at >= 0 && at < bitmap.width; at += step) {
+    if (pixelIs(bitmap, at, y, isTooltipBorderLight)) {
+      const outer = at + step;
+      return outer >= 0 && outer < bitmap.width ? outer : at;
+    }
     if (pixelIs(bitmap, at, y, isTooltipDark)) {
       edge = at;
       gap = 0;

@@ -46,7 +46,7 @@ export const TOOLTIP = {
   listLeft: -124, // the list's left edge, item icons included
   maxLeft: 80, // the cursor is over the list, so the box starts left of this
   titleY: 7, // the title line, relative to the box's top
-  titleHeight: 13,
+  titleHeight: 16,
   border: 4, // dark, light and dark border lines, plus 1 px
 };
 
