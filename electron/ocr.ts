@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Tesseract from 'tesseract.js';
 import type { Point, Region, ShopReading, ShopRow } from '../shared/types.js';
-import { cleanSellerName, cleanTooltipTitle, parsePriceLine } from './parsing.js';
+import { cleanSellerName, cleanTooltipTitle, isEmptySlot, parsePriceLine } from './parsing.js';
 import { findTooltip, isSoldOut, LIST_BOTTOM, rowIsCovered, type Bitmap } from './pixels.js';
 import {
   nameLine,
@@ -175,8 +175,8 @@ export async function readShop(frame: NativeImage, origin: Point): Promise<ShopR
     const [name, priceLineText] = await Promise.all([nameJob, priceJob]);
     const parsed = parsePriceLine(priceLineText.text);
 
-    // An empty slot reads as low-confidence junk with no price: skip it.
-    if (!parsed && name.confidence < 50) continue;
+    // An empty slot reads as junk with no price: skip it.
+    if (isEmptySlot(name.text, name.confidence, parsed !== null)) continue;
 
     rows.push({
       slot,

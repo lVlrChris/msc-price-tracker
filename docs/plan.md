@@ -55,11 +55,11 @@ chart, data bar) is done; the item screen is mostly built.
 
 ### 2. Corrections and "To fix"
 
-- Rule for when a row "needs fixing". OCR confidence alone is unreliable (a correct price line once
-  scored 38), so base it on real data: unparsed price, unmatched truncated name, then confidence.
-- Store a crop (`bytea`) only for flagged rows; keep raw OCR values next to corrected ones.
-- Fix-a-reading screen and the To fix list.
-- Per-unit price for stackable items (bundle > 1).
+Planned in [to-fix-plan.md](to-fix-plan.md), from the real scans: misread prices are rare (low
+OCR confidence and price outliers are nearly all right), so what needs a person is mostly which
+item a cut-off name is. Steps: spaced thousands and empty slots (done), per-unit prices for
+stacks, correct or exclude a reading, pick the item for a cut-off name, the To fix list. Row
+crops wait until a misread needs one.
 
 ### 3. Item names
 
@@ -105,6 +105,7 @@ chart, data bar) is done; the item screen is mostly built.
 
 - [scan-speed-plan.md](scan-speed-plan.md): scan as fast as you scroll. Done: ~14 looks a second.
 - [stock-sales-plan.md](stock-sales-plan.md): sales from stock that dropped between looks.
+- [to-fix-plan.md](to-fix-plan.md): corrections, cut-off names and the To fix list.
 - [low-data-plan.md](low-data-plan.md): which figure leads, and the Low data mark.
 - [price-verdict-plan.md](price-verdict-plan.md): cheap / typical / pricey on scanned prices.
 - [inventory-plan.md](inventory-plan.md): read your inventory and storage by their icons.

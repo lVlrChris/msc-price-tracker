@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   parsePriceLine,
+  isEmptySlot,
   cleanSellerName,
   cleanTooltipTitle,
   withoutEnhancement,
@@ -26,6 +27,43 @@ describe('parsePriceLine', () => {
 
   it('rejects an empty line (an empty shop slot)', () => {
     expect(parsePriceLine('')).toBeNull();
+  });
+
+  // Real readings that were left unparsed: OCR missed or spaced out the comma.
+  it.each([
+    ['1 for 44 999 mesos', 1, 44_999],
+    ['1 for 44 444 mesos', 1, 44_444],
+    ['3 for 44 999 mesos', 3, 44_999],
+    ['1 for 24, 555 mesos', 1, 24_555],
+    ['1 for 87 654 mesos |', 1, 87_654],
+    ['1 for 1 250 000 mesos', 1, 1_250_000],
+    ['1for11,111 mesos', 1, 11_111],
+  ])('reads %j', (text, bundle, price) => {
+    expect(parsePriceLine(text)).toEqual({ bundle, price });
+  });
+
+  it('reads spaced digits only in whole groups of three', () => {
+    expect(parsePriceLine('1 for 5 0 mesos')).toBeNull();
+    expect(parsePriceLine('1 for 44 99 mesos')).toBeNull();
+  });
+});
+
+describe('isEmptySlot', () => {
+  it.each([
+    ['|', 95], // real: an empty slot OCR was sure about
+    ['\\', 0],
+    ['S', 0],
+    ['Red Potion', 30], // a real name, but OCR unsure and no price: still junk
+  ])('treats %j (confidence %i) with no price as empty', (name, confidence) => {
+    expect(isEmptySlot(name, confidence, false)).toBe(true);
+  });
+
+  it('keeps a named row whose price line failed', () => {
+    expect(isEmptySlot('Dark Suit', 88, false)).toBe(false);
+  });
+
+  it('keeps any row with a price', () => {
+    expect(isEmptySlot('|', 10, true)).toBe(false);
   });
 });
 

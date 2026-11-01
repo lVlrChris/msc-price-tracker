@@ -1,12 +1,23 @@
 // Turning OCR text into data. No Electron or database imports, so tests can load it.
 
-const PRICE_LINE = /^(\d+)\s*for\s*([\d,]+)\s*mesos/i;
+// The price: thousands in groups of three after a comma, a space or both ("12,999",
+// "44 999", "24, 555": OCR sometimes misses or spaces out the comma), or plain digits.
+// Only whole groups of three, so "5 0" isn't read as 50.
+const PRICE_LINE = /^(\d+)\s*for\s*(\d{1,3}(?:,?\s?\d{3})+|[\d,]+)\s*mesos/i;
 
 // "1 for 12,999 mesos" -> { bundle: 1, price: 12999 }; null if it doesn't look like a price line.
 export function parsePriceLine(text: string): { bundle: number; price: number } | null {
   const match = PRICE_LINE.exec(text);
   if (!match) return null;
-  return { bundle: Number(match[1]), price: Number(match[2].replaceAll(',', '')) };
+  return { bundle: Number(match[1]), price: Number(match[2].replace(/[,\s]/g, '')) };
+}
+
+// An empty shop slot reads as junk: no price line, and a name OCR is unsure of or that
+// has fewer than two letters ("|", a backslash, "S"). Every item name has at least two.
+export function isEmptySlot(name: string, nameConfidence: number, hasPrice: boolean): boolean {
+  if (hasPrice) return false;
+  const letters = name.match(/[a-z]/gi)?.length ?? 0;
+  return nameConfidence < 50 || letters < 2;
 }
 
 // Character names are letters and digits only; anything else OCR adds is noise.

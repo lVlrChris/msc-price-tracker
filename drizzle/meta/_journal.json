@@ -57,6 +57,13 @@
       "when": 1793556132157,
       "tag": "0007_watchlist",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793571062769,
+      "tag": "0008_spaced_prices_and_empty_slots",
+      "breakpoints": true
     }
   ]
 }
