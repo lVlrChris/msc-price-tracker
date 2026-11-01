@@ -150,6 +150,23 @@ export type DataCounts = {
   lastSeen: Date | null; // the latest one ever, also before the window; null if never
 };
 
+// One listing of an item, with where and when it was seen: a row in the item screen's
+// listings table.
+export type ItemListing = {
+  id: number;
+  price: number; // mesos for the whole bundle
+  bundle: number | null; // the "100" in "100 for 500,000"; null when not shown
+  soldOut: boolean;
+  confidence: number; // OCR's 0-100 score
+  rawPrice: string; // exactly what OCR read on the price line
+  nameRaw: string; // exactly what OCR read as the name
+  seenAt: Date;
+  seller: string;
+  shopTitle: string;
+  sessionId: number;
+  visitId: number;
+};
+
 // What a scanned price is compared with (docs/price-verdict-plan.md): the item's for-sale
 // listings over the last 7 days, from other shop visits than the one being judged.
 export type PriceContext = ItemRef & {
@@ -233,6 +250,7 @@ export interface ShellApi {
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   getDataSummary: () => Promise<DataSummary>;
   getItemOverview: (item: ItemRef) => Promise<ItemOverview>;
+  getItemListings: (item: ItemRef, days: number) => Promise<ItemListing[]>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
   // Leaves out the visit's own listings, so a row isn't compared with itself.
   getPriceContext: (items: ItemRef[], excludeVisitId: number | null) => Promise<PriceContext[]>;

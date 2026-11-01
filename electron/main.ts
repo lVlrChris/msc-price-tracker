@@ -13,6 +13,7 @@ import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
 import type { SavedShop } from '../shared/types.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
+import { getItemListings } from './item-listings.js';
 import { getPriceContext, isItemRef, isItemRefList } from './price-context.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
@@ -290,6 +291,14 @@ void app.whenReady().then(() => {
       throw new Error('excludeVisitId must be null or an integer');
     }
     return getPriceContext(items, excludeVisitId as number | null);
+  });
+
+  handleDb('items:listings', (_event, item: unknown, days: unknown) => {
+    if (!isItemRef(item)) throw new Error('item must be an item id (or null) and a name');
+    if (!Number.isInteger(days) || (days as number) < 1 || (days as number) > 90) {
+      throw new Error('days must be a whole number from 1 to 90');
+    }
+    return getItemListings(item, days as number);
   });
 
   handleDb('items:overview', (_event, item: unknown) => {

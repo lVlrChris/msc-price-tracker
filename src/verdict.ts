@@ -17,6 +17,13 @@ export function median(sorted: number[]): number | null {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+// The share of listings priced above `unitPrice`, 0 to 1: "cheaper than 70% of listings
+// this week". Listings at the same price don't count, so matching the cheapest is 0%.
+export function cheaperThan(unitPrice: number, sorted: number[]): number | null {
+  if (sorted.length === 0) return null;
+  return sorted.filter((price) => price > unitPrice).length / sorted.length;
+}
+
 // Compares a price per unit with the median of the item's for-sale listings. Says nothing
 // (null) on low data: better no word than a guess.
 export function verdict(unitPrice: number, context: PriceContext): Verdict | null {

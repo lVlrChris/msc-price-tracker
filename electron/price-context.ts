@@ -1,19 +1,7 @@
-import {
-  and,
-  count,
-  countDistinct,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  max,
-  ne,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, count, countDistinct, eq, gte, isNotNull, max, ne, sql } from 'drizzle-orm';
 import type { ItemRef, PriceContext } from '../shared/types.js';
 import { getDb } from './db.js';
+import { listingItemId, listingRawName, ofItems } from './item-group.js';
 import { itemNameMatches, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Is `value` an ItemRef, as the renderer sends it? Checked before using it.
@@ -43,15 +31,10 @@ export async function getPriceContext(
   days = 7,
 ): Promise<PriceContext[]> {
   if (refs.length === 0) return [];
-  const itemId = sql<number | null>`coalesce(${priceRecords.itemId}, ${itemNameMatches.itemId})`;
-  const rawName = sql<
-    string | null
-  >`case when ${itemId} is null then ${priceRecords.itemNameRaw} end`;
+  const itemId = listingItemId;
+  const rawName = listingRawName;
   // float8, so 100 Elixirs for 500,001 is 5,000.01 each rather than rounded down.
   const unitPrice = sql`(${priceRecords.price}::float8 / coalesce(${priceRecords.bundleSize}, 1))`;
-
-  const ids = refs.flatMap((ref) => (ref.itemId !== null ? [ref.itemId] : []));
-  const names = refs.flatMap((ref) => (ref.itemId === null ? [ref.name] : []));
 
   const rows = await getDb()
     .select({
@@ -72,13 +55,7 @@ export async function getPriceContext(
         eq(priceRecords.soldOut, false),
         gte(shopSnapshots.capturedAt, sql`now() - make_interval(days => ${days})`),
         excludeVisitId !== null ? ne(shopSnapshots.visitId, excludeVisitId) : undefined,
-        // `undefined` drops out of and()/or(), so an empty list adds no condition.
-        or(
-          ids.length > 0 ? inArray(itemId, ids) : undefined,
-          names.length > 0
-            ? and(isNull(itemId), inArray(priceRecords.itemNameRaw, names))
-            : undefined,
-        ),
+        ofItems(refs),
       ),
     )
     .groupBy(itemId, rawName);

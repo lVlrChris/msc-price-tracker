@@ -1,0 +1,31 @@
+import { and, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import type { ItemRef } from '../shared/types.js';
+import { itemNameMatches, priceRecords } from './schema.js';
+
+// Which listings belong to an item, the way Lookup groups them, for Drizzle queries that
+// join price_records with a left join on item_name_matches.
+
+// A listing's item: the one its tooltip showed first, else its name's match. Null when
+// neither exists, e.g. a cut-off name that fits several items and wasn't hovered yet.
+export const listingItemId = sql<
+  number | null
+>`coalesce(${priceRecords.itemId}, ${itemNameMatches.itemId})`;
+
+// The raw name, only for listings without an item: those group by it.
+export const listingRawName = sql<
+  string | null
+>`case when ${listingItemId} is null then ${priceRecords.itemNameRaw} end`;
+
+// Listings of any of these items: by item id, or by raw name for an ItemRef without one.
+// `undefined` for no items, which and() leaves out.
+export function ofItems(refs: ItemRef[]): SQL | undefined {
+  const ids = refs.flatMap((ref) => (ref.itemId !== null ? [ref.itemId] : []));
+  const names = refs.flatMap((ref) => (ref.itemId === null ? [ref.name] : []));
+  // `undefined` drops out of and()/or(), so an empty list adds no condition.
+  return or(
+    ids.length > 0 ? inArray(listingItemId, ids) : undefined,
+    names.length > 0
+      ? and(isNull(listingItemId), inArray(priceRecords.itemNameRaw, names))
+      : undefined,
+  );
+}
