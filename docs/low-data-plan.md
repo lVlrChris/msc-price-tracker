@@ -1,6 +1,6 @@
 # Plan: low data
 
-Written 2026-11-01. Steps 1 to 3 built; step 4 waits for the verdict plan.
+Written 2026-11-01. Built.
 
 ## The idea
 
@@ -73,4 +73,4 @@ listings-only `THIN_DATA = 5` in `src/LookupView.tsx` and the "thin data" rule i
      read as "Low data: 5 listings"), and "⚠ Low data" opening the card's evidence line
      ("5 listings · 1 seller · seen on 1 of the last 7 days"). The old "too few" note is gone,
      and the list no longer shows a sold price as the lowest for items with none for sale.
-4. Switch the verdict plan's thin-data rule to `dataStrength` when that plan is built.
+4. Done: `verdict()` says nothing unless `dataStrength` says `'enough'`.

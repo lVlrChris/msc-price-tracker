@@ -19,6 +19,7 @@ import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
 import { findShop, MATCH_THRESHOLD } from './template-match';
+import { median, verdict } from './verdict';
 
 // Below this OCR score a reading gets the ⚠ mark: probably worth checking.
 const LOW_CONFIDENCE = 70;
@@ -645,6 +646,39 @@ function SoldCoin() {
   );
 }
 
+// Cheap or pricey: an arrow after the price, down or up, drawn like the other line icons.
+// Typical gets nothing, so the panel stays quiet and the arrows stand out.
+function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
+  if (row.price === null || row.soldOut) return null;
+  const context = names.contexts[itemKey(rowItem(row, names))];
+  if (!context) return null;
+  const each = row.price / (row.bundle ?? 1);
+  const found = verdict(each, context);
+  if (found === null || found === 'typical') return null;
+  const usual = median(context.unitPrices)!;
+  const percent = Math.round(Math.abs(each / usual - 1) * 100);
+  const what = found === 'cheap' ? `Cheap: ${percent}% below` : `Pricey: ${percent}% above`;
+  const tip = `${what} the usual ${formatMesos(Math.round(usual))}${row.bundle && row.bundle > 1 ? ' each' : ''} (${context.asking.count} listings this week)`;
+  return (
+    <span className={`verdict ${found}`} title={tip}>
+      <svg
+        width={16}
+        height={16}
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {found === 'cheap' ? <path d="M10 4v12M5 11l5 5 5-5" /> : <path d="M10 16V4M5 9l5-5 5 5" />}
+      </svg>
+      <span className="sr-only">{tip}</span>
+    </span>
+  );
+}
+
 // The name to show, and where it came from when it isn't exactly what OCR read.
 function shownName(row: ShopRow, names: Names): { name: string; note: string | null } {
   const tooltip = names.hovered[listingKey(row)]?.title;
@@ -691,6 +725,7 @@ function RowLine({ row, names }: { row: ShopRow; names: Names }) {
                 </span>
               ) : null}
             </span>
+            <VerdictArrow row={row} names={names} />
           </>
         )}
         <span className="confidence num">

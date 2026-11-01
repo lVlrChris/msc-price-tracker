@@ -1264,6 +1264,22 @@ td > button {
   color: var(--warn);
 }
 
+/* The verdict arrow: down for cheap in Cheap Green (a deal is what you scan for), up for
+   pricey in Cream Ink. Typical draws nothing. */
+.verdict {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.verdict.cheap {
+  color: var(--cheap);
+}
+
+.verdict.pricey {
+  color: var(--ink);
+}
+
 .scan-empty {
   flex: 1;
   margin: 0;

@@ -1,6 +1,6 @@
 # Plan: "cheap" or "expensive" on scanned prices
 
-Asked for while testing the scan panel. Written 2026-11-01. Not built yet.
+Asked for while testing the scan panel. Written 2026-11-01. Steps 1 to 3 built; step 4 waits for the item detail screen.
 
 ## The idea
 
@@ -41,12 +41,19 @@ wireframe shows; the panel can use the three words and the item screen the perce
 
 ## Steps
 
-1. A main-process function `priceContext(items)` returning, per item, the 7-day median
-   per unit, the listing count, and (for the percentile) the sorted per-unit prices or a
-   few percentile cut-offs. Written with Drizzle, like `listSessions`.
-2. A small pure function `verdict(pricePerUnit, context)` → `'cheap' | 'typical' |
-'pricey' | null`, with unit tests for the thresholds, stacks and thin data.
-3. Show it in the scan panel: a word after the price, latte for typical, and colour only
-   if DESIGN.md gets a meaning for it. Gold is taken (it means price) and apricot means
-   "don't trust this", so cheap/pricey need a decision in the design pass, not a guess.
+1. Done: `getPriceContext(items, excludeVisitId)` in `electron/price-context.ts`, written
+   with Drizzle. Per `ItemRef` (grouped like Lookup), the for-sale listings of the last 7
+   days: count, sellers, last seen, and the sorted prices per unit (float, so stacks keep
+   their fractions). Point 4 above is done by leaving out the **whole current shop visit**:
+   the row just saved, and also a seller's other identical listings in that shop, which
+   would otherwise judge each other. So the cache is per shop visit, not per scan: one
+   query per shop for the items it hasn't seen yet (point 6).
+2. Done: `verdict(unitPrice, context)` and `median()` in `src/verdict.ts`, with tests for
+   the 80% / 125% edges, stacks, too few listings and too few sellers (`dataStrength`).
+3. Done, with the impeccable skill. The user chose no word, just an arrow, "maybe colour
+   too": a 16px drawn arrow after the price, down in a new Cheap Green (`--cheap`,
+   #74c784, a lighter step of the bills drop's green) and up in Cream Ink. Typical, low
+   data and sold rows draw nothing. The arrow's title and screen-reader text carry the
+   word and the numbers: "Cheap: 31% below the usual 1,300 (5 listings this week)".
+   Checked through the real pipeline (stand-in game window, review database).
 4. Reuse it for the item detail screen's good-price check.
