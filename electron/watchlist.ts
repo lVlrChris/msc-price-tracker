@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import type { Watch, WatchChanges, WatchedItem, WatchlistEntry } from '../shared/types.js';
 import { getDb } from './db.js';
 import { listingItemId } from './item-group.js';
@@ -76,6 +76,7 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
   // For-sale listings of the watched items, ever: the window is applied per column below.
   const forSale = and(
     isNotNull(priceRecords.price),
+    isNull(priceRecords.excludedAt), // left out of the prices by you, like Lookup does
     eq(priceRecords.soldOut, false),
     inArray(listingItemId, ids),
   );
