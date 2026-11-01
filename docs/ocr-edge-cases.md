@@ -9,6 +9,18 @@ seller; the capture is in `%APPDATA%\ms-price-tracker\captures\session-N\`.
 Seen 2026-11-01 during a Free Market run: an item the seller wears (drawn over the shop
 window) covers part of the shop's title.
 
+**Found in session 31 (seller Meeker).** A round, animated sprite from the seller's
+character sits over the start of the title bar and hides almost the whole title. OCR
+reads the sprite as text, differently as it animates: `"fas"`, `"he \"` and `"a"`. That
+made three visits (97, 98, 99) for one shop, each saving the same 18 listings, so those
+items count three times. Captures, in `captures/session-31/`:
+
+- `2026-11-01T14-19-31-612Z` reads `"fas"`
+- `2026-11-01T14-19-33-364Z` reads `"he \"`
+- `2026-11-01T14-19-34-939Z` reads `"a"`
+
+The 18 duplicated listings in visits 98 and 99 need cleaning up once the fix is in.
+
 What to check with the capture:
 
 - **The title reading.** Garbage or a partial title is likely. The title and seller
