@@ -20,12 +20,12 @@ function App() {
   // Bumped when a scan ends, so the Sessions list loads again and shows it.
   const [sessionsVersion, setSessionsVersion] = useState(0)
 
-  // The scan panel closed: show its session, or setup when the panel ran into a problem.
+  // The scan panel closed: refresh Sessions, or show setup when the panel ran into a problem.
   useEffect(
     () =>
       window.shellApi.onMainShow((next) => {
-        if (next === 'sessions') {
-          setView('sessions')
+        // After End, stay where you are; Sessions shows the new scan next time it opens.
+        if (next === 'scan-ended') {
           setSessionsVersion((v) => v + 1)
         } else {
           setView({ setup: next === 'setup-window' ? 'window' : 'calibrate', purpose: 'scan' })

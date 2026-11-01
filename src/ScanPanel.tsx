@@ -354,7 +354,7 @@ export function ScanPanel() {
         <span className={live ? 'live-dot' : 'live-dot idle'} aria-hidden="true" />
         <strong className="scan-status">{status}</strong>
         {session ? <span className="num muted-text">{elapsed(session.startedAt, now)}</span> : null}
-        <button className="end" onClick={() => close('sessions')} disabled={phase === 'ending'}>
+        <button className="end" onClick={() => close('scan-ended')} disabled={phase === 'ending'}>
           <StopIcon size={14} /> End
         </button>
       </header>

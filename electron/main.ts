@@ -14,6 +14,7 @@ import type { SavedShop } from '../shared/types.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
+import { rememberBounds, savedWindow } from './window-bounds.js';
 import type { MainView } from '../shared/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,8 +24,8 @@ const preload = path.join(__dirname, 'preload.cjs');
 let mainWindow: BrowserWindow | null = null;
 // The session the scan panel is running, so closing the panel (even with its ✕) ends it.
 let panelSessionId: number | null = null;
-// What the main window shows when the panel closes: the scan's session, or setup again.
-let afterPanel: MainView = 'sessions';
+// Why the panel closed, for the main window: End, or a problem that needs setup.
+let afterPanel: MainView = 'scan-ended';
 // The last reading of each slot in the current shop visit, to tell which listing a
 // tooltip belongs to (hovered-listing.ts). Scans save one capture at a time.
 let slotMemory: SlotMemory | null = null;
@@ -47,9 +48,11 @@ app.on('second-instance', () => {
 protocol.registerSchemesAsPrivileged([{ scheme: ICON_SCHEME, privileges: { standard: true, secure: true } }]);
 
 function createWindow() {
+  const saved = savedWindow('main');
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
+    ...saved?.bounds, // where you left it last time
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: '#1b1512',
@@ -63,6 +66,9 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
+
+  if (saved?.maximized) mainWindow.maximize();
+  rememberBounds(mainWindow, 'main');
 
   // Closing the main window quits the app, so a scan panel left open would be orphaned.
   mainWindow.on('closed', () => {
@@ -86,7 +92,7 @@ function loadRenderer(window: BrowserWindow, hash?: string) {
 }
 
 function showScanPanel() {
-  afterPanel = 'sessions';
+  afterPanel = 'scan-ended';
   openScanPanel({ preload, load: (panel) => loadRenderer(panel, 'scan'), onClosed: scanPanelClosed });
 }
 
@@ -99,7 +105,7 @@ function scanPanelClosed() {
   if (!mainWindow) return;
   mainWindow.webContents.send('main:show', afterPanel);
   // Problems that need setup bring the main window forward; after End it just updates.
-  if (afterPanel !== 'sessions') {
+  if (afterPanel !== 'scan-ended') {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   }
@@ -192,11 +198,10 @@ void app.whenReady().then(() => {
   });
 
   ipcMain.handle('scan:open-panel', () => showScanPanel());
-  // From the panel: End (then the main window shows Sessions) or a problem that
-  // needs setup (pick the window again, recalibrate).
+  // From the panel: End, or a problem that needs setup (pick the window again, recalibrate).
   ipcMain.handle('scan:close-panel', (_event, next: unknown) => {
-    if (next !== 'sessions' && next !== 'setup-window' && next !== 'setup-calibrate') {
-      throw new Error('next must be sessions, setup-window or setup-calibrate');
+    if (next !== 'scan-ended' && next !== 'setup-window' && next !== 'setup-calibrate') {
+      throw new Error('next must be scan-ended, setup-window or setup-calibrate');
     }
     afterPanel = next;
     getScanPanel()?.close();

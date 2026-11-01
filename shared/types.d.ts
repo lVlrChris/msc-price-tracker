@@ -157,9 +157,9 @@ export type DataSummary = {
   lastScan: Date | null;
 };
 
-// What the main window shows when the scan panel closes: the history (after End), or
-// scan setup, when the panel couldn't find the game window or the shop.
-export type MainView = 'sessions' | 'setup-window' | 'setup-calibrate';
+// Why the scan panel closed: End ('scan-ended'; the main window stays as it is), or a
+// problem that needs scan setup (the game window or the shop couldn't be found).
+export type MainView = 'scan-ended' | 'setup-window' | 'setup-calibrate';
 
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {

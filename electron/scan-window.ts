@@ -1,31 +1,13 @@
-import { app, BrowserWindow, screen, type Rectangle } from 'electron';
-import fs from 'node:fs';
-import path from 'node:path';
+import { BrowserWindow, screen, type Rectangle } from 'electron';
+import { rememberBounds, savedWindow } from './window-bounds.js';
 
 // The scan panel: its own narrow window that sits beside the game while you scan.
-// It remembers where you put it; the first time it opens at the right of the screen.
+// It opens where you last put it; the first time, at the right of the screen.
 
 const DEFAULT_WIDTH = 360;
 const DEFAULT_HEIGHT = 780;
 
 let panel: BrowserWindow | null = null;
-
-function boundsFile(): string {
-  return path.join(app.getPath('userData'), 'scan-panel-bounds.json');
-}
-
-// The last position, if it is still on a connected screen (a monitor may be gone).
-function savedBounds(): Rectangle | null {
-  try {
-    const bounds = JSON.parse(fs.readFileSync(boundsFile(), 'utf8')) as Rectangle;
-    const visible = screen.getAllDisplays().some(({ workArea: a }) =>
-      bounds.x < a.x + a.width && bounds.x + bounds.width > a.x && bounds.y < a.y + a.height && bounds.y + bounds.height > a.y,
-    );
-    return visible ? bounds : null;
-  } catch {
-    return null;
-  }
-}
 
 function defaultBounds(): Rectangle {
   const { workArea } = screen.getPrimaryDisplay();
@@ -52,7 +34,7 @@ export function openScanPanel({ preload, load, onClosed }: OpenOptions): Browser
   }
 
   panel = new BrowserWindow({
-    ...(savedBounds() ?? defaultBounds()),
+    ...(savedWindow('scanPanel')?.bounds ?? defaultBounds()),
     minWidth: 320,
     minHeight: 420,
     title: 'Scanning · MapleStory Price Tracker',
@@ -68,9 +50,7 @@ export function openScanPanel({ preload, load, onClosed }: OpenOptions): Browser
   });
 
   const window = panel;
-  window.on('close', () => {
-    fs.writeFileSync(boundsFile(), JSON.stringify(window.getBounds()));
-  });
+  rememberBounds(window, 'scanPanel');
   window.on('closed', () => {
     panel = null;
     onClosed();
