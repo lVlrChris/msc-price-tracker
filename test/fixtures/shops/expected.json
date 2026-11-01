@@ -200,14 +200,10 @@
     "tooltip-bottom-row": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [
-        5
-      ],
+      "coveredSlots": [5],
       "tooltip": {
         "title": "Jr. Necki Skin",
-        "slots": [
-          5
-        ]
+        "slots": [5]
       },
       "rows": [
         {
@@ -250,17 +246,10 @@
     "tooltip-rows-3-6": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [
-        2,
-        3,
-        4,
-        5
-      ],
+      "coveredSlots": [2, 3, 4, 5],
       "tooltip": {
         "title": "Gloves Accuracy Scroll: Greater",
-        "slots": [
-          2
-        ]
+        "slots": [2]
       },
       "rows": [
         {
@@ -282,17 +271,10 @@
     "tooltip-rows-2-5": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [
-        1,
-        2,
-        3,
-        4
-      ],
+      "coveredSlots": [1, 2, 3, 4],
       "tooltip": {
         "title": "Overall Armor DEX Scroll: Greater",
-        "slots": [
-          1
-        ]
+        "slots": [1]
       },
       "rows": [
         {
@@ -314,14 +296,10 @@
     "cursor-touches-row-6": {
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
-      "coveredSlots": [
-        5
-      ],
+      "coveredSlots": [5],
       "tooltip": {
         "title": "Jr. Necki Skin",
-        "slots": [
-          5
-        ]
+        "slots": [5]
       },
       "rows": [
         {
@@ -414,17 +392,10 @@
     "selected-row-with-tooltip": {
       "title": "Claw att and random stuff",
       "seller": "Calbiin",
-      "coveredSlots": [
-        2,
-        3,
-        4,
-        5
-      ],
+      "coveredSlots": [2, 3, 4, 5],
       "tooltip": {
         "title": "Return Scroll to Sleepywood",
-        "slots": [
-          2
-        ]
+        "slots": [2]
       },
       "rows": [
         {
@@ -545,6 +516,347 @@
           "name": "Slime T-Shirt",
           "bundle": 1,
           "price": 35999,
+          "soldOut": false
+        }
+      ]
+    },
+    "seller-xspring": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": ":D",
+      "seller": "xSpring",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Blue Bandana",
+          "bundle": 1,
+          "price": 600,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Red Bandana",
+          "bundle": 1,
+          "price": 600,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Green Ghetto Beanie",
+          "bundle": 1,
+          "price": 600,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Hardwood Wand",
+          "bundle": 1,
+          "price": 2888,
+          "soldOut": true
+        },
+        {
+          "slot": 4,
+          "name": "Pet Equip Jump Scroll: Int...",
+          "bundle": 1,
+          "price": 9888,
+          "soldOut": true
+        },
+        {
+          "slot": 5,
+          "name": "One-Handed Sword Attac...",
+          "bundle": 1,
+          "price": 19999,
+          "soldOut": false
+        }
+      ]
+    },
+    "seller-niri": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "NX + Crates",
+      "seller": "Niri",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Halloween Mystery Fashi...",
+          "bundle": 11,
+          "price": 485000,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Halloween Mystery Fashi...",
+          "bundle": 11,
+          "price": 485000,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Halloween Mystery Fashi...",
+          "bundle": 11,
+          "price": 485000,
+          "soldOut": true
+        },
+        {
+          "slot": 3,
+          "name": "Founder's Mystery Fashio...",
+          "bundle": 11,
+          "price": 400000,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Cat Hat",
+          "bundle": 1,
+          "price": 20000,
+          "soldOut": true
+        },
+        {
+          "slot": 5,
+          "name": "Orange Baseball Jacket",
+          "bundle": 1,
+          "price": 18000,
+          "soldOut": false
+        }
+      ]
+    },
+    "seller-souless": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "jojo",
+      "seller": "Souless",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Founder's Mystery Fashio...",
+          "bundle": 11,
+          "price": 999999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Sabretooth",
+          "bundle": 1,
+          "price": 29999,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Brown Legolia",
+          "bundle": 1,
+          "price": 9999,
+          "soldOut": true
+        },
+        {
+          "slot": 3,
+          "name": "Garnet Ore",
+          "bundle": 1,
+          "price": 999,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Aquamarine Ore",
+          "bundle": 1,
+          "price": 999,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Emerald Ore",
+          "bundle": 1,
+          "price": 999,
+          "soldOut": false
+        }
+      ]
+    },
+    "seller-youknow69": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "Cheap Suits",
+      "seller": "youknow69",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Fireman's Axe",
+          "bundle": 1,
+          "price": 17999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Brown Matty",
+          "bundle": 1,
+          "price": 4999,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Iron Ore",
+          "bundle": 1,
+          "price": 399,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Iron Ore",
+          "bundle": 1,
+          "price": 399,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Bronze Ore",
+          "bundle": 1,
+          "price": 149,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Leather",
+          "bundle": 1,
+          "price": 110,
+          "soldOut": true
+        }
+      ]
+    },
+    "enhanced-item-before-hover": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "+10",
+      "seller": "SongFortune",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Cat's Eye",
+          "bundle": 1,
+          "price": 2999999,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Arc Staff",
+          "bundle": 1,
+          "price": 650000,
+          "soldOut": true
+        },
+        {
+          "slot": 2,
+          "name": "Niam",
+          "bundle": 1,
+          "price": 20000,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Niam",
+          "bundle": 1,
+          "price": 20000,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Bazlud",
+          "bundle": 1,
+          "price": 50000,
+          "soldOut": true
+        },
+        {
+          "slot": 5,
+          "name": "Emerald Fitted Mail",
+          "bundle": 1,
+          "price": 13000,
+          "soldOut": false
+        }
+      ]
+    },
+    "tooltip-orange-title": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "+10",
+      "seller": "SongFortune",
+      "coveredSlots": [0, 1, 2, 3, 4, 5],
+      "tooltip": {
+        "title": "Cat's Eye (+5)",
+        "slots": [0]
+      },
+      "rows": []
+    },
+    "tooltip-sailor-hat": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "NX + Crates",
+      "seller": "Niri",
+      "coveredSlots": [],
+      "tooltip": {
+        "title": "Sailor Hat",
+        "slots": [2]
+      },
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Purple Dorothy Dress",
+          "bundle": 1,
+          "price": 18000,
+          "soldOut": true
+        },
+        {
+          "slot": 1,
+          "name": "Black Enamel Shoes",
+          "bundle": 1,
+          "price": 19000,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Sailor Hat",
+          "bundle": 1,
+          "price": 19000,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Octopus Leg",
+          "bundle": 1,
+          "price": 20,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Brown Winter Hat",
+          "bundle": 1,
+          "price": 825,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Yellow Square",
+          "bundle": 1,
+          "price": 3999,
           "soldOut": false
         }
       ]

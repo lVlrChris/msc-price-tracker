@@ -19,7 +19,13 @@ function summarize(reading) {
     seller: reading.seller,
     coveredSlots: reading.coveredSlots,
     tooltip: reading.tooltip,
-    rows: reading.rows.map(({ slot, name, bundle, price, soldOut }) => ({ slot, name, bundle, price, soldOut })),
+    rows: reading.rows.map(({ slot, name, bundle, price, soldOut }) => ({
+      slot,
+      name,
+      bundle,
+      price,
+      soldOut,
+    })),
   };
 }
 
@@ -29,7 +35,9 @@ function differences(expected, actual) {
   const lines = [];
   for (const field of ['title', 'seller', 'coveredSlots', 'tooltip']) {
     if (field in expected && !isDeepStrictEqual(expected[field], actual[field])) {
-      lines.push(`${field}: expected ${JSON.stringify(expected[field])}, got ${JSON.stringify(actual[field])}`);
+      lines.push(
+        `${field}: expected ${JSON.stringify(expected[field])}, got ${JSON.stringify(actual[field])}`,
+      );
     }
   }
   const slots = new Set([...expected.rows, ...actual.rows].map((row) => row.slot));
@@ -37,7 +45,9 @@ function differences(expected, actual) {
     const want = expected.rows.find((row) => row.slot === slot);
     const got = actual.rows.find((row) => row.slot === slot);
     if (!isDeepStrictEqual(want, got)) {
-      lines.push(`row ${slot + 1}: expected ${JSON.stringify(want ?? 'nothing')}, got ${JSON.stringify(got ?? 'nothing')}`);
+      lines.push(
+        `row ${slot + 1}: expected ${JSON.stringify(want ?? 'nothing')}, got ${JSON.stringify(got ?? 'nothing')}`,
+      );
     }
   }
   return lines;
@@ -45,12 +55,19 @@ function differences(expected, actual) {
 
 // Captures of one shop in the order you'd take them: rows first seen uncovered, then
 // hovered one after another. Each tooltip must land on the listing it belongs to,
-// which the frame showing it hides. (All one visit, so visit id 1.)
-const HOVER_SEQUENCE = [
-  ['cursor-touches-row-6', null], // its hovered slot 5 hasn't been read yet: no answer
-  ['tooltip-rows-2-5', 'Overall Armor DEX Scroll...'],
-  ['tooltip-rows-3-6', 'Gloves Accuracy Scroll: G...'],
-  ['tooltip-bottom-row', 'Jr. Necki Skin'],
+// which the frame showing it hides. Each sequence is one shop visit.
+const HOVER_SEQUENCES = [
+  [
+    ['cursor-touches-row-6', null], // its hovered slot 5 hasn't been read yet: no answer
+    ['tooltip-rows-2-5', 'Overall Armor DEX Scroll...'],
+    ['tooltip-rows-3-6', 'Gloves Accuracy Scroll: G...'],
+    ['tooltip-bottom-row', 'Jr. Necki Skin'],
+  ],
+  [
+    ['enhanced-item-before-hover', null],
+    ['tooltip-orange-title', "Cat's Eye"], // an enhanced item's title is orange and ends in "(+5)"
+  ],
+  [['tooltip-sailor-hat', 'Sailor Hat']],
 ];
 
 // The pixels as the scan panel sends them: R, G, B, A, like a canvas. NativeImage gives
@@ -67,18 +84,29 @@ function read(name) {
   return readShop(toNativeImage(asRgba(image)), shops[name]?.origin ?? origin);
 }
 
-async function checkHoverSequence() {
+async function checkHoverSequences() {
+  let failures = 0;
+  for (const [index, sequence] of HOVER_SEQUENCES.entries())
+    failures += await checkHoverSequence(sequence, index + 1);
+  return failures;
+}
+
+async function checkHoverSequence(sequence, visitId) {
   let memory = null;
   let failures = 0;
-  for (const [name, want] of HOVER_SEQUENCE) {
+  for (const [name, want] of sequence) {
     const reading = await read(name);
-    memory = rememberRows(memory, 1, reading.rows);
-    const got = reading.tooltip ? (hoveredListing(reading.tooltip, memory.rows)?.name ?? null) : null;
+    memory = rememberRows(memory, visitId, reading.rows);
+    const got = reading.tooltip
+      ? (hoveredListing(reading.tooltip, memory.rows)?.name ?? null)
+      : null;
     if (got === want) {
       console.log(`  ok    hover ${name}: ${got ?? 'no answer'}`);
     } else {
       failures++;
-      console.log(`  FAIL  hover ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+      console.log(
+        `  FAIL  hover ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`,
+      );
     }
   }
   return failures;
@@ -99,7 +127,9 @@ app.whenReady().then(async () => {
     }
   }
   const total = Object.keys(shops).length;
-  console.log(`\n${total - failures}/${total} shops read correctly in ${Date.now() - started} ms\n`);
-  const hoverFailures = await checkHoverSequence();
+  console.log(
+    `\n${total - failures}/${total} shops read correctly in ${Date.now() - started} ms\n`,
+  );
+  const hoverFailures = await checkHoverSequences();
   app.exit(failures === 0 && hoverFailures === 0 ? 0 : 1);
 });
