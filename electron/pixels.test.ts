@@ -15,9 +15,10 @@ type Expected = {
     string,
     {
       origin?: Point; // fixtures cut from a different calibration carry their own
-      coveredSlots: number[];
-      tooltip: { title: string; slots: number[] } | null;
-      rows: { slot: number; soldOut: boolean }[];
+      // Left out by fixtures that are only there for their seller name: not checked then.
+      coveredSlots?: number[];
+      tooltip?: { title: string; slots: number[] } | null;
+      rows?: { slot: number; soldOut: boolean }[];
     }
   >;
 };
@@ -26,6 +27,13 @@ const expected: Expected = JSON.parse(
 );
 const { origin } = expected;
 const originOf = (name: string): Point => expected.shops[name].origin ?? origin;
+
+// The fixtures that set this field, as [name, value] pairs for it.each.
+function fixturesWith<K extends 'coveredSlots' | 'tooltip' | 'rows'>(field: K) {
+  return Object.entries(expected.shops)
+    .filter(([, shop]) => field in shop)
+    .map(([name, shop]) => [name, shop[field]!] as const);
+}
 
 // PNG files decode to R, G, B, A; the app's frames are B, G, R, A (Windows' order).
 function loadFixture(name: string): Bitmap {
@@ -43,8 +51,8 @@ function coveredSlots(bitmap: Bitmap, at: Point): number[] {
 
 describe('rowIsCovered', () => {
   // it.each runs the same test once per fixture; $0 puts the name in the test title.
-  it.each(Object.entries(expected.shops))('finds the covered rows in %s', (name, shop) => {
-    expect(coveredSlots(loadFixture(name), originOf(name))).toEqual(shop.coveredSlots);
+  it.each(fixturesWith('coveredSlots'))('finds the covered rows in %s', (name, slots) => {
+    expect(coveredSlots(loadFixture(name), originOf(name))).toEqual(slots);
   });
 
   it('does not treat a clicked (orange) row as covered', () => {
@@ -53,18 +61,18 @@ describe('rowIsCovered', () => {
 });
 
 describe('isSoldOut', () => {
-  it.each(Object.entries(expected.shops))('marks the greyed-out rows in %s', (name, shop) => {
+  it.each(fixturesWith('rows'))('marks the greyed-out rows in %s', (name, rows) => {
     const bitmap = loadFixture(name);
-    for (const row of shop.rows) {
+    for (const row of rows) {
       expect(isSoldOut(bitmap, originOf(name), row.slot), `slot ${row.slot}`).toBe(row.soldOut);
     }
   });
 });
 
 describe('findTooltip', () => {
-  it.each(Object.entries(expected.shops))('finds the tooltip in %s, if any', (name, shop) => {
+  it.each(fixturesWith('tooltip'))('finds the tooltip in %s, if any', (name, tooltip) => {
     const box = findTooltip(loadFixture(name), originOf(name));
-    expect(box && tooltipSlots(box)).toEqual(shop.tooltip?.slots ?? null);
+    expect(box && tooltipSlots(box)).toEqual(tooltip?.slots ?? null);
   });
 
   it('finds the whole box, also where the cursor covers its corner', () => {
