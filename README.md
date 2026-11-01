@@ -214,8 +214,11 @@ npm run test:ocr  # integration test: real OCR on every shop fixture via Electro
 ```
 
 - `test/fixtures/shops/` holds shop crops from real game frames (tooltips, cursor,
-  selected row, sold-out items, an empty slot) and `expected.json` with their verified
-  readings. To cover a new problem case, add its PNG and expected reading there.
+  selected row, sold-out items, an empty slot) and `expected.json` with their readings,
+  checked by eye. To cover a new problem case, add its PNG and expected reading there.
+  Where OCR consistently misreads the screen, the reading stays and the screen's text is
+  noted in `sellerOnScreen` or `nameOnScreen`: a seller only needs to read the same way
+  every time. All fixtures showing one seller must read the same name.
 - Logic that needs no Electron or database lives in pure modules (`parsing.ts`,
   `listings.ts`, `pixels.ts`, `shop-layout.ts`) so Vitest can load it directly.
 

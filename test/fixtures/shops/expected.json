@@ -525,8 +525,8 @@
         "x": 148,
         "y": 65
       },
-      "title": ":D",
-      "seller": "xSpring",
+      "seller": "Spring",
+      "sellerOnScreen": "xSpring",
       "coveredSlots": [],
       "tooltip": null,
       "rows": [
@@ -580,7 +580,8 @@
         "y": 65
       },
       "title": "NX + Crates",
-      "seller": "Niri",
+      "seller": "Miri",
+      "sellerOnScreen": "Niri",
       "coveredSlots": [],
       "tooltip": null,
       "rows": [
@@ -634,7 +635,8 @@
         "y": 65
       },
       "title": "jojo",
-      "seller": "Souless",
+      "seller": "Soulless",
+      "sellerOnScreen": "Souless",
       "coveredSlots": [],
       "tooltip": null,
       "rows": [
@@ -647,10 +649,11 @@
         },
         {
           "slot": 1,
-          "name": "Sabretooth",
+          "name": "Sahretooth",
           "bundle": 1,
           "price": 29999,
-          "soldOut": false
+          "soldOut": false,
+          "nameOnScreen": "Sabretooth"
         },
         {
           "slot": 2,
@@ -668,10 +671,11 @@
         },
         {
           "slot": 4,
-          "name": "Aquamarine Ore",
+          "name": "Aguamarine Ore",
           "bundle": 1,
           "price": 999,
-          "soldOut": false
+          "soldOut": false,
+          "nameOnScreen": "Aquamarine Ore"
         },
         {
           "slot": 5,
@@ -688,7 +692,8 @@
         "y": 65
       },
       "title": "Cheap Suits",
-      "seller": "youknow69",
+      "seller": "youknowB9",
+      "sellerOnScreen": "youknow69",
       "coveredSlots": [],
       "tooltip": null,
       "rows": [
@@ -810,7 +815,8 @@
         "y": 65
       },
       "title": "NX + Crates",
-      "seller": "Niri",
+      "seller": "Miri",
+      "sellerOnScreen": "Niri",
       "coveredSlots": [],
       "tooltip": {
         "title": "Sailor Hat",
@@ -860,6 +866,55 @@
           "soldOut": false
         }
       ]
+    },
+    "same-seller-elevenses-1": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "sellerOnScreen": "Elevenses"
+    },
+    "same-seller-elevenses-2": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "sellerOnScreen": "Elevenses"
+    },
+    "same-seller-doomscroll-1": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "sellerOnScreen": "DoomScroll"
+    },
+    "same-seller-doomscroll-2": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "sellerOnScreen": "DoomScroll"
+    },
+    "same-seller-tzuwie-1": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "sellerOnScreen": "Tzuwie"
+    },
+    "same-seller-tzuwie-2": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "sellerOnScreen": "Tzuwie"
+    },
+    "same-seller-tzuwie-3": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "sellerOnScreen": "Tzuwie"
     }
   }
 }

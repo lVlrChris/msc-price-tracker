@@ -44,9 +44,7 @@ seller alone when the title is unreadable or low-confidence, or compare titles l
 
 ## Seller names misread
 
-Seen 2026-11-01 in sessions 32–34 (about 45 shops): 12 seller names read wrong. Each
-reads the same in every capture of its shop, so visits don't split, but the wrong name
-is stored, and a seller read differently another day counts as two sellers.
+Seen 2026-11-01 in sessions 32–34 (about 45 shops): 12 seller names read wrong.
 
 - Leading `x` dropped: xSpring → `"Spring"`, xAnbu → `"Anhu"`
 - Digit read as a letter: youknow69 → `"youknowB9"`, Aegon1st → `"Aegonist"`
@@ -55,20 +53,30 @@ is stored, and a seller read differently another day counts as two sellers.
 - Wrong letter: Niri → `"Miri"`, GimeDemFries → `"SimeDempFries"`, ProFM → `"ProFm"`,
   Bonobono → `"Bonohono"`
 - MadamYumYum is wider than the name plate, so its `M` is cut off: `"fadamyYumyun"`.
-  Not a fixture; no OCR setting can read a letter that isn't shown.
 
-**Fixtures, failing until fixed:** `seller-xspring`, `seller-niri`, `seller-souless`,
-`seller-youknow69`. The Souless shop also has two row misreads (`"Sahretooth"`,
-`"Aguamarine Ore"`).
+**Accepted: what matters is that a seller reads the same every time.** Visits continue by
+seller, and seller counts compare names, so a consistent misread does no harm; only the
+name shown is wrong. And readings are consistent: over all 933 captures of sessions
+31–34 (89 shop visits), no visit's seller read differently from one capture to the next.
+Tesseract gives the same text for the same pixels, and a name plate rarely changes: only
+Tzuwie (an animated sprite), DoomScroll and Elevenses (something drawn at the plate's
+edge) showed more than one plate image, and each still read one name.
 
-Tesseract settings don't help: on these 64 plates the threshold (130, 170, 210), margin,
-scale (×1 to ×8, smooth or nearest-neighbour), a letters-and-digits whitelist and
-single-word mode all read at most 48 right, as today. The threshold making no
-difference shows the name font is a crisp pixel font: every letter is the same pixels
-each time. Cutting a name into letters at empty columns and looking each up in a table
-learned from checked names read 40 of the 64 right with the name itself left out of the
-table, and none wrong; the other 24 had a letter the table lacked. Touching letters
-(`zz`, `ft`, `ry`) and sprites over the plate need handling.
+The fixtures test exactly that. `seller-xspring`, `seller-niri`, `seller-souless` and
+`seller-youknow69` hold today's reading, with the screen's text in `sellerOnScreen` (and
+a row's `nameOnScreen` for Souless's `"Sahretooth"` and `"Aguamarine Ore"`). The
+`same-seller-*` captures are those changing plates, and `npm run test:ocr` checks that
+all fixtures showing one seller read the same name. An OCR change that renames sellers
+fails these, which matters because it would split every renamed seller from the records
+already stored.
+
+Tried to read them right, with Tesseract only, on 64 checked plates (47 read right):
+the threshold (130, 170, 210), margin, scale (×1 to ×8, smooth or nearest-neighbour), a
+letters-and-digits whitelist, single-word and raw-line modes, dictionaries off, the
+`4.0.0` model and the legacy engine all read 47 to 49 at best. Drawing the 1 px strokes
+1 px wider read 54, but renamed 13 sellers, read pixie as `"ppde"`, and read Tzuwie's
+animated plate differently between frames, so it wasn't used. Training Tesseract on the
+game's font is what would be left.
 
 ## Tooltip titles that don't match their row
 

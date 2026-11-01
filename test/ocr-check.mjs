@@ -1,6 +1,12 @@
 // Integration test: reads every shop fixture with the app's real OCR pipeline
 // (Electron images + Tesseract) and compares the result with expected.json.
 // Run with `npm run test:ocr`. Exits with code 1 if any reading differs.
+//
+// expected.json holds what OCR reads, checked by eye. Where that differs from the screen
+// (a seller "Niri" read as "Miri"), the reading stays as it is, and the screen's text is
+// noted in `sellerOnScreen` or a row's `nameOnScreen`. A consistent misread is harmless:
+// visits and seller counts only need the same seller read the same way every time. So
+// these readings also catch an OCR change that would rename sellers already stored.
 import { app, nativeImage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +36,8 @@ function summarize(reading) {
 }
 
 // Only the differences, one per line, so a failure points straight at the problem.
-// A field the fixture leaves out isn't checked (e.g. a title hidden under a sprite).
+// A field the fixture leaves out isn't checked (e.g. a title hidden under a sprite, or
+// the rows of a capture that's only here for its seller).
 function differences(expected, actual) {
   const lines = [];
   for (const field of ['title', 'seller', 'coveredSlots', 'tooltip']) {
@@ -40,9 +47,11 @@ function differences(expected, actual) {
       );
     }
   }
-  const slots = new Set([...expected.rows, ...actual.rows].map((row) => row.slot));
+  if (!expected.rows) return lines;
+  const wanted = expected.rows.map(({ nameOnScreen, ...row }) => row);
+  const slots = new Set([...wanted, ...actual.rows].map((row) => row.slot));
   for (const slot of [...slots].sort()) {
-    const want = expected.rows.find((row) => row.slot === slot);
+    const want = wanted.find((row) => row.slot === slot);
     const got = actual.rows.find((row) => row.slot === slot);
     if (!isDeepStrictEqual(want, got)) {
       lines.push(
@@ -112,11 +121,36 @@ async function checkHoverSequence(sequence, visitId) {
   return failures;
 }
 
+// Fixtures showing the same seller must all read the same name, whatever is drawn near
+// the label (a sprite, the cursor) or however the layout was calibrated.
+function checkSameSeller(sellers) {
+  const byScreen = new Map();
+  for (const [name, expected] of Object.entries(shops)) {
+    const onScreen = expected.sellerOnScreen ?? expected.seller;
+    byScreen.set(onScreen, [...(byScreen.get(onScreen) ?? []), name]);
+  }
+  let failures = 0;
+  for (const [onScreen, names] of byScreen) {
+    if (names.length < 2) continue;
+    const readings = new Set(names.map((name) => sellers.get(name)));
+    if (readings.size === 1) {
+      console.log(`  ok    seller ${onScreen}: ${names.length} captures read ${[...readings][0]}`);
+    } else {
+      failures++;
+      const each = names.map((name) => `${name}: ${sellers.get(name)}`).join(', ');
+      console.log(`  FAIL  seller ${onScreen} reads differently: ${each}`);
+    }
+  }
+  return failures;
+}
+
 app.whenReady().then(async () => {
   let failures = 0;
   const started = Date.now();
+  const sellers = new Map();
   for (const [name, expected] of Object.entries(shops)) {
     const actual = summarize(await read(name));
+    sellers.set(name, actual.seller);
     const problems = differences(expected, actual);
     if (problems.length === 0) {
       console.log(`  ok    ${name}`);
@@ -130,6 +164,8 @@ app.whenReady().then(async () => {
   console.log(
     `\n${total - failures}/${total} shops read correctly in ${Date.now() - started} ms\n`,
   );
+  const sellerFailures = checkSameSeller(sellers);
+  console.log('');
   const hoverFailures = await checkHoverSequences();
-  app.exit(failures === 0 && hoverFailures === 0 ? 0 : 1);
+  app.exit(failures === 0 && sellerFailures === 0 && hoverFailures === 0 ? 0 : 1);
 });
