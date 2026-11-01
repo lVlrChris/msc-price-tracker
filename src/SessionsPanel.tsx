@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ScanSession } from '../shared/types'
+import type { ScanSession, ScanSessionSummary } from '../shared/types'
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -15,7 +15,7 @@ function duration(session: ScanSession): string {
 
 // History of scans. A session opens when you start scanning and closes when you stop.
 export function SessionsPanel() {
-  const [sessions, setSessions] = useState<ScanSession[] | null>(null)
+  const [sessions, setSessions] = useState<ScanSessionSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -38,6 +38,9 @@ export function SessionsPanel() {
             <tr>
               <th>Started</th>
               <th>Duration</th>
+              <th className="num-col">Shops</th>
+              <th className="num-col">Rows saved</th>
+              <th className="num-col">Sold</th>
               <th>Window</th>
             </tr>
           </thead>
@@ -46,6 +49,9 @@ export function SessionsPanel() {
               <tr key={session.id}>
                 <td>{session.startedAt.toLocaleString()}</td>
                 <td>{duration(session)}</td>
+                <td className="num num-col">{session.shops}</td>
+                <td className="num num-col">{session.rows}</td>
+                <td className="num num-col">{session.sold}</td>
                 <td>{session.sourceWindow ?? '—'}</td>
               </tr>
             ))}

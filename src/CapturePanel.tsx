@@ -89,6 +89,7 @@ export function CapturePanel() {
     target: CaptureFrame,
     shopTemplate: ShopTemplate,
     previousShopImage: string | null,
+    sessionId: number,
   ): Promise<DetectResult> => {
     const result = await findShop(target.image, shopTemplate)
     setMatch(result)
@@ -112,6 +113,7 @@ export function CapturePanel() {
     // A failed save shouldn't hide the prices that were read.
     try {
       const savedShop = await window.shellApi.saveShop({
+        sessionId,
         capturedAt: target.capturedAt,
         shopTitle: newReading.title,
         sellerName: newReading.seller,
@@ -163,7 +165,7 @@ export function CapturePanel() {
       while (scanningRef.current) {
         const newFrame = await stream.grab()
         setFrame(newFrame)
-        const result = await detect(newFrame, shopTemplate, previousShopImage)
+        const result = await detect(newFrame, shopTemplate, previousShopImage, session.id)
         previousShopImage = result.shopImage
         // Functional update: build on the latest stats, not on the copy this
         // function saw when it started.

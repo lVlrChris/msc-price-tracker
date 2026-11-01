@@ -10,7 +10,7 @@ import { listWindows } from './capture.js';
 import { readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
-import { listSessions, startSession, endSession } from './scan-sessions.js';
+import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,6 +18,17 @@ const __dirname = path.dirname(__filename);
 let mainWindow: BrowserWindow | null = null;
 
 dotenv.config();
+
+// One copy of the app at a time: a second launch just brings the first window forward.
+// Startup relies on this too: any scan session still open at launch must be a leftover.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0);
+}
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
 
 // item-icon:// serves item icons to the renderer. Declared before the app is ready, as
 // Electron requires; `standard` makes it parse like http (item-icon://item/2000000).
@@ -61,10 +72,27 @@ function handleDb(channel: string, listener: Parameters<typeof ipcMain.handle>[1
   });
 }
 
-// Brings the schema up to date, downloads the item list on the first start, and matches
-// scanned names that don't have an item yet (including ones saved before matching existed).
+// Closes sessions left open by a crash, once per start. A new scan must wait for this,
+// or the cleanup could close that scan's brand-new session too.
+let staleSessionsClosed: Promise<void> | null = null;
+function whenStaleSessionsClosed(): Promise<void> {
+  staleSessionsClosed ??= whenMigrated()
+    .then(closeStaleSessions)
+    .then((closed) => {
+      if (closed > 0) console.log(`Closed ${closed} scan session(s) left open by an earlier run`);
+    })
+    .catch((error: unknown) => {
+      staleSessionsClosed = null; // try again next time (e.g. the database was down)
+      throw error;
+    });
+  return staleSessionsClosed;
+}
+
+// Brings the schema up to date, closes leftover sessions, downloads the item list on the
+// first start, and matches scanned names that don't have an item yet.
 async function prepareDatabase() {
   await whenMigrated();
+  await whenStaleSessionsClosed();
   const imported = await importItemsIfEmpty();
   if (imported !== null) console.log(`Imported ${imported} items from maplestory.io`);
   const matched = await matchNewNames();
@@ -102,10 +130,11 @@ void app.whenReady().then(() => {
   ipcMain.handle('app:get-uptime', () => process.uptime());
 
   // Arguments from the renderer are untrusted input: check them before use.
-  handleDb('sessions:start', (_event, sourceWindow: unknown) => {
+  handleDb('sessions:start', async (_event, sourceWindow: unknown) => {
     if (sourceWindow !== null && typeof sourceWindow !== 'string') {
       throw new Error('sourceWindow must be a string or null');
     }
+    await whenStaleSessionsClosed();
     return startSession(sourceWindow);
   });
 
@@ -151,7 +180,10 @@ void app.whenReady().then(() => {
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
-    const { capturedAt, shopTitle, sellerName, shopImage, rows } = input as Record<string, unknown>;
+    const { sessionId, capturedAt, shopTitle, sellerName, shopImage, rows } = input as Record<string, unknown>;
+    if (typeof sessionId !== 'number' || !Number.isInteger(sessionId)) {
+      throw new Error('sessionId must be an integer');
+    }
     if (!(capturedAt instanceof Date) || Number.isNaN(capturedAt.getTime())) {
       throw new Error('capturedAt must be a valid Date');
     }
@@ -162,7 +194,7 @@ void app.whenReady().then(() => {
     if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isShopRow)) {
       throw new Error('rows must be a non-empty list of shop rows');
     }
-    const saved = await saveShopSnapshot({ capturedAt, shopTitle, sellerName, shopImage, rows });
+    const saved = await saveShopSnapshot({ sessionId, capturedAt, shopTitle, sellerName, shopImage, rows });
     // Match new names right away, without holding up the save or failing it.
     matchNewNames().catch((error) => console.error(error));
     return saved;

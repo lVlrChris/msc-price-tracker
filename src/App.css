@@ -861,3 +861,9 @@ td > button {
     position: static;
   }
 }
+
+/* Numbers in tables line up on the right. */
+th.num-col,
+td.num-col {
+  text-align: right;
+}

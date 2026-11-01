@@ -34,13 +34,15 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
   try {
     await client.query('BEGIN');
 
-    const session = await client.query<{ id: string }>(
-      'SELECT id FROM scan_sessions WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 1',
+    // The scan says which session it belongs to; only a session that is still running
+    // accepts new rows. (Checked inside the transaction, on the same connection.)
+    const sessionId = input.sessionId;
+    const session = await client.query<{ ended_at: Date | null }>(
+      'SELECT ended_at FROM scan_sessions WHERE id = $1',
+      [sessionId],
     );
-    if (session.rows.length === 0) {
-      throw new Error('No running scan session. Start one in the Scan sessions panel first.');
-    }
-    const sessionId = session.rows[0].id;
+    if (session.rows.length === 0) throw new Error(`Scan session ${sessionId} doesn't exist.`);
+    if (session.rows[0].ended_at) throw new Error(`Scan session ${sessionId} has already ended.`);
 
     // Seen this shop earlier in this session, recently enough? Then continue that visit.
     const latest = await client.query<{ id: string; last_seen_at: Date }>(

@@ -22,6 +22,13 @@ export type ScanSession = {
   sourceWindow: string | null;
 };
 
+// A session in the scan history, with what it collected.
+export type ScanSessionSummary = ScanSession & {
+  shops: number; // shop visits
+  rows: number; // price records saved
+  sold: number; // of those, sold-out listings
+};
+
 export type CaptureSource = {
   id: string;
   name: string;
@@ -84,6 +91,7 @@ export type ShopReading = {
 };
 
 export type SaveShopInput = {
+  sessionId: number; // the running scan's own session
   capturedAt: Date;
   shopTitle: string;
   sellerName: string;
@@ -147,5 +155,5 @@ export interface ShellApi {
   getUptime: () => Promise<number>;
   startSession: (sourceWindow: string | null) => Promise<ScanSession>;
   endSession: (id: number) => Promise<ScanSession>;
-  listSessions: () => Promise<ScanSession[]>;
+  listSessions: () => Promise<ScanSessionSummary[]>;
 }
