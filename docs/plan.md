@@ -45,7 +45,10 @@ chart, data bar) is done; the item screen is mostly built.
   step 2.
 - Done: chart ranges on the item screen, 24h (by the hour) / 7d / 30d; the figures stay on
   the week, as in the wireframe ("median · 7d").
-- Listing provenance drawer: shop, seller, session, raw OCR text.
+- Done: the listing drawer, from any row of the item screen's table: what OCR read on the
+  price line (with its confidence), the name OCR read and how it became the item, shop and
+  seller, when (and the scan session), and the visit's row count. The wireframe's row crop
+  and Edit / Exclude buttons come with step 2 (crops are only stored for flagged rows).
 - Done: Lookup groups listings by item (tooltip item, else the name's match), falling back to
   the raw name for listings with no item.
 - Shares its price comparison with [price-verdict-plan.md](price-verdict-plan.md).

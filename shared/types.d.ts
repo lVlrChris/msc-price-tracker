@@ -160,11 +160,21 @@ export type ItemListing = {
   confidence: number; // OCR's 0-100 score
   rawPrice: string; // exactly what OCR read on the price line
   nameRaw: string; // exactly what OCR read as the name
+  // How that name became this item: its hover tooltip, or the name's match. Null for a
+  // raw name with no item.
+  nameSource: 'tooltip' | 'exact' | 'prefix' | 'fuzzy' | 'manual' | null;
   seenAt: Date;
   seller: string;
   shopTitle: string;
   sessionId: number;
   visitId: number;
+};
+
+// The shop visit a listing was read in, for the listing drawer.
+export type ListingVisit = {
+  rows: number; // price records saved in that visit
+  startedAt: Date;
+  lastSeenAt: Date;
 };
 
 // What a scanned price is compared with (docs/price-verdict-plan.md): the item's for-sale
@@ -272,6 +282,7 @@ export interface ShellApi {
   // range: the window, for the item screen's chart; the Lookup card's week by default.
   getItemOverview: (item: ItemRef, range?: ChartRange) => Promise<ItemOverview>;
   getItemListings: (item: ItemRef, days: number) => Promise<ItemListing[]>;
+  getListingVisit: (visitId: number) => Promise<ListingVisit | null>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
   // Leaves out the visit's own listings, so a row isn't compared with itself.
   getPriceContext: (items: ItemRef[], excludeVisitId: number | null) => Promise<PriceContext[]>;

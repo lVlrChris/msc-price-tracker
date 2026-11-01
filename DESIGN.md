@@ -252,7 +252,7 @@ Depth is tonal first: Cocoa Deep for wells and chrome, Cocoa Ground for the page
 
 ### Shadow Vocabulary
 
-- **Card float** (`box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35)`): the item card and the first-run card only.
+- **Card float** (`box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35)`): the item card, the first-run card and the item screen's listing drawer.
 - **Tooltip float** (`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45)`): the chart tooltip.
 - **Selection ring** (`box-shadow: inset 0 0 0 1px #5fb8a6`): the selected list row. An inset stroke, not a lift.
 - **Tab underline** (`box-shadow: inset 0 -2px 0 #5fb8a6`): the active top-bar tab.
@@ -319,6 +319,7 @@ Opened from the Lookup card's "See all listings"; it replaces Lookup in the cont
 
 - **Answer card:** the Lookup card's content at full width (`ItemFigures`), led by a Latte back-arrow icon button before the item icon (Escape does the same; in a filled price box Escape clears the box first). The facts gain **Range**, cheapest to dearest asking price this week.
 - **Is this a good price?:** between the headline and the chart, ruled off with Hairlines: the question at 600, a 13rem price box ("Price each, e.g. 1.3m"; it reads 1,300,000, 1.3m, 300k), and the answer, "Cheaper than 70% of listings this week" at 600, with the scan panel's verdict arrow when it's cheap or pricey. On low data the box is disabled and the answer is the Low data mark: "Too few listings to judge · 2 listings from 1 seller this week". Empty, it says what it compares with.
+- **Listing drawer:** clicking a listing row (or its price, which is the row's button) opens a 380px drawer at the right, below the top bar: Roasted Panel, a Hairline left edge, the card float, sliding in over 180ms (not at all with reduced motion). "Listing" at 1rem/650 and a close icon button; the listing's price at 1.25rem; then Hairline-ruled facts, a Latte label column and the value with a Latte note under it: Price line (what OCR read, its confidence, Apricot with "worth checking" below 70), Name (what OCR read, and how it became the item: tooltip, exact, cut-off name completed, misread corrected), Shop and seller, Seen (time, age, scan session), Visit (rows read there, when). A Latte line says that correcting or excluding a reading comes with the To fix list. The open row keeps the Jade selection ring; Escape closes the drawer before it leaves the screen.
 - **Chart ranges:** 24h, 7d and 30d as small toggle buttons (active toggle) at the right above the chart, 7d first shown. They change only the chart; the figures stay on the week. 24h has a column per hour, labelled every third hour and "Now" (never two labels side by side); 30d labels every fifth day and "Today". Bands narrow with the columns (at most 45% of one). A range with nothing in it says "No listings in the last 24 hours." in Latte.
 - **Listings:** on the page ground below the card, not in another card. "Listings · last 7 days" at 1rem/650 with three toggle buttons at the right (For sale, Sold, Low confidence, each with its count in Latte; on is the active toggle, Jade border on Jade Tint). All on by default, since every listing counts in the figures. The table: price (drop or violet sold coin, Meso Gold or Latte when sold, "N for … · N/ea" for stacks, a lilac "sold" word), seller, shop (ellipsised), seen (age), and OCR confidence, Apricot below 70.
 

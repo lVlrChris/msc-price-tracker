@@ -32,6 +32,7 @@ const shellApi: ShellApi = {
   getDataSummary: () => ipcRenderer.invoke('items:summary'),
   getItemOverview: (item, range) => ipcRenderer.invoke('items:overview', item, range ?? '7d'),
   getItemListings: (item, days) => ipcRenderer.invoke('items:listings', item, days),
+  getListingVisit: (visitId) => ipcRenderer.invoke('items:listing-visit', visitId),
   resolveNames: (names) => ipcRenderer.invoke('items:resolve-names', names),
   getPriceContext: (items, excludeVisitId) =>
     ipcRenderer.invoke('items:price-context', items, excludeVisitId),

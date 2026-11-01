@@ -1,5 +1,5 @@
-import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
-import type { ItemListing, ItemRef } from '../shared/types.js';
+import { and, count, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import type { ItemListing, ItemRef, ListingVisit } from '../shared/types.js';
 import { getDb } from './db.js';
 import { ofItems } from './item-group.js';
 import { itemNameMatches, priceRecords, shopSnapshots, shopVisits } from './schema.js';
@@ -21,6 +21,9 @@ export async function getItemListings(
       confidence: priceRecords.ocrConfidence,
       rawPrice: priceRecords.rawPriceText,
       nameRaw: priceRecords.itemNameRaw,
+      // How the name became the item: a tooltip on this listing beats the name's match.
+      nameSource: sql<ItemListing['nameSource']>`case when ${priceRecords.itemId} is not null
+        then 'tooltip' else ${itemNameMatches.method} end`,
       seenAt: shopSnapshots.capturedAt,
       seller: shopVisits.sellerName,
       shopTitle: shopVisits.shopTitle,
@@ -40,4 +43,21 @@ export async function getItemListings(
     )
     .orderBy(desc(shopSnapshots.capturedAt), desc(priceRecords.id))
     .limit(limit);
+}
+
+// The shop visit a listing was read in, for the listing drawer: how many rows were read
+// there, and from when to when. Null if the visit is gone.
+export async function getListingVisit(visitId: number): Promise<ListingVisit | null> {
+  const [visit] = await getDb()
+    .select({
+      rows: count(priceRecords.id),
+      startedAt: shopVisits.startedAt,
+      lastSeenAt: shopVisits.lastSeenAt,
+    })
+    .from(shopVisits)
+    .leftJoin(shopSnapshots, eq(shopSnapshots.visitId, shopVisits.id))
+    .leftJoin(priceRecords, eq(priceRecords.snapshotId, shopSnapshots.id))
+    .where(eq(shopVisits.id, visitId))
+    .groupBy(shopVisits.id);
+  return visit ?? null;
 }

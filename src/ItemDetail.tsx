@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
-import type { ChartRange, ItemListing, ItemOverview, ItemRef, PriceContext } from '../shared/types';
+import type {
+  ChartRange,
+  ItemListing,
+  ItemOverview,
+  ItemRef,
+  ListingVisit,
+  PriceContext,
+} from '../shared/types';
 import { dataStrength } from './data-strength';
 import { formatAgo, formatMesos, formatMesosShort, parseMesos } from './format';
 import { countLabel, sellerLabel } from './headline';
-import { BackIcon, WarningIcon } from './icons';
+import { BackIcon, CloseIcon, WarningIcon } from './icons';
 import { ItemFigures } from './ItemFigures';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
@@ -43,6 +50,8 @@ export function ItemDetail({ item, watched, onToggleWatch, onBack }: Props) {
   const { itemId, name } = item;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The listing whose drawer is open (its row is selected in the table).
+  const [open, setOpen] = useState<ItemListing | null>(null);
 
   // Three questions at once: Promise.all waits for all of them, and fails if one does.
   useEffect(() => {
@@ -64,15 +73,17 @@ export function ItemDetail({ item, watched, onToggleWatch, onBack }: Props) {
     };
   }, [itemId, name]);
 
-  // Escape goes back, like the arrow. (In a filled price box it clears the box instead,
-  // and stops the key there: see PriceCheck.)
+  // Escape closes the listing drawer, or else goes back, like the arrow. (In a filled price
+  // box it clears the box instead, and stops the key there: see PriceCheck.)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onBack();
+      if (event.key !== 'Escape') return;
+      if (open) setOpen(null);
+      else onBack();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onBack]);
+  }, [open, onBack]);
 
   return (
     <div className="detail-page">
@@ -101,7 +112,8 @@ export function ItemDetail({ item, watched, onToggleWatch, onBack }: Props) {
         )}
       </article>
 
-      {loaded ? <ListingsTable listings={loaded.listings} /> : null}
+      {loaded ? <ListingsTable listings={loaded.listings} open={open} onOpen={setOpen} /> : null}
+      {open ? <ListingDrawer key={open.id} listing={open} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
@@ -273,7 +285,13 @@ type Filters = { forSale: boolean; sold: boolean; lowConfidence: boolean };
 // Every listing behind the figures, newest first. All of them count in the figures, so all
 // show by default; low-confidence ones carry an apricot score and can be hidden. (OCR's
 // score is a weak signal: most low-scored readings in real scans are right.)
-function ListingsTable({ listings }: { listings: ItemListing[] }) {
+type ListingsTableProps = {
+  listings: ItemListing[];
+  open: ItemListing | null; // the listing whose drawer is open
+  onOpen: (listing: ItemListing) => void;
+};
+
+function ListingsTable({ listings, open, onOpen }: ListingsTableProps) {
   const [show, setShow] = useState<Filters>({ forSale: true, sold: true, lowConfidence: true });
   const isLow = (l: ItemListing) => l.confidence < LOW_CONFIDENCE;
   const counts = {
@@ -325,7 +343,13 @@ function ListingsTable({ listings }: { listings: ItemListing[] }) {
           </thead>
           <tbody>
             {visible.map((l) => (
-              <ListingRow key={l.id} listing={l} low={isLow(l)} />
+              <ListingRow
+                key={l.id}
+                listing={l}
+                low={isLow(l)}
+                selected={open?.id === l.id}
+                onOpen={() => onOpen(l)}
+              />
             ))}
           </tbody>
         </table>
@@ -337,25 +361,55 @@ function ListingsTable({ listings }: { listings: ItemListing[] }) {
   );
 }
 
-function ListingRow({ listing: l, low }: { listing: ItemListing; low: boolean }) {
+// A listing's price as the table and drawer show it: the drop (or the sold coin), the
+// price, "N for ... · N/ea" for a stack, and "sold".
+function ListingPrice({ listing: l }: { listing: ItemListing }) {
   const stack = l.bundle !== null && l.bundle > 1;
   return (
-    <tr className={l.soldOut ? 'sold' : undefined}>
-      <td className="num-col">
-        <span className="listing-price">
-          {l.soldOut ? <SoldCoin /> : <MesoGlyph mesos={l.price} size={16} />}
-          <span className="num">
-            {stack ? <span className="muted-text">{l.bundle} for </span> : null}
-            <span className="price">{formatMesos(l.price)}</span>
-            {stack ? (
-              <span className="muted-text">
-                {' '}
-                · {formatMesosShort(Math.round(l.price / l.bundle!))}/ea
-              </span>
-            ) : null}
+    <span className="listing-price">
+      {l.soldOut ? <SoldCoin /> : <MesoGlyph mesos={l.price} size={16} />}
+      <span className="num">
+        {stack ? <span className="muted-text">{l.bundle} for </span> : null}
+        <span className="price">{formatMesos(l.price)}</span>
+        {stack ? (
+          <span className="muted-text">
+            {' '}
+            · {formatMesosShort(Math.round(l.price / l.bundle!))}/ea
           </span>
-          {l.soldOut ? <span className="sold-tag">sold</span> : null}
-        </span>
+        ) : null}
+      </span>
+      {l.soldOut ? <span className="sold-tag">sold</span> : null}
+    </span>
+  );
+}
+
+type ListingRowProps = {
+  listing: ItemListing;
+  low: boolean;
+  selected: boolean;
+  onOpen: () => void;
+};
+
+// A row opens its drawer: a click anywhere on it, or its price button from the keyboard.
+function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
+  const from = l.seller || 'an unknown seller';
+  return (
+    <tr
+      className={l.soldOut ? 'listing-row sold' : 'listing-row'}
+      aria-selected={selected}
+      onClick={onOpen}
+    >
+      <td className="num-col">
+        <button
+          className="row-open-button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+          aria-label={`Where the ${formatMesos(l.price)} listing from ${from} came from`}
+        >
+          <ListingPrice listing={l} />
+        </button>
       </td>
       <td>{l.seller || <span className="muted-text">unknown</span>}</td>
       <td className="shop-cell" title={l.shopTitle}>
@@ -366,5 +420,126 @@ function ListingRow({ listing: l, low }: { listing: ItemListing; low: boolean })
         {Math.round(l.confidence)}
       </td>
     </tr>
+  );
+}
+
+// How the scanned name became this item, in words.
+const NAME_SOURCES: Record<NonNullable<ItemListing['nameSource']>, string> = {
+  tooltip: 'from the hover tooltip',
+  exact: 'matched exactly',
+  prefix: 'a cut-off name, completed from the item list',
+  fuzzy: 'a misread name, corrected',
+  manual: 'matched by you',
+};
+
+function formatWhen(date: Date): string {
+  return date.toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+}
+
+function formatTime(date: Date): string {
+  return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+}
+
+// Where one listing came from (docs/wireframes.md, Listing provenance): what OCR read, how
+// the name became the item, the shop, the scan and the visit. Fixing or excluding a reading
+// comes with the To fix list.
+function ListingDrawer({ listing: l, onClose }: { listing: ItemListing; onClose: () => void }) {
+  const [visit, setVisit] = useState<ListingVisit | null | 'loading'>('loading');
+  const low = l.confidence < LOW_CONFIDENCE;
+
+  useEffect(() => {
+    let current = true;
+    window.shellApi
+      .getListingVisit(l.visitId)
+      .then((found) => {
+        if (current) setVisit(found);
+      })
+      .catch(() => {
+        if (current) setVisit(null);
+      });
+    return () => {
+      current = false;
+    };
+  }, [l.visitId]);
+
+  return (
+    <aside className="listing-drawer" role="dialog" aria-labelledby="listing-drawer-title">
+      <div className="drawer-head">
+        <h3 id="listing-drawer-title">Listing</h3>
+        <button className="icon-button" title="Close (Esc)" onClick={onClose} autoFocus>
+          <CloseIcon size={18} />
+          <span className="sr-only">Close</span>
+        </button>
+      </div>
+      <div className="drawer-price">
+        <ListingPrice listing={l} />
+      </div>
+      <dl className="drawer-facts">
+        <div>
+          <dt>Price line</dt>
+          <dd>
+            OCR read “{l.rawPrice}”
+            <span className={low ? 'drawer-note warn-text' : 'drawer-note'}>
+              confidence {Math.round(l.confidence)}
+              {low ? ', worth checking' : ''}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Name</dt>
+          <dd>
+            OCR read “{l.nameRaw}”
+            <span className="drawer-note">
+              {l.nameSource ? NAME_SOURCES[l.nameSource] : 'not matched to an item'}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Shop</dt>
+          <dd>
+            {l.shopTitle || 'Untitled shop'}
+            <span className="drawer-note">by {l.seller || 'an unknown seller'}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Seen</dt>
+          <dd>
+            {formatWhen(l.seenAt)}
+            <span className="drawer-note">
+              {formatAgo(l.seenAt)} · scan session #{l.sessionId}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Visit</dt>
+          <dd>
+            {visit === 'loading' ? (
+              <span className="muted-text">Loading…</span>
+            ) : visit === null ? (
+              <span className="muted-text">No longer stored</span>
+            ) : (
+              <>
+                {visit.rows} {visit.rows === 1 ? 'row' : 'rows'} read in this shop
+                <span className="drawer-note">
+                  {formatTime(visit.startedAt) === formatTime(visit.lastSeenAt)
+                    ? `at ${formatTime(visit.startedAt)}`
+                    : `${formatTime(visit.startedAt)}–${formatTime(visit.lastSeenAt)}`}
+                </span>
+              </>
+            )}
+          </dd>
+        </div>
+      </dl>
+      <p className="drawer-later muted-text">
+        Correcting a misread or leaving a reading out of the prices comes with the To fix list.
+      </p>
+    </aside>
   );
 }
