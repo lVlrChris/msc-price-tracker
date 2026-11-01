@@ -20,9 +20,12 @@ export function isKeepCaptureInput(value: unknown): value is KeepCaptureInput {
     Number.isInteger(input.sessionId) &&
     input.capturedAt instanceof Date &&
     isRgbaImage(input.shopImage) &&
-    typeof origin === 'object' && origin !== null &&
-    Number.isInteger(origin.x) && Number.isInteger(origin.y) &&
-    typeof input.reading === 'object' && input.reading !== null
+    typeof origin === 'object' &&
+    origin !== null &&
+    Number.isInteger(origin.x) &&
+    Number.isInteger(origin.y) &&
+    typeof input.reading === 'object' &&
+    input.reading !== null
   );
 }
 
@@ -40,7 +43,14 @@ export async function keepCapture(input: KeepCaptureInput): Promise<void> {
     seller,
     coveredSlots,
     tooltip,
-    rows: rows.map(({ slot, name, bundle, price, soldOut, confidence }) => ({ slot, name, bundle, price, soldOut, confidence })),
+    rows: rows.map(({ slot, name, bundle, price, soldOut, confidence }) => ({
+      slot,
+      name,
+      bundle,
+      price,
+      soldOut,
+      confidence,
+    })),
   };
   await fs.writeFile(path.join(folder, `${name}.json`), JSON.stringify(expected, null, 2));
 }

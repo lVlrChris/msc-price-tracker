@@ -8,7 +8,8 @@ const MAX_SIDE = 8192;
 export function isRgbaImage(value: unknown): value is RgbaImage {
   if (typeof value !== 'object' || value === null) return false;
   const image = value as Record<string, unknown>;
-  const side = (v: unknown) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= MAX_SIDE;
+  const side = (v: unknown) =>
+    Number.isInteger(v) && (v as number) > 0 && (v as number) <= MAX_SIDE;
   return (
     side(image.width) &&
     side(image.height) &&

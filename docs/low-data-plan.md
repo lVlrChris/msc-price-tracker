@@ -28,12 +28,12 @@ Listings alone mislead: one seller with ten identical rows is one opinion, not t
 
 A first guess, to tune on real data:
 
-| Level | Rule (last 7 days) |
-|---|---|
-| Enough | ≥ 3 sellers and ≥ 5 listings (or ≥ 5 sales for "Sold for") |
-| Low data | at least 1 listing, but below that |
-| Nothing recent | nothing in 7 days, but older data exists |
-| No data | never seen |
+| Level          | Rule (last 7 days)                                         |
+| -------------- | ---------------------------------------------------------- |
+| Enough         | ≥ 3 sellers and ≥ 5 listings (or ≥ 5 sales for "Sold for") |
+| Low data       | at least 1 listing, but below that                         |
+| Nothing recent | nothing in 7 days, but older data exists                   |
+| No data        | never seen                                                 |
 
 One shared, unit-tested function `dataStrength(counts)` decides this. It replaces the
 listings-only `THIN_DATA = 5` in `src/LookupView.tsx` and the "thin data" rule in

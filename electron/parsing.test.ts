@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parsePriceLine, cleanSellerName, cleanTooltipTitle } from './parsing.js';
+import {
+  parsePriceLine,
+  cleanSellerName,
+  cleanTooltipTitle,
+  withoutEnhancement,
+} from './parsing.js';
 
 describe('parsePriceLine', () => {
   it('reads bundle size and price', () => {
@@ -44,12 +49,28 @@ describe('cleanSellerName', () => {
 
 describe('cleanTooltipTitle', () => {
   it('drops the bullet, however OCR read it', () => {
-    expect(cleanTooltipTitle('~ Gloves Accuracy Scroll: Greater')).toBe('Gloves Accuracy Scroll: Greater');
+    expect(cleanTooltipTitle('~ Gloves Accuracy Scroll: Greater')).toBe(
+      'Gloves Accuracy Scroll: Greater',
+    );
     expect(cleanTooltipTitle('+ Return Scroll to Sleepywood')).toBe('Return Scroll to Sleepywood');
     expect(cleanTooltipTitle('“Jr. Necki Skin')).toBe('Jr. Necki Skin');
   });
 
   it('keeps names that start with a digit', () => {
     expect(cleanTooltipTitle('10 Arrows for Bow')).toBe('10 Arrows for Bow');
+  });
+});
+
+describe('withoutEnhancement', () => {
+  // Real readings of enhanced items' orange titles.
+  it('drops the enhancement level, however OCR read the brackets', () => {
+    expect(withoutEnhancement("Cat's Eye (+5)")).toBe("Cat's Eye");
+    expect(withoutEnhancement('Emerald Earrings {+3}')).toBe('Emerald Earrings');
+    expect(withoutEnhancement('Red Whip +5}')).toBe('Red Whip');
+  });
+
+  it('keeps names without one', () => {
+    expect(withoutEnhancement('Black Pao (M)')).toBe('Black Pao (M)');
+    expect(withoutEnhancement('Return Scroll to Sleepywood')).toBe('Return Scroll to Sleepywood');
   });
 });

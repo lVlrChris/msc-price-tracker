@@ -21,7 +21,9 @@ type Expected = {
     }
   >;
 };
-const expected: Expected = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'));
+const expected: Expected = JSON.parse(
+  fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'),
+);
 const { origin } = expected;
 const originOf = (name: string): Point => expected.shops[name].origin ?? origin;
 
@@ -34,7 +36,9 @@ function loadFixture(name: string): Bitmap {
 }
 
 function coveredSlots(bitmap: Bitmap, at: Point): number[] {
-  return Array.from({ length: ROWS.count }, (_, slot) => slot).filter((slot) => rowIsCovered(bitmap, at, slot));
+  return Array.from({ length: ROWS.count }, (_, slot) => slot).filter((slot) =>
+    rowIsCovered(bitmap, at, slot),
+  );
 }
 
 describe('rowIsCovered', () => {
@@ -65,7 +69,11 @@ describe('findTooltip', () => {
 
   it('finds the whole box, also where the cursor covers its corner', () => {
     // In the screenshot the box runs from x 108 to 395.
-    expect(findTooltip(loadFixture('tooltip-rows-2-5'), origin)).toEqual({ x: 108 - origin.x, y: 232 - origin.y, width: 288 });
+    expect(findTooltip(loadFixture('tooltip-rows-2-5'), origin)).toEqual({
+      x: 108 - origin.x,
+      y: 232 - origin.y,
+      width: 288,
+    });
   });
 
   it('finds the left edge over an orange (selected) row', () => {

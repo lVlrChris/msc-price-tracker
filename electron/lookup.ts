@@ -1,4 +1,10 @@
-import type { DataCounts, DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types.js';
+import type {
+  DataCounts,
+  DataSummary,
+  ItemOverview,
+  ItemRef,
+  ItemSummary,
+} from '../shared/types.js';
 import { getPool } from './db.js';
 
 // In a LIKE pattern, % and _ are wildcards and \ escapes them. Escape all three in
@@ -24,7 +30,11 @@ function counts(count: number, sellers: number, lastSeen: Date | null): DataCoun
 // One line per item, and one per raw name for listings without an item: recent ones
 // when search is null, otherwise those whose item name or scanned name contains it.
 // `days` is the window for the asking and sales counts.
-export async function listItems(search: string | null, limit = 20, days = 7): Promise<ItemSummary[]> {
+export async function listItems(
+  search: string | null,
+  limit = 20,
+  days = 7,
+): Promise<ItemSummary[]> {
   const pattern = search ? `%${escapeLike(search)}%` : null;
   const { rows } = await getPool().query<{
     name: string;
@@ -97,7 +107,11 @@ export async function listItems(search: string | null, limit = 20, days = 7): Pr
 // their calendar day rather than the database's UTC day.
 // `item` is a line from listItems: with an item id, every listing of that item; without,
 // the listings under that raw name that have no item.
-export async function getItemOverview(item: ItemRef, days: number, timeZone: string): Promise<ItemOverview> {
+export async function getItemOverview(
+  item: ItemRef,
+  days: number,
+  timeZone: string,
+): Promise<ItemOverview> {
   const pool = getPool();
   // IS NOT DISTINCT FROM is = that also counts null as equal to null.
   const ofItem = `${ITEM_ID} IS NOT DISTINCT FROM $1::int
@@ -130,7 +144,13 @@ export async function getItemOverview(item: ItemRef, days: number, timeZone: str
   );
 
   // percentile_cont(0.5) is the median: half the listings that day were cheaper.
-  const daily = await pool.query<{ day: Date; low: number; median: number; high: number; count: number }>(
+  const daily = await pool.query<{
+    day: Date;
+    low: number;
+    median: number;
+    high: number;
+    count: number;
+  }>(
     `SELECT date_trunc('day', s.captured_at, $4)                     AS day,
             min(p.price)                                             AS low,
             percentile_cont(0.5) WITHIN GROUP (ORDER BY p.price)     AS median,
@@ -171,7 +191,13 @@ export async function getItemOverview(item: ItemRef, days: number, timeZone: str
     shops: s.shops,
     daysSeen: s.days_seen,
     sold: s.sold,
-    daily: daily.rows.map((d) => ({ day: d.day, low: d.low, median: d.median, high: d.high, count: d.count })),
+    daily: daily.rows.map((d) => ({
+      day: d.day,
+      low: d.low,
+      median: d.median,
+      high: d.high,
+      count: d.count,
+    })),
     soldPrices: sold.rows.map((r) => ({ at: r.at, price: r.price })),
     asking: counts(s.listings - s.sold, s.asking_sellers, seen.asking),
     sales: counts(s.sold, s.sold_sellers, seen.sold),
@@ -180,7 +206,11 @@ export async function getItemOverview(item: ItemRef, days: number, timeZone: str
 
 // The numbers for the data bar at the bottom of the Lookup screen.
 export async function getDataSummary(): Promise<DataSummary> {
-  const { rows } = await getPool().query<{ listings: number; shops: number; last_scan: Date | null }>(
+  const { rows } = await getPool().query<{
+    listings: number;
+    shops: number;
+    last_scan: Date | null;
+  }>(
     `SELECT (SELECT count(*) FROM price_records WHERE price IS NOT NULL)::int AS listings,
             (SELECT count(DISTINCT seller_name) FROM shop_visits)::int    AS shops,
             (SELECT max(last_seen_at) FROM shop_visits)                   AS last_scan`,

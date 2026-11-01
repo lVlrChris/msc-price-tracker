@@ -1,30 +1,36 @@
-import { useEffect, useState } from 'react'
-import type { CaptureSource } from '../shared/types'
-import { DevPanel } from './DevPanel'
-import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName, saveKeepCaptures } from './scan-settings'
-import type { SetupStep } from './ScanSetup'
+import { useEffect, useState } from 'react';
+import type { CaptureSource } from '../shared/types';
+import { DevPanel } from './DevPanel';
+import {
+  findWindow,
+  loadKeepCaptures,
+  loadTemplate,
+  loadWindowName,
+  saveKeepCaptures,
+} from './scan-settings';
+import type { SetupStep } from './ScanSetup';
 
 type Props = {
-  onSetup: (step: SetupStep) => void
-}
+  onSetup: (step: SetupStep) => void;
+};
 
 // Settings: the game window and the shop calibration, and test data. Scan asks for the
 // first two on its own when they're missing; here you can change them any time.
 export function SettingsView({ onSetup }: Props) {
-  const windowName = loadWindowName()
-  const calibrated = loadTemplate() !== null
-  const [windows, setWindows] = useState<CaptureSource[] | null>(null)
-  const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures)
-  const [folderError, setFolderError] = useState<string | null>(null)
+  const windowName = loadWindowName();
+  const calibrated = loadTemplate() !== null;
+  const [windows, setWindows] = useState<CaptureSource[] | null>(null);
+  const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures);
+  const [folderError, setFolderError] = useState<string | null>(null);
 
   useEffect(() => {
     window.shellApi
       .listWindows()
       .then(setWindows)
-      .catch(() => setWindows([]))
-  }, [])
+      .catch(() => setWindows([]));
+  }, []);
 
-  const gameOpen = windows === null ? null : findWindow(windows, windowName) !== null
+  const gameOpen = windows === null ? null : findWindow(windows, windowName) !== null;
 
   return (
     <section className="settings" aria-labelledby="settings-title">
@@ -52,7 +58,9 @@ export function SettingsView({ onSetup }: Props) {
         <div className="setting">
           <dt>Shop calibration</dt>
           <dd>
-            <span className="setting-value">{calibrated ? 'Calibrated' : 'Not calibrated yet'}</span>
+            <span className="setting-value">
+              {calibrated ? 'Calibrated' : 'Not calibrated yet'}
+            </span>
             <span className="setting-help">
               Recalibrate when shops stop being found, e.g. after changing the game's resolution.
             </span>
@@ -76,15 +84,15 @@ export function SettingsView({ onSetup }: Props) {
                 type="checkbox"
                 checked={keepCaptures}
                 onChange={(e) => {
-                  setKeepCaptures(e.target.checked)
-                  saveKeepCaptures(e.target.checked)
+                  setKeepCaptures(e.target.checked);
+                  saveKeepCaptures(e.target.checked);
                 }}
               />
               <span className="setting-value">{keepCaptures ? 'On' : 'Off'}</span>
             </span>
             <span className="setting-help">
-              Saves every new shop capture with what was read from it, to turn into OCR test fixtures. About
-              200 KB each. Applies from the next scan.
+              Saves every new shop capture with what was read from it, to turn into OCR test
+              fixtures. About 200 KB each. Applies from the next scan.
             </span>
             {folderError ? <span className="setting-help invalid">{folderError}</span> : null}
           </dd>
@@ -93,7 +101,11 @@ export function SettingsView({ onSetup }: Props) {
               window.shellApi
                 .openCapturesFolder()
                 .then(() => setFolderError(null))
-                .catch((err) => setFolderError(`Couldn't open the folder: ${err instanceof Error ? err.message : err}`))
+                .catch((err) =>
+                  setFolderError(
+                    `Couldn't open the folder: ${err instanceof Error ? err.message : err}`,
+                  ),
+                )
             }
           >
             Open folder
@@ -106,5 +118,5 @@ export function SettingsView({ onSetup }: Props) {
         <DevPanel />
       </details>
     </section>
-  )
+  );
 }

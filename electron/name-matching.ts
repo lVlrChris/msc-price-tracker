@@ -1,7 +1,11 @@
 // Decides which item an OCR'd shop name means. Pure: no database, so it's unit-tested.
 
 export type CatalogItem = { id: number; name: string; isCash: boolean };
-export type NameMatch = { itemId: number; method: 'exact' | 'prefix' | 'fuzzy'; candidates: number };
+export type NameMatch = {
+  itemId: number;
+  method: 'exact' | 'prefix' | 'fuzzy';
+  candidates: number;
+};
 
 // One distinct name and every item carrying it, preferred item first.
 type Entry = { key: string; items: CatalogItem[] };
@@ -66,7 +70,11 @@ function pick(entry: Entry, method: NameMatch['method']): NameMatch {
 // The closest name within the allowed number of edits. Two different names equally
 // close is a guess we don't make: the name stays unmatched for you to fix. For a truncated
 // name that includes several full names sharing the same start.
-function fuzzy(target: string, keyOf: (entry: Entry) => string, catalog: Catalog): NameMatch | null {
+function fuzzy(
+  target: string,
+  keyOf: (entry: Entry) => string,
+  catalog: Catalog,
+): NameMatch | null {
   const allowed = Math.floor(target.length / CHARS_PER_EDIT);
   if (allowed === 0) return null;
 

@@ -1,9 +1,9 @@
-import type { ShellApi } from '../shared/types'
+import type { ShellApi } from '../shared/types';
 
 declare global {
   interface Window {
-    shellApi: ShellApi
+    shellApi: ShellApi;
   }
 }
 
-export {}
+export {};

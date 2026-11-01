@@ -6,23 +6,23 @@ pagination and an overlay-only UI.
 
 ## Built
 
-| Area | State |
-|---|---|
-| Stack | Electron + React + TypeScript, PostgreSQL in Docker, OpenCV.js (template matching), Tesseract.js (OCR), Drizzle ORM (schema in TypeScript, drizzle-kit migrations); existing queries still plain `pg` |
-| Capture | Window picker; native-resolution stream capture that works while the game is covered |
-| Detection | Calibration (shop + anchor), aligned to a built-in button image; shop found per frame |
-| Reading | Names, prices, bundles, title, seller, sold-out rows; rows covered by tooltips or the cursor are skipped; parallel, cached OCR |
-| Storage | Sessions → shop visits → snapshots → price records; duplicate rows skipped per visit (2 h gap) |
-| Scanning | Read-only: the user scrolls, the app watches, looking at every new frame (no interval). One scan = one session, closed on End, on closing the panel, or at the next start after a crash |
-| Shop visits | One visit per seller per session, so a title hidden by the seller's sprite can't split it (see [ocr-edge-cases.md](ocr-edge-cases.md)) |
-| Item names | Items table and name matching (exact, prefix, fuzzy), hover tooltips identify cut-off names per listing, item icons |
-| Main window | Meso Drops design (DESIGN.md). Tabs Lookup, Sessions, Settings; gold **Scan** button. Lookup: search, item list (one line per item), item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table |
-| Scan panel | Its own window beside the game, starts by itself. Current shop's rows in shop order with ✓ / ⚠ / covered marks, full names (tooltip or item list, OCR corrections shown), sold rows, counts, event log. Problems: no shop, no shop for 2 min, game minimised, window lost (it keeps looking) |
-| Setup | In the main window, only when something is missing: window picker (large previews), calibration on a full capture with a live test |
-| Settings | Game window, calibration, Keep captures (shop PNG + reading JSON for test fixtures), developer checks |
-| Windows | Both reopen where you left them |
-| Tests | Vitest unit tests (parsing, dedupe, pixel checks on real fixtures) and an OCR integration check (12 fixtures) |
-| Repo | Private on GitHub, one commit per change |
+| Area        | State                                                                                                                                                                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stack       | Electron + React + TypeScript, PostgreSQL in Docker, OpenCV.js (template matching), Tesseract.js (OCR), Drizzle ORM (schema in TypeScript, drizzle-kit migrations); existing queries still plain `pg`                                                                                        |
+| Capture     | Window picker; native-resolution stream capture that works while the game is covered                                                                                                                                                                                                         |
+| Detection   | Calibration (shop + anchor), aligned to a built-in button image; shop found per frame                                                                                                                                                                                                        |
+| Reading     | Names, prices, bundles, title, seller, sold-out rows; rows covered by tooltips or the cursor are skipped; parallel, cached OCR                                                                                                                                                               |
+| Storage     | Sessions → shop visits → snapshots → price records; duplicate rows skipped per visit (2 h gap)                                                                                                                                                                                               |
+| Scanning    | Read-only: the user scrolls, the app watches, looking at every new frame (no interval). One scan = one session, closed on End, on closing the panel, or at the next start after a crash                                                                                                      |
+| Shop visits | One visit per seller per session, so a title hidden by the seller's sprite can't split it (see [ocr-edge-cases.md](ocr-edge-cases.md))                                                                                                                                                       |
+| Item names  | Items table and name matching (exact, prefix, fuzzy), hover tooltips identify cut-off names per listing, item icons                                                                                                                                                                          |
+| Main window | Meso Drops design (DESIGN.md). Tabs Lookup, Sessions, Settings; gold **Scan** button. Lookup: search, item list (one line per item), item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table                                                              |
+| Scan panel  | Its own window beside the game, starts by itself. Current shop's rows in shop order with ✓ / ⚠ / covered marks, full names (tooltip or item list, OCR corrections shown), sold rows, counts, event log. Problems: no shop, no shop for 2 min, game minimised, window lost (it keeps looking) |
+| Setup       | In the main window, only when something is missing: window picker (large previews), calibration on a full capture with a live test                                                                                                                                                           |
+| Settings    | Game window, calibration, Keep captures (shop PNG + reading JSON for test fixtures), developer checks                                                                                                                                                                                        |
+| Windows     | Both reopen where you left them                                                                                                                                                                                                                                                              |
+| Tests       | Vitest unit tests (parsing, dedupe, pixel checks on real fixtures) and an OCR integration check (12 fixtures)                                                                                                                                                                                |
+| Repo        | Private on GitHub, one commit per change                                                                                                                                                                                                                                                     |
 
 ## Next, in order
 

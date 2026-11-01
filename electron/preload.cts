@@ -19,7 +19,8 @@ const shellApi: ShellApi = {
     return () => ipcRenderer.removeListener('main:show', handler);
   },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
-  readShop: (frameImage, layoutOrigin) => ipcRenderer.invoke('ocr:read-shop', frameImage, layoutOrigin),
+  readShop: (frameImage, layoutOrigin) =>
+    ipcRenderer.invoke('ocr:read-shop', frameImage, layoutOrigin),
   saveShop: (input) => ipcRenderer.invoke('shops:save', input),
   listItems: (search) => ipcRenderer.invoke('items:list', search),
   getDataSummary: () => ipcRenderer.invoke('items:summary'),

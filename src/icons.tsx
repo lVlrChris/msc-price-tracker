@@ -1,5 +1,5 @@
 // Small line icons in one style: 20px grid, 1.75 stroke, round caps.
-type IconProps = { size?: number }
+type IconProps = { size?: number };
 
 function Svg({ size = 18, children }: IconProps & { children: React.ReactNode }) {
   return (
@@ -16,7 +16,7 @@ function Svg({ size = 18, children }: IconProps & { children: React.ReactNode })
     >
       {children}
     </svg>
-  )
+  );
 }
 
 export function SearchIcon(props: IconProps) {
@@ -25,7 +25,7 @@ export function SearchIcon(props: IconProps) {
       <circle cx="8.5" cy="8.5" r="5.5" />
       <path d="m13 13 4.5 4.5" />
     </Svg>
-  )
+  );
 }
 
 export function ScanIcon(props: IconProps) {
@@ -33,7 +33,7 @@ export function ScanIcon(props: IconProps) {
     <Svg {...props}>
       <path d="M6 4.5v11l9-5.5z" fill="currentColor" />
     </Svg>
-  )
+  );
 }
 
 export function WarningIcon(props: IconProps) {
@@ -43,7 +43,7 @@ export function WarningIcon(props: IconProps) {
       <path d="M10 8.5v3.5" />
       <path d="M10 14.25v.25" />
     </Svg>
-  )
+  );
 }
 
 export function CheckIcon(props: IconProps) {
@@ -51,7 +51,7 @@ export function CheckIcon(props: IconProps) {
     <Svg {...props}>
       <path d="m4.5 10.5 3.5 3.5 7.5-8" />
     </Svg>
-  )
+  );
 }
 
 // A row the tracker couldn't see this time: an empty, hatched slot.
@@ -61,7 +61,7 @@ export function CoveredIcon(props: IconProps) {
       <rect x="3.5" y="3.5" width="13" height="13" rx="2" strokeDasharray="2.5 2.5" />
       <path d="m7 13 6-6" />
     </Svg>
-  )
+  );
 }
 
 export function StepIcon(props: IconProps) {
@@ -69,7 +69,7 @@ export function StepIcon(props: IconProps) {
     <Svg {...props}>
       <circle cx="10" cy="10" r="6.5" />
     </Svg>
-  )
+  );
 }
 
 export function CloseIcon(props: IconProps) {
@@ -77,7 +77,7 @@ export function CloseIcon(props: IconProps) {
     <Svg {...props}>
       <path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />
     </Svg>
-  )
+  );
 }
 
 export function RefreshIcon(props: IconProps) {
@@ -86,7 +86,7 @@ export function RefreshIcon(props: IconProps) {
       <path d="M15.5 9.5a5.5 5.5 0 1 1-1.6-3.9" />
       <path d="M15 3v3.5h-3.5" />
     </Svg>
-  )
+  );
 }
 
 export function StopIcon(props: IconProps) {
@@ -94,5 +94,5 @@ export function StopIcon(props: IconProps) {
     <Svg {...props}>
       <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" fill="currentColor" />
     </Svg>
-  )
+  );
 }

@@ -1,69 +1,71 @@
-import { useEffect, useState } from 'react'
-import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types'
-import { dataStrength } from './data-strength'
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format'
-import { SearchIcon, WarningIcon } from './icons'
-import { ItemIcon } from './ItemIcon'
-import { MesoGlyph } from './MesoGlyph'
-import { PriceChart } from './PriceChart'
+import { useEffect, useState } from 'react';
+import type { DataSummary, ItemOverview, ItemRef, ItemSummary } from '../shared/types';
+import { dataStrength } from './data-strength';
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
+import { SearchIcon, WarningIcon } from './icons';
+import { ItemIcon } from './ItemIcon';
+import { MesoGlyph } from './MesoGlyph';
+import { PriceChart } from './PriceChart';
 
-const SEARCH_DELAY_MS = 200
+const SEARCH_DELAY_MS = 200;
 
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return error instanceof Error ? error.message : String(error);
 }
 
 // Tells list lines apart: an item, or a raw name with no item. The prefixes keep an item
 // id from ever equalling a name.
 function itemKey(item: ItemRef): string {
-  return item.itemId !== null ? `item:${item.itemId}` : `name:${item.name}`
+  return item.itemId !== null ? `item:${item.itemId}` : `name:${item.name}`;
 }
 
 type Props = {
-  onScan: () => void
-}
+  onScan: () => void;
+};
 
 export function LookupView({ onScan }: Props) {
-  const [search, setSearch] = useState('')
-  const [items, setItems] = useState<ItemSummary[] | null>(null)
-  const [selected, setSelected] = useState<ItemRef | null>(null)
-  const [summary, setSummary] = useState<DataSummary | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('');
+  const [items, setItems] = useState<ItemSummary[] | null>(null);
+  const [selected, setSelected] = useState<ItemRef | null>(null);
+  const [summary, setSummary] = useState<DataSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     window.shellApi
       .getDataSummary()
       .then(setSummary)
-      .catch((err) => setError(errorText(err)))
-  }, [])
+      .catch((err) => setError(errorText(err)));
+  }, []);
 
   // Search once typing pauses, not on every keystroke. The cleanup runs when `search`
   // changes again: it cancels the pending timer, and marks this search as outdated so
   // a slow answer for an old search can't overwrite the answer for the newest one.
   useEffect(() => {
-    let current = true
+    let current = true;
     const timer = setTimeout(() => {
       window.shellApi
         .listItems(search.trim() || null)
         .then((result) => {
-          if (!current) return
-          setItems(result)
-          setError(null)
+          if (!current) return;
+          setItems(result);
+          setError(null);
           // Keep the selection while it's still in the list; otherwise show the first item.
-          setSelected((prev) => (prev && result.some((i) => itemKey(i) === itemKey(prev)) ? prev : (result[0] ?? null)))
+          setSelected((prev) =>
+            prev && result.some((i) => itemKey(i) === itemKey(prev)) ? prev : (result[0] ?? null),
+          );
         })
         .catch((err) => {
-          if (current) setError(errorText(err))
-        })
-    }, SEARCH_DELAY_MS)
+          if (current) setError(errorText(err));
+        });
+    }, SEARCH_DELAY_MS);
     return () => {
-      current = false
-      clearTimeout(timer)
-    }
-  }, [search])
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [search]);
 
-  const searching = search.trim() !== ''
-  const noDataYet = summary !== null && summary.listings === 0
+  const searching = search.trim() !== '';
+  const noDataYet = summary !== null && summary.listings === 0;
 
   return (
     <div className="lookup-page">
@@ -79,7 +81,7 @@ export function LookupView({ onScan }: Props) {
               autoFocus
             />
           </label>
-  
+
           {error ? (
             <div className="notice notice-error" role="alert">
               <WarningIcon />
@@ -90,7 +92,7 @@ export function LookupView({ onScan }: Props) {
               </div>
             </div>
           ) : null}
-  
+
           <h2>{searching ? `Results for “${search.trim()}”` : 'Recent'}</h2>
           {items === null && !error ? (
             <ul className="item-list" aria-busy="true">
@@ -108,7 +110,9 @@ export function LookupView({ onScan }: Props) {
                 <li key={itemKey(item)}>
                   <button
                     className="item-row"
-                    aria-current={selected && itemKey(item) === itemKey(selected) ? 'true' : undefined}
+                    aria-current={
+                      selected && itemKey(item) === itemKey(selected) ? 'true' : undefined
+                    }
                     onClick={() => setSelected(item)}
                   >
                     <span className="item-label">
@@ -130,7 +134,7 @@ export function LookupView({ onScan }: Props) {
             </ul>
           ) : null}
         </section>
-  
+
         <section className="lookup-card" aria-live="polite">
           {noDataYet ? (
             <FirstRun onScan={onScan} />
@@ -143,61 +147,69 @@ export function LookupView({ onScan }: Props) {
       <footer className="data-bar">
         {summary && summary.lastScan ? (
           <>
-            <span><b className="num">{summary.listings.toLocaleString('en-US')}</b> listings</span>
-            <span><b className="num">{summary.shops}</b> shops</span>
-            <span>last scan <b>{formatAgo(summary.lastScan)}</b></span>
+            <span>
+              <b className="num">{summary.listings.toLocaleString('en-US')}</b> listings
+            </span>
+            <span>
+              <b className="num">{summary.shops}</b> shops
+            </span>
+            <span>
+              last scan <b>{formatAgo(summary.lastScan)}</b>
+            </span>
           </>
         ) : (
           <span>No scans yet</span>
         )}
       </footer>
     </div>
-  )
+  );
 }
 
 // The evidence column: how many for-sale listings the last 7 days hold, and whether
 // that's too few to trust. The asking price leads until the low-data plan's step 3.
 function listEvidence(item: ItemSummary): string {
-  const { count } = item.asking
+  const { count } = item.asking;
   switch (dataStrength(item.asking)) {
     case 'enough':
-      return `${count} listings`
+      return `${count} listings`;
     case 'low':
-      return `${count} · too few`
+      return `${count} · too few`;
     case 'stale':
-      return 'none this week'
+      return 'none this week';
     case 'none':
-      return 'only sold'
+      return 'only sold';
   }
 }
 
 function ItemCard({ item }: { item: ItemRef }) {
   // Keyed by item: while a new item loads, the card shows its name, never the old numbers.
-  const key = itemKey(item)
-  const { itemId, name } = item
-  const [loaded, setLoaded] = useState<{ key: string; overview: ItemOverview; at: Date } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const key = itemKey(item);
+  const { itemId, name } = item;
+  const [loaded, setLoaded] = useState<{ key: string; overview: ItemOverview; at: Date } | null>(
+    null,
+  );
+  const [error, setError] = useState<string | null>(null);
 
   // Depends on itemId and name rather than `item`: a new search returns new objects
   // for the same line, which shouldn't reload the card.
   useEffect(() => {
-    let current = true
-    const ref = { itemId, name }
+    let current = true;
+    const ref = { itemId, name };
     window.shellApi
       .getItemOverview(ref)
       .then((overview) => {
-        if (current) setLoaded({ key: itemKey(ref), overview, at: new Date() })
+        if (current) setLoaded({ key: itemKey(ref), overview, at: new Date() });
       })
       .catch((err) => {
-        if (current) setError(errorText(err))
-      })
+        if (current) setError(errorText(err));
+      });
     return () => {
-      current = false
-    }
-  }, [itemId, name])
+      current = false;
+    };
+  }, [itemId, name]);
 
-  const current = loaded?.key === key ? loaded : null
-  const overview = current?.overview ?? null
+  const current = loaded?.key === key ? loaded : null;
+  const overview = current?.overview ?? null;
 
   return (
     <article className="item-card">
@@ -213,14 +225,16 @@ function ItemCard({ item }: { item: ItemRef }) {
       ) : (
         <>
           <p className="evidence-line">
-            {overview.listings} {overview.listings === 1 ? 'listing' : 'listings'} · {overview.shops}{' '}
-            {overview.shops === 1 ? 'shop' : 'shops'} · seen on {overview.daysSeen} of the last {overview.days} days
+            {overview.listings} {overview.listings === 1 ? 'listing' : 'listings'} ·{' '}
+            {overview.shops} {overview.shops === 1 ? 'shop' : 'shops'} · seen on {overview.daysSeen}{' '}
+            of the last {overview.days} days
           </p>
           {dataStrength(overview.asking) === 'low' ? (
             <p className="thin-note">
               <WarningIcon size={16} /> Only {overview.asking.count}{' '}
-              {overview.asking.count === 1 ? 'listing' : 'listings'} for sale from {overview.asking.sellers}{' '}
-              {overview.asking.sellers === 1 ? 'seller' : 'sellers'}: treat these numbers as a rough guide.
+              {overview.asking.count === 1 ? 'listing' : 'listings'} for sale from{' '}
+              {overview.asking.sellers} {overview.asking.sellers === 1 ? 'seller' : 'sellers'}:
+              treat these numbers as a rough guide.
             </p>
           ) : null}
 
@@ -251,7 +265,9 @@ function ItemCard({ item }: { item: ItemRef }) {
               <div>
                 <dt>Sold</dt>
                 <dd className="num">
-                  {overview.sold === 0 ? 'none seen' : `${overview.sold} ${overview.sold === 1 ? 'listing' : 'listings'}`}
+                  {overview.sold === 0
+                    ? 'none seen'
+                    : `${overview.sold} ${overview.sold === 1 ? 'listing' : 'listings'}`}
                 </dd>
               </div>
             </dl>
@@ -267,7 +283,7 @@ function ItemCard({ item }: { item: ItemRef }) {
         </>
       )}
     </article>
-  )
+  );
 }
 
 function FirstRun({ onScan }: Props) {
@@ -275,15 +291,23 @@ function FirstRun({ onScan }: Props) {
     <article className="item-card first-run">
       <MesoGlyph mesos={20_000_000} size={48} />
       <h2>No prices yet</h2>
-      <p className="muted-text">Prices come from shops you browse in the game. To collect your first ones:</p>
+      <p className="muted-text">
+        Prices come from shops you browse in the game. To collect your first ones:
+      </p>
       <ol>
         <li>
           Run MapleStory in a window and open any player shop, then{' '}
-          <button className="link" onClick={onScan}>start a scan</button>.
+          <button className="link" onClick={onScan}>
+            start a scan
+          </button>
+          .
         </li>
         <li>The first time, show the tracker which window is the game and where the shop sits.</li>
-        <li>Browse the Free Market and scroll through shops. The scan panel beside the game shows what it reads; prices appear here.</li>
+        <li>
+          Browse the Free Market and scroll through shops. The scan panel beside the game shows what
+          it reads; prices appear here.
+        </li>
       </ol>
     </article>
-  )
+  );
 }

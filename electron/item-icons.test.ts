@@ -51,7 +51,9 @@ describe('createIconStore', () => {
   });
 
   it('remembers icons that do not exist', async () => {
-    const fetchIcon = vi.fn(async () => new Response('Item does not have an icon', { status: 404 }));
+    const fetchIcon = vi.fn(
+      async () => new Response('Item does not have an icon', { status: 404 }),
+    );
     const store = createIconStore(dir, fetchIcon as typeof fetch);
     expect(await store.getIcon(99999999)).toBeNull();
     expect(await store.getIcon(99999999)).toBeNull();
@@ -59,7 +61,9 @@ describe('createIconStore', () => {
   });
 
   it('does not cache anything that is not a PNG', async () => {
-    const fetchIcon = vi.fn(async () => new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } }));
+    const fetchIcon = vi.fn(
+      async () => new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } }),
+    );
     const store = createIconStore(dir, fetchIcon as typeof fetch);
     expect(await store.getIcon(5)).toBeNull();
     expect(await fs.readdir(dir)).toEqual([]);

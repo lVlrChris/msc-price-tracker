@@ -7,15 +7,15 @@ in the order the measurements gave, plus continuous scanning instead of an inter
 
 One look while scrolling a shop, median ms, measured with `performance.now()` per stage:
 
-| Stage | Before | After | What changed |
-|---|---|---|---|
-| grab | 115 | 31 | Raw pixels (`getImageData`) instead of a PNG of the whole window |
-| find | 280 | 1 | Search around the last spot first; the anchor decoded once |
-| crop | 8 | 1 | Raw pixels |
-| read | 85 | 10 | Only the shop sent to main, as pixels; known rows come from the OCR cache |
-| save | 25 | 19 | |
-| **one look** | **~500** | **~60** | |
-| **between looks** | **~700** | **~71** | No wait after the work: the next look starts at the game's next frame |
+| Stage             | Before   | After   | What changed                                                              |
+| ----------------- | -------- | ------- | ------------------------------------------------------------------------- |
+| grab              | 115      | 31      | Raw pixels (`getImageData`) instead of a PNG of the whole window          |
+| find              | 280      | 1       | Search around the last spot first; the anchor decoded once                |
+| crop              | 8        | 1       | Raw pixels                                                                |
+| read              | 85       | 10      | Only the shop sent to main, as pixels; known rows come from the OCR cache |
+| save              | 25       | 19      |                                                                           |
+| **one look**      | **~500** | **~60** |                                                                           |
+| **between looks** | **~700** | **~71** | No wait after the work: the next look starts at the game's next frame     |
 
 So about 14 looks a second instead of 1.4. Reading quality didn't drop (no more unparsed or
 low-confidence rows than before), so frames caught mid-scroll don't seem to be a problem.
@@ -54,7 +54,7 @@ One look at the game in `runScan` (`src/ScanPanel.tsx`) does these steps, one af
 
 1. **Grab:** draw the whole window onto a canvas and encode it as a PNG (`toDataURL`).
 2. **Find the shop:** decode that PNG again, decode the anchor, slide the anchor over the
-   *whole* frame (`matchTemplate`). This runs on the scan panel's main thread.
+   _whole_ frame (`matchTemplate`). This runs on the scan panel's main thread.
 3. **Crop:** decode the frame once more, crop the shop, encode it as a PNG.
 4. **Read:** send the full-frame PNG (megabytes of text) to the main process, which decodes
    it yet again, then runs OCR on every row it hasn't read before.
@@ -79,7 +79,7 @@ They solve different problems.
   runs one piece of code at a time per thread, so `matchTemplate`, PNG encoding and hashing
   still block that thread while they run.
 - **Threads** (Web Workers in the renderer, `worker_threads` or a utility process in main)
-  run computation *at the same time* as other code.
+  run computation _at the same time_ as other code.
 
 OCR already runs off-thread: Tesseract.js uses 3–4 workers (`electron/ocr.ts`). What still runs
 on busy threads: PNG encoding and OpenCV matching in the scan panel, and decoding, cropping,
@@ -103,8 +103,8 @@ and **not waiting on a timer**, not from moving the same work elsewhere. Step 1 
    only where an image is stored (kept captures, crops of rows to fix).
 4. **Find the shop where it was last time.** The shop rarely moves. Match in a small area
    around its last position first, and search the full frame only when that fails.
-5. **Split the loop into a pipeline.** A *capture side* keeps looking and puts changed frames
-   in a queue. A *reading side* reads and saves them, in capture order. Saving no longer holds
+5. **Split the loop into a pipeline.** A _capture side_ keeps looking and puts changed frames
+   in a queue. A _reading side_ reads and saves them, in capture order. Saving no longer holds
    up the next read. Scrolling moves rows by whole slots and the OCR cache makes known rows
    free, so a queued frame usually costs only the one or two rows that are new.
    - Keep the queue bounded (e.g. 20 frames). When it's full, drop frames and log it, so

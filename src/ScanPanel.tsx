@@ -1,64 +1,73 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { CaptureSource, MainView, Point, ResolvedName, SavedShop, ScanSession, ShopReading, ShopRow } from '../shared/types'
-import { openCapture, type CaptureStream } from './capture'
-import { formatMesos, formatMesosShort } from './format'
-import { CheckIcon, CoveredIcon, StopIcon, WarningIcon } from './icons'
-import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image'
-import { MesoGlyph } from './MesoGlyph'
-import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings'
-import { findShop, MATCH_THRESHOLD } from './template-match'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import type {
+  CaptureSource,
+  MainView,
+  Point,
+  ResolvedName,
+  SavedShop,
+  ScanSession,
+  ShopReading,
+  ShopRow,
+} from '../shared/types';
+import { openCapture, type CaptureStream } from './capture';
+import { formatMesos, formatMesosShort } from './format';
+import { CheckIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
+import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
+import { MesoGlyph } from './MesoGlyph';
+import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
+import { findShop, MATCH_THRESHOLD } from './template-match';
 
 // Below this OCR score a reading gets the ⚠ mark: probably worth checking.
-const LOW_CONFIDENCE = 70
+const LOW_CONFIDENCE = 70;
 // Not finding a shop for this long usually means the calibration no longer fits.
-const NO_MATCH_ALERT_MS = 2 * 60 * 1000
+const NO_MATCH_ALERT_MS = 2 * 60 * 1000;
 // The game animates all the time; no new frame for this long means it's minimised.
-const FROZEN_MS = 10_000
+const FROZEN_MS = 10_000;
 // How often to look for the game window again after losing it.
-const WINDOW_RETRY_MS = 3000
+const WINDOW_RETRY_MS = 3000;
 // With no shop open, every look searches the whole window, the slowest step there is.
 // Searching once a second is quick enough to catch a shop as you open it.
-const NO_SHOP_WAIT_MS = 1000
+const NO_SHOP_WAIT_MS = 1000;
 // After an error, so a lasting one (shop partly off-screen) can't flood the log.
-const ERROR_WAIT_MS = 1000
+const ERROR_WAIT_MS = 1000;
 // The longest to wait for the game's next frame. A minimised game sends none; the
 // frozen check notices that.
-const FRAME_WAIT_MS = 500
+const FRAME_WAIT_MS = 500;
 // What OCR gets is the shop plus this much to its right and below: a hovered row's
 // tooltip can open past the shop window's edge.
-const TOOLTIP_MARGIN = 100
-const LOG_LENGTH = 4
+const TOOLTIP_MARGIN = 100;
+const LOG_LENGTH = 4;
 
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return error instanceof Error ? error.message : String(error);
 }
 
 // Waits, but wakes up early when the scan is stopped, so End never has to wait it out.
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    if (signal.aborted) return resolve()
+    if (signal.aborted) return resolve();
     const onAbort = () => {
-      clearTimeout(timer)
-      resolve()
-    }
+      clearTimeout(timer);
+      resolve();
+    };
     const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-    signal.addEventListener('abort', onAbort, { once: true })
-  })
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
 function elapsed(from: Date, now: Date): string {
-  const seconds = Math.max(0, Math.floor((now.getTime() - from.getTime()) / 1000))
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  const s = String(seconds % 60).padStart(2, '0')
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+  const seconds = Math.max(0, Math.floor((now.getTime() - from.getTime()) / 1000));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
 function clock(date: Date): string {
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 // What needs the user. The scan keeps going through all of these except not-calibrated.
@@ -68,71 +77,71 @@ type Problem =
   | { kind: 'frozen' } // the game window stopped updating: minimised?
   | { kind: 'window-lost' } // the game window is gone; looking for it again
   | { kind: 'not-calibrated' } // can't start without setup
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; message: string };
 
 // Problems that mean the shop on screen is no longer what the game shows.
-const STALE: Problem['kind'][] = ['no-shop', 'no-match', 'frozen', 'window-lost']
+const STALE: Problem['kind'][] = ['no-shop', 'no-match', 'frozen', 'window-lost'];
 
-type Visit = { id: number; title: string; seller: string; newRows: number }
+type Visit = { id: number; title: string; seller: string; newRows: number };
 
 // What the scan knows about the names it read: the item each name was matched to, and
 // the full names hover tooltips showed for listings in the current shop.
-type Names = { matched: Record<string, ResolvedName>; hovered: Record<string, string> }
+type Names = { matched: Record<string, ResolvedName>; hovered: Record<string, string> };
 
 // One listing, the same way the main process tells listings apart.
 function listingKey(row: ShopRow): string {
-  return `${row.name}|${row.bundle}|${row.price ?? row.rawPrice}`
+  return `${row.name}|${row.bundle}|${row.price ?? row.rawPrice}`;
 }
-type LogEntry = { id: number; at: Date; text: string; tone?: 'warn' | 'error' }
-type Phase = 'starting' | 'scanning' | 'stopped' | 'ending'
+type LogEntry = { id: number; at: Date; text: string; tone?: 'warn' | 'error' };
+type Phase = 'starting' | 'scanning' | 'stopped' | 'ending';
 
 // What the scan loop reports to the panel (all React state setters, in the end).
 type ScanUi = {
-  setProblem: (problem: Problem | null) => void
-  setReading: (reading: ShopReading) => void
-  setSession: (session: ScanSession) => void
-  setNow: (now: Date) => void
-  setPhase: Dispatch<SetStateAction<Phase>>
-  addLog: (text: string, tone?: LogEntry['tone']) => void
-  recordSave: (saved: SavedShop, reading: ShopReading) => void
-  setNames: (names: Names) => void
-}
+  setProblem: (problem: Problem | null) => void;
+  setReading: (reading: ShopReading) => void;
+  setSession: (session: ScanSession) => void;
+  setNow: (now: Date) => void;
+  setPhase: Dispatch<SetStateAction<Phase>>;
+  addLog: (text: string, tone?: LogEntry['tone']) => void;
+  recordSave: (saved: SavedShop, reading: ShopReading) => void;
+  setNames: (names: Names) => void;
+};
 
 // One scan, from finding the game window to ending the session. It lives outside the
 // component: it runs for minutes or hours and only reports to the screen through `ui`.
 async function runScan(stop: AbortSignal, ui: ScanUi) {
-  const template = loadTemplate()
-  const windowName = loadWindowName()
-  const keepCaptures = loadKeepCaptures() // for this whole scan
+  const template = loadTemplate();
+  const windowName = loadWindowName();
+  const keepCaptures = loadKeepCaptures(); // for this whole scan
   if (!template) {
-    ui.setProblem({ kind: 'not-calibrated' })
-    ui.setPhase('stopped')
-    return
+    ui.setProblem({ kind: 'not-calibrated' });
+    ui.setPhase('stopped');
+    return;
   }
 
-  let stream: CaptureStream | null = null
-  let started: ScanSession | null = null
-  let lost = false // the window went missing at some point; say so when it's back
-  let previousShop: ImageData | null = null // the shop's pixels when it was last read
-  let lastAnchor: Point | null = null // where the shop was last found; kept while it's closed
-  let lastMatchAt = Date.now()
-  let currentVisit: number | null = null
-  const matched: Names['matched'] = {}
-  const asked = new Set<string>() // names already looked up (matched or not)
-  let hovered: Names['hovered'] = {}
+  let stream: CaptureStream | null = null;
+  let started: ScanSession | null = null;
+  let lost = false; // the window went missing at some point; say so when it's back
+  let previousShop: ImageData | null = null; // the shop's pixels when it was last read
+  let lastAnchor: Point | null = null; // where the shop was last found; kept while it's closed
+  let lastMatchAt = Date.now();
+  let currentVisit: number | null = null;
+  const matched: Names['matched'] = {};
+  const asked = new Set<string>(); // names already looked up (matched or not)
+  let hovered: Names['hovered'] = {};
   // The last reading of each slot in this shop: the hovered row is hidden by its own
   // tooltip, so its listing comes from an earlier capture.
-  let slotRows = new Map<number, ShopRow>()
-  let seenShop = false
+  let slotRows = new Map<number, ShopRow>();
+  let seenShop = false;
 
   const loseWindow = () => {
-    stream?.close()
-    stream = null
-    previousShop = null
-    ui.setProblem({ kind: 'window-lost' })
-    if (!lost) ui.addLog('Lost the game window', 'warn')
-    lost = true
-  }
+    stream?.close();
+    stream = null;
+    previousShop = null;
+    ui.setProblem({ kind: 'window-lost' });
+    if (!lost) ui.addLog('Lost the game window', 'warn');
+    lost = true;
+  };
 
   try {
     // As fast as the game sends frames: after each look, wait for the next new frame.
@@ -141,81 +150,88 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     while (!stop.aborted) {
       // (Re)connect to the game window, found by its title.
       if (!stream) {
-        let source: CaptureSource | null = null
+        let source: CaptureSource | null = null;
         try {
-          source = findWindow(await window.shellApi.listWindows(), windowName)
-          if (source) stream = await openCapture(source.id)
+          source = findWindow(await window.shellApi.listWindows(), windowName);
+          if (source) stream = await openCapture(source.id);
         } catch {
-          stream = null
+          stream = null;
         }
         if (!source || !stream) {
-          loseWindow()
-          await sleep(WINDOW_RETRY_MS, stop)
-          continue
+          loseWindow();
+          await sleep(WINDOW_RETRY_MS, stop);
+          continue;
         }
-        if (lost) ui.addLog('Found the game window again')
-        lost = false
-        ui.setProblem(null)
+        if (lost) ui.addLog('Found the game window again');
+        lost = false;
+        ui.setProblem(null);
 
         // One scan is one session: it opens with the first look at the game and closes
         // in the `finally` below.
         if (!started) {
-          started = await window.shellApi.startSession(source.name)
-          ui.setSession(started)
-          ui.setNow(new Date())
-          ui.setPhase('scanning')
-          ui.addLog(`Scanning ${source.name}`)
+          started = await window.shellApi.startSession(source.name);
+          ui.setSession(started);
+          ui.setNow(new Date());
+          ui.setPhase('scanning');
+          ui.addLog(`Scanning ${source.name}`);
         }
       }
-      const sessionId = started!.id
+      const sessionId = started!.id;
 
-      let frame
+      let frame;
       try {
-        frame = await stream.grab()
+        frame = await stream.grab();
       } catch {
-        loseWindow()
-        await sleep(WINDOW_RETRY_MS, stop)
-        continue
+        loseWindow();
+        await sleep(WINDOW_RETRY_MS, stop);
+        continue;
       }
 
       if (Date.now() - stream.lastFrameAt() > FROZEN_MS) {
-        ui.setProblem({ kind: 'frozen' })
-        await sleep(NO_SHOP_WAIT_MS, stop)
-        continue
+        ui.setProblem({ kind: 'frozen' });
+        await sleep(NO_SHOP_WAIT_MS, stop);
+        continue;
       }
 
       // How long to wait before the next look; 0 means "until the next frame".
-      let wait = 0
+      let wait = 0;
       try {
-        const { pixels } = frame
-        const match = await findShop(pixels, template, lastAnchor)
+        const { pixels } = frame;
+        const match = await findShop(pixels, template, lastAnchor);
         if (match.score < MATCH_THRESHOLD) {
-          const long = Date.now() - lastMatchAt > NO_MATCH_ALERT_MS
-          ui.setProblem({ kind: long ? 'no-match' : 'no-shop' })
-          if (seenShop) ui.addLog('Shop closed')
-          seenShop = false
-          wait = NO_SHOP_WAIT_MS
+          const long = Date.now() - lastMatchAt > NO_MATCH_ALERT_MS;
+          ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
+          if (seenShop) ui.addLog('Shop closed');
+          seenShop = false;
+          wait = NO_SHOP_WAIT_MS;
         } else {
-          lastMatchAt = Date.now()
-          lastAnchor = match.anchor
-          seenShop = true
-          ui.setProblem(null)
-          const shopRegion = clipRegion(match.region, pixels.width, pixels.height)
-          if (!shopRegion) throw new Error('The shop is outside the captured window.')
-          const shop = cropPixels(pixels, shopRegion)
+          lastMatchAt = Date.now();
+          lastAnchor = match.anchor;
+          seenShop = true;
+          ui.setProblem(null);
+          const shopRegion = clipRegion(match.region, pixels.width, pixels.height);
+          if (!shopRegion) throw new Error('The shop is outside the captured window.');
+          const shop = cropPixels(pixels, shopRegion);
           // Exactly the same pixels as last time: nothing new to read.
           if (!previousShop || !samePixels(shop, previousShop)) {
-            previousShop = shop
+            previousShop = shop;
             // OCR gets the shop and room for a tooltip; positions become relative to it.
             const readRegion = clipRegion(
-              { ...shopRegion, width: shopRegion.width + TOOLTIP_MARGIN, height: shopRegion.height + TOOLTIP_MARGIN },
+              {
+                ...shopRegion,
+                width: shopRegion.width + TOOLTIP_MARGIN,
+                height: shopRegion.height + TOOLTIP_MARGIN,
+              },
               pixels.width,
               pixels.height,
-            )!
-            const readImage = toRgbaImage(cropPixels(pixels, readRegion))
-            const origin = { x: match.layoutOrigin.x - readRegion.x, y: match.layoutOrigin.y - readRegion.y }
-            const newReading = await window.shellApi.readShop(readImage, origin)
-            ui.setReading(newReading)
+            )!;
+            const readImage = toRgbaImage(cropPixels(pixels, readRegion));
+            const origin = {
+              x: match.layoutOrigin.x - readRegion.x,
+              y: match.layoutOrigin.y - readRegion.y,
+            };
+            const newReading = await window.shellApi.readShop(readImage, origin);
+            ui.setReading(newReading);
             if (keepCaptures) {
               // Test data is extra: a failed write mustn't stop the scan.
               window.shellApi
@@ -226,7 +242,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                   layoutOrigin: origin,
                   reading: newReading,
                 })
-                .catch((err) => ui.addLog(`Capture not kept: ${errorText(err)}`, 'warn'))
+                .catch((err) => ui.addLog(`Capture not kept: ${errorText(err)}`, 'warn'));
             }
             if (newReading.rows.length > 0) {
               // Duplicates within a shop visit are skipped in the main process.
@@ -238,85 +254,96 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 imageHash: await hashPixels(shop),
                 rows: newReading.rows,
                 tooltip: newReading.tooltip,
-              })
+              });
               if (saved.visitId !== currentVisit) {
-                currentVisit = saved.visitId
-                hovered = {}
-                slotRows = new Map()
-                ui.addLog(`${saved.newVisit ? 'New shop' : 'Back at'}: ${newReading.title || 'untitled shop'}`)
+                currentVisit = saved.visitId;
+                hovered = {};
+                slotRows = new Map();
+                ui.addLog(
+                  `${saved.newVisit ? 'New shop' : 'Back at'}: ${newReading.title || 'untitled shop'}`,
+                );
               }
-              ui.recordSave(saved, newReading)
+              ui.recordSave(saved, newReading);
 
               // A tooltip named the hidden row's listing.
-              const hoveredRow = saved.hovered ? slotRows.get(saved.hovered.slot) : undefined
-              if (saved.hovered && hoveredRow && hovered[listingKey(hoveredRow)] !== saved.hovered.title) {
-                hovered = { ...hovered, [listingKey(hoveredRow)]: saved.hovered.title }
-                ui.addLog(`Row ${saved.hovered.slot + 1} is ${saved.hovered.title}`)
+              const hoveredRow = saved.hovered ? slotRows.get(saved.hovered.slot) : undefined;
+              if (
+                saved.hovered &&
+                hoveredRow &&
+                hovered[listingKey(hoveredRow)] !== saved.hovered.title
+              ) {
+                hovered = { ...hovered, [listingKey(hoveredRow)]: saved.hovered.title };
+                ui.addLog(`Row ${saved.hovered.slot + 1} is ${saved.hovered.title}`);
               }
-              for (const row of newReading.rows) slotRows.set(row.slot, row)
+              for (const row of newReading.rows) slotRows.set(row.slot, row);
 
               // Look up each name once per scan: its full name, or the misread corrected.
-              const fresh = [...new Set(newReading.rows.map((row) => row.name))].filter((name) => !asked.has(name))
-              for (const name of fresh) asked.add(name)
+              const fresh = [...new Set(newReading.rows.map((row) => row.name))].filter(
+                (name) => !asked.has(name),
+              );
+              for (const name of fresh) asked.add(name);
               if (fresh.length > 0) {
-                for (const found of await window.shellApi.resolveNames(fresh)) matched[found.nameRaw] = found
+                for (const found of await window.shellApi.resolveNames(fresh))
+                  matched[found.nameRaw] = found;
               }
-              ui.setNames({ matched: { ...matched }, hovered })
+              ui.setNames({ matched: { ...matched }, hovered });
             }
           }
         }
       } catch (err) {
         // One bad capture shouldn't end the scan: say so and try the next one.
-        ui.setProblem({ kind: 'error', message: errorText(err) })
-        ui.addLog(`Not saved: ${errorText(err)}`, 'error')
-        wait = ERROR_WAIT_MS
+        ui.setProblem({ kind: 'error', message: errorText(err) });
+        ui.addLog(`Not saved: ${errorText(err)}`, 'error');
+        wait = ERROR_WAIT_MS;
       }
-      if (wait > 0) await sleep(wait, stop)
-      else await Promise.race([stream.nextFrame(), sleep(FRAME_WAIT_MS, stop)])
+      if (wait > 0) await sleep(wait, stop);
+      else await Promise.race([stream.nextFrame(), sleep(FRAME_WAIT_MS, stop)]);
     }
   } catch (err) {
     // Only starting the session gets here: without one there is nothing to save to.
-    ui.setProblem({ kind: 'error', message: `Can't start a session: ${errorText(err)}` })
+    ui.setProblem({ kind: 'error', message: `Can't start a session: ${errorText(err)}` });
   } finally {
     // Runs however the loop ended, so the session never stays open behind a stopped scan.
-    ;(stream as CaptureStream | null)?.close()
-    if (started) await window.shellApi.endSession(started.id).catch(() => {}) // main ends it on close too
-    ui.setPhase((p) => (p === 'ending' ? p : 'stopped'))
+    (stream as CaptureStream | null)?.close();
+    if (started) await window.shellApi.endSession(started.id).catch(() => {}); // main ends it on close too
+    ui.setPhase((p) => (p === 'ending' ? p : 'stopped'));
   }
 }
 
 // The scan panel: its own window beside the game (opened by Scan in the main window).
 // It starts scanning as soon as it opens and ends the scan's session when you press End.
 export function ScanPanel() {
-  const [phase, setPhase] = useState<Phase>('starting')
-  const [session, setSession] = useState<ScanSession | null>(null)
-  const [problem, setProblem] = useState<Problem | null>(null)
-  const [reading, setReading] = useState<ShopReading | null>(null)
-  const [visit, setVisit] = useState<Visit | null>(null)
-  const [totals, setTotals] = useState({ shops: 0, rows: 0 })
-  const [log, setLog] = useState<LogEntry[]>([])
-  const [now, setNow] = useState(() => new Date())
-  const [names, setNames] = useState<Names>({ matched: {}, hovered: {} })
+  const [phase, setPhase] = useState<Phase>('starting');
+  const [session, setSession] = useState<ScanSession | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [reading, setReading] = useState<ShopReading | null>(null);
+  const [visit, setVisit] = useState<Visit | null>(null);
+  const [totals, setTotals] = useState({ shops: 0, rows: 0 });
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const [now, setNow] = useState(() => new Date());
+  const [names, setNames] = useState<Names>({ matched: {}, hovered: {} });
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
-  const stopRef = useRef(new AbortController())
-  const loopRef = useRef<Promise<void> | null>(null)
-  const logId = useRef(0)
+  const stopRef = useRef(new AbortController());
+  const loopRef = useRef<Promise<void> | null>(null);
+  const logId = useRef(0);
 
   const addLog = (text: string, tone?: LogEntry['tone']) =>
-    setLog((entries) => [{ id: ++logId.current, at: new Date(), text, tone }, ...entries].slice(0, LOG_LENGTH))
+    setLog((entries) =>
+      [{ id: ++logId.current, at: new Date(), text, tone }, ...entries].slice(0, LOG_LENGTH),
+    );
 
   useEffect(() => {
-    document.title = 'Scanning · MapleStory Price Tracker'
-  }, [])
+    document.title = 'Scanning · MapleStory Price Tracker';
+  }, []);
 
   // The elapsed time in the header.
   useEffect(() => {
-    if (phase !== 'scanning') return
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [phase])
+    if (phase !== 'scanning') return;
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [phase]);
 
   const recordSave = (saved: SavedShop, newReading: ShopReading) => {
     setVisit((v) => ({
@@ -324,18 +351,18 @@ export function ScanPanel() {
       title: newReading.title,
       seller: newReading.seller,
       newRows: (v?.id === saved.visitId ? v.newRows : 0) + saved.savedRows,
-    }))
+    }));
     setTotals((t) => ({
       shops: t.shops + (saved.newVisit ? 1 : 0),
       rows: t.rows + saved.savedRows,
-    }))
-  }
+    }));
+  };
 
   // Start on open. The timeout matters in development: StrictMode mounts, unmounts and
   // mounts again right away, and only the second mount's timer survives to start a scan.
   useEffect(() => {
-    const stop = new AbortController()
-    stopRef.current = stop
+    const stop = new AbortController();
+    stopRef.current = stop;
     const timer = setTimeout(() => {
       loopRef.current = runScan(stop.signal, {
         setProblem,
@@ -346,29 +373,28 @@ export function ScanPanel() {
         addLog,
         recordSave,
         setNames,
-      })
-    }, 0)
+      });
+    }, 0);
     return () => {
-      clearTimeout(timer)
-      stop.abort()
-    }
-  }, [])
+      clearTimeout(timer);
+      stop.abort();
+    };
+  }, []);
 
   // Stops after the current capture, then closes the panel; `next` is what the main window shows.
   const close = async (next: MainView) => {
-    setPhase('ending')
-    stopRef.current.abort()
-    await loopRef.current
-    await window.shellApi.closeScanPanel(next)
-  }
-
+    setPhase('ending');
+    stopRef.current.abort();
+    await loopRef.current;
+    await window.shellApi.closeScanPanel(next);
+  };
 
   // The save count belongs to the shop on screen only if that shop was saved (an empty
   // or fully covered shop has nothing to save). Matched by seller, like the main process
   // does: the title can read differently from one capture to the next.
-  const visitOfReading = visit && reading && visit.seller === reading.seller ? visit : null
-  const stale = problem !== null && STALE.includes(problem.kind)
-  const live = phase === 'scanning' && !stale
+  const visitOfReading = visit && reading && visit.seller === reading.seller ? visit : null;
+  const stale = problem !== null && STALE.includes(problem.kind);
+  const live = phase === 'scanning' && !stale;
   const status =
     phase === 'starting'
       ? problem?.kind === 'window-lost'
@@ -384,7 +410,7 @@ export function ScanPanel() {
               ? 'Waiting for the game'
               : problem?.kind === 'no-shop' || problem?.kind === 'no-match'
                 ? 'Waiting for a shop'
-                : 'Scanning'
+                : 'Scanning';
 
   return (
     <div className="scan-panel">
@@ -397,14 +423,17 @@ export function ScanPanel() {
         </button>
       </header>
       <p className="scan-totals num">
-        {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows} {totals.rows === 1 ? 'row' : 'rows'}{' '}
-        saved
+        {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
+        {totals.rows === 1 ? 'row' : 'rows'} saved
       </p>
 
       {problem ? <ProblemNote problem={problem} onClose={close} /> : null}
 
       {reading ? (
-        <section className={stale ? 'scan-shop stale' : 'scan-shop'} aria-label={stale ? 'Last shop' : 'Current shop'}>
+        <section
+          className={stale ? 'scan-shop stale' : 'scan-shop'}
+          aria-label={stale ? 'Last shop' : 'Current shop'}
+        >
           <div className="shop-head">
             <h1 className="shop-title">{reading.title || 'Untitled shop'}</h1>
             <p className="shop-meta">
@@ -433,10 +462,16 @@ export function ScanPanel() {
         </ol>
       </footer>
     </div>
-  )
+  );
 }
 
-function ProblemNote({ problem, onClose }: { problem: Problem; onClose: (next: MainView) => void }) {
+function ProblemNote({
+  problem,
+  onClose,
+}: {
+  problem: Problem;
+  onClose: (next: MainView) => void;
+}) {
   switch (problem.kind) {
     case 'no-shop':
       return (
@@ -445,7 +480,7 @@ function ProblemNote({ problem, onClose }: { problem: Problem; onClose: (next: M
             <strong>No shop open.</strong> Open a player shop to continue.
           </p>
         </div>
-      )
+      );
     case 'no-match':
       return (
         <div className="scan-note warn">
@@ -458,29 +493,31 @@ function ProblemNote({ problem, onClose }: { problem: Problem; onClose: (next: M
             .
           </p>
         </div>
-      )
+      );
     case 'frozen':
       return (
         <div className="scan-note warn">
           <WarningIcon size={18} />
           <p>
-            <strong>Paused: the game isn't updating.</strong> Was it minimised? Scanning goes on when it's back.
+            <strong>Paused: the game isn't updating.</strong> Was it minimised? Scanning goes on
+            when it's back.
           </p>
         </div>
-      )
+      );
     case 'window-lost':
       return (
         <div className="scan-note warn">
           <WarningIcon size={18} />
           <p>
-            <strong>Can't find the MapleStory window.</strong> Still looking; if it was renamed or closed,{' '}
+            <strong>Can't find the MapleStory window.</strong> Still looking; if it was renamed or
+            closed,{' '}
             <button className="link" onClick={() => onClose('setup-window')}>
               pick the window again
             </button>
             .
           </p>
         </div>
-      )
+      );
     case 'not-calibrated':
       return (
         <div className="scan-note warn">
@@ -492,7 +529,7 @@ function ProblemNote({ problem, onClose }: { problem: Problem; onClose: (next: M
             </button>
           </p>
         </div>
-      )
+      );
     case 'error':
       return (
         <div className="scan-note error-note">
@@ -501,33 +538,34 @@ function ProblemNote({ problem, onClose }: { problem: Problem; onClose: (next: M
             <strong>Something went wrong.</strong> {problem.message}
           </p>
         </div>
-      )
+      );
   }
 }
 
 // A read row, or a run of neighbouring rows hidden under a tooltip.
-type Line = { slot: number; row: ShopRow } | { slot: number; lastSlot: number }
+type Line = { slot: number; row: ShopRow } | { slot: number; lastSlot: number };
 
 // The visible rows in shop order, covered ones included, so the list matches the game.
 function shopLines(reading: ShopReading): Line[] {
-  const lines: Line[] = reading.rows.map((row) => ({ slot: row.slot, row }))
+  const lines: Line[] = reading.rows.map((row) => ({ slot: row.slot, row }));
   for (const slot of [...reading.coveredSlots].sort((a, b) => a - b)) {
-    const previous = lines.at(-1)
-    if (previous && 'lastSlot' in previous && previous.lastSlot === slot - 1) previous.lastSlot = slot
-    else lines.push({ slot, lastSlot: slot })
+    const previous = lines.at(-1);
+    if (previous && 'lastSlot' in previous && previous.lastSlot === slot - 1)
+      previous.lastSlot = slot;
+    else lines.push({ slot, lastSlot: slot });
   }
-  return lines.sort((a, b) => a.slot - b.slot)
+  return lines.sort((a, b) => a.slot - b.slot);
 }
 
 function ShopRows({ reading, names }: { reading: ShopReading; names: Names }) {
-  const lines = shopLines(reading)
-  if (lines.length === 0) return <p className="scan-empty muted-text">This shop is empty.</p>
+  const lines = shopLines(reading);
+  if (lines.length === 0) return <p className="scan-empty muted-text">This shop is empty.</p>;
 
   return (
     <ol className="scan-rows">
       {lines.map((line) => {
-        if ('row' in line) return <RowLine key={line.slot} row={line.row} names={names} />
-        const one = line.lastSlot === line.slot
+        if ('row' in line) return <RowLine key={line.slot} row={line.row} names={names} />;
+        const one = line.lastSlot === line.slot;
         return (
           <li key={line.slot} className="scan-row covered">
             <span className="mark">
@@ -538,12 +576,14 @@ function ShopRows({ reading, names }: { reading: ShopReading; names: Names }) {
                 ? `Row ${line.slot + 1} is under the tooltip`
                 : `Rows ${line.slot + 1}–${line.lastSlot + 1} are under the tooltip`}
             </span>
-            <span className="row-price muted-text">Move the mouse away to read {one ? 'it' : 'them'}.</span>
+            <span className="row-price muted-text">
+              Move the mouse away to read {one ? 'it' : 'them'}.
+            </span>
           </li>
-        )
+        );
       })}
     </ol>
-  )
+  );
 }
 
 // The world's sold mark: a violet coin with a lilac ring, as in the price chart.
@@ -553,24 +593,26 @@ function SoldCoin() {
       <circle cx="12" cy="12" r="8.5" fill="var(--violet)" />
       <circle cx="12" cy="12" r="5" fill="none" stroke="#d9ccf7" strokeWidth="1.5" />
     </svg>
-  )
+  );
 }
 
 // The name to show, and where it came from when it isn't exactly what OCR read.
 function shownName(row: ShopRow, names: Names): { name: string; note: string | null } {
-  const tooltip = names.hovered[listingKey(row)]
-  if (tooltip) return { name: tooltip, note: row.truncated ? 'Full name from the tooltip' : null }
-  const match = names.matched[row.name]
-  if (!match || match.itemName === row.name) return { name: row.name, note: null }
+  const tooltip = names.hovered[listingKey(row)];
+  if (tooltip) return { name: tooltip, note: row.truncated ? 'Full name from the tooltip' : null };
+  const match = names.matched[row.name];
+  if (!match || match.itemName === row.name) return { name: row.name, note: null };
   // A cut-off name completed from the item list needs no note: only one item fits it.
-  return { name: match.itemName, note: match.method === 'fuzzy' ? `OCR read “${row.name}”` : null }
+  return { name: match.itemName, note: match.method === 'fuzzy' ? `OCR read “${row.name}”` : null };
 }
 
 function RowLine({ row, names }: { row: ShopRow; names: Names }) {
-  const { name, note } = shownName(row, names)
-  const unsure = row.price === null || row.confidence < LOW_CONFIDENCE
-  const stack = row.bundle !== null && row.bundle > 1
-  const classes = ['scan-row', unsure ? 'unsure' : '', row.soldOut ? 'sold' : ''].filter(Boolean).join(' ')
+  const { name, note } = shownName(row, names);
+  const unsure = row.price === null || row.confidence < LOW_CONFIDENCE;
+  const stack = row.bundle !== null && row.bundle > 1;
+  const classes = ['scan-row', unsure ? 'unsure' : '', row.soldOut ? 'sold' : '']
+    .filter(Boolean)
+    .join(' ');
   return (
     <li className={classes}>
       <span className="mark">
@@ -594,7 +636,10 @@ function RowLine({ row, names }: { row: ShopRow; names: Names }) {
               {stack ? <span className="muted-text">{row.bundle} for </span> : null}
               <span className="price">{formatMesos(row.price)}</span>
               {stack ? (
-                <span className="muted-text"> · {formatMesosShort(Math.round(row.price / row.bundle!))}/ea</span>
+                <span className="muted-text">
+                  {' '}
+                  · {formatMesosShort(Math.round(row.price / row.bundle!))}/ea
+                </span>
               ) : null}
             </span>
           </>
@@ -605,5 +650,5 @@ function RowLine({ row, names }: { row: ShopRow; names: Names }) {
         </span>
       </span>
     </li>
-  )
+  );
 }

@@ -1,29 +1,29 @@
-import { useEffect, useState } from 'react'
-import type { DbHealthResult, ShellInfo } from '../shared/types'
+import { useEffect, useState } from 'react';
+import type { DbHealthResult, ShellInfo } from '../shared/types';
 
 // Developer checks from the first lessons: versions, database connection, uptime.
 export function DevPanel() {
-  const [shellInfo, setShellInfo] = useState<ShellInfo | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [dbHealth, setDbHealth] = useState<DbHealthResult | null>(null)
-  const [dbChecking, setDbChecking] = useState(false)
-  const [uptime, setUptime] = useState<number | null>(null)
+  const [shellInfo, setShellInfo] = useState<ShellInfo | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [dbHealth, setDbHealth] = useState<DbHealthResult | null>(null);
+  const [dbChecking, setDbChecking] = useState(false);
+  const [uptime, setUptime] = useState<number | null>(null);
 
   useEffect(() => {
     window.shellApi
       .getShellInfo()
       .then(setShellInfo)
-      .catch((error) => setErrorMessage(error instanceof Error ? error.message : 'Unknown error'))
-  }, [])
+      .catch((error) => setErrorMessage(error instanceof Error ? error.message : 'Unknown error'));
+  }, []);
 
   const runDbCheck = async () => {
-    setDbChecking(true)
+    setDbChecking(true);
     try {
-      setDbHealth(await window.shellApi.checkDbHealth())
+      setDbHealth(await window.shellApi.checkDbHealth());
     } finally {
-      setDbChecking(false)
+      setDbChecking(false);
     }
-  }
+  };
 
   return (
     <section className="panel">
@@ -52,5 +52,5 @@ export function DevPanel() {
       ) : null}
       {uptime !== null ? <p>App uptime: {uptime} seconds</p> : null}
     </section>
-  )
+  );
 }
