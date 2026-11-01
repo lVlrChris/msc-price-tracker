@@ -1,0 +1,136 @@
+# Plan: identifying items from hover tooltips
+
+Part of step 3 (Item names) in [plan.md](plan.md). Written 2026-10-31.
+
+## The problem
+
+The shop cuts long names off: `Overall Armor DEF Scroll...` fits Lesser, Intermediate and
+Greater, which sell for very different prices. Name matching can't tell them apart, so
+these listings stay unmatched (106 of 111 scanned names match; three of the five that
+don't are scrolls like this).
+
+Hovering a row in the game shows a tooltip with the full name. The tracker can read it
+while you hover, the same way it reads rows while you scroll: you move the mouse, the
+app only watches. Nothing here sends input to the game.
+
+**The tooltip identifies one listing, not a name.** Two shops can both show
+`Overall Armor DEF Scroll...` while one sells Lesser and the other Greater. So the item
+found in a tooltip is stored on that listing (its `price_records` rows), and it takes
+priority over the name match. `item_name_matches` stays as it is for names that are
+unambiguous.
+
+## What the fixtures show
+
+Measured on the five fixtures with a tooltip in `test/fixtures/shops/`:
+
+- **The box** is a flat navy fill, RGB (82, 86, 130), with a lighter border. It is
+  slightly see-through: text underneath shows faintly, but far darker than the title.
+- **The title** is the full item name in bold white, (255, 253, 247), on the first line,
+  after a small bullet. Underneath: the item's picture, its description and, for
+  scrolls, the success rate and stat ("Success rate: 10%, DEX +3").
+- **It opens below and to the right of the cursor**, also on the bottom row, where it runs
+  past the shop window's edge.
+- **Its position gives the row only roughly.** The box's top sits 33 to 57 px below the
+  top of the hovered row, depending on where in the row the cursor was. Rows are 40 px
+  apart, so the position narrows it to one or two rows. The name decides between them.
+  (We don't look for the mouse itself: not through Windows, and not by finding the
+  game's cursor in the frame. The tooltip's position is enough.)
+- **The hovered row itself is unreadable in that frame.** In all of them the cursor or
+  the tooltip's edge covers it, so `rowIsCovered` skips it. The row's name and price
+  have to come from an earlier frame, from before you started hovering.
+
+## How it will work
+
+1. `readShop` also looks for a tooltip. If there is one, it reads the title and reports
+   which slots the cursor could be on.
+2. The main process remembers, per shop visit, the last reading of each slot. Of the
+   candidate slots, the one whose name fits the title is the hovered listing: the title
+   starts with a truncated name (without the `...`), or equals a full name.
+3. The title is matched to an item with the existing `matchName` (exact, or fuzzy for a
+   misread). That item is stored on the visit's price records for that listing.
+4. The lookup uses a listing's own item first, then its name's match.
+
+## Steps
+
+Each step is one commit with its tests.
+
+### 1. Find the tooltip and read its title
+
+- `pixels.ts`: `findTooltip(bitmap, origin)` returns the box (or null) by finding the
+  navy fill and its border. Pure, so it's tested on the fixtures directly: the five
+  fixtures with a tooltip (including `cursor-touches-row-6`) find a box, the clean ones
+  don't.
+- `shop-layout.ts`: `candidateSlots(box)`, the one or two slots whose top is 33 to 57 px
+  above the box's top (with a few px of margin).
+- `shop-layout.ts`: the title line's position inside the box (measure the bullet's width
+  and the line height on the fixtures).
+- `ocr.ts`: crop the title, keep only near-white pixels (like the seller label, with a
+  stricter threshold than 170, because the see-through box lets light text through
+  faintly), and OCR it.
+- `ShopReading` gains `tooltip: { title: string; slots: number[] } | null`.
+- `expected.json`: add the expected tooltip to the five fixtures, so `npm run test:ocr`
+  checks the title is read correctly.
+
+### 2. Work out which listing was hovered
+
+- `main.ts` / `shop-snapshots.ts`: keep the last reading of each slot per visit, in
+  memory, updated by every save. A new visit starts empty.
+- A pure function, `hoveredListing(tooltip, lastRowsBySlot)`, picks the candidate slot
+  whose name fits the title. Exactly one fits: that's the listing. None or two: do
+  nothing (better no answer than a wrong one). Unit-tested.
+- The check by name also catches a stale memory: if you scrolled and hovered at the
+  same moment, the remembered name won't fit the title.
+
+### 3. Store the item on the listing
+
+- `schema.ts`: `price_records.item_id` (nullable, references `items`) and
+  `item_source` (`'tooltip'` for now, later `'manual'` from the To fix screen). Generate
+  the migration with drizzle-kit.
+- On save: match the title with `matchName(title, false, catalog)`. If it matches, set
+  `item_id` on this visit's price records whose listing (name, bundle, price, sold out:
+  the existing `listingKey`) is the hovered one and that don't have an item yet.
+- The listing was usually saved by an earlier frame (before you hovered), so this is an
+  update of existing rows, not part of the insert.
+
+### 4. Use it in the lookup
+
+- The lookup groups by item: `coalesce(price_records.item_id, item_name_matches.item_id)`,
+  falling back to the raw name for listings with no item. This is the "group listings
+  by matched item" work already in plan.md, so do them together.
+- Ambiguous truncated names then split into the right items as you hover them, and any
+  not hovered yet stay under their truncated name.
+
+### 5. Later
+
+- The scan panel marks ambiguous rows ("hover to identify") and shows a tick once a
+  tooltip identified them.
+- Store the tooltip's description text, for stats that change the price (scroll
+  success rates are in the name already; equipment stats are not).
+- Use tooltips to confirm fuzzy matches too: a tooltip that agrees with a fuzzy match
+  could promote it to certain.
+
+## What you need to do
+
+- **Hover long enough.** The tooltip appears after a short delay, and a frame is only
+  read every scan interval (2 s by default). Hovering each ambiguous row for about two
+  intervals should be enough; a shorter interval makes it quicker.
+- **Capture a few more fixtures**, because the five we have don't cover these cases yet:
+  - a tooltip near the right or bottom edge of the game window (it may open the other way)
+  - a very long title, for example `One-Handed Sword Attack Scroll: Intermediate`
+  - upgraded equipment, whose title may carry extras such as `(+3)` or a different colour
+  - one shop with two listings of the same truncated name at different prices
+
+## Open questions
+
+- Does the tooltip ever open above or left of the cursor? If so, the candidate slots
+  must be worked out per direction. The new fixtures will tell.
+- Do tooltips from other parts of the game (your inventory, the chat) ever overlap the
+  shop? The name check rejects them, but it's worth seeing one.
+- Should a tooltip that disagrees with an existing name match (an exact or fuzzy match)
+  override it for that listing? Probably yes, since the tooltip shows the full name.
+
+## Effort
+
+Steps 1 and 2 are the hard part, about the size of the earlier OCR steps (tooltips and
+the cursor, step 11). Steps 3 and 4 are mostly a migration and query changes, done the
+same way as the name matching.
