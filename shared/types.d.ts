@@ -238,6 +238,21 @@ export type WatchedItem = Watch & {
   category: string;
 };
 
+// A watched item with where it stands this week, for the Watchlist screen. Prices are per
+// unit, like the target: 100 for 500,000 counts as 5,000.
+export type WatchlistEntry = WatchedItem & {
+  asking: DataCounts; // for-sale listings in the window, for the Low data mark
+  // The cheapest for-sale listing in the window, and where it was; null when there's none.
+  cheapest: {
+    unitPrice: number;
+    price: number; // what the shop asked for the whole bundle
+    bundleSize: number | null; // null for a single item
+    seller: string;
+    shopTitle: string;
+    at: Date;
+  } | null;
+};
+
 // Why the scan panel closed: End ('scan-ended'; the main window stays as it is), or a
 // problem that needs scan setup (the game window or the shop couldn't be found).
 export type MainView = 'scan-ended' | 'setup-window' | 'setup-calibrate';
@@ -259,6 +274,7 @@ export interface ShellApi {
   watchItem: (itemId: number, changes?: WatchChanges) => Promise<Watch>;
   unwatchItem: (itemId: number) => Promise<boolean>; // false when it wasn't watched
   listWatchlist: () => Promise<WatchedItem[]>;
+  getWatchlistOverview: () => Promise<WatchlistEntry[]>;
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;

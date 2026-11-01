@@ -1,7 +1,15 @@
-import { asc, eq } from 'drizzle-orm';
-import type { Watch, WatchChanges, WatchedItem } from '../shared/types.js';
+import { and, asc, desc, eq, inArray, isNotNull, max, sql } from 'drizzle-orm';
+import type { Watch, WatchChanges, WatchedItem, WatchlistEntry } from '../shared/types.js';
 import { getDb } from './db.js';
-import { items, watchlist } from './schema.js';
+import { listingItemId } from './item-group.js';
+import {
+  itemNameMatches,
+  items,
+  priceRecords,
+  shopSnapshots,
+  shopVisits,
+  watchlist,
+} from './schema.js';
 
 // The largest target price: target_price is a Postgres integer, which stops here.
 export const MAX_MESOS = 2_147_483_647;
@@ -52,4 +60,82 @@ export async function listWatchlist(): Promise<WatchedItem[]> {
     .from(watchlist)
     .innerJoin(items, eq(items.id, watchlist.itemId))
     .orderBy(asc(items.name));
+}
+
+// Every watched item with where it stands over the last `days` days: how many for-sale
+// listings and sellers (for Low data), and the cheapest listing per unit with its shop.
+// Listings belong to an item the way Lookup groups them (listingItemId).
+export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> {
+  const watched = await listWatchlist();
+  if (watched.length === 0) return [];
+  const ids = watched.map((w) => w.itemId);
+
+  // float8, so 100 Elixirs for 500,001 is 5,000.01 each rather than rounded down.
+  const unitPrice = sql<number>`(${priceRecords.price}::float8 / coalesce(${priceRecords.bundleSize}, 1))`;
+  const recent = sql`${shopSnapshots.capturedAt} >= now() - make_interval(days => ${days})`;
+  // For-sale listings of the watched items, ever: the window is applied per column below.
+  const forSale = and(
+    isNotNull(priceRecords.price),
+    eq(priceRecords.soldOut, false),
+    inArray(listingItemId, ids),
+  );
+
+  // Counted with FILTER rather than WHERE, so lastSeen still covers listings before the
+  // window: "not seen this week, last seen 22 Oct" needs that date.
+  const counts = await getDb()
+    .select({
+      itemId: listingItemId,
+      count: sql<number>`count(*) filter (where ${recent})`.mapWith(Number),
+      sellers:
+        sql<number>`count(distinct ${shopVisits.sellerName}) filter (where ${recent})`.mapWith(
+          Number,
+        ),
+      lastSeen: max(shopSnapshots.capturedAt),
+    })
+    .from(priceRecords)
+    .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
+    .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
+    .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
+    .where(forSale)
+    .groupBy(listingItemId);
+
+  // DISTINCT ON keeps the first row per item in the ORDER BY: the lowest unit price, and
+  // of equal prices the most recent sighting.
+  const cheapest = await getDb()
+    .selectDistinctOn([listingItemId], {
+      itemId: listingItemId,
+      unitPrice: unitPrice.mapWith(Number),
+      price: priceRecords.price,
+      bundleSize: priceRecords.bundleSize,
+      seller: shopVisits.sellerName,
+      shopTitle: shopVisits.shopTitle,
+      at: shopSnapshots.capturedAt,
+    })
+    .from(priceRecords)
+    .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
+    .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
+    .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
+    .where(and(forSale, recent))
+    .orderBy(listingItemId, unitPrice, desc(shopSnapshots.capturedAt));
+
+  const countsById = new Map(counts.map((row) => [row.itemId, row]));
+  const cheapestById = new Map(cheapest.map((row) => [row.itemId, row]));
+  return watched.map((watch) => {
+    const c = countsById.get(watch.itemId);
+    const low = cheapestById.get(watch.itemId);
+    return {
+      ...watch,
+      asking: { count: c?.count ?? 0, sellers: c?.sellers ?? 0, lastSeen: c?.lastSeen ?? null },
+      cheapest: low
+        ? {
+            unitPrice: low.unitPrice,
+            price: low.price!, // the WHERE keeps only priced listings
+            bundleSize: low.bundleSize,
+            seller: low.seller,
+            shopTitle: low.shopTitle,
+            at: low.at,
+          }
+        : null,
+    };
+  });
 }

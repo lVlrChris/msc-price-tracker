@@ -21,7 +21,13 @@ import { rememberBounds, savedWindow } from './window-bounds.js';
 import { capturesFolder, isKeepCaptureInput, keepCapture } from './captures.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
 import type { MainView } from '../shared/types.js';
-import { listWatchlist, MAX_MESOS, unwatchItem, watchItem } from './watchlist.js';
+import {
+  getWatchlistOverview,
+  listWatchlist,
+  MAX_MESOS,
+  unwatchItem,
+  watchItem,
+} from './watchlist.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -350,6 +356,8 @@ void app.whenReady().then(() => {
   });
 
   handleDb('watchlist:list', () => listWatchlist());
+
+  handleDb('watchlist:overview', () => getWatchlistOverview());
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
