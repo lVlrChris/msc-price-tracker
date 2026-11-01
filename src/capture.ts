@@ -9,8 +9,13 @@ type DesktopCaptureConstraints = {
 
 export type CaptureStream = {
   grab: () => Promise<CaptureFrame>
+  // When the window last sent a new frame. A minimised window stops sending them.
+  lastFrameAt: () => number
   close: () => void
 }
+
+// A window that hasn't shown a single frame by now (e.g. minimised at the start) won't.
+const FIRST_FRAME_TIMEOUT_MS = 5000
 
 // Opens a live video stream of one window. Grabbing frames from an open stream is
 // fast; opening the stream is the slow part, so scan mode keeps it open.
@@ -30,6 +35,18 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')!
 
+  // Note the time of every new frame the window sends.
+  let lastFrameAt = Date.now()
+  let closed = false
+  const watchFrames = () => {
+    if (closed) return
+    video.requestVideoFrameCallback(() => {
+      lastFrameAt = Date.now()
+      watchFrames()
+    })
+  }
+  watchFrames()
+
   return {
     async grab() {
       if (track.readyState === 'ended') {
@@ -38,7 +55,16 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
       // Only the very first grab waits for a frame; after that the video always
       // holds the latest one. (Waiting for a *new* frame could hang when nothing moves.)
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-        await new Promise<void>((resolve) => video.requestVideoFrameCallback(() => resolve()))
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new Error('The window shows nothing. Is it minimised?')),
+            FIRST_FRAME_TIMEOUT_MS,
+          )
+          video.requestVideoFrameCallback(() => {
+            clearTimeout(timer)
+            resolve()
+          })
+        })
       }
       canvas.width = video.videoWidth
       canvas.height = video.videoHeight
@@ -51,7 +77,9 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
         image: canvas.toDataURL('image/png'),
       }
     },
+    lastFrameAt: () => lastFrameAt,
     close() {
+      closed = true
       // Stopping the tracks ends the capture; otherwise Windows keeps recording the window.
       stream.getTracks().forEach((t) => t.stop())
     },

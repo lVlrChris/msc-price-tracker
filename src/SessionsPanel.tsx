@@ -28,10 +28,10 @@ export function SessionsPanel() {
   return (
     <section className="panel">
       <h2>Scan history</h2>
-      <p className="muted-text small">Every scan is one session: it starts when you start scanning and ends when you stop.</p>
+      <p className="muted-text small">Every scan is one session: it starts when the scan panel opens and ends when you press End.</p>
       {error ? <p className="error">{error}</p> : null}
       {sessions === null ? null : sessions.length === 0 ? (
-        <p>No scans yet. Start one from the Scanner tab.</p>
+        <p>No scans yet. Press Scan at the top to start one.</p>
       ) : (
         <table>
           <thead>

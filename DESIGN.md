@@ -21,7 +21,6 @@ colors:
   sold-violet-ring: "#d9ccf7"
   warn-apricot: "#e39b6b"
   error-coral: "#f19584"
-  ok-mint: "#8fd19e"
   drop-copper: "#c97b3a"
   drop-bills: "#5bb36c"
   drop-sack: "#c49a5c"
@@ -184,9 +183,9 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 - **Sold Violet** (sold-violet): sold listings, drawn as a violet coin with a pale lilac inner ring (sold-violet-ring) in the chart, its legend key and its tooltip rows. Validated against Chart Gold on the card surface.
 
 ### Status
-- **Apricot** (warn-apricot): the warning glyph on the "too few listings" note. Thin data is said plainly, in ink, with this one coloured mark.
+- **Apricot** (warn-apricot): data not to trust yet. The warning glyph on the "too few listings" note, and in the scan panel the ⚠ mark on an unsure reading, the glyph on problem notes and a refused input's border. Said plainly, in ink, with this one coloured mark.
 - **Coral** (error-coral): error text and the error notice glyph.
-- **Mint** (ok-mint): success text in the developer screens.
+- Success has no colour of its own: it is Cream Ink at 600 with a plain tick (the setup's "Shop found" line, the DB check). A good read in the scan panel is a Latte tick.
 
 ### Meso Drop Materials
 - **Copper** (drop-copper), **Gold Coin** (meso-gold), **Green Bills** (drop-bills), **Burlap Sack** (drop-sack, with a gold coin badge): the fills of the four drop glyphs. They live only inside the glyph; they are not UI colours.
@@ -201,7 +200,7 @@ A warm, low-light palette of cocoa and cream where four saturated materials (gol
 - **Latte** (latte-muted): secondary text: evidence lines, ages, axis labels, table headers, inactive tabs, placeholders.
 
 ### Named Rules
-**The One Job Rule.** Each saturated colour has one meaning. Gold is price, jade is selection and focus, violet is sold, apricot is thin data. Never borrow one for decoration or for a second meaning.
+**The One Job Rule.** Each saturated colour has one meaning. Gold is price, jade is selection, focus and "live", violet is sold, apricot is data not to trust yet, coral is an error. Never borrow one for decoration or for a second meaning.
 
 **The Price Gold Rule.** Bright Meso Gold appears only as price text, the primary action's fill, and the chart's blurred wash. Chart marks use Chart Gold. Gold is never a border, a background tint, a heading colour or an icon colour elsewhere.
 
@@ -257,7 +256,7 @@ Soft, friendly corners that grow with the container: 6px for small wells (code c
 ### Buttons
 Quiet, warm and tactile; only one shouts.
 - **Shape:** gently rounded (10px), 1px border.
-- **Primary:** Meso Gold fill and border with dark Meso Gold Ink label at 650 weight, 0.5rem 1rem padding, an optional 16px line icon before the label. One per window: the top bar's scan action. Its label names what it does ("Open scanner" until it can start a scan itself).
+- **Primary:** Meso Gold fill and border with dark Meso Gold Ink label at 650 weight, 0.5rem 1rem padding, an optional 16px line icon before the label. One per window: the top bar's Scan action. While scan setup is showing, Scan steps down to a default button and setup's "Save & start" is the window's one gold action.
 - **Default:** Roasted Panel Raised fill, Hairline Strong border, Cream Ink label.
 - **Hover / Focus:** background shifts over 120ms ease-out (default to roasted-panel-hover, primary to meso-gold-hover). Focus is a 2px Jade outline at 2px offset on every focusable element.
 - **Active toggle:** Jade border on Jade Tint.
@@ -286,6 +285,21 @@ The item's own pixel-art icon from the game (maplestory.io), beside its name: th
 - **Notices:** 12px radius, Roasted Panel, Hairline Strong border, a coloured line icon (Coral for errors) beside Cream Ink text.
 - **Tables:** full width, collapsed, Hairline row dividers, Latte headers at 0.85rem/600. Sold-out rows go Latte.
 
+### Scan Setup (main window)
+Not a modal: a page in the content area, shown only when something is missing. A heading at 1.3rem/650 in the text cut, "Step N of 2" in Latte beside it (only when both steps are needed), and a Latte close icon button at the right.
+- **Window picker:** rows like Item Rows (a 96×54 thumbnail in a Cocoa Deep well, then the window title); the selected row fills Jade Tint with a 1px inset Jade ring and a Jade tick. A scrollbar gutter keeps titles and the ring clear of the scrollbar.
+- **Calibration:** instructions (340px) beside the full capture, which gets the room. Each instruction has a Latte circle that becomes a Cream Ink tick when done. Drawn boxes: the shop in Jade with a 15% Jade fill, the anchor in Cream Ink; both carry a 1px Cocoa Deep outline so they show on the game's pale windows. Below a hairline, the test line says what a fresh capture found.
+
+### Scan Panel (its own window)
+A narrow (360px default, 320px minimum) always-on-top window on Cocoa Ground, beside the game. Top to bottom:
+- **Header:** a 10px Jade live dot that breathes in opacity (2.4s, static under reduced motion; Latte and still whenever the panel isn't reading the game), the status in Cream Ink at 650 ("Scanning", "Waiting for a shop", "Paused", "Waiting for the game", "Stopped"), the elapsed time in Latte tabular figures, and End as a default button with a stop icon.
+- **Counts:** "N shops · N rows saved" in Latte, hairline below.
+- **Problem note:** a Notice (12px radius, Roasted Panel, Hairline Strong) that names the problem in Cream Ink at 600 and the way out in Latte, with a Jade link when the way out is an action. Apricot glyph for problems, Coral for errors, none for "no shop open".
+- **Shop:** title at 1.1rem/650, "by seller" and "N rows · N new" in Latte. Rows in shop order, hairline-divided, two lines each: a 16px drawn mark (Latte tick, Apricot ⚠, Latte dashed covered square), the name at 600; then the drop and the Meso Gold price, "N for" and "/ea" in Latte, and the OCR confidence right-aligned in Latte (Apricot when unsure). Neighbouring covered rows collapse into one line that says how to uncover them.
+- **Sold rows:** a lilac "sold" word after the name, the violet sold coin in place of the drop, and the price in Latte: sold, not on offer.
+- **Stale shop:** when the shop is no longer on screen, the block stays for reference with names and prices in Latte, drops greyed, and "no longer open" in place of the counts.
+- **Foot:** on Cocoa Deep with a hairline above: the four latest events (time in Latte, newest in Cream Ink, warnings Apricot, errors Coral), then "Look every [2] s".
+
 ### Meso Drop Glyph (signature)
 A 24px decorative SVG (44px in the card headline, 48px on the first-run card) chosen by price tier: copper coin under 1k, gold coin under 100k, green bills under 10m, burlap sack with a gold coin badge at 10m and above. Each is drawn with a fill, a darker outline in the same hue and a single highlight stroke. It is `aria-hidden`: the price is always written beside it.
 
@@ -311,6 +325,7 @@ Sticky at the foot on Cocoa Ground with a hairline above; Latte labels with the 
 - **Don't** give gold, jade or violet a second meaning, or use them as decorative borders, tints or heading colours.
 - **Don't** let the meso drop stand in for the number; it is decorative and always accompanies a written price.
 - **Don't** add a second gold primary button to a window.
+- **Don't** keep showing a shop the game no longer shows as if it were current; take it out of live colour.
 - **Don't** fall back to a neutral charcoal ground with a single blue accent; the ground is warm cocoa.
 - **Don't** add coloured glows or halos to controls, text or cards.
 - **Don't** push the MapleStory flavour beyond the drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type).

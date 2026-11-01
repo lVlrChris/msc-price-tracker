@@ -1,50 +1,86 @@
-import { useState } from 'react'
-import './App.css'
-import { CapturePanel } from './CapturePanel'
+import { useEffect, useState } from 'react'
 import { DevPanel } from './DevPanel'
 import { ScanIcon } from './icons'
 import { LookupView } from './LookupView'
+import { findWindow, loadTemplate, loadWindowName } from './scan-settings'
+import { ScanSetup, type SetupStep } from './ScanSetup'
 import { SessionsPanel } from './SessionsPanel'
 
-type Tab = 'lookup' | 'sessions' | 'scanner'
+type Tab = 'lookup' | 'sessions'
+type View = Tab | { setup: SetupStep }
 
 const TABS: { tab: Tab; label: string }[] = [
   { tab: 'lookup', label: 'Lookup' },
   { tab: 'sessions', label: 'Sessions' },
-  { tab: 'scanner', label: 'Scanner' },
 ]
 
 function App() {
-  const [tab, setTab] = useState<Tab>('lookup')
+  const [view, setView] = useState<View>('lookup')
+  // Bumped when a scan ends, so the Sessions list loads again and shows it.
+  const [sessionsVersion, setSessionsVersion] = useState(0)
+
+  // The scan panel closed: show its session, or setup when the panel ran into a problem.
+  useEffect(
+    () =>
+      window.shellApi.onMainShow((next) => {
+        if (next === 'sessions') {
+          setView('sessions')
+          setSessionsVersion((v) => v + 1)
+        } else {
+          setView({ setup: next === 'setup-window' ? 'window' : 'calibrate' })
+        }
+      }),
+    [],
+  )
+
+  // ▶ Scan goes straight to the panel when setup is done; otherwise setup asks for
+  // only what's missing.
+  // (If listing windows fails, the window step shows that error itself.)
+  const scan = async () => {
+    const windows = await window.shellApi.listWindows().catch(() => [])
+    const gameOpen = findWindow(windows, loadWindowName()) !== null
+    if (!gameOpen) setView({ setup: 'window' })
+    else if (!loadTemplate()) setView({ setup: 'calibrate' })
+    else await window.shellApi.openScanPanel()
+  }
+
+  const startFromSetup = async () => {
+    setView('lookup')
+    await window.shellApi.openScanPanel()
+  }
 
   return (
     <div className="shell">
       <header className="topbar">
         <h1 className="wordmark">MapleStory Price Tracker</h1>
         <nav aria-label="Main">
-          {TABS.map(({ tab: t, label }) => (
-            <button key={t} className="tab" aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+          {TABS.map(({ tab, label }) => (
+            <button key={tab} className="tab" aria-current={view === tab ? 'page' : undefined} onClick={() => setView(tab)}>
               {label}
             </button>
           ))}
         </nav>
-        {/* Becomes "Scan" once the scan panel can start a scan from here. */}
-        <button className="primary scan" onClick={() => setTab('scanner')}>
+        {/* During setup, its Save & start is the window's one gold action. */}
+        <button className={typeof view === 'object' ? 'scan' : 'primary scan'} onClick={scan}>
           <ScanIcon size={16} />
-          Open scanner
+          Scan
         </button>
       </header>
 
       <main className="content">
-        {tab === 'lookup' ? <LookupView onGoTo={setTab} /> : null}
-        {tab === 'sessions' ? <SessionsPanel /> : null}
-
-        {/* Always mounted, only hidden: switching tabs would otherwise unmount the scanner,
-            and its cleanup stops a running scan. */}
-        <div className="stack" hidden={tab !== 'scanner'}>
-          <CapturePanel />
-          <DevPanel />
-        </div>
+        {view === 'lookup' ? <LookupView onScan={scan} /> : null}
+        {view === 'sessions' ? (
+          <div className="stack">
+            <SessionsPanel key={sessionsVersion} />
+            <details className="dev-details">
+              <summary>Developer checks</summary>
+              <DevPanel />
+            </details>
+          </div>
+        ) : null}
+        {typeof view === 'object' ? (
+          <ScanSetup key={view.setup} step={view.setup} onCancel={() => setView('lookup')} onStart={startFromSetup} />
+        ) : null}
       </main>
     </div>
   )

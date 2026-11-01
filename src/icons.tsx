@@ -45,3 +45,54 @@ export function WarningIcon(props: IconProps) {
     </Svg>
   )
 }
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+    </Svg>
+  )
+}
+
+// A row the tracker couldn't see this time: an empty, hatched slot.
+export function CoveredIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3.5" y="3.5" width="13" height="13" rx="2" strokeDasharray="2.5 2.5" />
+      <path d="m7 13 6-6" />
+    </Svg>
+  )
+}
+
+export function StepIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="10" cy="10" r="6.5" />
+    </Svg>
+  )
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />
+    </Svg>
+  )
+}
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M15.5 9.5a5.5 5.5 0 1 1-1.6-3.9" />
+      <path d="M15 3v3.5h-3.5" />
+    </Svg>
+  )
+}
+
+export function StopIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" fill="currentColor" />
+    </Svg>
+  )
+}

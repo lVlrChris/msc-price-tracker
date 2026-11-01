@@ -15,10 +15,10 @@ function errorText(error: unknown): string {
 }
 
 type Props = {
-  onGoTo: (tab: 'sessions' | 'scanner') => void
+  onScan: () => void
 }
 
-export function LookupView({ onGoTo }: Props) {
+export function LookupView({ onScan }: Props) {
   const [search, setSearch] = useState('')
   const [items, setItems] = useState<ItemSummary[] | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -132,7 +132,7 @@ export function LookupView({ onGoTo }: Props) {
   
         <section className="lookup-card" aria-live="polite">
           {noDataYet ? (
-            <FirstRun onGoTo={onGoTo} />
+            <FirstRun onScan={onScan} />
           ) : selected ? (
             <ItemCard name={selected} />
           ) : null}
@@ -246,7 +246,7 @@ function ItemCard({ name }: { name: string }) {
   )
 }
 
-function FirstRun({ onGoTo }: Props) {
+function FirstRun({ onScan }: Props) {
   return (
     <article className="item-card first-run">
       <MesoGlyph mesos={20_000_000} size={48} />
@@ -254,11 +254,11 @@ function FirstRun({ onGoTo }: Props) {
       <p className="muted-text">Prices come from shops you browse in the game. To collect your first ones:</p>
       <ol>
         <li>
-          Pick the MapleStory window and calibrate on an open shop.{' '}
-          <button className="link" onClick={() => onGoTo('scanner')}>Open Scanner</button>
+          Run MapleStory in a window and open any player shop, then{' '}
+          <button className="link" onClick={onScan}>start a scan</button>.
         </li>
-        <li>Start scanning. Each scan is saved as its own session automatically.</li>
-        <li>Browse the Free Market and scroll through shops. Prices appear here.</li>
+        <li>The first time, show the tracker which window is the game and where the shop sits.</li>
+        <li>Browse the Free Market and scroll through shops. The scan panel beside the game shows what it reads; prices appear here.</li>
       </ol>
     </article>
   )

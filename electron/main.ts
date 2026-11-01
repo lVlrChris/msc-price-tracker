@@ -13,11 +13,18 @@ import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './
 import type { SavedShop } from '../shared/types.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
+import { getScanPanel, openScanPanel } from './scan-window.js';
+import type { MainView } from '../shared/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const preload = path.join(__dirname, 'preload.cjs');
 
 let mainWindow: BrowserWindow | null = null;
+// The session the scan panel is running, so closing the panel (even with its ✕) ends it.
+let panelSessionId: number | null = null;
+// What the main window shows when the panel closes: the scan's session, or setup again.
+let afterPanel: MainView = 'sessions';
 // The last reading of each slot in the current shop visit, to tell which listing a
 // tooltip belongs to (hovered-listing.ts). Scans save one capture at a time.
 let slotMemory: SlotMemory | null = null;
@@ -45,10 +52,10 @@ function createWindow() {
     height: 900,
     minWidth: 1100,
     minHeight: 700,
-    backgroundColor: '#0d1117',
+    backgroundColor: '#1b1512',
     title: 'MapleStory Price Tracker',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
+      preload,
       contextIsolation: true,
       nodeIntegration: false,
       // Scan mode runs while this window is behind the game. By default Chromium
@@ -57,15 +64,44 @@ function createWindow() {
     },
   });
 
-  const devServerUrl = process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173';
+  // Closing the main window quits the app, so a scan panel left open would be orphaned.
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+    getScanPanel()?.close();
+  });
 
+  loadRenderer(mainWindow);
+}
+
+// Both windows run the same React app; the hash picks the screen (#scan = scan panel).
+function loadRenderer(window: BrowserWindow, hash?: string) {
   if (!app.isPackaged) {
-    void mainWindow.loadURL(devServerUrl);
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
+    const devServerUrl = process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173';
+    void window.loadURL(hash ? `${devServerUrl}#${hash}` : devServerUrl);
+    // Not for the narrow panel: Ctrl+Shift+I opens its DevTools when needed.
+    if (!hash) window.webContents.openDevTools({ mode: 'detach' });
     return;
   }
+  void window.loadFile(path.join(__dirname, '../dist/index.html'), { hash });
+}
 
-  void mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+// The panel sits beside the game, so the main window steps aside while it is open.
+function showScanPanel() {
+  afterPanel = 'sessions';
+  openScanPanel({ preload, load: (panel) => loadRenderer(panel, 'scan'), onClosed: scanPanelClosed });
+  mainWindow?.minimize();
+}
+
+function scanPanelClosed() {
+  // Normally the panel ended its session before closing; this covers the ✕ and crashes.
+  if (panelSessionId !== null) {
+    endSession(panelSessionId).catch(() => {}); // already ended is fine
+    panelSessionId = null;
+  }
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+  mainWindow.webContents.send('main:show', afterPanel);
 }
 
 // Like ipcMain.handle, for handlers that query the database: they wait until the
@@ -135,12 +171,14 @@ void app.whenReady().then(() => {
   ipcMain.handle('app:get-uptime', () => process.uptime());
 
   // Arguments from the renderer are untrusted input: check them before use.
-  handleDb('sessions:start', async (_event, sourceWindow: unknown) => {
+  handleDb('sessions:start', async (event, sourceWindow: unknown) => {
     if (sourceWindow !== null && typeof sourceWindow !== 'string') {
       throw new Error('sourceWindow must be a string or null');
     }
     await whenStaleSessionsClosed();
-    return startSession(sourceWindow);
+    const session = await startSession(sourceWindow);
+    if (event.sender === getScanPanel()?.webContents) panelSessionId = session.id;
+    return session;
   });
 
   handleDb('sessions:list', () => listSessions());
@@ -148,10 +186,25 @@ void app.whenReady().then(() => {
     if (typeof id !== 'number' || !Number.isInteger(id)) {
       throw new Error('id must be an integer');
     }
+    if (id === panelSessionId) panelSessionId = null;
     return endSession(id);
   });
 
-  ipcMain.handle('capture:list-windows', () => listWindows(mainWindow?.getMediaSourceId()));
+  ipcMain.handle('scan:open-panel', () => showScanPanel());
+  // From the panel: End (then the main window shows Sessions) or a problem that
+  // needs setup (pick the window again, recalibrate).
+  ipcMain.handle('scan:close-panel', (_event, next: unknown) => {
+    if (next !== 'sessions' && next !== 'setup-window' && next !== 'setup-calibrate') {
+      throw new Error('next must be sessions, setup-window or setup-calibrate');
+    }
+    afterPanel = next;
+    getScanPanel()?.close();
+  });
+
+  ipcMain.handle('capture:list-windows', () => {
+    const own = [mainWindow, getScanPanel()].flatMap((window) => (window ? [window.getMediaSourceId()] : []));
+    return listWindows(own);
+  });
 
   ipcMain.handle('ocr:read-shop', (_event, frameImage: unknown, origin: unknown) => {
     if (typeof frameImage !== 'string' || !frameImage.startsWith('data:image/png;base64,')) {

@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { ShellApi } from '../shared/types.js';
+import type { IpcRendererEvent } from 'electron';
+import type { MainView, ShellApi } from '../shared/types.js';
 
 const shellApi: ShellApi = {
   getShellInfo: () => ipcRenderer.invoke('app:get-shell-info'),
@@ -8,6 +9,15 @@ const shellApi: ShellApi = {
   startSession: (sourceWindow) => ipcRenderer.invoke('sessions:start', sourceWindow),
   endSession: (id) => ipcRenderer.invoke('sessions:end', id),
   listSessions: () => ipcRenderer.invoke('sessions:list'),
+  openScanPanel: () => ipcRenderer.invoke('scan:open-panel'),
+  closeScanPanel: (next) => ipcRenderer.invoke('scan:close-panel', next),
+  // A message the main process sends, not a request: subscribe, and hand back the way
+  // to unsubscribe (a React effect calls it in its cleanup).
+  onMainShow: (listener) => {
+    const handler = (_event: IpcRendererEvent, view: MainView) => listener(view);
+    ipcRenderer.on('main:show', handler);
+    return () => ipcRenderer.removeListener('main:show', handler);
+  },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
   readShop: (frameImage, layoutOrigin) => ipcRenderer.invoke('ocr:read-shop', frameImage, layoutOrigin),
   saveShop: (input) => ipcRenderer.invoke('shops:save', input),

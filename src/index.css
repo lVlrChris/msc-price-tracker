@@ -12,10 +12,10 @@
   --gold: #f2b544; /* price text and the Scan action */
   --gold-chart: #b8862a; /* the same gold, one step deeper for chart marks */
   --jade: #5fb8a6; /* selection and focus */
+  --jade-tint: #23352f; /* fill of an active toggle or a selected window */
   --violet: #9a7be0; /* sold */
   --warn: #e39b6b;
   --error: #f19584;
-  --ok: #8fd19e;
 
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   font-size: 15px;

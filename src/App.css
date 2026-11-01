@@ -89,6 +89,12 @@ button:disabled {
   cursor: default;
 }
 
+button.scan {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 button.primary {
   display: inline-flex;
   align-items: center;
@@ -105,7 +111,7 @@ button.primary:hover:not(:disabled) {
 
 button.active {
   border-color: var(--jade);
-  background: #23352f;
+  background: var(--jade-tint);
 }
 
 button.link {
@@ -149,8 +155,10 @@ input::placeholder {
   color: var(--error);
 }
 
+/* Good news needs no colour of its own: cream ink, set apart by weight. */
 .success {
-  color: var(--ok);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* ---------- Lookup ---------- */
@@ -685,7 +693,7 @@ input::placeholder {
   font-weight: 600;
 }
 
-/* ---------- Developer screens (Sessions, Scanner) ---------- */
+/* ---------- Sessions ---------- */
 
 .panel {
   background: var(--panel);
@@ -709,11 +717,6 @@ input::placeholder {
   gap: 0.5rem;
   margin-bottom: 0.75rem;
   align-items: center;
-}
-
-.calibrate {
-  flex-wrap: wrap;
-  color: var(--muted);
 }
 
 table {
@@ -743,56 +746,6 @@ td > button {
   color: var(--muted);
 }
 
-.window-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 0.75rem;
-}
-
-.window-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.5rem;
-  text-align: left;
-}
-
-.window-card img {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  background: var(--ground-deep);
-  border-radius: 6px;
-}
-
-.window-card span {
-  font-size: 0.82rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.window-card.selected {
-  border-color: var(--jade);
-  background: #23352f;
-}
-
-.capture {
-  margin: 1rem 0 0;
-}
-
-.capture img {
-  max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-.capture figcaption {
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin-top: 0.4rem;
-}
-
 .region-selector {
   position: relative;
   display: inline-block;
@@ -809,22 +762,536 @@ td > button {
 .region-box {
   position: absolute;
   border: 2px solid var(--jade);
+  /* A crisp dark edge (not a glow), so the box shows on the game's pale windows too. */
+  outline: 1px solid var(--ground-deep);
   background: rgba(95, 184, 166, 0.15);
   pointer-events: none;
 }
 
 .region-box.anchor {
-  border-color: var(--gold);
-  background: rgba(242, 181, 68, 0.15);
-}
-
-.region-box.match {
-  border-color: var(--violet);
-  background: rgba(154, 123, 224, 0.14);
+  border-color: var(--ink);
+  background: rgba(247, 238, 223, 0.12);
 }
 
 .region-box.draft {
   border-style: dashed;
+}
+
+/* ---------- Scan setup (main window) ---------- */
+
+.setup {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.setup-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.setup-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+
+.setup-head .icon-button {
+  margin-left: auto;
+  align-self: center;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.setup-narrow {
+  max-width: 560px;
+}
+
+.setup-body > p:first-child {
+  margin-top: 0;
+}
+
+.window-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 440px;
+  overflow: hidden auto;
+  /* Room for the scrollbar, so long titles and the selection ring stay clear of it. */
+  padding-right: 10px;
+  scrollbar-gutter: stable;
+}
+
+.window-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+
+.window-option:hover:not(:disabled) {
+  background: var(--panel);
+}
+
+.window-option[aria-selected='true'] {
+  background: var(--jade-tint);
+  box-shadow: inset 0 0 0 1px var(--jade);
+}
+
+.window-option img {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--ground-deep);
+}
+
+.window-option span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window-option svg {
+  color: var(--jade);
+  flex: none;
+}
+
+.setup-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.setup-actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.setup-actions .next,
+.setup-actions .primary {
+  margin-left: auto;
+}
+
+/* Instructions beside the capture: the capture is where the work happens, so it gets the room. */
+.calibrate-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.instructions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.instructions li {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+
+.instructions li svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.instructions li.done svg {
+  color: var(--ink);
+}
+
+.instructions li.done > span {
+  color: var(--muted);
+}
+
+.test-line {
+  margin: 1.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  min-height: 3.2rem;
+}
+
+.test-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.warn-text {
+  color: var(--warn);
+}
+
+.window-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.calibrate-frame {
+  margin: 0;
+}
+
+.calibrate-frame .region-selector img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+.frame-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  background: var(--ground-deep);
+  border: 1px dashed var(--line-strong);
+}
+
+.dev-details > summary {
+  color: var(--muted);
+  cursor: pointer;
+  width: fit-content;
+  margin-bottom: 0.75rem;
+}
+
+.dev-details > summary:hover {
+  color: var(--ink);
+}
+
+/* ---------- Scan panel (its own window, ~360px) ---------- */
+
+.scan-panel {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+}
+
+.scan-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem 0.25rem;
+}
+
+.scan-status {
+  font-weight: 650;
+}
+
+.live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--jade);
+  animation: live 2.4s ease-in-out infinite;
+}
+
+.live-dot.idle {
+  background: var(--muted);
+  animation: none;
+}
+
+/* A slow breath: the scan is alive, without blinking at you (and no glow, per DESIGN). */
+@keyframes live {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+
+.scan-head .end {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+}
+
+.scan-totals {
+  margin: 0;
+  padding: 0 0.9rem 0.75rem 2.15rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.scan-note {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.75rem 0.75rem 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  font-size: 0.92rem;
+}
+
+.scan-note p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.scan-note strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.scan-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.scan-note.warn svg {
+  color: var(--warn);
+}
+
+.scan-note.error-note svg {
+  color: var(--error);
+}
+
+.scan-shop {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shop-head {
+  padding: 0.9rem 0.9rem 0.6rem;
+}
+
+.shop-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.shop-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.scan-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0 0.45rem 0.5rem;
+}
+
+.scan-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-areas:
+    'mark name'
+    '. price';
+  column-gap: 0.4rem;
+  padding: 0.45rem;
+}
+
+.scan-row + .scan-row {
+  border-top: 1px solid var(--line);
+}
+
+/* Only problems get colour; a good read is a quiet latte tick. */
+.scan-row .mark {
+  grid-area: mark;
+  display: grid;
+  place-items: center;
+  height: 1.4rem;
+  color: var(--muted);
+}
+
+.scan-row.unsure .mark {
+  color: var(--warn);
+}
+
+.scan-row.covered .mark {
+  color: var(--muted);
+}
+
+.row-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-row.covered .row-name {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.sold-tag {
+  flex: none;
+  color: #c4b0f2;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Sold at this price, not on offer: no live gold (as sold rows elsewhere go latte). */
+.scan-row.sold .price {
+  color: var(--muted);
+}
+
+/* The shop is no longer on screen: keep it for reference, out of live colour. */
+.scan-shop.stale .row-name,
+.scan-shop.stale .price {
+  color: var(--muted);
+}
+
+.scan-shop.stale .meso-glyph {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.row-price {
+  grid-area: price;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.92rem;
+}
+
+.scan-row.covered .row-price {
+  font-size: 0.85rem;
+}
+
+.row-price .confidence {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.scan-row.unsure .confidence {
+  color: var(--warn);
+}
+
+.scan-empty {
+  flex: 1;
+  margin: 0;
+  padding: 1.25rem 0.9rem;
+}
+
+.scan-foot {
+  margin-top: auto;
+  padding: 0.6rem 0.9rem 0.75rem;
+  border-top: 1px solid var(--line);
+  background: var(--ground-deep);
+  font-size: 0.85rem;
+}
+
+.scan-log {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+
+.scan-log li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-log li:first-child {
+  color: var(--ink);
+}
+
+.scan-log li.warn {
+  color: var(--warn);
+}
+
+.scan-log li.error {
+  color: var(--error);
+}
+
+.scan-log time {
+  color: var(--muted);
+  margin-right: 0.35rem;
+}
+
+.interval {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+
+.interval input {
+  flex: none;
+  width: 3.5rem;
+  padding: 0.25rem 0.5rem;
+  text-align: right;
+}
+
+.interval input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+
+.interval-range.invalid {
+  color: var(--warn);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------- Narrow windows ---------- */

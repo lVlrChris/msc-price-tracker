@@ -148,6 +148,10 @@ export type DataSummary = {
   lastScan: Date | null;
 };
 
+// What the main window shows when the scan panel closes: the history (after End), or
+// scan setup, when the panel couldn't find the game window or the shop.
+export type MainView = 'sessions' | 'setup-window' | 'setup-calibrate';
+
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
@@ -162,4 +166,8 @@ export interface ShellApi {
   startSession: (sourceWindow: string | null) => Promise<ScanSession>;
   endSession: (id: number) => Promise<ScanSession>;
   listSessions: () => Promise<ScanSessionSummary[]>;
+  openScanPanel: () => Promise<void>;
+  closeScanPanel: (next: MainView) => Promise<void>;
+  // Main window only: called when the scan panel closes. Returns a function that stops listening.
+  onMainShow: (listener: (view: MainView) => void) => () => void;
 }
