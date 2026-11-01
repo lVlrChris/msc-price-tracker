@@ -78,6 +78,13 @@ The hot path: "what does this item go for?" Uses the data already being collecte
 - GitHub Actions running `npm test` on every push.
 - Package as a Windows installer, usable by a friend without this repo's setup.
 
+## Planned in their own files
+
+- [scan-speed-plan.md](scan-speed-plan.md): scan as fast as you scroll.
+- [stock-sales-plan.md](stock-sales-plan.md): sales from stock that dropped between looks.
+- [low-data-plan.md](low-data-plan.md): which figure leads, and the Low data mark.
+- [price-verdict-plan.md](price-verdict-plan.md): cheap / typical / pricey on scanned prices.
+
 ## Open questions
 
 - Sold-out rows: tag per listing, or their own "sold at" headline figure (start with tags).
