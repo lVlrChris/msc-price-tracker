@@ -428,6 +428,111 @@ input::placeholder {
   color: var(--muted);
 }
 
+/* ---------- Watchlist ---------- */
+
+/* Lookup's rows, wider: the page has no card beside it. */
+.watchlist {
+  max-width: 1120px;
+}
+
+.watchlist-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.watchlist-heading h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+
+/* "At or below your target" is said in words, as a heading: no colour has that job. */
+.watch-group {
+  margin: 1.6rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.watchlist-heading + .watch-group {
+  margin-top: 0.5rem;
+}
+
+/* Not a button itself (the name and, later, the target are), but the name's button
+   stretches over the row, so a click anywhere opens the item. */
+.watch-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 7.5rem 7.5rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+  border-radius: 12px;
+  transition: background-color 120ms ease-out;
+}
+
+.watch-row:hover {
+  background: var(--panel);
+}
+
+.watch-open {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.watch-open:hover:not(:disabled) {
+  background: transparent;
+}
+
+.watch-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.watch-target {
+  white-space: nowrap;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.per-unit {
+  margin-left: -0.35rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.watch-where {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watchlist-empty {
+  max-width: 62ch;
+}
+
+.watchlist-empty p {
+  margin: 0 0 0.5rem;
+}
+
+/* Like Lookup's list: in narrower windows the age shrinks to "3h". */
+@media (max-width: 1280px) {
+  .watch-row {
+    grid-template-columns: minmax(0, 1fr) 6.5rem 7rem 7rem minmax(0, 1fr) 2.25rem;
+  }
+}
+
 .item-title {
   margin: 0;
   font-size: 1.45rem;

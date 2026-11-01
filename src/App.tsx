@@ -6,12 +6,14 @@ import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
 import { ScanSetup, type SetupPurpose, type SetupStep } from './ScanSetup';
 import { SessionsPanel } from './SessionsPanel';
 import { SettingsView } from './SettingsView';
+import { WatchlistView } from './WatchlistView';
 
-type Tab = 'lookup' | 'sessions' | 'settings';
+type Tab = 'lookup' | 'watchlist' | 'sessions' | 'settings';
 type View = Tab | { setup: SetupStep; purpose: SetupPurpose };
 
 const TABS: { tab: Tab; label: string }[] = [
   { tab: 'lookup', label: 'Lookup' },
+  { tab: 'watchlist', label: 'Watchlist' },
   { tab: 'sessions', label: 'Sessions' },
   { tab: 'settings', label: 'Settings' },
 ];
@@ -38,14 +40,13 @@ function App() {
     [],
   );
 
-  useEffect(
-    () =>
-      window.shellApi.onOpenItem((item) => {
-        setOpened((prev) => ({ item, request: (prev?.request ?? 0) + 1 }));
-        setView('lookup');
-      }),
-    [],
-  );
+  // Shows an item in Lookup: asked for by the scan panel, or a click in the Watchlist.
+  const openItem = (item: ItemRef) => {
+    setOpened((prev) => ({ item, request: (prev?.request ?? 0) + 1 }));
+    setView('lookup');
+  };
+
+  useEffect(() => window.shellApi.onOpenItem(openItem), []);
 
   // ▶ Scan goes straight to the panel when setup is done; otherwise setup asks for
   // only what's missing.
@@ -98,6 +99,9 @@ function App() {
       <main className="content">
         {view === 'lookup' ? (
           <LookupView key={opened?.request} initialItem={opened?.item ?? null} onScan={scan} />
+        ) : null}
+        {view === 'watchlist' ? (
+          <WatchlistView onOpen={openItem} onLookup={() => setView('lookup')} />
         ) : null}
         {view === 'sessions' ? <SessionsPanel key={sessionsVersion} /> : null}
         {view === 'settings' ? (

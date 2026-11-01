@@ -342,6 +342,15 @@ A narrow (360px default, 320px minimum) ordinary window on Cocoa Ground, beside 
 - **Stale shop:** when the shop is no longer on screen, the block stays for reference with names and prices in Latte, drops greyed, and "no longer open" in place of the counts.
 - **Foot:** on Cocoa Deep with a hairline above: the four latest events (time in Latte, newest in Cream Ink, warnings Apricot, errors Coral).
 
+### Watchlist
+
+A page in the main window (1120px max): "Watchlist" at 1.3rem/650 with the item count in Latte beside it, then Lookup's rows, wider, in six columns: icon and name at 600, the target ("target 10k" in Latte and ink, or "no target"), the drop and the cheapest price per unit this week in Meso Gold (with "/ea" in Latte for a bundle), the evidence (the listing count, with the apricot Low data mark when it's too little), the seller and shop title in Latte (ellipsised), and the age. Target and price sit side by side, both right-aligned, so they compare at a glance.
+
+- **At or below target:** those rows come first, under their own heading "At or below your target" at 1rem/650, above "Watching" for the rest. Said in words, as structure: no colour has that job.
+- **Row:** hover fills Roasted Panel; the name is the row's button, stretched over the whole row, so a click anywhere opens the item in Lookup (other controls in the row sit above it).
+- **Not seen:** "none this week" or "never seen" as the evidence, with no price.
+- **Empty:** "Nothing on your watchlist yet.", one Latte line saying how to watch an item (62ch max), and a Jade "Go to Lookup" link.
+
 ### Settings
 
 A page in the main window (880px max): "Settings" at 1.3rem/650, a "Scanning" group heading at 1rem/650, then a hairline-ruled list. Each row is a three-column grid: the setting's name in Latte (11rem), its value in Cream Ink at 600 with one line of Latte help, and a default button for its action (Change, Recalibrate). Developer checks sit collapsed below.

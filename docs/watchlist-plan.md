@@ -1,6 +1,6 @@
 # Plan: watchlist
 
-Written 2026-11-01. Steps 1 and 2 (toggle) built; the Watchlist screen and the scan panel are next.
+Written 2026-11-01. Steps 1 and 2 built (the target can't be edited yet); the scan panel is next.
 
 ## The idea
 
@@ -57,7 +57,8 @@ The card has a Watch / Watching button; a watched list line has a small bell aft
 
 1. The `watchlist` table and main-process functions to add, remove and list (Drizzle).
 2. Watch toggle on the item card and a mark on Lookup's list lines (done), and the Watchlist
-   screen.
+   screen (done: at-or-below-target first, cheapest per unit with seller and shop; the target
+   is edited inline there, still to build).
 3. A pure function `watchMatch(row, watchlist)` → none, maybe, seen or below target, with
    tests (truncated names, bundles, no target set).
 4. Scan panel marks, log lines and the notification.
