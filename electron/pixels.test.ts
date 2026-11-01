@@ -3,15 +3,22 @@ import path from 'node:path';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../shared/types.js';
-import { isSoldOut, rowIsCovered, type Bitmap } from './pixels.js';
-import { ROWS } from './shop-layout.js';
+import { findTooltip, isSoldOut, rowIsCovered, type Bitmap } from './pixels.js';
+import { ROWS, tooltipSlots } from './shop-layout.js';
 
 // Shop crops from real game frames, with the readings checked by eye when they were made.
 const FIXTURES = path.join(import.meta.dirname, '..', 'test', 'fixtures', 'shops');
 
 type Expected = {
   origin: Point;
-  shops: Record<string, { coveredSlots: number[]; rows: { slot: number; soldOut: boolean }[] }>;
+  shops: Record<
+    string,
+    {
+      coveredSlots: number[];
+      tooltip: { title: string; slots: number[] } | null;
+      rows: { slot: number; soldOut: boolean }[];
+    }
+  >;
 };
 const expected: Expected = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'));
 const { origin } = expected;
@@ -47,5 +54,21 @@ describe('isSoldOut', () => {
     for (const row of shop.rows) {
       expect(isSoldOut(bitmap, origin, row.slot), `slot ${row.slot}`).toBe(row.soldOut);
     }
+  });
+});
+
+describe('findTooltip', () => {
+  it.each(Object.entries(expected.shops))('finds the tooltip in %s, if any', (name, shop) => {
+    const box = findTooltip(loadFixture(name), origin);
+    expect(box && tooltipSlots(box)).toEqual(shop.tooltip?.slots ?? null);
+  });
+
+  it('finds the whole box, also where the cursor covers its corner', () => {
+    // In the screenshot the box runs from x 108 to 395.
+    expect(findTooltip(loadFixture('tooltip-rows-2-5'), origin)).toEqual({ x: 108 - origin.x, y: 232 - origin.y, width: 288 });
+  });
+
+  it('finds the left edge over an orange (selected) row', () => {
+    expect(findTooltip(loadFixture('selected-row-with-tooltip'), origin)?.x).toBe(179 - origin.x);
   });
 });

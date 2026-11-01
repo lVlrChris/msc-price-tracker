@@ -54,22 +54,22 @@ Measured on the five fixtures with a tooltip in `test/fixtures/shops/`:
 
 Each step is one commit with its tests.
 
-### 1. Find the tooltip and read its title
+### 1. Find the tooltip and read its title (done)
 
-- `pixels.ts`: `findTooltip(bitmap, origin)` returns the box (or null) by finding the
-  navy fill and its border. Pure, so it's tested on the fixtures directly: the five
-  fixtures with a tooltip (including `cursor-touches-row-6`) find a box, the clean ones
-  don't.
-- `shop-layout.ts`: `candidateSlots(box)`, the one or two slots whose top is 33 to 57 px
-  above the box's top (with a few px of margin).
-- `shop-layout.ts`: the title line's position inside the box (measure the bullet's width
-  and the line height on the fixtures).
-- `ocr.ts`: crop the title, keep only near-white pixels (like the seller label, with a
-  stricter threshold than 170, because the see-through box lets light text through
-  faintly), and OCR it.
-- `ShopReading` gains `tooltip: { title: string; slots: number[] } | null`.
-- `expected.json`: add the expected tooltip to the five fixtures, so `npm run test:ocr`
-  checks the title is read correctly.
+- `pixels.ts`: `findTooltip(bitmap, origin)` finds a run of at least 80 px of clearly
+  blue fill over the list, then the box's edges a little lower, below the cursor. The
+  fill is see-through, so over an orange row or the game world it isn't blue; the edges
+  use a looser "dark, not reddish" test. Tested on the fixtures: the five with a
+  tooltip find the box, the others don't.
+- `shop-layout.ts`: `tooltipSlots(box)`, the one or two slots the cursor could be on (the
+  box's top is 23 to 65 px below the hovered row's top), and `tooltipTitle(box)`.
+- `ocr.ts`: crops the title, keeps pixels brighter than 150 in every channel (the title
+  is pure white; the bullet and the text under the box are dimmer), and reads it.
+  `cleanTooltipTitle` drops the bullet if OCR picks it up anyway.
+- `ShopReading` has `tooltip: { title: string; slots: number[] } | null`, and
+  `npm run test:ocr` checks it on every fixture.
+- The bold title is harder for Tesseract than the row names: at a cut-off of 135 or 160
+  instead of 150, one letter slips somewhere ("Hecki" for "Necki").
 
 ### 2. Work out which listing was hovered
 
@@ -80,6 +80,8 @@ Each step is one commit with its tests.
   nothing (better no answer than a wrong one). Unit-tested.
 - The check by name also catches a stale memory: if you scrolled and hovered at the
   same moment, the remembered name won't fit the title.
+- "Fits" compares normalized names and allows a misread letter (the existing
+  `editDistance`), since either reading can be off by one letter.
 
 ### 3. Store the item on the listing
 

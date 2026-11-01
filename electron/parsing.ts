@@ -13,3 +13,9 @@ export function parsePriceLine(text: string): { bundle: number; price: number } 
 export function cleanSellerName(text: string): string {
   return text.replace(/[^A-Za-z0-9]/g, '');
 }
+
+// A tooltip's title starts with a small bullet, which OCR sometimes reads as "~", "+"
+// or a quote mark. Item names start with a letter or digit, so drop anything before.
+export function cleanTooltipTitle(text: string): string {
+  return text.replace(/^[^A-Za-z0-9]+/, '').trim();
+}

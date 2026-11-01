@@ -88,6 +88,8 @@ export type ShopReading = {
   seller: string;
   rows: ShopRow[];
   coveredSlots: number[]; // rows hidden by a tooltip or the cursor; not read this time
+  // A hovered row's tooltip: the item's full name, and the slots the cursor could be on.
+  tooltip: { title: string; slots: number[] } | null;
 };
 
 export type SaveShopInput = {

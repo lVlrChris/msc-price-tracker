@@ -5,9 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import Tesseract from 'tesseract.js';
 import type { Point, Region, ShopReading, ShopRow } from '../shared/types.js';
-import { cleanSellerName, parsePriceLine } from './parsing.js';
-import { isSoldOut, LIST_BOTTOM, rowIsCovered, type Bitmap } from './pixels.js';
-import { nameLine, priceLine, ROWS, SELLER, TITLE } from './shop-layout.js';
+import { cleanSellerName, cleanTooltipTitle, parsePriceLine } from './parsing.js';
+import { findTooltip, isSoldOut, LIST_BOTTOM, rowIsCovered, type Bitmap } from './pixels.js';
+import { nameLine, priceLine, ROWS, SELLER, TITLE, tooltipSlots, tooltipTitle } from './shop-layout.js';
 
 const require = createRequire(import.meta.url);
 
@@ -59,10 +59,11 @@ function cropAt(frame: NativeImage, origin: Point, region: Region): NativeImage 
   return frame.crop({ x: origin.x + region.x, y: origin.y + region.y, width: region.width, height: region.height });
 }
 
-// For white text on a coloured background (the seller label): keep only near-white
-// pixels as black text, turn everything else (label, overlapping character sprites)
-// white, and add a white margin, because Tesseract misreads text touching the edge.
-function isolateWhiteText(img: NativeImage): NativeImage {
+// For white text on a coloured background (the seller label, a tooltip's title): keep
+// only near-white pixels as black text, turn everything else (label, overlapping
+// character sprites) white, and add a white margin, because Tesseract misreads text
+// touching the edge. A pixel counts as white if all three channels are above minimum.
+function isolateWhiteText(img: NativeImage, minimum = 170): NativeImage {
   const { width, height } = img.getSize();
   const src = img.toBitmap();
   const margin = 4;
@@ -71,7 +72,7 @@ function isolateWhiteText(img: NativeImage): NativeImage {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
-      if (Math.min(src[i], src[i + 1], src[i + 2]) > 170) {
+      if (Math.min(src[i], src[i + 1], src[i + 2]) > minimum) {
         const o = ((y + margin) * outWidth + x + margin) * 4;
         out[o] = out[o + 1] = out[o + 2] = 0;
       }
@@ -80,6 +81,12 @@ function isolateWhiteText(img: NativeImage): NativeImage {
   return nativeImage.createFromBitmap(out, { width: outWidth, height: height + 2 * margin });
 }
 
+// A tooltip's title is pure white, in bold. Below this: the text under the see-through
+// box, which shows faintly, and the title's pale blue bullet. Lower than the white
+// itself on purpose: the letters' soft edge pixels help Tesseract with the bold font.
+// On the fixtures 120 and 150 read every title right, 135, 160 and 200 each misread
+// one letter somewhere, so it's sensitive: rerun `npm run test:ocr` after changing it.
+const TOOLTIP_TITLE_MIN = 150;
 
 function ocr(img: NativeImage): Promise<OcrResult> {
   const { width, height } = img.getSize();
@@ -124,13 +131,25 @@ export async function readShop(frameImage: string, origin: Point): Promise<ShopR
   // Covered rows are skipped entirely; a later capture reads them once uncovered.
   const titleJob = ocr(cropAt(frame, origin, TITLE));
   const sellerJob = ocr(isolateWhiteText(cropAt(frame, origin, SELLER)));
+
+  // A tooltip counts only if it can belong to a row: one opened from elsewhere (the
+  // buttons, the chat) has no slots. Its title must also be fully inside the frame.
+  const tooltipBox = findTooltip(bitmap, origin);
+  const tooltipSlotList = tooltipBox ? tooltipSlots(tooltipBox) : [];
+  const titleRegion = tooltipBox ? tooltipTitle(tooltipBox) : null;
+  const tooltipJob =
+    titleRegion && tooltipSlotList.length > 0 && origin.y + titleRegion.y + titleRegion.height <= height
+      ? ocr(isolateWhiteText(cropAt(frame, origin, titleRegion), TOOLTIP_TITLE_MIN))
+      : null;
+
   const slotJobs = visibleSlots.map((slot) => ({
     slot,
     name: ocr(cropAt(frame, origin, nameLine(slot))),
     price: ocr(cropAt(frame, origin, priceLine(slot))),
   }));
 
-  const [title, seller] = await Promise.all([titleJob, sellerJob]);
+  const [title, seller, tooltipRead] = await Promise.all([titleJob, sellerJob, tooltipJob]);
+  const tooltipName = tooltipRead ? cleanTooltipTitle(tooltipRead.text) : '';
 
   const rows: ShopRow[] = [];
   for (const { slot, name: nameJob, price: priceJob } of slotJobs) {
@@ -157,5 +176,6 @@ export async function readShop(frameImage: string, origin: Point): Promise<ShopR
     seller: cleanSellerName(seller.text),
     rows,
     coveredSlots,
+    tooltip: tooltipName ? { title: tooltipName, slots: tooltipSlotList } : null,
   };
 }

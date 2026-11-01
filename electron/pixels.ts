@@ -1,6 +1,6 @@
 // Checks on raw pixels. No Electron imports, so tests can run them on saved frames.
 import type { Point, Region } from '../shared/types.js';
-import { nameLine, ROWS } from './shop-layout.js';
+import { nameLine, ROWS, TOOLTIP, type TooltipBox } from './shop-layout.js';
 
 // A whole frame: 4 bytes per pixel in B, G, R, A order, which is what Electron's
 // NativeImage.toBitmap() gives on Windows.
@@ -66,4 +66,87 @@ function darkestPixel(bitmap: Bitmap, origin: Point, region: Region): number {
 
 export function isSoldOut(bitmap: Bitmap, origin: Point, slot: number): boolean {
   return darkestPixel(bitmap, origin, nameLine(slot)) > SOLD_OUT_MIN_DARKNESS;
+}
+
+// Hover tooltips are a navy box, slightly see-through, so the fill's colour depends on
+// what's underneath: (82, 86, 130) over white, (54, 60, 104) over a row's separator,
+// (76, 55, 69) over an orange selected row, (33, 29, 61) over the game world.
+//
+// Finding the box: a long run of clearly blue fill (blue well above red and green).
+// Nothing in the shop is that blue over 80 px, but the fill is wherever it's over the
+// chat or a plain row, and the box is always wider than that.
+const isTooltipBlue = (r: number, g: number, b: number) => b - r >= 35 && b - g >= 35 && r <= 120;
+// Finding its edges: anything dark and not reddish, which includes the fill over an
+// orange row. Too loose to search with, fine for walking along a line inside the box.
+const isTooltipDark = (r: number, g: number, b: number) => Math.max(r, g, b) <= 140 && b >= r - 15;
+const TOOLTIP_MIN_RUN = 80;
+// Faint text under the box shows through, breaking the fill for a few px; so do the
+// box's own light border line and the cursor's outline.
+const TOOLTIP_GAP = 4;
+// Lines between the title and the item's picture: plain fill, and below the cursor.
+const TOOLTIP_EDGE_LINES = [19, 20, 21];
+
+type Test = (r: number, g: number, b: number) => boolean;
+
+function pixelIs(bitmap: Bitmap, x: number, y: number, test: Test): boolean {
+  const i = (y * bitmap.width + x) * 4;
+  return test(bitmap.data[i + 2], bitmap.data[i + 1], bitmap.data[i]);
+}
+
+// Where a run of at least TOOLTIP_MIN_RUN px starts on this line, or null. Only runs
+// starting at or before maxStart count.
+function blueRunStart(bitmap: Bitmap, y: number, fromX: number, maxStart: number): number | null {
+  let start = -1;
+  let last = -1;
+  for (let x = Math.max(0, fromX); x < bitmap.width; x++) {
+    if (!pixelIs(bitmap, x, y, isTooltipBlue)) continue;
+    if (start < 0 || x - last > TOOLTIP_GAP) {
+      if (x > maxStart) return null;
+      start = x;
+    }
+    last = x;
+    if (last - start + 1 >= TOOLTIP_MIN_RUN) return start;
+  }
+  return null;
+}
+
+// From x, how far the box goes in one direction (-1 left, +1 right) along line y.
+function walkToEdge(bitmap: Bitmap, x: number, y: number, step: -1 | 1): number {
+  let edge = x;
+  let gap = 0;
+  for (let at = x; at >= 0 && at < bitmap.width; at += step) {
+    if (pixelIs(bitmap, at, y, isTooltipDark)) {
+      edge = at;
+      gap = 0;
+    } else if (++gap > TOOLTIP_GAP) {
+      break;
+    }
+  }
+  return edge;
+}
+
+// The tooltip of a hovered row, or null. The cursor sits on the box's top-left corner,
+// so the run found on the top line can start a bit right of the box: the edges are
+// found lower down, below the cursor.
+export function findTooltip(bitmap: Bitmap, origin: Point): TooltipBox | null {
+  const fromX = origin.x + TOOLTIP.listLeft;
+  const maxStart = origin.x + TOOLTIP.maxLeft;
+  const firstY = origin.y + TOOLTIP.rowsTop + TOOLTIP.minBelowRow;
+  const lastY = origin.y + TOOLTIP.rowsTop + (ROWS.count - 1) * ROWS.pitch + TOOLTIP.maxBelowRow;
+
+  for (let y = firstY; y <= lastY && y < bitmap.height; y++) {
+    const start = blueRunStart(bitmap, y, fromX, maxStart);
+    if (start === null) continue;
+
+    // Narrowest over a few lines: one of them can run into a dark line outside the box.
+    let left = -Infinity;
+    let right = Infinity;
+    for (const dy of TOOLTIP_EDGE_LINES) {
+      const lineY = Math.min(y + dy, bitmap.height - 1);
+      left = Math.max(left, walkToEdge(bitmap, start, lineY, -1));
+      right = Math.min(right, walkToEdge(bitmap, start, lineY, 1));
+    }
+    return { x: left - origin.x, y: y - origin.y, width: right - left + 1 };
+  }
+  return null;
 }

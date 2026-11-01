@@ -16,6 +16,7 @@ function summarize(reading) {
     title: reading.title,
     seller: reading.seller,
     coveredSlots: reading.coveredSlots,
+    tooltip: reading.tooltip,
     rows: reading.rows.map(({ slot, name, bundle, price, soldOut }) => ({ slot, name, bundle, price, soldOut })),
   };
 }
@@ -23,7 +24,7 @@ function summarize(reading) {
 // Only the differences, one per line, so a failure points straight at the problem.
 function differences(expected, actual) {
   const lines = [];
-  for (const field of ['title', 'seller', 'coveredSlots']) {
+  for (const field of ['title', 'seller', 'coveredSlots', 'tooltip']) {
     if (!isDeepStrictEqual(expected[field], actual[field])) {
       lines.push(`${field}: expected ${JSON.stringify(expected[field])}, got ${JSON.stringify(actual[field])}`);
     }

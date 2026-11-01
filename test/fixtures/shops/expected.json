@@ -8,6 +8,7 @@
       "title": "JJJJ",
       "seller": "pixie",
       "coveredSlots": [],
+      "tooltip": null,
       "rows": [
         {
           "slot": 0,
@@ -57,6 +58,7 @@
       "title": "cheap",
       "seller": "Nightsteal",
       "coveredSlots": [],
+      "tooltip": null,
       "rows": [
         {
           "slot": 0,
@@ -99,6 +101,7 @@
       "title": "Claw att and random stuff",
       "seller": "Calbiin",
       "coveredSlots": [],
+      "tooltip": null,
       "rows": [
         {
           "slot": 0,
@@ -148,6 +151,7 @@
       "title": "Salad + Random eq",
       "seller": "PolarBeer",
       "coveredSlots": [],
+      "tooltip": null,
       "rows": [
         {
           "slot": 0,
@@ -199,6 +203,12 @@
       "coveredSlots": [
         5
       ],
+      "tooltip": {
+        "title": "Jr. Necki Skin",
+        "slots": [
+          5
+        ]
+      },
       "rows": [
         {
           "slot": 0,
@@ -246,6 +256,12 @@
         4,
         5
       ],
+      "tooltip": {
+        "title": "Gloves Accuracy Scroll: Greater",
+        "slots": [
+          2
+        ]
+      },
       "rows": [
         {
           "slot": 0,
@@ -272,6 +288,12 @@
         3,
         4
       ],
+      "tooltip": {
+        "title": "Overall Armor DEX Scroll: Greater",
+        "slots": [
+          1
+        ]
+      },
       "rows": [
         {
           "slot": 0,
@@ -295,6 +317,12 @@
       "coveredSlots": [
         5
       ],
+      "tooltip": {
+        "title": "Jr. Necki Skin",
+        "slots": [
+          5
+        ]
+      },
       "rows": [
         {
           "slot": 0,
@@ -337,6 +365,7 @@
       "title": "Claw att and random stuff",
       "seller": "Calbiin",
       "coveredSlots": [],
+      "tooltip": null,
       "rows": [
         {
           "slot": 0,
@@ -391,6 +420,12 @@
         4,
         5
       ],
+      "tooltip": {
+        "title": "Return Scroll to Sleepywood",
+        "slots": [
+          2
+        ]
+      },
       "rows": [
         {
           "slot": 0,

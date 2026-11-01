@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePriceLine, cleanSellerName } from './parsing.js';
+import { parsePriceLine, cleanSellerName, cleanTooltipTitle } from './parsing.js';
 
 describe('parsePriceLine', () => {
   it('reads bundle size and price', () => {
@@ -39,5 +39,17 @@ describe('cleanSellerName', () => {
 
   it('does not remove valid characters', () => {
     expect(cleanSellerName('Alice123')).toBe('Alice123');
+  });
+});
+
+describe('cleanTooltipTitle', () => {
+  it('drops the bullet, however OCR read it', () => {
+    expect(cleanTooltipTitle('~ Gloves Accuracy Scroll: Greater')).toBe('Gloves Accuracy Scroll: Greater');
+    expect(cleanTooltipTitle('+ Return Scroll to Sleepywood')).toBe('Return Scroll to Sleepywood');
+    expect(cleanTooltipTitle('“Jr. Necki Skin')).toBe('Jr. Necki Skin');
+  });
+
+  it('keeps names that start with a digit', () => {
+    expect(cleanTooltipTitle('10 Arrows for Bow')).toBe('10 Arrows for Bow');
   });
 });
