@@ -91,6 +91,13 @@ export const itemNameMatches = pgTable('item_name_matches', {
   index('item_name_matches_item_id_idx').on(table.itemId),
 ]);
 
+export const watchlist = pgTable('watchlist', {
+  itemId: integer('item_id').primaryKey().references(() => items.id, { onDelete: 'cascade' }),
+  targetPrice: integer('target_price'),
+  note: text('note'),
+  addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 // Relations don't change the database. They tell Drizzle's query API how tables connect,
 // so a query can ask for "a visit with its snapshots" without writing the join.
 export const scanSessionsRelations = relations(scanSessions, ({ many }) => ({

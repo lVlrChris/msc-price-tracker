@@ -19,6 +19,7 @@ import { rememberBounds, savedWindow } from './window-bounds.js';
 import { capturesFolder, isKeepCaptureInput, keepCapture } from './captures.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
 import type { MainView } from '../shared/types.js';
+import { listWatchlist, MAX_MESOS, unwatchItem, watchItem } from './watchlist.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -268,6 +269,35 @@ void app.whenReady().then(() => {
     }
     return getItemOverview({ itemId, name }, 7, Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
+
+  handleDb('watchlist:unwatch', async (_event, itemId: unknown) => {
+    if (typeof itemId !== 'number' || !Number.isInteger(itemId)) {
+      throw new Error('itemId must be an integer');
+    }
+    return unwatchItem(itemId);
+  });
+
+  // undefined (left out) keeps the stored value, null clears it; see WatchChanges.
+  handleDb('watchlist:watch', (_event, itemId: unknown, changes: unknown) => {
+    if (typeof itemId !== 'number' || !Number.isInteger(itemId)) {
+      throw new Error('itemId must be an integer');
+    }
+    if (changes === undefined) return watchItem(itemId);
+    if (typeof changes !== 'object' || changes === null) throw new Error('changes must be an object');
+    const { targetPrice, note } = changes as Record<string, unknown>;
+    if (
+      targetPrice !== undefined && targetPrice !== null &&
+      !(typeof targetPrice === 'number' && Number.isInteger(targetPrice) && targetPrice >= 0 && targetPrice <= MAX_MESOS)
+    ) {
+      throw new Error(`targetPrice must be left out, null, or a whole number from 0 to ${MAX_MESOS}`);
+    }
+    if (note !== undefined && note !== null && !(typeof note === 'string' && note.length <= 500)) {
+      throw new Error('note must be left out, null, or a string of at most 500 characters');
+    }
+    return watchItem(itemId, { targetPrice, note });
+  });
+
+  handleDb('watchlist:list', () => listWatchlist());
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');

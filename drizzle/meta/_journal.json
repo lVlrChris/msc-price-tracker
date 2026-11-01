@@ -50,6 +50,13 @@
       "when": 1793532211825,
       "tag": "0006_tooltip_item_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793556132157,
+      "tag": "0007_watchlist",
+      "breakpoints": true
     }
   ]
 }

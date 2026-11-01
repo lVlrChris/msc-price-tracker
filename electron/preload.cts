@@ -27,6 +27,9 @@ const shellApi: ShellApi = {
   resolveNames: (names) => ipcRenderer.invoke('items:resolve-names', names),
   keepCapture: (input) => ipcRenderer.invoke('captures:keep', input),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
+  watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),
+  unwatchItem: (itemId) => ipcRenderer.invoke('watchlist:unwatch', itemId),
+  listWatchlist: () => ipcRenderer.invoke('watchlist:list'),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

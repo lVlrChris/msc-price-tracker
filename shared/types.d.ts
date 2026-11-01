@@ -193,6 +193,26 @@ export type DataSummary = {
   lastScan: Date | null;
 };
 
+// What a watch can be given. Leaving a field out keeps what's stored; null clears it.
+export type WatchChanges = {
+  targetPrice?: number | null; // mesos per unit
+  note?: string | null;
+};
+
+// An item on the watchlist, as stored.
+export type Watch = {
+  itemId: number;
+  targetPrice: number | null; // mesos per unit; null when no target was set
+  note: string | null;
+  addedAt: Date;
+};
+
+// A watch with its item's name, for the Watchlist screen.
+export type WatchedItem = Watch & {
+  name: string;
+  category: string;
+};
+
 // Why the scan panel closed: End ('scan-ended'; the main window stays as it is), or a
 // problem that needs scan setup (the game window or the shop couldn't be found).
 export type MainView = 'scan-ended' | 'setup-window' | 'setup-calibrate';
@@ -208,6 +228,9 @@ export interface ShellApi {
   resolveNames: (names: string[]) => Promise<ResolvedName[]>;
   keepCapture: (input: KeepCaptureInput) => Promise<void>;
   openCapturesFolder: () => Promise<void>;
+  watchItem: (itemId: number, changes?: WatchChanges) => Promise<Watch>;
+  unwatchItem: (itemId: number) => Promise<boolean>; // false when it wasn't watched
+  listWatchlist: () => Promise<WatchedItem[]>;
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;
