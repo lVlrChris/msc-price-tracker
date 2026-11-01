@@ -16,21 +16,21 @@ import type { ItemRef, PriceContext } from '../shared/types.js';
 import { getDb } from './db.js';
 import { itemNameMatches, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
-// Is `value` a list of ItemRefs, as the renderer sends them? Checked before querying.
-export function isItemRefList(value: unknown, maxItems = 50): value is ItemRef[] {
+// Is `value` an ItemRef, as the renderer sends it? Checked before using it.
+export function isItemRef(value: unknown): value is ItemRef {
+  if (typeof value !== 'object' || value === null) return false;
+  const { itemId, name } = value as Record<string, unknown>;
   return (
-    Array.isArray(value) &&
-    value.length <= maxItems &&
-    value.every(
-      (item) =>
-        typeof item === 'object' &&
-        item !== null &&
-        (item.itemId === null || Number.isInteger(item.itemId)) &&
-        typeof item.name === 'string' &&
-        item.name.length > 0 &&
-        item.name.length <= 200,
-    )
+    (itemId === null || Number.isInteger(itemId)) &&
+    typeof name === 'string' &&
+    name.length > 0 &&
+    name.length <= 200
   );
+}
+
+// Is `value` a list of ItemRefs? Checked before querying.
+export function isItemRefList(value: unknown, maxItems = 50): value is ItemRef[] {
+  return Array.isArray(value) && value.length <= maxItems && value.every(isItemRef);
 }
 
 // For each item, its for-sale listings over the last `days` days, per unit, from every shop

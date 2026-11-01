@@ -251,4 +251,8 @@ export interface ShellApi {
   closeScanPanel: (next: MainView) => Promise<void>;
   // Main window only: called when the scan panel closes. Returns a function that stops listening.
   onMainShow: (listener: (view: MainView) => void) => () => void;
+  // From the scan panel: bring the main window forward with this item in Lookup.
+  openInLookup: (item: ItemRef) => Promise<void>;
+  // Main window only: called when the scan panel asks to open an item.
+  onOpenItem: (listener: (item: ItemRef) => void) => () => void;
 }

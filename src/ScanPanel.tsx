@@ -13,7 +13,7 @@ import type {
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
 import { formatMesos, formatMesosShort } from './format';
-import { CheckIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
+import { CheckIcon, CoveredIcon, SearchIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
@@ -388,6 +388,11 @@ export function ScanPanel() {
     document.title = 'Scanning · MapleStory Price Tracker';
   }, []);
 
+  const openInLookup = (item: ItemRef) =>
+    window.shellApi
+      .openInLookup(item)
+      .catch((err) => addLog(`Couldn't open ${item.name}: ${errorText(err)}`, 'error'));
+
   // The elapsed time in the header.
   useEffect(() => {
     if (phase !== 'scanning') return;
@@ -496,7 +501,7 @@ export function ScanPanel() {
               </span>
             </p>
           </div>
-          <ShopRows reading={reading} names={names} />
+          <ShopRows reading={reading} names={names} onOpen={openInLookup} />
         </section>
       ) : phase === 'scanning' && !problem ? (
         <p className="scan-empty muted-text">Looking for a shop…</p>
@@ -607,14 +612,21 @@ function shopLines(reading: ShopReading): Line[] {
   return lines.sort((a, b) => a.slot - b.slot);
 }
 
-function ShopRows({ reading, names }: { reading: ShopReading; names: Names }) {
+type ShopRowsProps = {
+  reading: ShopReading;
+  names: Names;
+  onOpen: (item: ItemRef) => void;
+};
+
+function ShopRows({ reading, names, onOpen }: ShopRowsProps) {
   const lines = shopLines(reading);
   if (lines.length === 0) return <p className="scan-empty muted-text">This shop is empty.</p>;
 
   return (
     <ol className="scan-rows">
       {lines.map((line) => {
-        if ('row' in line) return <RowLine key={line.slot} row={line.row} names={names} />;
+        if ('row' in line)
+          return <RowLine key={line.slot} row={line.row} names={names} onOpen={onOpen} />;
         const one = line.lastSlot === line.slot;
         return (
           <li key={line.slot} className="scan-row covered">
@@ -689,8 +701,15 @@ function shownName(row: ShopRow, names: Names): { name: string; note: string | n
   return { name: match.itemName, note: match.method === 'fuzzy' ? `OCR read “${row.name}”` : null };
 }
 
-function RowLine({ row, names }: { row: ShopRow; names: Names }) {
+type RowLineProps = {
+  row: ShopRow;
+  names: Names;
+  onOpen: (item: ItemRef) => void;
+};
+
+function RowLine({ row, names, onOpen }: RowLineProps) {
   const { name, note } = shownName(row, names);
+  const item = rowItem(row, names);
   const unsure = row.price === null || row.confidence < LOW_CONFIDENCE;
   const stack = row.bundle !== null && row.bundle > 1;
   const classes = ['scan-row', unsure ? 'unsure' : '', row.soldOut ? 'sold' : '']
@@ -708,6 +727,17 @@ function RowLine({ row, names }: { row: ShopRow; names: Names }) {
         </span>
         {row.soldOut ? <span className="sold-tag">sold</span> : null}
       </span>
+      {/* Shown on hover and focus: a glance at the panel sees prices, not a column of icons. */}
+      {item.name ? (
+        <button
+          className="icon-button row-open"
+          title="Look up in the main window"
+          aria-label={`Look up ${name}`}
+          onClick={() => onOpen(item)}
+        >
+          <SearchIcon size={16} />
+        </button>
+      ) : null}
       {note ? <span className="row-note">{note}</span> : null}
       <span className="row-price">
         {row.price === null ? (

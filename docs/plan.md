@@ -70,6 +70,7 @@ chart, data bar) is done; the full item screen from the wireframes is next.
   open; setup and calibration live in the main window (and Settings).
 - Left: the To fix count, which needs step 2.
 - Dropped: a session summary after End (not wanted).
+- Done: a Look up button on each read row opens the item in the main window's Lookup.
 
 ### 5. Overlay
 

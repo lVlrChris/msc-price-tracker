@@ -16,13 +16,15 @@ function errorText(error: unknown): string {
 }
 
 type Props = {
+  // Opened from the scan panel: searched for by name, so it's in the list, and selected.
+  initialItem: ItemRef | null;
   onScan: () => void;
 };
 
-export function LookupView({ onScan }: Props) {
-  const [search, setSearch] = useState('');
+export function LookupView({ initialItem, onScan }: Props) {
+  const [search, setSearch] = useState(initialItem?.name ?? '');
   const [items, setItems] = useState<ItemSummary[] | null>(null);
-  const [selected, setSelected] = useState<ItemRef | null>(null);
+  const [selected, setSelected] = useState<ItemRef | null>(initialItem);
   const [summary, setSummary] = useState<DataSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The ids of watched items. Kept here, not in the card, so the list's marks and the
@@ -403,7 +405,7 @@ function CardFigures({ overview, now }: { overview: ItemOverview; now: Date }) {
   );
 }
 
-function FirstRun({ onScan }: Props) {
+function FirstRun({ onScan }: Pick<Props, 'onScan'>) {
   return (
     <article className="item-card first-run">
       <MesoGlyph mesos={20_000_000} size={48} />

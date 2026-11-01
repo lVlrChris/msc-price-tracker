@@ -1185,17 +1185,42 @@ td > button {
 
 .scan-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   grid-template-areas:
-    'mark name'
-    '. note'
-    '. price';
+    'mark name open'
+    '. note note'
+    '. price price';
   column-gap: 0.4rem;
   padding: 0.45rem;
 }
 
 .scan-row + .scan-row {
   border-top: 1px solid var(--line);
+}
+
+/* Look up: on the name line, so the price line keeps the full width. It takes no
+   height of its own (negative margins) and shows on hover or focus; it stays in place,
+   so rows don't reflow under the pointer. Touch screens can't hover: always shown. */
+.row-open {
+  grid-area: open;
+  width: 28px;
+  height: 28px;
+  margin: -0.2rem -0.2rem -0.2rem 0;
+  opacity: 0;
+  transition:
+    opacity 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.scan-row:hover .row-open,
+.row-open:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .row-open {
+    opacity: 1;
+  }
 }
 
 /* Only problems get colour; a good read is a quiet latte tick. */

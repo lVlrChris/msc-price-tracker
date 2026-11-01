@@ -13,7 +13,7 @@ import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
 import type { SavedShop } from '../shared/types.js';
 import { getDataSummary, getItemOverview, listItems } from './lookup.js';
-import { getPriceContext, isItemRefList } from './price-context.js';
+import { getPriceContext, isItemRef, isItemRefList } from './price-context.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
@@ -216,6 +216,16 @@ void app.whenReady().then(() => {
     }
     afterPanel = next;
     getScanPanel()?.close();
+  });
+
+  // From the panel: show an item in the main window's Lookup. Only the main process can
+  // bring a window forward, so the request comes through here.
+  ipcMain.handle('lookup:open-item', (_event, item: unknown) => {
+    if (!isItemRef(item)) throw new Error('item must be an item id (or null) and a name');
+    if (!mainWindow) return;
+    mainWindow.webContents.send('main:open-item', item);
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
   });
 
   ipcMain.handle('captures:keep', (_event, input: unknown) => {

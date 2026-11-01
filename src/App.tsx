@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ItemRef } from '../shared/types';
 import { ScanIcon } from './icons';
 import { LookupView } from './LookupView';
 import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
@@ -19,6 +20,9 @@ function App() {
   const [view, setView] = useState<View>('lookup');
   // Bumped when a scan ends, so the Sessions list loads again and shows it.
   const [sessionsVersion, setSessionsVersion] = useState(0);
+  // An item the scan panel asked to open. Each request gets a new number: as Lookup's
+  // key, it starts Lookup over on that item, even when it's the item already shown.
+  const [opened, setOpened] = useState<{ item: ItemRef; request: number } | null>(null);
 
   // The scan panel closed: refresh Sessions, or show setup when the panel ran into a problem.
   useEffect(
@@ -30,6 +34,15 @@ function App() {
         } else {
           setView({ setup: next === 'setup-window' ? 'window' : 'calibrate', purpose: 'scan' });
         }
+      }),
+    [],
+  );
+
+  useEffect(
+    () =>
+      window.shellApi.onOpenItem((item) => {
+        setOpened((prev) => ({ item, request: (prev?.request ?? 0) + 1 }));
+        setView('lookup');
       }),
     [],
   );
@@ -83,7 +96,9 @@ function App() {
       </header>
 
       <main className="content">
-        {view === 'lookup' ? <LookupView onScan={scan} /> : null}
+        {view === 'lookup' ? (
+          <LookupView key={opened?.request} initialItem={opened?.item ?? null} onScan={scan} />
+        ) : null}
         {view === 'sessions' ? <SessionsPanel key={sessionsVersion} /> : null}
         {view === 'settings' ? (
           <SettingsView onSetup={(step) => setView({ setup: step, purpose: 'settings' })} />

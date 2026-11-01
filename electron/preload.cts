@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
-import type { MainView, ShellApi } from '../shared/types.js';
+import type { ItemRef, MainView, ShellApi } from '../shared/types.js';
 
 const shellApi: ShellApi = {
   getShellInfo: () => ipcRenderer.invoke('app:get-shell-info'),
@@ -17,6 +17,12 @@ const shellApi: ShellApi = {
     const handler = (_event: IpcRendererEvent, view: MainView) => listener(view);
     ipcRenderer.on('main:show', handler);
     return () => ipcRenderer.removeListener('main:show', handler);
+  },
+  openInLookup: (item) => ipcRenderer.invoke('lookup:open-item', item),
+  onOpenItem: (listener) => {
+    const handler = (_event: IpcRendererEvent, item: ItemRef) => listener(item);
+    ipcRenderer.on('main:open-item', handler);
+    return () => ipcRenderer.removeListener('main:open-item', handler);
   },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
   readShop: (frameImage, layoutOrigin) =>
