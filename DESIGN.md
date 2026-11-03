@@ -358,6 +358,8 @@ A page in the main window (1120px max): "Watchlist" at 1.3rem/650 with the item 
 
 A page in the main window (880px max): "Settings" at 1.3rem/650, a "Scanning" group heading at 1rem/650, then a hairline-ruled list. Each row is a three-column grid: the setting's name in Latte (11rem), its value in Cream Ink at 600 with one line of Latte help, and a default button for its action (Change, Recalibrate). Developer checks sit collapsed below.
 
+- **Watchlist group:** "Alert sound", a list in a plain input's well (Cocoa Deep, Hairline Strong, 10px radius, 14rem) with Off and the bundled sounds, and a default "Play" button; picking a sound plays it. "Volume", a 14rem slider whose filled track is Jade (the chosen amount, like the checkbox's tick) with the percentage in Cream Ink at 600; letting go plays the sound at that volume. Both go quiet (disabled) when the sound is off.
+
 ### Meso Drop Glyph (signature)
 
 A 24px decorative SVG (44px in the card headline, 48px on the first-run card) chosen by price tier: copper coin under 1k, gold coin under 100k, green bills under 10m, burlap sack with a gold coin badge at 10m and above. Each is drawn with a fill, a darker outline in the same hue and a single highlight stroke. It is `aria-hidden`: the price is always written beside it.

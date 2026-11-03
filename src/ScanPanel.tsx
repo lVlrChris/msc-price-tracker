@@ -25,6 +25,7 @@ import { SoldCoin } from './SoldCoin';
 import { findShop, MATCH_THRESHOLD } from './template-match';
 import { median, verdict } from './verdict';
 import { VerdictMark } from './VerdictMark';
+import { playWatchSound } from './watch-sound';
 
 // Not finding a shop for this long usually means the calibration no longer fits.
 const NO_MATCH_ALERT_MS = 2 * 60 * 1000;
@@ -125,8 +126,8 @@ function priceEach(unitPrice: number | null, row: ShopRow): string {
 }
 
 // Tells you about a watched listing: a log line, and for one at or below its target a
-// Windows notification too, so it's noticed while the game covers the panel. Silent:
-// sound comes with its own setting (docs/watchlist-plan.md, step 5).
+// Windows notification and the alert sound too, so it's noticed while the game covers the
+// panel. The notification itself is silent: the sound is the one chosen in Settings.
 function announceWatch(match: WatchMatch, row: ShopRow, reading: ShopReading, ui: ScanUi) {
   const shop = reading.seller ? `${reading.seller}'s shop` : 'this shop';
   if (match.kind === 'maybe') {
@@ -137,6 +138,7 @@ function announceWatch(match: WatchMatch, row: ShopRow, reading: ShopReading, ui
     const price = priceEach(match.unitPrice, row);
     const target = formatMesos(match.watch.targetPrice!);
     ui.addLog(`At your target: ${match.watch.name}, ${price} at ${shop}`);
+    playWatchSound();
     try {
       new Notification(`${match.watch.name} at ${price}`, {
         body: `Your target is ${target}.

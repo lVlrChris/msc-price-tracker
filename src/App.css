@@ -1650,6 +1650,38 @@ td > button {
   accent-color: var(--jade);
 }
 
+/* A plain input's well (Cocoa Deep, Hairline Strong, 10px), for a pick from a list. */
+.setting-select {
+  justify-self: start;
+  min-width: 14rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--ground-deep);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 0.45rem 0.6rem;
+}
+
+.range-field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* The filled part of the track is the chosen amount: Jade, like the checkbox's tick. */
+.range-field input {
+  flex: 0 0 14rem; /* not the plain inputs' flex: 1: as wide as the sound list above */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--jade);
+}
+
+.range-field input:disabled + .setting-value {
+  color: var(--muted);
+}
+
 /* ---------- Narrow windows ---------- */
 
 .age-short {

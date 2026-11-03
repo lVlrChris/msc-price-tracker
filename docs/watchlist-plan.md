@@ -1,6 +1,6 @@
 # Plan: watchlist
 
-Written 2026-11-01. Steps 1 to 4 built; step 5 (sound) is next.
+Written 2026-11-01. All five steps built.
 
 ## The idea
 
@@ -38,7 +38,11 @@ names still count once they're matched.
 - Once per listing per visit. The duplicate check that already skips rows within a visit
   decides what counts as "already told you".
 
-## Sound (later)
+## Sound
+
+Built 2026-11-03: Kenney's Interface Sounds (CC0, licence in src/assets/sounds), chosen in
+Settings with a volume slider (squared, so its steps sound even). Picked from the folder by
+`import.meta.glob`, so a sound is added or removed by adding or removing its file.
 
 - A short sound bundled with the app, played by the scan panel.
 - Only for at-or-below-target matches by default; a plain "watched item seen" sound would
@@ -68,7 +72,7 @@ The card has a Watch / Watching button; a watched list line has a small bell aft
    name, lifts at-target rows with "at your target (900)", logs once per listing, visit and
    kind, and raises a silent notification at or below target. The watchlist is read on each
    ask, so watching an item mid-scan counts from the next shop or newly read row.
-5. Sound and its settings.
+5. Sound and its settings. Done (src/watch-sound.ts, Settings → Watchlist).
 
 ## Later, with the inventory
 

@@ -9,12 +9,20 @@ import {
   saveKeepCaptures,
 } from './scan-settings';
 import type { SetupStep } from './ScanSetup';
+import {
+  loadWatchSound,
+  loadWatchVolume,
+  playWatchSound,
+  saveWatchSound,
+  saveWatchVolume,
+  WATCH_SOUNDS,
+} from './watch-sound';
 
 type Props = {
   onSetup: (step: SetupStep) => void;
 };
 
-// Settings: the game window and the shop calibration, and test data. Scan asks for the
+// Settings: the game window and the shop calibration, the watchlist's sound, and test data. Scan asks for the
 // first two on its own when they're missing; here you can change them any time.
 export function SettingsView({ onSetup }: Props) {
   const windowName = loadWindowName();
@@ -22,6 +30,10 @@ export function SettingsView({ onSetup }: Props) {
   const [windows, setWindows] = useState<CaptureSource[] | null>(null);
   const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures);
   const [folderError, setFolderError] = useState<string | null>(null);
+  const [soundId, setSoundId] = useState(() => loadWatchSound()?.id ?? 'off');
+  const [volume, setVolume] = useState(loadWatchVolume);
+  const sound = WATCH_SOUNDS.find((s) => s.id === soundId) ?? null;
+  const percent = Math.round(volume * 100);
 
   useEffect(() => {
     window.shellApi
@@ -68,6 +80,75 @@ export function SettingsView({ onSetup }: Props) {
           <button onClick={() => onSetup('calibrate')} disabled={!windowName}>
             {calibrated ? 'Recalibrate' : 'Calibrate'}
           </button>
+        </div>
+      </dl>
+
+      <h3>Watchlist</h3>
+      <dl className="settings-list">
+        <div className="setting">
+          <dt>
+            <label htmlFor="watch-sound">Alert sound</label>
+          </dt>
+          <dd>
+            <select
+              id="watch-sound"
+              className="setting-select"
+              value={soundId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setSoundId(id);
+                saveWatchSound(id === 'off' ? null : id);
+                // Picking one plays it, so you can go through the list by ear.
+                playWatchSound(WATCH_SOUNDS.find((s) => s.id === id) ?? null, volume);
+              }}
+            >
+              <option value="off">Off</option>
+              {WATCH_SOUNDS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <span className="setting-help">
+              Plays in the scan panel when a watched item is at or below your target. Sounds by
+              Kenney (Interface Sounds, CC0).
+            </span>
+          </dd>
+          <button onClick={() => playWatchSound(sound, volume)} disabled={!sound || volume === 0}>
+            Play
+          </button>
+        </div>
+
+        <div className="setting">
+          <dt>
+            <label htmlFor="watch-volume">Volume</label>
+          </dt>
+          <dd>
+            <span className="range-field">
+              <input
+                id="watch-volume"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={percent}
+                disabled={!sound}
+                aria-valuetext={`${percent}%`}
+                onChange={(e) => {
+                  const next = Number(e.target.value) / 100;
+                  setVolume(next);
+                  saveWatchVolume(next);
+                }}
+                // Heard when you let go, not on every step while dragging.
+                onPointerUp={() => playWatchSound(sound, volume)}
+                onKeyUp={() => playWatchSound(sound, volume)}
+              />
+              <span className="setting-value num">{percent}%</span>
+            </span>
+            <span className="setting-help">
+              {sound ? 'Applies from the next sound, also during a scan.' : 'The sound is off.'}
+            </span>
+          </dd>
         </div>
       </dl>
 
