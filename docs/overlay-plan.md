@@ -50,10 +50,14 @@ marks would land on that window), or no shop is open.
    Checked on a stand-in window: boxes land on the pixels they were sent for, follow a move,
    and hide while another app's window is in front or the game is minimised. In front means
    the game or one of the tracker's own windows (clicking the scan panel keeps the marks).
-3. **Marks**: the scan panel sends each reading's row boxes in capture pixels with their
+3. **Done: marks**: the scan panel sends each reading's row boxes in capture pixels with their
    marks; the overlay maps them to its own pixels and draws them. Design with the impeccable
    skill (it's on the game: small, legible on MapleStory's pale shop window, no colour that
-   fights the game).
+   fights the game). Done: the scan panel sends rows by slot with their marks and the shop's
+   layout origin; the main process turns slots into price-line boxes with shop-layout.ts (the
+   same table OCR reads by), and the overlay draws 20px dark badges at each line's right end
+   (DESIGN.md, Overlay). Checked end to end on a stand-in window showing a shop fixture: the
+   cheap, at-target and watched badges land on their rows.
 4. **Later: calibration through the overlay** (wireframe setup step 2): drag the boxes on the
    game itself. The overlay then takes the mouse only while calibrating.
 

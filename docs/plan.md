@@ -92,7 +92,9 @@ crops wait until a misread needs one.
 ### 5. Overlay
 
 Planned in [overlay-plan.md](overlay-plan.md). Done: the window locator (where the game window is
-on screen, from its capture handle, via one long-lived PowerShell).
+on screen, from its capture handle, via one long-lived PowerShell), the overlay window (follows
+the game, hides when it's covered) and its marks (unsure, cheap, watched, at target). Left:
+calibration through the overlay.
 
 - Transparent, click-through window over the game, marking rows ✓ / ⚠ / ░.
 - Needs the game window's screen position (captures only give image pixels): find a way to read

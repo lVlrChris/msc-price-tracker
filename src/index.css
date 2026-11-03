@@ -74,17 +74,45 @@ html.overlay-page body {
   pointer-events: none;
 }
 
-/* Placeholder marks, until the design pass (overlay plan, step 3): a box per row. */
-.overlay-mark {
+/* A marked row: its price line's box. The badges sit at its right end, last mark first. */
+.overlay-row {
   position: absolute;
-  border: 2px solid var(--warn);
-  border-radius: 4px;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 3px;
 }
 
-.overlay-mark.cheap {
-  border-color: var(--cheap);
+/* A badge: a 20px Cocoa Deep disc with one mark, so it reads on MapleStory's pale shop
+   window without a colour of its own. Same marks and colours as the scan panel's rows. */
+.overlay-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(21, 16, 13, 0.92);
+  border: 1px solid var(--line-strong);
 }
 
-.overlay-mark.watched {
-  border-color: var(--ink);
+.overlay-badge.unsure {
+  color: var(--warn);
+}
+
+.overlay-badge.watched {
+  color: var(--muted);
+}
+
+/* At or below the target: the bell in Cream Ink on a raised disc, as the scan panel lifts
+   that row. No colour has the job. */
+.overlay-badge.target {
+  color: var(--ink);
+  background: var(--panel-hi);
+  border-color: var(--muted);
+}
+
+.overlay-badge .verdict svg {
+  width: 14px;
+  height: 14px;
 }

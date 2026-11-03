@@ -1,5 +1,6 @@
 import { BrowserWindow, screen } from 'electron';
-import type { OverlayMarkKind, OverlayScene, PlacedMark, Region } from '../shared/types.js';
+import type { OverlayMarkKind, OverlayScene, PlacedMark } from '../shared/types.js';
+import { priceLine, ROWS } from './shop-layout.js';
 import { handleFromSourceId, WindowLocator, type WindowPlace } from './window-locator.js';
 
 // The overlay (docs/overlay-plan.md): a transparent, click-through window over the game's
@@ -13,31 +14,37 @@ const FOLLOW_MS = 250;
 // the capture stream rounds odd sizes to even ones.
 const SIZE_SLACK = 2;
 
-const KINDS: OverlayMarkKind[] = ['unsure', 'cheap', 'watched'];
-
-function isRegion(value: unknown): value is Region {
-  if (typeof value !== 'object' || value === null) return false;
-  const { x, y, width, height } = value as Record<string, unknown>;
-  return [x, y, width, height].every((n) => Number.isInteger(n) && (n as number) >= 0);
-}
+const KINDS: OverlayMarkKind[] = ['unsure', 'cheap', 'watched', 'target'];
 
 // Is `value` a scene as the scan panel sends it? Checked before using it.
 export function isOverlayScene(value: unknown): value is OverlayScene {
   if (typeof value !== 'object' || value === null) return false;
-  const { sourceId, captureWidth, captureHeight, marks } = value as Record<string, unknown>;
+  const { sourceId, captureWidth, captureHeight, layoutOrigin, rows } = value as Record<
+    string,
+    unknown
+  >;
+  const origin = layoutOrigin as Record<string, unknown> | null;
   return (
     typeof sourceId === 'string' &&
     handleFromSourceId(sourceId) !== null &&
     Number.isInteger(captureWidth) &&
     Number.isInteger(captureHeight) &&
-    Array.isArray(marks) &&
-    marks.length <= 50 &&
-    marks.every(
-      (mark) =>
-        typeof mark === 'object' &&
-        mark !== null &&
-        KINDS.includes(mark.kind) &&
-        isRegion(mark.rect),
+    typeof origin === 'object' &&
+    origin !== null &&
+    Number.isInteger(origin.x) &&
+    Number.isInteger(origin.y) &&
+    Array.isArray(rows) &&
+    rows.length <= ROWS.count &&
+    rows.every(
+      (row) =>
+        typeof row === 'object' &&
+        row !== null &&
+        Number.isInteger(row.slot) &&
+        row.slot >= 0 &&
+        row.slot < ROWS.count &&
+        Array.isArray(row.marks) &&
+        row.marks.length <= KINDS.length &&
+        row.marks.every((kind: unknown) => KINDS.includes(kind as OverlayMarkKind)),
     )
   );
 }
@@ -60,19 +67,25 @@ export function captureOffset(
     : { x: 0, y: 0 };
 }
 
-// The scene's marks in the overlay window's own pixels (DIPs). The overlay covers the client
-// area; `scale` is DIPs per physical pixel (1 at 100% Windows scaling, 0.8 at 125%).
+// The scene's rows in the overlay window's own pixels (DIPs): each row's price line, found
+// from the layout origin the way OCR finds it. The overlay covers the client area; `scale`
+// is DIPs per physical pixel (1 at 100% Windows scaling, 0.8 at 125%).
 export function placeMarks(scene: OverlayScene, place: WindowPlace, scale: number): PlacedMark[] {
   const offset = captureOffset(place, scene.captureWidth, scene.captureHeight);
-  return scene.marks.map(({ kind, rect }) => ({
-    kind,
-    rect: {
-      x: Math.round((offset.x + rect.x) * scale),
-      y: Math.round((offset.y + rect.y) * scale),
-      width: Math.round(rect.width * scale),
-      height: Math.round(rect.height * scale),
-    },
-  }));
+  return scene.rows
+    .filter((row) => row.marks.length > 0)
+    .map(({ slot, marks }) => {
+      const line = priceLine(slot);
+      return {
+        kinds: marks,
+        rect: {
+          x: Math.round((offset.x + scene.layoutOrigin.x + line.x) * scale),
+          y: Math.round((offset.y + scene.layoutOrigin.y + line.y) * scale),
+          width: Math.round(line.width * scale),
+          height: Math.round(line.height * scale),
+        },
+      };
+    });
 }
 
 function handleOf(window: BrowserWindow): string {

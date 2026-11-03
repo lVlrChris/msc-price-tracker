@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
+  OverlayMarkKind,
+  OverlayScene,
   CaptureSource,
   ItemRef,
   MainView,
@@ -112,6 +114,31 @@ function rowItem(row: ShopRow, names: Names): ItemRef {
   return { itemId: null, name: row.name };
 }
 
+// What the overlay marks on each read row (docs/overlay-plan.md): only what needs a look.
+// An unsure reading, a cheap price, a watched item (at or below its target, or not). Rows
+// read fine get nothing; covered rows aren't in `reading.rows`, so they get nothing either.
+function overlayRows(reading: ShopReading, names: Names): OverlayScene['rows'] {
+  return reading.rows.flatMap((row) => {
+    const marks: OverlayMarkKind[] = [];
+    if (row.price === null || row.confidence < LOW_CONFIDENCE) marks.push('unsure');
+    else if (!row.soldOut) {
+      const context = names.contexts[itemKey(rowItem(row, names))];
+      if (context && verdict(row.price / (row.bundle ?? 1), context) === 'cheap') {
+        marks.push('cheap');
+      }
+    }
+    const watch = names.watches[listingKey(row)];
+    if (watch?.kind === 'below') marks.push('target');
+    else if (watch?.kind === 'seen') marks.push('watched');
+    return marks.length > 0 ? [{ slot: row.slot, marks }] : [];
+  });
+}
+
+// The overlay is extra: a failed message mustn't stop the scan.
+function showOverlay(scene: OverlayScene | null) {
+  window.shellApi.showOverlay(scene).catch(() => {});
+}
+
 // One listing, the same way the main process tells listings apart.
 function listingKey(row: ShopRow): string {
   return `${row.name}|${row.bundle}|${row.price ?? row.rawPrice}`;
@@ -198,10 +225,14 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let watchAskedFor = new Map<string, string>();
   let announced = new Set<string>();
 
+  // The game window's capture source, for the overlay to find the window on screen.
+  let sourceId: string | null = null;
+
   const loseWindow = () => {
     stream?.close();
     stream = null;
     previousShop = null;
+    showOverlay(null);
     ui.setProblem({ kind: 'window-lost' });
     if (!lost) ui.addLog('Lost the game window', 'warn');
     lost = true;
@@ -228,6 +259,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         }
         if (lost) ui.addLog('Found the game window again');
         lost = false;
+        sourceId = source.id;
         ui.setProblem(null);
 
         // One scan is one session: it opens with the first look at the game and closes
@@ -267,6 +299,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
           if (seenShop) ui.addLog('Shop closed');
           seenShop = false;
+          showOverlay(null);
           wait = NO_SHOP_WAIT_MS;
         } else {
           lastMatchAt = Date.now();
@@ -415,6 +448,16 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
               }
               ui.setNames({ ...names, contexts, watches });
             }
+            // Mark this reading's rows on the game (an empty shop clears the marks).
+            if (sourceId) {
+              showOverlay({
+                sourceId,
+                captureWidth: pixels.width,
+                captureHeight: pixels.height,
+                layoutOrigin: match.layoutOrigin,
+                rows: overlayRows(newReading, { matched, hovered, contexts, watches }),
+              });
+            }
           }
         }
       } catch (err) {
@@ -432,6 +475,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   } finally {
     // Runs however the loop ended, so the session never stays open behind a stopped scan.
     (stream as CaptureStream | null)?.close();
+    showOverlay(null);
     if (started) await window.shellApi.endSession(started.id).catch(() => {}); // main ends it on close too
     ui.setPhase((p) => (p === 'ending' ? p : 'stopped'));
   }

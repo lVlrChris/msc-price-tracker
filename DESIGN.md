@@ -354,6 +354,13 @@ A page in the main window (1120px max): "Watchlist" at 1.3rem/650 with the item 
 - **Not seen:** "none this week" or "never seen" as the evidence, with no price.
 - **Empty:** "Nothing on your watchlist yet.", one Latte line saying how to watch an item (62ch max), and a Jade "Go to Lookup" link.
 
+### Overlay (on the game window)
+
+A transparent, click-through window over the game's client area while you scan (`src/Overlay.tsx`, docs/overlay-plan.md). It draws nothing of its own, only marks on the rows that need a look; rows read fine, sold rows without a deal, and rows covered by a tooltip or the cursor get nothing, so a clean shop means everything was read. It hides while another app's window is in front of the game or the game is minimised.
+
+- **Badge:** a 20px disc in Cocoa Deep at 92% with a 1px Hairline Strong edge, at the right end of the row's price line (where "1 for 2,999 mesos" leaves room), so it reads on MapleStory's pale shop window without a colour of its own. Several marks on one row sit side by side, 3px apart.
+- **Marks:** the scan panel's, at 14px: the Apricot warning glyph for an unsure reading, the Cheap Green down arrow for a cheap price, a filled bell in Latte for a watched item, and for one at or below its target the bell in Cream Ink on a Roasted Panel Raised disc with a Latte edge (as the scan panel lifts that row; no colour has the job).
+
 ### Settings
 
 A page in the main window (880px max): "Settings" at 1.3rem/650, a "Scanning" group heading at 1rem/650, then a hairline-ruled list. Each row is a three-column grid: the setting's name in Latte (11rem), its value in Cream Ink at 600 with one line of Latte help, and a default button for its action (Change, Recalibrate). Developer checks sit collapsed below.

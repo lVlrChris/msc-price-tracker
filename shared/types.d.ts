@@ -60,21 +60,24 @@ export type Region = {
   height: number;
 };
 
-// What the overlay marks on a shop row (docs/overlay-plan.md): an unsure reading, or a deal.
-// Rows read fine and rows covered by a tooltip get nothing.
-export type OverlayMarkKind = 'unsure' | 'cheap' | 'watched';
+// What the overlay marks on a shop row (docs/overlay-plan.md): an unsure reading, or a deal
+// (cheap; a watched item; a watched item at or below its target). Rows read fine and rows
+// covered by a tooltip get nothing.
+export type OverlayMarkKind = 'unsure' | 'cheap' | 'watched' | 'target';
 
 // The scan panel's latest reading, for the overlay: which game window, its capture's size,
-// and each mark with its row's box in the capture's pixels.
+// where the shop's layout origin is in the capture, and the marks of each row (by slot).
 export type OverlayScene = {
   sourceId: string; // the game window's capture source: "window:<handle>:1"
   captureWidth: number;
   captureHeight: number;
-  marks: { kind: OverlayMarkKind; rect: Region }[];
+  layoutOrigin: Point; // ShopMatch.layoutOrigin, in capture pixels
+  rows: { slot: number; marks: OverlayMarkKind[] }[];
 };
 
-// A mark placed in the overlay window's own pixels.
-export type PlacedMark = { kind: OverlayMarkKind; rect: Region };
+// A row's marks placed in the overlay window's own pixels: the box is the row's price line,
+// and the marks sit at its right end, where the line leaves room.
+export type PlacedMark = { kinds: OverlayMarkKind[]; rect: Region };
 
 export type Point = {
   x: number;

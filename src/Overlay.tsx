@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { PlacedMark } from '../shared/types';
+import type { OverlayMarkKind, PlacedMark } from '../shared/types';
+import { BellIcon, WarningIcon } from './icons';
+import { VerdictMark } from './VerdictMark';
 
 // The overlay window over the game (docs/overlay-plan.md): transparent and click-through,
-// it only draws the marks the main process places for it, in its own pixels.
+// it only draws the marks the main process places for it, in its own pixels. Each marked
+// row gets small dark badges at the right end of its price line, where the line leaves room.
 export function Overlay() {
   const [marks, setMarks] = useState<PlacedMark[]>([]);
 
@@ -17,15 +20,31 @@ export function Overlay() {
       {marks.map((mark, i) => (
         <div
           key={i}
-          className={`overlay-mark ${mark.kind}`}
+          className="overlay-row"
           style={{
             left: mark.rect.x,
             top: mark.rect.y,
             width: mark.rect.width,
             height: mark.rect.height,
           }}
-        />
+        >
+          {mark.kinds.map((kind) => (
+            <Badge key={kind} kind={kind} />
+          ))}
+        </div>
       ))}
     </div>
+  );
+}
+
+// The same marks as the scan panel's rows, each on a dark disc so it reads on the game's
+// pale shop window.
+function Badge({ kind }: { kind: OverlayMarkKind }) {
+  return (
+    <span className={`overlay-badge ${kind}`}>
+      {kind === 'unsure' ? <WarningIcon size={14} /> : null}
+      {kind === 'cheap' ? <VerdictMark verdict="cheap" label="Cheap" /> : null}
+      {kind === 'watched' || kind === 'target' ? <BellIcon size={14} filled /> : null}
+    </span>
   );
 }

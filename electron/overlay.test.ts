@@ -25,21 +25,34 @@ describe('captureOffset', () => {
 });
 
 describe('placeMarks', () => {
+  // The layout origin of a shop at (150, 90) in the capture; slot 0's price line is at
+  // origin + (-96, 116), 158 by 15 (electron/shop-layout.ts).
   const scene = {
     sourceId: 'window:4721136:1',
     captureWidth: 544,
     captureHeight: 480,
-    marks: [{ kind: 'cheap' as const, rect: { x: 100, y: 200, width: 30, height: 40 } }],
+    layoutOrigin: { x: 150, y: 90 },
+    rows: [
+      { slot: 0, marks: ['cheap' as const] },
+      { slot: 2, marks: ['unsure' as const, 'watched' as const] },
+      { slot: 3, marks: [] },
+    ],
   };
 
-  it('keeps capture pixels at 100% scaling', () => {
+  it("places each marked row's price line, at 100% scaling", () => {
     expect(placeMarks(scene, place, 1)).toEqual([
-      { kind: 'cheap', rect: { x: 100, y: 200, width: 30, height: 40 } },
+      { kinds: ['cheap'], rect: { x: 54, y: 206, width: 158, height: 15 } },
+      { kinds: ['unsure', 'watched'], rect: { x: 54, y: 286, width: 158, height: 15 } },
     ]);
   });
 
   it('scales to DIPs at 125% scaling', () => {
-    expect(placeMarks(scene, place, 0.8)[0].rect).toEqual({ x: 80, y: 160, width: 24, height: 32 });
+    expect(placeMarks(scene, place, 0.8)[0].rect).toEqual({
+      x: 43,
+      y: 165,
+      width: 126,
+      height: 12,
+    });
   });
 });
 
@@ -48,20 +61,18 @@ describe('isOverlayScene', () => {
     sourceId: 'window:4721136:1',
     captureWidth: 544,
     captureHeight: 480,
-    marks: [{ kind: 'unsure', rect: { x: 1, y: 2, width: 3, height: 4 } }],
+    layoutOrigin: { x: 150, y: 90 },
+    rows: [{ slot: 1, marks: ['unsure'] }],
   };
 
   it('accepts a scene from the scan panel', () => {
     expect(isOverlayScene(good)).toBe(true);
   });
 
-  it('refuses a screen capture, an unknown mark or a broken box', () => {
+  it('refuses a screen capture, an unknown mark, a slot off the shop or no origin', () => {
     expect(isOverlayScene({ ...good, sourceId: 'screen:0:0' })).toBe(false);
-    expect(
-      isOverlayScene({ ...good, marks: [{ kind: 'covered', rect: good.marks[0].rect }] }),
-    ).toBe(false);
-    expect(isOverlayScene({ ...good, marks: [{ kind: 'cheap', rect: { x: 1, y: 2 } }] })).toBe(
-      false,
-    );
+    expect(isOverlayScene({ ...good, rows: [{ slot: 1, marks: ['covered'] }] })).toBe(false);
+    expect(isOverlayScene({ ...good, rows: [{ slot: 6, marks: ['cheap'] }] })).toBe(false);
+    expect(isOverlayScene({ ...good, layoutOrigin: null })).toBe(false);
   });
 });
