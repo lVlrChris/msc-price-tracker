@@ -1262,6 +1262,17 @@ td > button {
   padding: 0.35rem 0.8rem;
 }
 
+/* Above the counts, on the same indent: where a shop opened now would be saved. */
+.scan-place {
+  margin: 0;
+  padding: 0 0.9rem 0.15rem 2.15rem;
+  font-size: 0.9rem;
+}
+
+.scan-place.settling {
+  color: var(--muted);
+}
+
 .scan-totals {
   margin: 0;
   padding: 0 0.9rem 0.75rem 2.15rem;

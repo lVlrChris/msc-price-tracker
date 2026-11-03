@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { hoveredListing, rememberRows } from '../electron-dist/hovered-listing.js';
-import { readShop } from '../electron-dist/ocr.js';
+import { readMapLines, readShop } from '../electron-dist/ocr.js';
 import { toNativeImage } from '../electron-dist/rgba-image.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'shops');
@@ -78,6 +78,34 @@ const HOVER_SEQUENCES = [
   ],
   [['tooltip-sailor-hat', 'Sailor Hat']],
 ];
+
+// Minimap crops, with the width of the panel's name in each. Both reads of the name have
+// to come out right: a second read that differs leaves the room number out. The stream
+// fixture is what the scan really sees; the others are screenshots.
+const MINIMAPS = [
+  ['minimap-entrance', 129, 'Hidden Street', 'Free Market Entrance'],
+  ['minimap-room-3', 98, 'Hidden Street', 'Free Market <3>'],
+  ['minimap-room-10', 105, 'Hidden Street', 'Free Market <10>'],
+  ['minimap-stream-kerning', 179, 'Victoria Road', 'Kerning City Construction Site'],
+];
+const MINIMAP_NAME = { x: 49, y: 28, height: 29 };
+
+async function checkMinimaps() {
+  let failures = 0;
+  for (const [name, width, wantStreet, want] of MINIMAPS) {
+    const image = nativeImage.createFromPath(path.join(fixtures, '..', 'location', `${name}.png`));
+    const crop = image.crop({ ...MINIMAP_NAME, width });
+    const { street, name: line, check } = await readMapLines(toNativeImage(asRgba(crop)));
+    const got = [street.text, line.text, check.text];
+    if (isDeepStrictEqual(got, [wantStreet, want, want])) {
+      console.log(`  ok    ${name}: ${want} (${Math.round(line.confidence)})`);
+    } else {
+      failures++;
+      console.log(`  FAIL  ${name}: expected ${want}, got ${JSON.stringify(got)}`);
+    }
+  }
+  return failures;
+}
 
 // The pixels as the scan panel sends them: R, G, B, A, like a canvas. NativeImage gives
 // B, G, R, A, so swapping here and back in toNativeImage also checks that swap.
@@ -167,5 +195,8 @@ app.whenReady().then(async () => {
   const sellerFailures = checkSameSeller(sellers);
   console.log('');
   const hoverFailures = await checkHoverSequences();
-  app.exit(failures === 0 && sellerFailures === 0 && hoverFailures === 0 ? 0 : 1);
+  console.log('');
+  const minimapFailures = await checkMinimaps();
+  const allFailures = failures + sellerFailures + hoverFailures + minimapFailures;
+  app.exit(allFailures === 0 ? 0 : 1);
 });

@@ -1,6 +1,7 @@
 # Plan: record the map a shop is in
 
-Written 2026-11-01. Not built yet.
+Written 2026-11-01, built 2026-11-03. Checked on real frames of the Free Market Entrance and
+rooms 3 and 10. Not yet checked in play: see "Still to check".
 
 ## The idea
 
@@ -30,12 +31,14 @@ table, like `items`.
    (template matching, like the shop's buttons). The name sits at a fixed offset from it.
    Check this with fixtures of each size; a size that hides the name gives no map.
 2. **OCR both lines** with white-text isolation (`isolateWhiteText` in `electron/ocr.ts`,
-   already used for the seller name). A long name may wrap onto a third line: check one.
+   already used for the seller name). The panel grows to fit the name, so its right edge is
+   found by walking along its flat colour. A long name may wrap onto a third line: check one.
 3. **Match against the map list,** street and name together, the way OCR'd item names are
    matched (exact, then a small edit distance). Never a guess between two maps.
-4. **Free Market rooms need care.** "Free Market <12>" and "Free Market <2>" differ by one
-   character, and `<` `>` are easy to misread. Read the number separately and require it
-   to be certain; otherwise store "Free Market, room unknown".
+4. **Numbered maps need care.** "Free Market <12>" and "Free Market <2>" differ by one
+   character, so a fuzzy match must keep the name's numbers exactly. The name is also read
+   twice, from two cuts of the same pixels. If the reads disagree on a numbered map the number
+   is left out: "Free Market <?>".
 
 ## When the minimap isn't visible
 
@@ -45,14 +48,32 @@ A shop visit takes the current map when it starts.
 The risk is a stale map: you hide the minimap, walk to another map and open a shop. A map
 change goes through a short **fade to black**, which is cheap to spot (the whole frame dark).
 On a fade, forget the current map. A visit that starts with no current map stores "map
-unknown", and the scan panel says "Show the minimap to record where shops are".
+unknown", and the scan panel warns "Map not known" until the minimap is back.
 
 ## The channel
 
-The seller is in a channel as well as a map, and the game doesn't show the channel anywhere
-on screen (checked 2026-11-01). So you enter it yourself: a channel field in the scan panel,
-remembered between scans. A channel change also fades to black, which could prompt "Still
-channel 3?". A visit stores the channel the field held when the visit started.
+The seller is in a channel as well as a map. The game doesn't show the channel on the main
+screen (checked 2026-11-01), but the channel list does: you open it, and the tracker reads
+which channel is marked as yours. No typing (decided 2026-11-03, replacing a channel field in
+the scan panel).
+
+The list is 8 × 5 flat cells, so a cell's place is its channel and nothing is read as text.
+Your channel is the dark cell with an arrow. Right after opening there's none: your channel is
+then the one selected, the only blue cell, until you select another. The list is found by its
+rows of grey cells, wherever it was dragged, which is far cheaper than a template search.
+
+What it read is remembered as the **current channel**, and a visit takes the current channel
+when it starts, like the map. With no current channel a visit stores "channel unknown", and
+the scan panel warns "Channel not known" until the list has been opened.
+
+A map change and a channel change both fade to black, and you walk between rooms all the time,
+so a fade alone mustn't forget the channel. Compare the map on each side of the fade instead:
+a different map means you walked, so the channel stays. The same map means you changed channel,
+and you're now on the one last selected in the list before it closed (the blue cell). A pick
+counts for 10 seconds after the list was last seen, so a cancelled one can't leak into a later
+fade. A pick of the channel you were on means the real pick went by unseen. In that case, with
+no pick, or with no minimap to compare, the channel is forgotten: asking again is better than a
+wrong channel.
 
 Not planned: your own dot's position on the minimap as the shop's spot. You don't always
 stand on the shop when you open it, so the position would mislead.
@@ -60,16 +81,23 @@ stand on the shop when you open it, so the position would mislead.
 ## Storage
 
 On `shop_visits`: `map_id` (null when unknown), `map_name_raw` (what OCR read, for fixing),
-and `channel` (null when you haven't entered one). Visits are one per seller now. If the same seller shows
+and `channel` (null when unknown). Visits are one per seller now. If the same seller shows
 up in a different map, that's a new visit: the shop moved.
 
-## Steps
+What wasn't known when a visit started is filled in when the same shop is saved again.
 
-1. Fixtures: the minimap at each size, hidden, a Free Market room with a one- and a
-   two-digit number, a long map name.
-2. Import the map list into `maps`.
-3. Minimap detection and name reading in the scan loop, with tests on the fixtures.
-4. Current map, the fade check, and `map_id` on visits.
-5. The channel field in the scan panel, and `channel` on visits.
-6. Show the map and channel wherever a seller is shown: the scan panel, listing
-   provenance, the Watchlist ([watchlist-plan.md](watchlist-plan.md)).
+## Still to check
+
+The fixtures in `test/fixtures/location` can't show these, so they need a real scan:
+
+1. **The fade.** Everything about the channel rests on it, and no frame of one was seen.
+   `isFade` expects at least 85% of the window dark, checked 10 times a second with no shop
+   open. If the game's interface stays lit, or the fade is shorter than that, a channel
+   change goes unnoticed and the old channel stays.
+2. **The other minimap sizes** and a hidden minimap: a size that hides the name should give
+   no map.
+3. **Other room numbers.** Only <3> and <10> were read. If digits get mixed up, the two reads
+   may not catch it when both misread the same way.
+4. **A cell under the cursor** in the channel list: hovering may change its colour. The dark
+   cell and the selection have also only been seen in screenshots, not in the stream.
+5. **A long map name,** in case it wraps.

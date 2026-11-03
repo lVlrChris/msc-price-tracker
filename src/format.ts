@@ -21,6 +21,13 @@ export function formatMesos(mesos: number): string {
   return mesos.toLocaleString('en-US');
 }
 
+// Where a shop stands, as far as it's known: "Free Market <7> · Ch. 18", or either half
+// alone. Null when neither is known. A non-breaking space keeps "Ch. 18" on one line.
+export function formatPlace(mapName: string | null, channel: number | null): string | null {
+  const parts = [mapName, channel === null ? null : `Ch.\u00a0${channel}`].filter((part) => part);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
 // Compact form for tight columns: "now", "5m", "2h", "3d".
 export function formatAgoShort(date: Date, now: Date = new Date()): string {
   const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);

@@ -129,6 +129,18 @@ export type SaveShopInput = {
   imageHash: string; // SHA-256 of the shop crop's pixels, as hex
   rows: ShopRow[];
   tooltip: ShopReading['tooltip'];
+  // Where you are as the shop is saved; null for what isn't known right now.
+  mapId: number | null;
+  mapNameRaw: string | null;
+  channel: number | null;
+};
+
+// The map the minimap names. A name that isn't in the map list, or a room whose number
+// isn't certain ("Free Market <?>"), has no mapId and is shown as it stands.
+export type MapReading = {
+  mapId: number | null;
+  name: string; // to show: the map list's name when it matched
+  rawName: string; // what's stored with the visit
 };
 
 // A shop capture kept for test fixtures, with what OCR read from it.
@@ -187,6 +199,8 @@ export type ItemListing = {
   seenAt: Date;
   seller: string;
   shopTitle: string;
+  mapName: string | null; // null when the visit didn't know its map
+  channel: number | null; // null when the visit didn't know its channel
   sessionId: number;
   visitId: number;
 };
@@ -307,6 +321,8 @@ export type WatchlistEntry = WatchedItem & {
     bundleSize: number | null; // null for a single item
     seller: string;
     shopTitle: string;
+    mapName: string | null;
+    channel: number | null;
     at: Date;
   } | null;
 };
@@ -319,6 +335,8 @@ export type MainView = 'scan-ended' | 'setup-window' | 'setup-calibrate';
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
   readShop: (shopImage: RgbaImage, layoutOrigin: Point) => Promise<ShopReading>;
+  // The map named in a crop of the minimap's two lines; null when they don't read as one.
+  readMap: (nameImage: RgbaImage) => Promise<MapReading | null>;
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   getDataSummary: () => Promise<DataSummary>;

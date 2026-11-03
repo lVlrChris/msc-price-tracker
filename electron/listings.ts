@@ -10,6 +10,16 @@ export function listingKey(row: Listing): string {
   return JSON.stringify([row.name, row.bundle, price, row.soldOut]);
 }
 
+// Where a shop was seen. Null is "not known then", not a place of its own.
+export type ShopSpot = { mapId: number | null; channel: number | null };
+
+// A character runs one shop, in one place. Seen somewhere else, it's moved. Only two things
+// that are both known can differ: a shop seen with the minimap hidden hasn't moved.
+export function shopMoved(before: ShopSpot, now: ShopSpot): boolean {
+  const differ = (a: number | null, b: number | null) => a !== null && b !== null && a !== b;
+  return differ(before.mapId, now.mapId) || differ(before.channel, now.channel);
+}
+
 // The rows of a new capture that this visit hasn't recorded yet. A row is new when
 // the capture shows more copies of its listing than the visit has recorded, so two
 // identical listings are both kept, but seeing them again after scrolling adds nothing.

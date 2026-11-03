@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Tesseract from 'tesseract.js';
 import type { Point, Region, ShopReading, ShopRow } from '../shared/types.js';
+import type { MapLines } from './map-matching.js';
 import { cleanSellerName, cleanTooltipTitle, isEmptySlot, parsePriceLine } from './parsing.js';
 import { findTooltip, isSoldOut, LIST_BOTTOM, rowIsCovered, type Bitmap } from './pixels.js';
 import {
@@ -122,6 +123,26 @@ function ocr(img: NativeImage): Promise<OcrResult> {
   if (ocrCache.size >= OCR_CACHE_LIMIT) ocrCache.delete(ocrCache.keys().next().value!);
   ocrCache.set(key, result);
   return result;
+}
+
+// The minimap's two lines, within the crop the scan sends: the street, then the map.
+const MAP_LINE_HEIGHT = 15;
+const MAP_NAME_LINE_Y = 14;
+// The second read of the name. On the fixtures 170 and 200 both read every name right, 140
+// and 225 read junk, so a misread number is likely to come out differently between them.
+const MAP_CHECK_MIN = 200;
+
+// `image` is the minimap's name, cropped by the scan.
+export async function readMapLines(image: NativeImage): Promise<MapLines> {
+  const { width } = image.getSize();
+  const line = (y: number) => image.crop({ x: 0, y, width, height: MAP_LINE_HEIGHT });
+  const nameLine = line(MAP_NAME_LINE_Y);
+  const [street, name, check] = await Promise.all([
+    ocr(isolateWhiteText(line(0))),
+    ocr(isolateWhiteText(nameLine)),
+    ocr(isolateWhiteText(nameLine, MAP_CHECK_MIN)),
+  ]);
+  return { street, name, check };
 }
 
 // `frame` is usually just the shop, cropped by the scan; `origin` is where the button

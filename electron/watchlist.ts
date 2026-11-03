@@ -5,6 +5,7 @@ import { listingItemId } from './item-group.js';
 import {
   itemNameMatches,
   items,
+  maps,
   priceRecords,
   shopSnapshots,
   shopVisits,
@@ -110,12 +111,15 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
       bundleSize: priceRecords.bundleSize,
       seller: shopVisits.sellerName,
       shopTitle: shopVisits.shopTitle,
+      mapName: sql<string | null>`coalesce(${maps.name}, ${shopVisits.mapNameRaw})`,
+      channel: shopVisits.channel,
       at: shopSnapshots.capturedAt,
     })
     .from(priceRecords)
     .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
     .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
     .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
+    .leftJoin(maps, eq(maps.id, shopVisits.mapId))
     .where(and(forSale, recent))
     .orderBy(listingItemId, unitPrice, desc(shopSnapshots.capturedAt));
 
@@ -134,6 +138,8 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
             bundleSize: low.bundleSize,
             seller: low.seller,
             shopTitle: low.shopTitle,
+            mapName: low.mapName,
+            channel: low.channel,
             at: low.at,
           }
         : null,

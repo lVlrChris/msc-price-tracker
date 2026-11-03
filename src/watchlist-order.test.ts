@@ -25,6 +25,8 @@ function listing(unitPrice: number, at = '2026-10-30') {
     bundleSize: null,
     seller: 'Seller',
     shopTitle: 'Shop',
+    mapName: null,
+    channel: null,
     at: new Date(at),
   };
 }

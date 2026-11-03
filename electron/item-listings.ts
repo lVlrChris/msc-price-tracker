@@ -2,7 +2,7 @@ import { and, count, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import type { ItemListing, ItemRef, ListingVisit } from '../shared/types.js';
 import { getDb } from './db.js';
 import { ofItems } from './item-group.js';
-import { itemNameMatches, priceRecords, shopSnapshots, shopVisits } from './schema.js';
+import { itemNameMatches, maps, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Every listing of one item over the last `days` days, newest first, with where it was
 // seen: for the item screen's listings table. Excluded ones too, so they can count again. Capped, so a common item can't send
@@ -29,6 +29,8 @@ export async function getItemListings(
       seenAt: shopSnapshots.capturedAt,
       seller: shopVisits.sellerName,
       shopTitle: shopVisits.shopTitle,
+      mapName: sql<string | null>`coalesce(${maps.name}, ${shopVisits.mapNameRaw})`,
+      channel: shopVisits.channel,
       sessionId: shopVisits.sessionId,
       visitId: shopVisits.id,
     })
@@ -36,6 +38,7 @@ export async function getItemListings(
     .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
     .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
     .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
+    .leftJoin(maps, eq(maps.id, shopVisits.mapId))
     .where(
       and(
         isNotNull(priceRecords.price),

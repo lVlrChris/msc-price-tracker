@@ -36,6 +36,12 @@ export const shopVisits = pgTable(
     sellerName: text('seller_name').notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+    // Where the shop stood, so you can walk back to it. Null when it wasn't known: the
+    // minimap was hidden, or the channel list hadn't been opened. A name that matched no
+    // map keeps only map_name_raw. A function, because maps is defined further down.
+    mapId: integer('map_id').references(() => maps.id, { onDelete: 'set null' }),
+    mapNameRaw: text('map_name_raw'),
+    channel: smallint(),
   },
   (table) => [
     index('shop_visits_session_id_idx').on(table.sessionId),
@@ -118,6 +124,14 @@ export const items = pgTable(
   },
   (table) => [index('items_name_idx').on(table.name)],
 );
+
+// Every map in the game, imported from maplestory.io like the items, under the game's own
+// map ID. Some maps share a street and name under several ids, so neither is unique.
+export const maps = pgTable('maps', {
+  id: integer('id').primaryKey().notNull(),
+  name: text('name').notNull(),
+  streetName: text('street_name').notNull(),
+});
 
 // Which item an OCR'd name means. One row per distinct name, so correcting a match
 // fixes every listing with that name. Names without a match have no row.

@@ -1,6 +1,6 @@
 import type { SavedShop, SaveShopInput, ShopRow } from '../shared/types.js';
 import { getPool } from './db.js';
-import { pickNewRows, type Listing } from './listings.js';
+import { pickNewRows, shopMoved, type Listing } from './listings.js';
 
 // Coming back to a shop within this time continues its visit, even after browsing
 // other shops, so only what changed gets recorded. Shops don't change often.
@@ -48,29 +48,49 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
     // A shop is known by its seller: a character runs one shop at a time, and the title
     // is unreliable (the seller's own sprite can cover it, and OCR then reads something
     // different every capture). Only when no seller name was read does the title decide.
-    const latest = await client.query<{ id: string; last_seen_at: Date }>(
-      `SELECT id, last_seen_at FROM shop_visits
+    const latest = await client.query<{
+      id: string;
+      last_seen_at: Date;
+      map_id: number | null;
+      channel: number | null;
+    }>(
+      `SELECT id, last_seen_at, map_id, channel FROM shop_visits
        WHERE session_id = $1 AND seller_name = $3 AND ($3 <> '' OR shop_title = $2)
        ORDER BY last_seen_at DESC LIMIT 1`,
       [sessionId, input.shopTitle, input.sellerName],
     );
     const previous = latest.rows[0];
+    const { mapId, mapNameRaw, channel } = input;
     const continues =
       previous !== undefined &&
-      input.capturedAt.getTime() - previous.last_seen_at.getTime() <= VISIT_GAP_MS;
+      input.capturedAt.getTime() - previous.last_seen_at.getTime() <= VISIT_GAP_MS &&
+      !shopMoved({ mapId: previous.map_id, channel: previous.channel }, { mapId, channel });
 
     let visitId: string;
     if (continues) {
       visitId = previous.id;
+      // What wasn't known when the visit started may be known by now.
       await client.query(
-        'UPDATE shop_visits SET last_seen_at = GREATEST(last_seen_at, $2) WHERE id = $1',
-        [visitId, input.capturedAt],
+        `UPDATE shop_visits SET last_seen_at = GREATEST(last_seen_at, $2),
+           map_id = COALESCE(map_id, $3), map_name_raw = COALESCE(map_name_raw, $4),
+           channel = COALESCE(channel, $5)
+         WHERE id = $1`,
+        [visitId, input.capturedAt, mapId, mapNameRaw, channel],
       );
     } else {
       const created = await client.query<{ id: string }>(
-        `INSERT INTO shop_visits (session_id, shop_title, seller_name, started_at, last_seen_at)
-         VALUES ($1, $2, $3, $4, $4) RETURNING id`,
-        [sessionId, input.shopTitle, input.sellerName, input.capturedAt],
+        `INSERT INTO shop_visits
+           (session_id, shop_title, seller_name, started_at, last_seen_at, map_id, map_name_raw, channel)
+         VALUES ($1, $2, $3, $4, $4, $5, $6, $7) RETURNING id`,
+        [
+          sessionId,
+          input.shopTitle,
+          input.sellerName,
+          input.capturedAt,
+          mapId,
+          mapNameRaw,
+          channel,
+        ],
       );
       visitId = created.rows[0].id;
     }

@@ -5,6 +5,7 @@ import {
   formatDay,
   formatMesos,
   formatMesosShort,
+  formatPlace,
   MAX_MESOS,
   parseMesos,
   roundMesos,
@@ -109,5 +110,20 @@ describe('roundMesos', () => {
     [5000.01, 5000],
   ])('rounds %f to %f', (mesos, expected) => {
     expect(roundMesos(mesos)).toBe(expected);
+  });
+});
+
+describe('formatPlace', () => {
+  it('gives the map and channel', () => {
+    expect(formatPlace('Free Market <7>', 18)).toBe('Free Market <7> · Ch.\u00a018');
+  });
+
+  it('gives whichever half is known', () => {
+    expect(formatPlace('Free Market <7>', null)).toBe('Free Market <7>');
+    expect(formatPlace(null, 18)).toBe('Ch.\u00a018');
+  });
+
+  it('gives nothing when neither is known', () => {
+    expect(formatPlace(null, null)).toBeNull();
   });
 });

@@ -1,0 +1,82 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { PNG } from 'pngjs';
+import { describe, expect, it } from 'vitest';
+import { isFade, minimapNameRegion, readChannelList, type Pixels } from './place-reading';
+
+// Cut from real game frames. The minimap crops start 30 px below the frame's top. Most are
+// screenshots; minimap-stream-* is what the scan really sees, with its colours shifted.
+const FIXTURES = path.join(import.meta.dirname, '..', 'test', 'fixtures', 'location');
+const load = (name: string): PNG =>
+  PNG.sync.read(fs.readFileSync(path.join(FIXTURES, `${name}.png`)));
+
+// A flat image, for what the fixtures can't show.
+function flat(width: number, height: number, value: number): Pixels {
+  const data = new Uint8Array(width * height * 4).fill(value);
+  return { width, height, data };
+}
+
+function paint(image: PNG, x: number, y: number, width: number, height: number, value: number) {
+  for (let py = y; py < y + height; py++) {
+    for (let px = x; px < x + width; px++) {
+      const i = (py * image.width + px) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = value;
+    }
+  }
+}
+
+describe('readChannelList', () => {
+  it.each([
+    ['channel-18-just-opened', 18],
+    ['channel-18-selected-19', 19],
+    ['channel-18-selected-20', 20],
+    ['channel-18-selected-20-a', 20],
+  ])('finds your channel and the selected one in %s', (name, selected) => {
+    expect(readChannelList(load(name))).toEqual({ yours: 18, selected });
+  });
+
+  it('finds nothing without a channel list', () => {
+    expect(readChannelList(load('minimap-room-3'))).toBeNull();
+  });
+
+  it("doesn't call the blue cell yours when a hidden cell could be the dark one", () => {
+    const list = load('channel-18-just-opened');
+    paint(list, 300, 72, 66, 18, 40);
+    expect(readChannelList(list)).toEqual({ yours: null, selected: 18 });
+  });
+});
+
+describe('isFade', () => {
+  it('sees a black frame', () => {
+    expect(isFade(flat(320, 180, 0))).toBe(true);
+  });
+
+  it('allows for something still lit', () => {
+    const frame = load('channel-18-selected-19');
+    paint(frame, 0, 0, frame.width, frame.height, 0);
+    paint(frame, 0, 200, frame.width, 30, 255);
+    expect(isFade(frame)).toBe(true);
+  });
+
+  it('passes over a normal frame', () => {
+    expect(isFade(load('minimap-room-3'))).toBe(false);
+    expect(isFade(load('channel-18-selected-20-a'))).toBe(false);
+  });
+});
+
+describe('minimapNameRegion', () => {
+  const title = { x: 6, y: 7 }; // where the title label sits in the crops
+
+  it.each([
+    ['minimap-entrance', 129],
+    ['minimap-room-3', 98],
+    ['minimap-room-10', 105],
+    ['minimap-stream-kerning', 179],
+  ])('follows the panel to its right edge in %s', (name, width) => {
+    expect(minimapNameRegion(load(name), title)).toEqual({ x: 49, y: 28, width, height: 29 });
+  });
+
+  it('gives nothing where there is no panel', () => {
+    expect(minimapNameRegion(flat(320, 180, 90), title)).toBeNull();
+  });
+});

@@ -1,5 +1,6 @@
 import type { Mat } from '@techstark/opencv-js';
 import type { Point, Region, ShopMatch, ShopTemplate } from '../shared/types';
+import minimapTitleUrl from './assets/minimap-title.png';
 import shopButtonsUrl from './assets/shop-buttons.png';
 import { clipRegion, cropImage, cropPixels, loadImageData } from './image';
 import { loadOpenCv } from './opencv';
@@ -47,6 +48,30 @@ async function locate(
   }
 }
 
+// `needle` around where it was last time, or null if it isn't there: sliding it over a
+// small area instead of the whole window is most of the work saved.
+async function locateNear(
+  frame: ImageData,
+  needle: ImageData,
+  near: Point,
+): Promise<{ score: number; at: Point } | null> {
+  const around = clipRegion(
+    {
+      x: near.x - NEAR_MARGIN,
+      y: near.y - NEAR_MARGIN,
+      width: needle.width + 2 * NEAR_MARGIN,
+      height: needle.height + 2 * NEAR_MARGIN,
+    },
+    frame.width,
+    frame.height,
+  );
+  if (!around || around.width < needle.width || around.height < needle.height) return null;
+  const { score, at } = await locate(cropPixels(frame, around), needle);
+  if (score < MATCH_THRESHOLD) return null;
+  // Found within the area: its position there, plus where the area starts.
+  return { score, at: { x: around.x + at.x, y: around.y + at.y } };
+}
+
 export async function makeShopTemplate(
   frameImage: string,
   shop: Region,
@@ -87,34 +112,34 @@ function anchorPixels(template: ShopTemplate): Promise<ImageData> {
 }
 
 // Finds the shop in a frame. With `near` (where the anchor was last time) it first looks
-// only around there: sliding the anchor over a small area instead of the whole window
-// is most of the work saved. If it's not there, the whole frame is searched.
+// only around there. If it's not there, the whole frame is searched.
 export async function findShop(
   frame: ImageData,
   template: ShopTemplate,
   near?: Point | null,
 ): Promise<ShopMatch> {
   const anchor = await anchorPixels(template);
-  if (near) {
-    const around = clipRegion(
-      {
-        x: near.x - NEAR_MARGIN,
-        y: near.y - NEAR_MARGIN,
-        width: anchor.width + 2 * NEAR_MARGIN,
-        height: anchor.height + 2 * NEAR_MARGIN,
-      },
-      frame.width,
-      frame.height,
-    );
-    if (around && around.width >= anchor.width && around.height >= anchor.height) {
-      const { score, at } = await locate(cropPixels(frame, around), anchor);
-      // Found within the area: its position there, plus where the area starts.
-      if (score >= MATCH_THRESHOLD)
-        return shopMatch(template, score, { x: around.x + at.x, y: around.y + at.y });
-    }
-  }
-  const { score, at } = await locate(frame, anchor);
+  const nearby = near ? await locateNear(frame, anchor, near) : null;
+  const { score, at } = nearby ?? (await locate(frame, anchor));
   return shopMatch(template, score, at);
+}
+
+let minimapTitle: Promise<ImageData> | null = null;
+
+// Finds the minimap by the label in its title bar, the same at every width. Measured on real
+// frames: 1.000 with the minimap, 0.495 without. Around `near` only, unless `wholeFrame`
+// allows the slow search: a hidden minimap would otherwise cost one on every look.
+export async function findMinimap(
+  frame: ImageData,
+  near: Point | null,
+  wholeFrame: boolean,
+): Promise<Point | null> {
+  const title = await (minimapTitle ??= loadImageData(minimapTitleUrl));
+  const nearby = near ? await locateNear(frame, title, near) : null;
+  if (nearby) return nearby.at;
+  if (!wholeFrame) return null;
+  const { score, at } = await locate(frame, title);
+  return score >= MATCH_THRESHOLD ? at : null;
 }
 
 function shopMatch(template: ShopTemplate, score: number, at: Point): ShopMatch {

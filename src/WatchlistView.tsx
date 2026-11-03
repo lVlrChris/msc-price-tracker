@@ -1,7 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ItemRef, WatchlistEntry } from '../shared/types';
 import { dataStrength } from './data-strength';
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort, parseMesos } from './format';
+import {
+  formatAgo,
+  formatAgoShort,
+  formatMesos,
+  formatMesosShort,
+  formatPlace,
+  parseMesos,
+} from './format';
 import { countLabel } from './headline';
 import { WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
@@ -135,6 +142,7 @@ function WatchGroup({
 function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActions }) {
   const { onOpen, onSetTarget, requestFocus, takeFocus } = actions;
   const { itemId, name, targetPrice, cheapest, asking } = entry;
+  const place = cheapest ? formatPlace(cheapest.mapName, cheapest.channel) : null;
   // The row isn't one big button (unlike Lookup's): the target gets its own control.
   return (
     <li className="watch-row">
@@ -175,14 +183,18 @@ function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActio
       <Evidence asking={asking} />
       <span
         className="watch-where"
-        title={cheapest ? `${cheapest.seller}: ${cheapest.shopTitle}` : undefined}
+        title={
+          cheapest
+            ? `${[cheapest.seller, place].filter(Boolean).join(', ')}: ${cheapest.shopTitle}`
+            : undefined
+        }
       >
         {cheapest ? (
           <>
             {cheapest.seller}
             <span aria-hidden="true"> · </span>
-            <span className="sr-only">, shop </span>
-            {cheapest.shopTitle}
+            <span className="sr-only">{place ? ', at ' : ', shop '}</span>
+            {place ?? cheapest.shopTitle}
           </>
         ) : null}
       </span>

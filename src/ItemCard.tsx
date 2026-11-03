@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChartRange, ItemListing, ItemOverview, ItemRef, ListingVisit } from '../shared/types';
 import {
   formatAgo,
+  formatPlace,
   formatAgoShort,
   formatMesos,
   formatMesosShort,
@@ -342,6 +343,8 @@ type ListingRowProps = {
 // A row opens its drawer: a click anywhere on it, or its price button from the keyboard.
 function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
   const from = l.seller || 'an unknown seller';
+  const title = l.shopTitle || 'untitled shop';
+  const place = formatPlace(l.mapName, l.channel);
   return (
     <tr
       className={['listing-row', l.soldOut ? 'sold' : '', l.excluded ? 'excluded' : '']
@@ -362,10 +365,11 @@ function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
           <ListingPrice listing={l} compact />
         </button>
       </td>
-      {/* The seller first: it's how you find the shop in the game. The title may be cut off. */}
-      <td title={`${l.seller || 'Unknown seller'} · ${l.shopTitle || 'untitled shop'}`}>
+      {/* The seller and where they stand: it's how you find the shop in the game. The shop's
+          title, which may be cut off, is only for shops from before places were recorded. */}
+      <td title={[l.seller || 'Unknown seller', place, title].filter(Boolean).join(' · ')}>
         {l.seller || 'Unknown seller'}
-        <span className="muted-text"> · {l.shopTitle || 'untitled shop'}</span>
+        <span className="muted-text"> · {place ?? title}</span>
       </td>
       <td className="muted-text" title={formatWhen(l.seenAt)}>
         {formatAgoShort(l.seenAt)}
@@ -490,6 +494,12 @@ function ListingDrawer({ listing: l, onClose, onChanged }: ListingDrawerProps) {
           <dd>
             {l.shopTitle || 'Untitled shop'}
             <span className="drawer-note">by {l.seller || 'an unknown seller'}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Where</dt>
+          <dd>
+            {formatPlace(l.mapName, l.channel) ?? <span className="muted-text">Not recorded</span>}
           </dd>
         </div>
         <div>

@@ -8,7 +8,9 @@ import { importItemsIfEmpty } from './item-import.js';
 import { identifyListing, matchNewNames, resolveNames } from './item-matching.js';
 import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
-import { readShop } from './ocr.js';
+import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
+import { mapFromLines } from './map-matching.js';
+import { readMapLines, readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
 import type { SavedShop } from '../shared/types.js';
@@ -168,8 +170,8 @@ function whenStaleSessionsClosed(): Promise<void> {
   return staleSessionsClosed;
 }
 
-// Brings the schema up to date, closes leftover sessions, downloads the item list on the
-// first start, and matches scanned names that don't have an item yet.
+// Brings the schema up to date, closes leftover sessions, downloads the item and map lists
+// on the first start, and matches scanned names that don't have an item yet.
 async function prepareDatabase() {
   await whenMigrated();
   await whenStaleSessionsClosed();
@@ -177,6 +179,9 @@ async function prepareDatabase() {
   if (imported !== null) console.log(`Imported ${imported} items from maplestory.io`);
   const matched = await matchNewNames();
   if (matched > 0) console.log(`Matched ${matched} scanned names to items`);
+  // Without the map list shops still save, with the map names as read: it tries again next start.
+  const importedMaps = await importMapsIfEmpty().catch((error) => console.error(error));
+  if (importedMaps) console.log(`Imported ${importedMaps} maps from maplestory.io`);
 }
 
 void app.whenReady().then(() => {
@@ -281,6 +286,12 @@ void app.whenReady().then(() => {
       throw new Error('origin must be { x, y } integers');
     }
     return readShop(toNativeImage(shopImage), { x: origin.x as number, y: origin.y as number });
+  });
+
+  handleDb('ocr:read-map', async (_event, nameImage: unknown) => {
+    if (!isRgbaImage(nameImage)) throw new Error('nameImage must be RGBA pixels with their size');
+    const lines = await readMapLines(toNativeImage(nameImage));
+    return mapFromLines(lines, await getMapCatalog());
   });
 
   handleDb('items:list', (_event, search: unknown) => {
@@ -420,8 +431,18 @@ void app.whenReady().then(() => {
 
   handleDb('shops:save', async (_event, input: unknown) => {
     if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
-    const { sessionId, capturedAt, shopTitle, sellerName, imageHash, rows, tooltip } =
-      input as Record<string, unknown>;
+    const {
+      sessionId,
+      capturedAt,
+      shopTitle,
+      sellerName,
+      imageHash,
+      rows,
+      tooltip,
+      mapId,
+      mapNameRaw,
+      channel,
+    } = input as Record<string, unknown>;
     if (typeof sessionId !== 'number' || !Number.isInteger(sessionId)) {
       throw new Error('sessionId must be an integer');
     }
@@ -439,6 +460,13 @@ void app.whenReady().then(() => {
     }
     if (tooltip !== null && !isShopTooltip(tooltip))
       throw new Error('tooltip must be null or a shop tooltip');
+    if (mapId !== null && !Number.isInteger(mapId)) throw new Error('mapId must be an integer');
+    if (mapNameRaw !== null && typeof mapNameRaw !== 'string') {
+      throw new Error('mapNameRaw must be a string');
+    }
+    if (channel !== null && !Number.isInteger(channel)) {
+      throw new Error('channel must be an integer');
+    }
     const saved = await saveShopSnapshot({
       sessionId,
       capturedAt,
@@ -447,6 +475,9 @@ void app.whenReady().then(() => {
       imageHash,
       rows,
       tooltip,
+      mapId: mapId as number | null,
+      mapNameRaw,
+      channel: channel as number | null,
     });
     // Match new names right away, without holding up the save or failing it.
     matchNewNames().catch((error) => console.error(error));

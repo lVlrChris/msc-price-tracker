@@ -16,12 +16,15 @@ import type {
   WatchMatchInput,
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
-import { formatMesos, formatMesosShort, roundMesos } from './format';
+import { formatMesos, formatMesosShort, formatPlace, roundMesos } from './format';
 import { BellIcon, CheckIcon, CoveredIcon, SearchIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { itemKey } from './item-ref';
+import { NO_PLACE, placeWarning, type Place } from './location';
 import { MesoGlyph } from './MesoGlyph';
 import { LOW_CONFIDENCE } from './ocr-confidence';
+import { isFade } from './place-reading';
+import { createPlaceWatcher } from './place-watcher';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
 import { SoldCoin } from './SoldCoin';
 import { findShop, MATCH_THRESHOLD } from './template-match';
@@ -38,6 +41,10 @@ const WINDOW_RETRY_MS = 3000;
 // With no shop open, every look searches the whole window, the slowest step there is.
 // Searching once a second is quick enough to catch a shop as you open it.
 const NO_SHOP_WAIT_MS = 1000;
+// With no shop open, how often to check for the fade of a map or channel change and for the
+// channel you select in the list. Cheap, and quick enough to see a selection you confirm
+// right away, which a look once a second would miss.
+const GLANCE_MS = 100;
 // After an error, so a lasting one (shop partly off-screen) can't flood the log.
 const ERROR_WAIT_MS = 1000;
 // The longest to wait for the game's next frame. A minimised game sends none; the
@@ -47,6 +54,9 @@ const FRAME_WAIT_MS = 500;
 // tooltip can open past the shop window's edge.
 const TOOLTIP_MARGIN = 100;
 const LOG_LENGTH = 4;
+// After a scan starts or a fade, how long before the panel warns about a missing place: a
+// map is read about a second after you arrive, and walking shouldn't flash a warning.
+const SETTLE_MS = 3000;
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -155,7 +165,13 @@ function priceEach(unitPrice: number | null, row: ShopRow): string {
 // Tells you about a watched listing: a log line, and for one at or below its target a
 // Windows notification and the alert sound too, so it's noticed while the game covers the
 // panel. The notification itself is silent: the sound is the one chosen in Settings.
-function announceWatch(match: WatchMatch, row: ShopRow, reading: ShopReading, ui: ScanUi) {
+function announceWatch(
+  match: WatchMatch,
+  row: ShopRow,
+  reading: ShopReading,
+  where: string | null,
+  ui: ScanUi,
+) {
   const shop = reading.seller ? `${reading.seller}'s shop` : 'this shop';
   if (match.kind === 'maybe') {
     ui.addLog(`Maybe watched: ${row.name} (hover it to check)`);
@@ -169,7 +185,7 @@ function announceWatch(match: WatchMatch, row: ShopRow, reading: ShopReading, ui
     try {
       new Notification(`${match.watch.name} at ${price}`, {
         body: `Your target is ${target}.
-${[reading.seller, reading.title].filter(Boolean).join(' · ')}`,
+${[reading.seller, where ?? reading.title].filter(Boolean).join(' · ')}`,
         silent: true,
       });
     } catch {
@@ -189,6 +205,7 @@ type ScanUi = {
   addLog: (text: string, tone?: LogEntry['tone']) => void;
   recordSave: (saved: SavedShop, reading: ShopReading) => void;
   setNames: (names: Names) => void;
+  setPlace: (place: Place) => void;
 };
 
 // One scan, from finding the game window to ending the session. It lives outside the
@@ -227,6 +244,26 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
 
   // The game window's capture source, for the overlay to find the window on screen.
   let sourceId: string | null = null;
+
+  let lastShopSearch = 0;
+  let saidChannel: number | null = null;
+  const watcher = createPlaceWatcher((place) => {
+    ui.setPlace(place);
+    if (place.channel !== null && place.channel !== saidChannel) {
+      ui.addLog(`Channel ${place.channel}`);
+    }
+    if (!place.fadedFrom) saidChannel = place.channel;
+  });
+  // Where you are is extra: failing to read it mustn't stop the scan.
+  let placeFailed = false;
+  const lookAround = async (pixels: ImageData, shopOpen: boolean) => {
+    try {
+      await watcher.look(pixels, shopOpen);
+    } catch (err) {
+      if (!placeFailed) ui.addLog(`Couldn't read the map: ${errorText(err)}`, 'warn');
+      placeFailed = true;
+    }
+  };
 
   const loseWindow = () => {
     stream?.close();
@@ -289,6 +326,19 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         continue;
       }
 
+      // A fade means you're on your way somewhere, and there's nothing to read in it.
+      if (isFade(frame.pixels)) {
+        watcher.fade();
+        await sleep(GLANCE_MS, stop);
+        continue;
+      }
+      if (!seenShop && Date.now() - lastShopSearch < NO_SHOP_WAIT_MS) {
+        await lookAround(frame.pixels, false);
+        await sleep(GLANCE_MS, stop);
+        continue;
+      }
+      lastShopSearch = Date.now();
+
       // How long to wait before the next look; 0 means "until the next frame".
       let wait = 0;
       try {
@@ -300,7 +350,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           if (seenShop) ui.addLog('Shop closed');
           seenShop = false;
           showOverlay(null);
-          wait = NO_SHOP_WAIT_MS;
+          wait = GLANCE_MS;
         } else {
           lastMatchAt = Date.now();
           lastAnchor = match.anchor;
@@ -343,6 +393,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
             }
             if (newReading.rows.length > 0) {
               // Duplicates within a shop visit are skipped in the main process.
+              const { map, channel } = watcher.current();
               const saved = await window.shellApi.saveShop({
                 sessionId,
                 capturedAt: frame.capturedAt,
@@ -351,6 +402,9 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 imageHash: await hashPixels(shop),
                 rows: newReading.rows,
                 tooltip: newReading.tooltip,
+                mapId: map?.mapId ?? null,
+                mapNameRaw: map?.rawName ?? null,
+                channel,
               });
               if (saved.visitId !== currentVisit) {
                 currentVisit = saved.visitId;
@@ -440,7 +494,13 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                     const said = `${key}|${match.kind}`;
                     if (match.kind === 'none' || announced.has(said)) return;
                     announced.add(said);
-                    announceWatch(match, row, newReading, ui);
+                    announceWatch(
+                      match,
+                      row,
+                      newReading,
+                      formatPlace(map?.name ?? null, channel),
+                      ui,
+                    );
                   });
                 } catch (err) {
                   ui.addLog(`Couldn't check the watchlist: ${errorText(err)}`, 'warn');
@@ -460,6 +520,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
             }
           }
         }
+        await lookAround(pixels, seenShop);
       } catch (err) {
         // One bad capture shouldn't end the scan: say so and try the next one.
         ui.setProblem({ kind: 'error', message: errorText(err) });
@@ -492,6 +553,7 @@ export function ScanPanel() {
   const [totals, setTotals] = useState({ shops: 0, rows: 0 });
   const [log, setLog] = useState<LogEntry[]>([]);
   const [now, setNow] = useState(() => new Date());
+  const [place, setPlace] = useState<Place>(NO_PLACE);
   const [names, setNames] = useState<Names>({
     matched: {},
     hovered: {},
@@ -554,6 +616,7 @@ export function ScanPanel() {
         addLog,
         recordSave,
         setNames,
+        setPlace,
       });
     }, 0);
     return () => {
@@ -576,6 +639,12 @@ export function ScanPanel() {
   const visitOfReading = visit && reading && visit.seller === reading.seller ? visit : null;
   const stale = problem !== null && STALE.includes(problem.kind);
   const live = phase === 'scanning' && !stale;
+  const settling =
+    session !== null &&
+    now.getTime() - Math.max(session.startedAt.getTime(), place.fadedFrom?.at ?? 0) < SETTLE_MS;
+  // With the game paused or gone, that's what needs you, and nothing can be read anyway.
+  const gameAway = problem?.kind === 'frozen' || problem?.kind === 'window-lost';
+  const missing = phase === 'scanning' && !settling && !gameAway ? placeWarning(place) : null;
   const status =
     phase === 'starting'
       ? problem?.kind === 'window-lost'
@@ -603,12 +672,21 @@ export function ScanPanel() {
           <StopIcon size={14} /> End
         </button>
       </header>
+      {phase === 'scanning' ? <PlaceLine place={place} settling={settling} /> : null}
       <p className="scan-totals num">
         {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
         {totals.rows === 1 ? 'row' : 'rows'} saved
       </p>
 
       {problem ? <ProblemNote problem={problem} onClose={close} /> : null}
+      {missing ? (
+        <div className="scan-note warn">
+          <WarningIcon size={18} />
+          <p>
+            <strong>{missing.problem}</strong> Shops are saved without it. {missing.fix}
+          </p>
+        </div>
+      ) : null}
 
       {reading ? (
         <section
@@ -644,6 +722,16 @@ export function ScanPanel() {
       </footer>
     </div>
   );
+}
+
+// Where you are, as a shop opened now would be saved. Right after a fade that isn't known
+// yet, so the last place stays up, out of live colour, until a reading settles it.
+function PlaceLine({ place, settling }: { place: Place; settling: boolean }) {
+  const before = settling ? place.fadedFrom : null;
+  const { map, channel } = before ?? place;
+  const known = formatPlace(map?.name ?? null, channel);
+  if (!known) return null;
+  return <p className={before ? 'scan-place num settling' : 'scan-place num'}>{known}</p>;
 }
 
 function ProblemNote({
