@@ -101,9 +101,15 @@ function toFigures(r: FiguresRow): PriceFigures {
   };
 }
 
+// How close a name must come to a search to be found without containing it, from 0
+// (nothing in common) to 1 (the search fits it perfectly). pg_trgm's word_similarity
+// compares their three-letter pieces, ignoring case and punctuation: "jr neki skin"
+// scores 0.69 against "Jr. Necki Skin", and at most 0.44 against any other item.
+export const MIN_SIMILARITY = 0.6;
+
 // One line per item, and one per raw name for listings without an item: recent ones
-// when search is null, otherwise those whose item name or scanned name contains it.
-// `days` is the window for the figures.
+// when search is null, otherwise those whose item name or scanned name contains it or
+// comes close to it, closest first. `days` is the window for the figures.
 export async function listItems(
   search: string | null,
   limit = 20,
@@ -115,17 +121,24 @@ export async function listItems(
   >(
     // Grouping by the item and the shown name gives one group per item (its name is
     // the same on every row) and one per raw name where the item is null.
-    `WITH l AS (${groupedListings('$3')})
-     SELECT l.item_id, l.name,
-            max(l.captured_at)                              AS last_seen,
-            l.item_id IS NULL AND bool_or(l.name_truncated) AS truncated,
-            ${FIGURES}
-     FROM l
-     GROUP BY l.item_id, l.name
-     HAVING $1::text IS NULL OR l.name ILIKE $1 OR bool_or(l.item_name_raw ILIKE $1)
-     ORDER BY last_seen DESC
+    // Containing the search still counts, so one typed letter finds names with it:
+    // that's too few letters for a trigram to match. `score` is null without a search.
+    `WITH l AS (${groupedListings('$3')}),
+     g AS (
+       SELECT l.item_id, l.name,
+              max(l.captured_at)                              AS last_seen,
+              l.item_id IS NULL AND bool_or(l.name_truncated) AS truncated,
+              l.name ILIKE $4 OR bool_or(l.item_name_raw ILIKE $4) AS contains,
+              greatest(word_similarity($1, l.name),
+                       max(word_similarity($1, l.item_name_raw))) AS score,
+              ${FIGURES}
+       FROM l
+       GROUP BY l.item_id, l.name)
+     SELECT * FROM g
+     WHERE $1::text IS NULL OR contains OR score >= $5
+     ORDER BY score DESC NULLS LAST, last_seen DESC
      LIMIT $2`,
-    [pattern, limit, days],
+    [search, limit, days, pattern, MIN_SIMILARITY],
   );
   return rows.map((r) => ({
     itemId: r.item_id,

@@ -71,6 +71,13 @@
       "when": 1793571805306,
       "tag": "0009_price_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793728709560,
+      "tag": "0010_trigram_search",
+      "breakpoints": true
     }
   ]
 }
