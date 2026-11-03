@@ -55,7 +55,13 @@ Each step is one commit with its tests.
   fractions and prices too big to store. The Watchlist's own query is the watchlist
   session's to switch over.
 
-### 4. Pick the item for a cut-off name
+### 4. Pick the item for a cut-off name (parked)
+
+Parked on 2026-11-03: picking items one listing at a time is too manual. In the real scans it
+would be about 100 listings under 30 names, nearly all scrolls where the four grades (Chaos,
+Greater, Intermediate, Lesser) fit the visible part. The less manual route is hovering while
+scanning: tooltips already identify a listing, and the scan panel could point out the rows that
+need a hover (tooltip plan, step 5 "Later"). The design as it stood:
 
 - In the drawer, a listing with no item asks "Which item is this?" with the items whose
   name fits (the catalog's prefix matches, the same list the matcher found too many in).
@@ -64,7 +70,9 @@ Each step is one commit with its tests.
   different item in another shop, so the default is this listing only, with an option for
   every unidentified listing of that name.
 
-### 5. The To fix list
+### 5. The To fix list (parked with step 4)
+
+Its readings would be mostly the listings step 4 fixes, so it waits with it.
 
 - Readings that need you: listings with no item, and any unparsed price left after step 1.
   Newest first, grouped by name, each opening the drawer's fixer.

@@ -59,8 +59,9 @@ chart, data bar) is done, and the card now holds the whole item.
 
 Planned in [to-fix-plan.md](to-fix-plan.md), from the real scans: misread prices are rare (low
 OCR confidence and price outliers are nearly all right), so what needs a person is mostly which
-item a cut-off name is. Steps: spaced thousands and empty slots (done), per-unit prices for
-stacks, correct or exclude a reading, pick the item for a cut-off name, the To fix list. Row
+item a cut-off name is. Done: spaced thousands and empty slots, per-unit prices for stacks,
+correct or exclude a reading (from the listing drawer). Parked as too manual: picking the item
+for a cut-off name one listing at a time, and the To fix list that would mostly hold those. Row
 crops wait until a misread needs one.
 
 ### 3. Item names
