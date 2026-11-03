@@ -19,7 +19,8 @@ electron-dist
 
 # Claude Code: per-machine settings and installed third-party skills (reinstallable)
 .claude/settings.local.json
-.claude/skills/
+.claude/skills/*
+!.claude/skills/lesson/
 .claude/agents/
 .impeccable/hook.cache.json
 # Design-process working files (sketches, review screenshots, decision payloads).

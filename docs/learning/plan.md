@@ -1,0 +1,113 @@
+# Learning plan
+
+A guide to the technologies this app is built with, taught from its own code. Lessons happen
+when the work touches a topic, or when you ask with `/lesson`.
+
+## How it works
+
+- **The work touches a `not started` or `queued` topic:** Claude asks "lesson now, or later?"
+  Now means the lesson comes before the code. Later marks the topic `queued`.
+- **The work touches a `done` topic:** Claude builds it and adds a one-line reminder with a link.
+- **The topic isn't listed:** Claude builds it, with no lesson or exercise. New terms still get
+  defined, and design and architecture choices are still explained.
+- **`/lesson`** starts the next lesson. **`/lesson R9`** starts a specific one, and on a `done`
+  topic writes it up again from the current code.
+
+Each lesson is saved in this folder, so you can reread it. The Lesson column links to it.
+"Chat" means the topic was taught before this plan existed, so there's no saved lesson yet.
+
+**Needs** lists the topics to know first. **Not in the code yet** means the app doesn't use it,
+so the lesson waits until something does, or until you ask for it.
+
+## Suggested path
+
+Mostly the next lessons that pay off in the code you're working on now:
+
+R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
+
+## Electron
+
+| ID  | Topic                                                | Status      | Needs  | In your code                                   | Lesson                |
+| --- | ---------------------------------------------------- | ----------- | ------ | ---------------------------------------------- | --------------------- |
+| E1  | Main, renderer and preload                           | done        |        | `electron/main.ts`, `electron/preload.cts`     | Chat, Lesson 1        |
+| E2  | IPC requests: invoke and handle                      | done        | E1     | `electron/preload.cts`, `electron/main.ts`     | Chat, Lesson 1        |
+| E3  | Checking what arrives over IPC                       | done        | E2, T2 | `electron/captures.ts`                         | Chat, Lessons 4 and 9 |
+| E4  | Messages from main to a window: send and subscribe   | done        | E2     | `electron/overlay.ts`, `electron/preload.cts`  | Chat, 2026-11-01      |
+| E5  | Capturing the screen with desktopCapturer            | done        | E1     | `electron/capture.ts`                          | Chat, Lesson 5        |
+| E6  | App lifecycle: starting, a single instance, quitting | not started | E1     | `electron/main.ts`                             |                       |
+| E7  | Several windows from one app                         | not started | E1     | `electron/scan-window.ts`, `src/main.tsx`      |                       |
+| E8  | Overlay windows: transparent, click-through, on top  | not started | E7     | `electron/overlay.ts`                          |                       |
+| E9  | Custom protocols: how item icons are served          | not started | E1     | `electron/main.ts`                             |                       |
+| E10 | Content-Security-Policy                              | not started | E1     | `index.html`                                   |                       |
+| E11 | Packaging a Windows installer                        | not started | B6     | Not in the code yet (step 6 of `docs/plan.md`) |                       |
+
+## React
+
+| ID  | Topic                                          | Status      | Needs   | In your code                          | Lesson           |
+| --- | ---------------------------------------------- | ----------- | ------- | ------------------------------------- | ---------------- |
+| R1  | Components, JSX and conditional rendering      | done        |         | `src/SessionsPanel.tsx`               | Chat, 2026-10-25 |
+| R2  | useState: memory that redraws                  | done        | R1      | `src/Overlay.tsx`                     | Chat, 2026-10-25 |
+| R3  | Props: data down, events up                    | done        | R2      | `src/RegionSelector.tsx`              | Chat, Lesson 6   |
+| R4  | Lifting state up                               | done        | R3      | `src/LookupView.tsx`                  | Chat, 2026-11-01 |
+| R5  | Controlled inputs                              | done        | R2      | `src/ItemCard.tsx`                    | Chat, 2026-10-26 |
+| R6  | useRef: values that survive a redraw           | done        | R2      | `src/ScanPanel.tsx`                   | Chat, Lesson 12  |
+| R7  | Stale closures and functional updates          | done        | R6      | `src/ScanPanel.tsx`                   | Chat, Lesson 12  |
+| R8  | Lists and keys                                 | not started | R1      | `src/Overlay.tsx`                     |                  |
+| R9  | useEffect: when it runs, dependencies, cleanup | not started | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx` |                  |
+| R10 | StrictMode: why effects run twice in dev       | not started | R9      | `src/main.tsx`                        |                  |
+| R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                   |                  |
+| R12 | Custom hooks                                   | not started | R9      | `src/PriceChart.tsx` (`useWidth`)     |                  |
+| R13 | useMemo and useCallback                        | not started | R9      | `src/PriceChart.tsx`, `src/App.tsx`   |                  |
+| R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                   |                  |
+| R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                   |                  |
+| R16 | useReducer                                     | not started | R2      | Not in the code yet                   |                  |
+
+R8 and R9 came up in passing in Lessons 4 and 12, but never got a lesson of their own.
+
+## TypeScript
+
+Advanced topics only, since the basics are already comfortable.
+
+| ID  | Topic                                        | Status      | Needs  | In your code                                        | Lesson                |
+| --- | -------------------------------------------- | ----------- | ------ | --------------------------------------------------- | --------------------- |
+| T1  | Narrowing                                    | done        |        | `src/LookupView.tsx`                                | Chat, 2026-11-01      |
+| T2  | Type guards: `value is X`                    | done        | T1     | `electron/captures.ts`                              | Chat, Lesson 9        |
+| T3  | Overriding TypeScript, and keeping it narrow | done        |        | `src/template-match.ts`                             | Chat, Lessons 5 and 7 |
+| T4  | Generics                                     | not started |        | `electron/listings.ts` (`pickNewRows`)              |                       |
+| T5  | Discriminated unions                         | not started | T1     | `src/headline.ts`                                   |                       |
+| T6  | Utility types: Pick, Partial, Omit, Record   | not started | T4     | `electron/listings.ts`, `electron/window-bounds.ts` |                       |
+| T7  | `as const` and literal types                 | not started |        | `src/PriceChart.tsx`, `electron/main.ts`            |                       |
+| T8  | `satisfies`                                  | not started | T7     | `electron/main.ts`                                  |                       |
+| T9  | Types from values: typeof, keyof, Parameters | not started | T4     | `electron/main.ts` (`handleDb`), `src/opencv.ts`    |                       |
+| T10 | Typing React: events, refs, children         | not started | T4, R3 | `src/RegionSelector.tsx`                            |                       |
+| T11 | Declaration files and global types           | not started |        | `src/shell-api.d.ts`, `shared/types.d.ts`           |                       |
+
+## Testing with Vitest
+
+| ID  | Topic                                         | Status      | Needs  | In your code                               | Lesson          |
+| --- | --------------------------------------------- | ----------- | ------ | ------------------------------------------ | --------------- |
+| V1  | Test anatomy: describe, it, expect            | done        |        | `electron/listings.test.ts`                | Chat, Lesson 15 |
+| V2  | One test, many inputs: `it.each`              | done        | V1     | `electron/pixels.test.ts`                  | Chat, Lesson 16 |
+| V3  | Fixtures                                      | done        | V1     | `test/fixtures/`                           | Chat, Lesson 16 |
+| V4  | Unit tests and integration tests              | done        | V1     | `test/ocr-check.mjs`                       | Chat, Lesson 17 |
+| V5  | What to test: keeping logic out of components | not started | V1, R1 | `src/verdict.ts`, `src/watchlist-order.ts` |                 |
+| V6  | Writing the test first                        | not started | V1     | `electron/watch-match.test.ts`             |                 |
+| V7  | Fakes and mocks: `vi.fn`, `vi.mock`           | not started | V1     | `electron/item-icons.test.ts`              |                 |
+| V8  | Testing React components                      | not started | V5, R9 | Not in the code yet                        |                 |
+
+## Vite and build tooling
+
+| ID  | Topic                                                    | Status      | Needs   | In your code                              | Lesson           |
+| --- | -------------------------------------------------------- | ----------- | ------- | ----------------------------------------- | ---------------- |
+| B1  | ES modules and CommonJS: why preload is `.cts`           | done        |         | `electron/preload.cts`                    | Chat, 2026-10-25 |
+| B2  | What Vite does: dev server and build                     | not started |         | `vite.config.ts`, `package.json`          |                  |
+| B3  | What happens when you save: hot reload and restarts      | not started | B2      | `package.json` (the `dev` script)         |                  |
+| B4  | Vite config and plugins                                  | not started | B2, E10 | `vite.config.ts` (`devCsp`)               |                  |
+| B5  | Vite-only features: `import.meta.glob`, lazy imports     | not started | B2      | `src/watch-sound.ts`, `src/opencv.ts`     |                  |
+| B6  | The production build: `dist`, `electron-dist`, `file://` | not started | B2      | `vite.config.ts`, `package.json`          |                  |
+| B7  | Why there are several tsconfig files                     | not started |         | `tsconfig.json`, `tsconfig.electron.json` |                  |
+
+## Not on this plan
+
+Drizzle and Postgres, OCR and OpenCV, and Docker: Claude just builds these. The older lessons on
+them (migrations, template matching, OCR) stay in the old chats.
