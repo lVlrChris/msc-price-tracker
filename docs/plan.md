@@ -91,6 +91,9 @@ crops wait until a misread needs one.
 
 ### 5. Overlay
 
+Planned in [overlay-plan.md](overlay-plan.md). Done: the window locator (where the game window is
+on screen, from its capture handle, via one long-lived PowerShell).
+
 - Transparent, click-through window over the game, marking rows ✓ / ⚠ / ░.
 - Needs the game window's screen position (captures only give image pixels): find a way to read
   window bounds on Windows.
@@ -108,6 +111,7 @@ crops wait until a misread needs one.
 
 - [scan-speed-plan.md](scan-speed-plan.md): scan as fast as you scroll. Done: ~14 looks a second.
 - [stock-sales-plan.md](stock-sales-plan.md): sales from stock that dropped between looks.
+- [overlay-plan.md](overlay-plan.md): marks on the game window while scanning.
 - [to-fix-plan.md](to-fix-plan.md): corrections, cut-off names and the To fix list.
 - [low-data-plan.md](low-data-plan.md): which figure leads, and the Low data mark.
 - [price-verdict-plan.md](price-verdict-plan.md): cheap / typical / pricey on scanned prices.
