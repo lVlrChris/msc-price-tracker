@@ -12,7 +12,7 @@ export type ScreenRect = { x: number; y: number; width: number; height: number }
 export type WindowPlace = {
   client: ScreenRect; // the client area: what the window capture shows
   frame: ScreenRect; // the visible frame (title bar and borders included)
-  inFront: boolean; // the foreground window, so nothing covers it
+  foreground: string; // the handle of the window in front right now (maybe this one)
   minimized: boolean;
 };
 
@@ -22,15 +22,17 @@ export function handleFromSourceId(sourceId: string): string | null {
 }
 
 // One answer from the helper: "gone" when the window no longer exists, otherwise
-// "cx cy cw ch fx fy fr fb front minimized" (client origin and size, frame edges, 0/1).
+// "cx cy cw ch fl ft fr fb foreground minimized" (client origin and size, frame edges, the
+// foreground window's handle, 0/1).
 export function parsePlace(line: string): WindowPlace | null {
-  const parts = line.trim().split(/\s+/).map(Number);
+  const words = line.trim().split(/\s+/);
+  const parts = words.map(Number);
   if (parts.length !== 10 || parts.some((n) => !Number.isInteger(n))) return null;
-  const [cx, cy, cw, ch, fl, ft, fr, fb, front, minimized] = parts;
+  const [cx, cy, cw, ch, fl, ft, fr, fb, , minimized] = parts;
   return {
     client: { x: cx, y: cy, width: cw, height: ch },
     frame: { x: fl, y: ft, width: fr - fl, height: fb - ft },
-    inFront: front === 1,
+    foreground: words[8],
     minimized: minimized === 1,
   };
 }
@@ -61,7 +63,7 @@ while ($true) {
   $c = New-Object Place+RECT; [void][Place]::GetClientRect($h, [ref]$c)
   $p = New-Object Place+POINT; [void][Place]::ClientToScreen($h, [ref]$p)
   $f = New-Object Place+RECT; [void][Place]::DwmGetWindowAttribute($h, 9, [ref]$f, 16)
-  $front = [int]([Place]::GetForegroundWindow() -eq $h)
+  $front = [long][Place]::GetForegroundWindow()
   $min = [int][Place]::IsIconic($h)
   [Console]::Out.WriteLine("$($p.X) $($p.Y) $($c.Right) $($c.Bottom) $($f.Left) $($f.Top) $($f.Right) $($f.Bottom) $front $min")
 }

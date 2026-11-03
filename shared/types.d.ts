@@ -60,6 +60,22 @@ export type Region = {
   height: number;
 };
 
+// What the overlay marks on a shop row (docs/overlay-plan.md): an unsure reading, or a deal.
+// Rows read fine and rows covered by a tooltip get nothing.
+export type OverlayMarkKind = 'unsure' | 'cheap' | 'watched';
+
+// The scan panel's latest reading, for the overlay: which game window, its capture's size,
+// and each mark with its row's box in the capture's pixels.
+export type OverlayScene = {
+  sourceId: string; // the game window's capture source: "window:<handle>:1"
+  captureWidth: number;
+  captureHeight: number;
+  marks: { kind: OverlayMarkKind; rect: Region }[];
+};
+
+// A mark placed in the overlay window's own pixels.
+export type PlacedMark = { kind: OverlayMarkKind; rect: Region };
+
 export type Point = {
   x: number;
   y: number;
@@ -334,4 +350,8 @@ export interface ShellApi {
   openInLookup: (item: ItemRef) => Promise<void>;
   // Main window only: called when the scan panel asks to open an item.
   onOpenItem: (listener: (item: ItemRef) => void) => () => void;
+  // Scan panel: what to mark on the game, or null to clear the overlay.
+  showOverlay: (scene: OverlayScene | null) => Promise<void>;
+  // Overlay window only: the marks in its own pixels. Returns a function that stops listening.
+  onOverlayMarks: (listener: (marks: PlacedMark[]) => void) => () => void;
 }

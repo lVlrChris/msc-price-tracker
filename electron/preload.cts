@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
-import type { ItemRef, MainView, ShellApi } from '../shared/types.js';
+import type { ItemRef, MainView, PlacedMark, ShellApi } from '../shared/types.js';
 
 const shellApi: ShellApi = {
   getShellInfo: () => ipcRenderer.invoke('app:get-shell-info'),
@@ -23,6 +23,12 @@ const shellApi: ShellApi = {
     const handler = (_event: IpcRendererEvent, item: ItemRef) => listener(item);
     ipcRenderer.on('main:open-item', handler);
     return () => ipcRenderer.removeListener('main:open-item', handler);
+  },
+  showOverlay: (scene) => ipcRenderer.invoke('overlay:show', scene),
+  onOverlayMarks: (listener) => {
+    const handler = (_event: IpcRendererEvent, marks: PlacedMark[]) => listener(marks);
+    ipcRenderer.on('overlay:marks', handler);
+    return () => ipcRenderer.removeListener('overlay:marks', handler);
   },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
   readShop: (frameImage, layoutOrigin) =>

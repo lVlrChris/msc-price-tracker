@@ -23,6 +23,7 @@ import { getPriceContext, isItemRef, isItemRefList } from './price-context.js';
 import { isWatchMatchInputList, watchMatch } from './watch-match.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel } from './scan-window.js';
+import { isOverlayScene, Overlay } from './overlay.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
 import { capturesFolder, isKeepCaptureInput, keepCapture } from './captures.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
@@ -42,6 +43,12 @@ const preload = path.join(__dirname, 'preload.cjs');
 let mainWindow: BrowserWindow | null = null;
 // The session the scan panel is running, so closing the panel (even with its ✕) ends it.
 let panelSessionId: number | null = null;
+// Marks on the game while scanning; its window opens with the first marks.
+const overlay = new Overlay({
+  preload,
+  load: (window) => loadRenderer(window, 'overlay'),
+  ownWindows: () => [mainWindow, getScanPanel()],
+});
 // Why the panel closed, for the main window: End, or a problem that needs setup.
 let afterPanel: MainView = 'scan-ended';
 // The last reading of each slot in the current shop visit, to tell which listing a
@@ -121,6 +128,7 @@ function showScanPanel() {
 }
 
 function scanPanelClosed() {
+  overlay.stop();
   // Normally the panel ended its session before closing; this covers the ✕ and crashes.
   if (panelSessionId !== null) {
     endSession(panelSessionId).catch(() => {}); // already ended is fine
@@ -254,7 +262,7 @@ void app.whenReady().then(() => {
   });
 
   ipcMain.handle('capture:list-windows', () => {
-    const own = [mainWindow, getScanPanel()].flatMap((window) =>
+    const own = [mainWindow, getScanPanel(), overlay.getWindow()].flatMap((window) =>
       window ? [window.getMediaSourceId()] : [],
     );
     return listWindows(own);
@@ -328,6 +336,14 @@ void app.whenReady().then(() => {
     if (!Number.isInteger(id)) throw new Error('id must be an integer');
     if (typeof excluded !== 'boolean') throw new Error('excluded must be true or false');
     return setListingExcluded(id as number, excluded);
+  });
+
+  ipcMain.handle('overlay:show', (event, scene: unknown) => {
+    // Only the scan panel marks the game.
+    if (event.sender !== getScanPanel()?.webContents) return;
+    if (scene !== null && !isOverlayScene(scene))
+      throw new Error('scene must be an overlay scene or null');
+    overlay.setScene(scene);
   });
 
   handleDb('items:listing-visit', (_event, visitId: unknown) => {

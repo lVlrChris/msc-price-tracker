@@ -41,12 +41,15 @@ marks would land on that window), or no shop is open.
 
 ## Steps
 
-1. **Window locator** (`electron/window-locator.ts`): the PowerShell helper, started and
+1. **Done: window locator** (`electron/window-locator.ts`): the PowerShell helper, started and
    stopped with the scan, and `locate(handle)` → client area, frame, in front, minimised.
    The parsing is a pure function with tests.
-2. **Overlay window** (`electron/overlay-window.ts`): transparent, frameless, click-through
+2. **Done: overlay window** (`electron/overlay.ts`, `src/Overlay.tsx`): transparent, frameless, click-through
    (`setIgnoreMouseEvents`), always on top, not focusable, not in the taskbar. It follows the
    game window (asked about 4 times a second while scanning) and hides as above.
+   Checked on a stand-in window: boxes land on the pixels they were sent for, follow a move,
+   and hide while another app's window is in front or the game is minimised. In front means
+   the game or one of the tracker's own windows (clicking the scan panel keeps the marks).
 3. **Marks**: the scan panel sends each reading's row boxes in capture pixels with their
    marks; the overlay maps them to its own pixels and draws them. Design with the impeccable
    skill (it's on the game: small, legible on MapleStory's pale shop window, no colour that

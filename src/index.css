@@ -60,3 +60,31 @@ code {
   border-radius: 6px;
   padding: 0.05rem 0.35rem;
 }
+
+/* The overlay window: nothing of its own shows, only the marks (src/Overlay.tsx). */
+html.overlay-page,
+html.overlay-page body {
+  background: transparent;
+  overflow: hidden;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Placeholder marks, until the design pass (overlay plan, step 3): a box per row. */
+.overlay-mark {
+  position: absolute;
+  border: 2px solid var(--warn);
+  border-radius: 4px;
+}
+
+.overlay-mark.cheap {
+  border-color: var(--cheap);
+}
+
+.overlay-mark.watched {
+  border-color: var(--ink);
+}
