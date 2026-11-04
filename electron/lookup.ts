@@ -4,8 +4,10 @@ import type {
   ItemRef,
   ItemSummary,
   PriceFigures,
+  UnidentifiedName,
 } from '../shared/types.js';
 import { getPool } from './db.js';
+import { getCandidatesOf } from './item-matching.js';
 
 // In a LIKE pattern, % and _ are wildcards and \ escapes them. Escape all three in
 // user input, so searching for "100%" looks for those characters literally.
@@ -107,13 +109,33 @@ function toFigures(r: FiguresRow): PriceFigures {
 // scores 0.69 against "Jr. Necki Skin", and at most 0.44 against any other item.
 export const MIN_SIMILARITY = 0.6;
 
-// One line per item, and one per raw name for listings without an item: recent ones
-// when search is null, otherwise those whose item name or scanned name contains it or
-// comes close to it, closest first. `days` is the window for the figures.
-export async function listItems(
+// Lookup's list: one line per item, recent ones when search is null, otherwise those whose
+// item name or scanned name contains it or comes close to it, closest first. `days` is the
+// window for the figures.
+export function listItems(search: string | null, limit = 20, days = 7): Promise<ItemSummary[]> {
+  return listGroups('l.item_id IS NOT NULL', search, limit, days);
+}
+
+// One line per raw name for listings without an item, like listItems finds them, with how
+// many items each could be.
+export async function listUnidentified(
   search: string | null,
-  limit = 20,
+  limit = 100,
   days = 7,
+): Promise<UnidentifiedName[]> {
+  const [candidatesOf, names] = await Promise.all([
+    getCandidatesOf(),
+    listGroups('l.item_id IS NULL', search, limit, days),
+  ]);
+  return names.map((name) => ({ ...name, candidates: candidatesOf(name.name).length }));
+}
+
+// `scope` is SQL, one of the two conditions above: never built from input.
+async function listGroups(
+  scope: string,
+  search: string | null,
+  limit: number,
+  days: number,
 ): Promise<ItemSummary[]> {
   const pattern = search ? `%${escapeLike(search)}%` : null;
   const { rows } = await getPool().query<
@@ -133,6 +155,7 @@ export async function listItems(
                        max(word_similarity($1, l.item_name_raw))) AS score,
               ${FIGURES}
        FROM l
+       WHERE ${scope}
        GROUP BY l.item_id, l.name)
      SELECT * FROM g
      WHERE $1::text IS NULL OR contains OR score >= $5

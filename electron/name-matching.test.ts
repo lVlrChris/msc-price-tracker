@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildCatalog, editDistance, matchName, type CatalogItem } from './name-matching.js';
+import {
+  buildCatalog,
+  candidatesFor,
+  editDistance,
+  matchName,
+  type CatalogItem,
+} from './name-matching.js';
 
 const item = (id: number, name: string, isCash = false): CatalogItem => ({ id, name, isCash });
 
@@ -105,5 +111,42 @@ describe('editDistance', () => {
 
   it('stops early once the distance is over the limit', () => {
     expect(editDistance('red potion', 'orange potion', 1)).toBe(2);
+  });
+});
+
+describe('candidatesFor', () => {
+  const names = (raw: string, list = catalog) => candidatesFor(raw, list).map((c) => c.name);
+
+  it('lists every item a cut-off name fits, by name', () => {
+    expect(names('Overall Armor DEF Scroll...')).toEqual([
+      'Overall Armor DEF Scroll 10%',
+      'Overall Armor DEF Scroll 60%',
+    ]);
+  });
+
+  it('lists the items a cut-off name with a misread comes closest to', () => {
+    expect(names('Overall Armor DEF Scrol1...')).toEqual([
+      'Overall Armor DEF Scroll 10%',
+      'Overall Armor DEF Scroll 60%',
+    ]);
+  });
+
+  it('lists the equally close names for a full name that stayed unmatched', () => {
+    const shortNames = buildCatalog([item(1, 'Heart'), item(2, 'Meat'), item(3, 'Mesos')]);
+    expect(names('heat', shortNames)).toEqual(['Heart', 'Meat']);
+  });
+
+  it('shows one item for a name several items share, the preferred one', () => {
+    const shared = buildCatalog([
+      item(5, 'Scroll A', true),
+      item(6, 'Scroll A'),
+      item(7, 'Scroll B'),
+    ]);
+    expect(candidatesFor('Scroll...', shared)).toEqual([item(6, 'Scroll A'), item(7, 'Scroll B')]);
+  });
+
+  it('lists nothing for junk or a prefix too short to mean anything', () => {
+    expect(names('zzqqxxkk')).toEqual([]);
+    expect(names('Re...')).toEqual([]);
   });
 });

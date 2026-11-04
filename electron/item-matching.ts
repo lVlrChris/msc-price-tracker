@@ -2,7 +2,14 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
 import type { ResolvedName } from '../shared/types.js';
 import type { ItemOf, Listing } from './listings.js';
-import { buildCatalog, matchName, type Catalog, type NameMatch } from './name-matching.js';
+import {
+  buildCatalog,
+  candidatesFor,
+  matchName,
+  type Catalog,
+  type CatalogItem,
+  type NameMatch,
+} from './name-matching.js';
 import { withoutEnhancement } from './parsing.js';
 import { itemNameMatches, items, priceRecords, shopSnapshots } from './schema.js';
 
@@ -11,6 +18,8 @@ let catalog: Catalog | null = null;
 // What each scanned name matched, null for nothing: every saved frame asks about every row,
 // and a fuzzy search compares a name with the whole list.
 const nameMatches = new Map<string, NameMatch | null>();
+// The items each name that matched nothing could be: Lookup asks on every search.
+const nameCandidates = new Map<string, CatalogItem[]>();
 
 async function getCatalog(): Promise<Catalog | null> {
   if (!catalog) {
@@ -27,6 +36,7 @@ async function getCatalog(): Promise<Catalog | null> {
 export function forgetCatalog(): void {
   catalog = null;
   nameMatches.clear();
+  nameCandidates.clear();
 }
 
 function matchOnce(name: string, truncated: boolean, current: Catalog): NameMatch | null {
@@ -44,6 +54,20 @@ export async function getItemOf(): Promise<ItemOf> {
   const current = await getCatalog();
   if (!current) return () => null; // not imported yet: names go by their text
   return (name) => matchOnce(name, false, current)?.itemId ?? null;
+}
+
+// The items a name with no match could be. Empty while the item list isn't imported.
+export async function getCandidatesOf(): Promise<(name: string) => CatalogItem[]> {
+  const current = await getCatalog();
+  if (!current) return () => [];
+  return (name) => {
+    let candidates = nameCandidates.get(name);
+    if (!candidates) {
+      candidates = candidatesFor(name, current);
+      nameCandidates.set(name, candidates);
+    }
+    return candidates;
+  };
 }
 
 // Matches every scanned name that has no match yet. Returns how many it matched.

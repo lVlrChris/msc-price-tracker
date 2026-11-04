@@ -85,10 +85,28 @@ function fuzzy(
 ): NameMatch | null {
   const allowed = Math.floor(target.length / CHARS_PER_EDIT);
   const allowedAlone = Math.floor(target.length / CHARS_PER_EDIT_ALONE);
-  if (allowedAlone === 0) return null;
+  const near = nearEntries(target, keyOf, catalog);
+  if (near.length === 0) return null;
 
-  // Every name close enough to matter: as the best distance drops, so does the limit,
-  // since only names within CLEAR_MARGIN of the best can stop it from standing alone.
+  const [closest, runnerUp] = near;
+  if (runnerUp?.distance === closest.distance) return null;
+  const alone = !runnerUp || runnerUp.distance >= closest.distance + CLEAR_MARGIN;
+  if (closest.distance <= allowed || (alone && closest.distance <= allowedAlone)) {
+    return pick(closest.entry, 'fuzzy');
+  }
+  return null;
+}
+
+// Every name close enough to matter, closest first: as the best distance drops, so does the
+// limit, since only names within CLEAR_MARGIN of the best can stop it from standing alone.
+function nearEntries(
+  target: string,
+  keyOf: (entry: Entry) => string,
+  catalog: Catalog,
+): { entry: Entry; distance: number }[] {
+  const allowedAlone = Math.floor(target.length / CHARS_PER_EDIT_ALONE);
+  if (allowedAlone === 0) return [];
+
   const near: { entry: Entry; distance: number }[] = [];
   let limit = allowedAlone + CLEAR_MARGIN - 1;
   for (const entry of catalog.entries) {
@@ -97,16 +115,28 @@ function fuzzy(
     near.push({ entry, distance });
     limit = Math.min(limit, distance + CLEAR_MARGIN - 1);
   }
-  if (near.length === 0) return null;
+  return near.sort((a, b) => a.distance - b.distance);
+}
 
-  near.sort((a, b) => a.distance - b.distance);
-  const [closest, runnerUp] = near;
-  if (runnerUp?.distance === closest.distance) return null;
-  const alone = !runnerUp || runnerUp.distance >= closest.distance + CLEAR_MARGIN;
-  if (closest.distance <= allowed || (alone && closest.distance <= allowedAlone)) {
-    return pick(closest.entry, 'fuzzy');
+// The items a name that matched nothing could be, by name, for showing it: never to pick
+// one. A cut-off name's are the names it starts; failing that, as for a full name, the
+// closest names within the looser number of edits.
+export function candidatesFor(raw: string, catalog: Catalog): CatalogItem[] {
+  const key = normalize(raw);
+  const cutOff = TRUNCATION.test(key);
+  const target = cutOff ? key.replace(TRUNCATION, '').trimEnd() : key;
+  if (target.length < MIN_PREFIX) return [];
+
+  let entries = cutOff ? catalog.entries.filter((entry) => entry.key.startsWith(target)) : [];
+  if (entries.length === 0) {
+    const keyOf = (entry: Entry) => (cutOff ? entry.key.slice(0, target.length) : entry.key);
+    const near = nearEntries(target, keyOf, catalog);
+    const allowedAlone = Math.floor(target.length / CHARS_PER_EDIT_ALONE);
+    entries = near
+      .filter(({ distance }) => distance === near[0].distance && distance <= allowedAlone)
+      .map(({ entry }) => entry);
   }
-  return null;
+  return entries.map((entry) => entry.items[0]).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // Levenshtein distance: how many single-character insertions, deletions or replacements

@@ -13,6 +13,7 @@ import { CloseIcon } from './icons';
 import { ItemFigures } from './ItemFigures';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
+import { NameCandidates } from './NameCandidates';
 import { PriceChart } from './PriceChart';
 import { LOW_CONFIDENCE } from './ocr-confidence';
 import { SoldCoin } from './SoldCoin';
@@ -31,6 +32,7 @@ type Props = {
   item: ItemRef;
   watched: boolean;
   onToggleWatch: () => void;
+  onOpenItem: (item: ItemRef) => void; // one of the items a name with no item could be
 };
 
 type Loaded = {
@@ -41,7 +43,7 @@ type Loaded = {
 
 // Lookup's answer card: everything about one item (docs/wireframes.md, Item detail) on
 // one screen beside the list: its figures, the chart, and every listing behind them. Lookup keys it by item, so another item starts it fresh.
-export function ItemCard({ item, watched, onToggleWatch }: Props) {
+export function ItemCard({ item, watched, onToggleWatch, onOpenItem }: Props) {
   const { itemId, name } = item;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function ItemCard({ item, watched, onToggleWatch }: Props) {
   return (
     <article className="item-card">
       <div className="item-heading">
-        <ItemIcon itemId={itemId} large />
+        {itemId !== null ? <ItemIcon itemId={itemId} large /> : null}
         <h2 className="item-title">{name}</h2>
         {itemId !== null ? <WatchButton watched={watched} onToggle={onToggleWatch} /> : null}
       </div>
@@ -92,14 +94,23 @@ export function ItemCard({ item, watched, onToggleWatch }: Props) {
         <div className="card-skeleton" aria-busy="true" />
       ) : (
         <>
-          <ItemFigures
-            overview={loaded.overview}
-            now={loaded.at}
-            moreFacts={<RangeFact listings={loaded.listings} />}
-            chart={
-              <RangeChart item={item} week={loaded.overview} weekAt={loaded.at} version={version} />
-            }
-          />
+          {itemId === null ? (
+            <NameCandidates name={name} onOpenItem={onOpenItem} />
+          ) : (
+            <ItemFigures
+              overview={loaded.overview}
+              now={loaded.at}
+              moreFacts={<RangeFact listings={loaded.listings} />}
+              chart={
+                <RangeChart
+                  item={item}
+                  week={loaded.overview}
+                  weekAt={loaded.at}
+                  version={version}
+                />
+              }
+            />
+          )}
           <ListingsTable listings={loaded.listings} open={open} onOpen={setOpen} />
         </>
       )}

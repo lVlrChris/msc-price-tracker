@@ -245,6 +245,9 @@ export type ItemSummary = ItemRef &
     truncated: boolean; // the shown name is a raw name that was cut off with "..." in the shop
   };
 
+// One line in Lookup's Unidentified section: a name with no item, and how many it could be.
+export type UnidentifiedName = ItemSummary & { candidates: number };
+
 // One item over a recent window, for the item card and its chart.
 export type ItemOverview = ItemRef &
   PriceFigures & {
@@ -340,6 +343,8 @@ export interface ShellApi {
   readMap: (nameImage: RgbaImage) => Promise<MapReading | null>;
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
+  listUnidentified: (search: string | null) => Promise<UnidentifiedName[]>;
+  getItemCandidates: (name: string) => Promise<ItemRef[]>;
   getDataSummary: () => Promise<DataSummary>;
   // range: the window, for the item screen's chart; the Lookup card's week by default.
   getItemOverview: (item: ItemRef, range?: ChartRange) => Promise<ItemOverview>;

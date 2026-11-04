@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
-import { identifyListing, matchNewNames, resolveNames } from './item-matching.js';
+import { getCandidatesOf, identifyListing, matchNewNames, resolveNames } from './item-matching.js';
 import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
 import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
@@ -14,7 +14,7 @@ import { readMapLines, readShop } from './ocr.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
 import type { SavedShop } from '../shared/types.js';
-import { getDataSummary, getItemOverview, listItems } from './lookup.js';
+import { getDataSummary, getItemOverview, listItems, listUnidentified } from './lookup.js';
 import {
   correctListing,
   getItemListings,
@@ -299,6 +299,21 @@ void app.whenReady().then(() => {
       throw new Error('search must be null or a string of at most 100 characters');
     }
     return listItems(search?.trim() || null);
+  });
+
+  handleDb('items:unidentified', (_event, search: unknown) => {
+    if (search !== null && (typeof search !== 'string' || search.length > 100)) {
+      throw new Error('search must be null or a string of at most 100 characters');
+    }
+    return listUnidentified(search?.trim() || null);
+  });
+
+  handleDb('items:candidates', async (_event, name: unknown) => {
+    if (typeof name !== 'string' || name.length > 200) {
+      throw new Error('name must be a string of at most 200 characters');
+    }
+    const candidatesOf = await getCandidatesOf();
+    return candidatesOf(name).map((item) => ({ itemId: item.id, name: item.name }));
   });
 
   handleDb('items:summary', () => getDataSummary());
