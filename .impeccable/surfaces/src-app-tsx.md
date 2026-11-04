@@ -2,23 +2,32 @@
 version: 1
 slug: "src-app-tsx"
 primary_target: "src/App.tsx"
-related_targets: ["src/LookupView.tsx","src/App.css"]
+related_targets: ["src/LookupView.tsx","src/ItemCard.tsx","src/App.css","src/index.css","src/theme.ts"]
 ---
 
-# Main window (Lookup, item detail, Sessions, Scanner dev tab)
+# Main window (Lookup, Watchlist, Sessions, Settings)
 
-Mode: Operate. Used beside the windowed game, mostly evenings in a dim room. Job: "what does this item go for?" in a few seconds, with the evidence beside every number. MapleStory-flavoured but subtle; must not read as a fan-made game skin. Less serious than a trading terminal. Sample data only until real scans exist.
+Mode: Operate. Used beside the windowed game, mostly evenings. Job: "what does this item go for?" in a few seconds, with the evidence beside every number. Sample data only for review; never the user's real database.
+
+The user replaced Meso Drops after exploring many directions: dark but not muddy, with clear steps between layers. They chose a graphite table with a trend line per item, two palettes as a user setting, and the Side panel layout. They rejected the in-table detail view. The look must come from precise, trustworthy data screens, with the game showing through item icons and meso drops, not through toy or game-skin chrome.
 
 ## Direction contract
 
-THESIS: Meso Drops. Every price carries a meso drop sized by what it is worth (copper coin, gold coin, pile, bag), the way mesos drop in the game. Refuses the category default of a neutral charcoal table with one blue accent.
+THESIS: Market Graphite. A trusted market tracker: graphite layers, a sortable-feeling item list where every row carries its own 7-day trend line, and one roomy item panel beside it. Refuses both the muddy single-colour room it replaces and the costume of game chrome.
 
-OWN-WORLD: warm cocoa ground (#1b1512), raised panels (#2a201a), hairlines (#3b2e25), cream ink (#f7eedf), muted latte (#bfae9c). Meso gold (#f2b544) is for price text and the primary Scan action only; its chart step is #b8862a. Colour variation comes from the world's materials, each with one job: the drop tiers (copper coin under 1k, gold coin under 100k, green bills under 10m, burlap sack above), jade (#5fb8a6) for selection and focus, violet (#9a7be0) for sold (validated against gold on the card surface). System UI sans, tabular figures for every price. Soft 10–18px radii, no glows.
+OWN-WORLD: Slightly tinted graphite in clear tonal steps (ground, panel, raised, line), held in two themes the user picks in Settings. Ellinia: green graphite, lime prices, teal accent. Perion: warm graphite, sand prices, burnt orange accent. Each colour keeps one job: price, accent (selection, focus, the Scan action), sold, up, down, warning. Item icons sit on pale tiles so they stand out. Windows system sans, tabular figures, 6-8px radii, flat layers with hairline edges.
 
-STORY: The player glances over from the game, types or picks an item, sees the lowest price with its drop glyph, how many listings and shops back it, and the week's price line; low data says "Low data" plainly, with the counts it rests on.
+STORY: The player opens the window, sees every recent item with its price and how it's moving, picks one, and reads the answer, chart and listings in the panel without losing the list. An item with too little data says so instead of drawing a trend.
 
-FIRST VIEWPORT: top bar (name, Lookup / Sessions / Scanner tabs, gold ▶ Scan right; it reads "Open scanner" until the scan panel can start a scan itself, because a control must name what it does). Left column: wide search, "Recent" rows of name, drop glyph, gold price, listings, age; selected row raised. Right card: item name, evidence line, big glyph + lowest price, gold area chart with sold coins. Data bar at the foot.
+FIRST VIEWPORT: Top bar with wordmark, tabs and Scan. Left: search, filter chips, then the item list (icon tile, name, drop and price, trend line, 7-day change, listing count). Right, about 640px: icon, name, evidence, Watch; big price; three facts; week chart with range toggles; listings with filters. List and panel scroll separately, so neither is lost. Listing counts and last scan sit in a quiet foot line.
 
-FORM: My top-ranked grounded candidate (Impeccable's pick, position 1 of 7), chosen by the user in round 3 (steers: warmer, less serious, keep the chart). seed:a7f404c7311ddfd6
+FORM: The Side panel structure, position 1 of 7 on my ordered list, chosen by the user from the dealt hand. seed:be78203eecb83ead
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Decisions
+
+- Theme is a setting (`src/theme.ts`), stored in localStorage; other windows follow through the `storage` event, and the window that changes it applies it itself.
+- Search stays at the top of the list column, not in the top bar as the sketch shows, because it only means something on Lookup.
+- A trend needs at least 3 days with listings; otherwise the row says "too few days", with the reason in its title.
+- Scan panel layout is a separate later piece of work.

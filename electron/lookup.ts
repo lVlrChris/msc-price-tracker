@@ -112,7 +112,7 @@ export const MIN_SIMILARITY = 0.6;
 // Lookup's list: one line per item, recent ones when search is null, otherwise those whose
 // item name or scanned name contains it or comes close to it, closest first. `days` is the
 // window for the figures.
-export function listItems(search: string | null, limit = 20, days = 7): Promise<ItemSummary[]> {
+export function listItems(search: string | null, limit = 200, days = 7): Promise<ItemSummary[]> {
   return listGroups('l.item_id IS NOT NULL', search, limit, days);
 }
 
@@ -163,13 +163,40 @@ async function listGroups(
      LIMIT $2`,
     [search, limit, days, pattern, MIN_SIMILARITY],
   );
+  const trends = await getTrends(
+    rows.flatMap((r) => (r.item_id === null ? [] : [r.item_id])),
+    days,
+  );
   return rows.map((r) => ({
     itemId: r.item_id,
     name: r.name,
     lastSeen: r.last_seen,
     truncated: r.truncated,
+    trend: (r.item_id !== null && trends.get(r.item_id)) || [],
     ...toFigures(r),
   }));
+}
+
+// The typical for-sale price of each item on each of the last `days` calendar days, in the
+// user's time zone. Oldest first, null for a day with no listings.
+async function getTrends(itemIds: number[], days: number): Promise<Map<number, (number | null)[]>> {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const { rows } = await getPool().query<{ item_id: number; days_ago: number; median: number }>(
+    `SELECT l.item_id, l.days_ago, percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit) AS median
+     FROM (SELECT ${ITEM_ID} AS item_id, ${UNIT} AS unit,
+                  (now() AT TIME ZONE $2)::date - (s.captured_at AT TIME ZONE $2)::date AS days_ago
+           ${LISTINGS}
+           WHERE ${ITEM_ID} = ANY($1::int[])
+             AND p.price IS NOT NULL AND p.excluded_at IS NULL AND NOT p.sold_out
+             AND s.captured_at >= now() - make_interval(days => $3)) l
+     WHERE l.days_ago < $3
+     GROUP BY 1, 2`,
+    [itemIds, timeZone, days],
+  );
+  const trends = new Map<number, (number | null)[]>();
+  for (const id of itemIds) trends.set(id, Array<number | null>(days).fill(null));
+  for (const row of rows) trends.get(row.item_id)![days - 1 - row.days_ago] = row.median;
+  return trends;
 }
 
 // One item over the last `days` days: headline numbers, the for-sale price per day (or per

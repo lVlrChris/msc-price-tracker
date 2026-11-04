@@ -9,6 +9,7 @@ import {
   saveKeepCaptures,
 } from './scan-settings';
 import type { SetupStep } from './ScanSetup';
+import { loadTheme, saveTheme, THEMES, toTheme } from './theme';
 import {
   loadWatchSound,
   loadWatchVolume,
@@ -28,6 +29,7 @@ export function SettingsView({ onSetup }: Props) {
   const windowName = loadWindowName();
   const calibrated = loadTemplate() !== null;
   const [windows, setWindows] = useState<CaptureSource[] | null>(null);
+  const [theme, setTheme] = useState(loadTheme);
   const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [soundId, setSoundId] = useState(() => loadWatchSound()?.id ?? 'off');
@@ -47,6 +49,34 @@ export function SettingsView({ onSetup }: Props) {
   return (
     <section className="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
+
+      <h3>Appearance</h3>
+      <dl className="settings-list">
+        <div className="setting">
+          <dt>
+            <label htmlFor="theme">Theme</label>
+          </dt>
+          <dd>
+            <select
+              id="theme"
+              className="setting-select"
+              value={theme}
+              onChange={(e) => {
+                const next = toTheme(e.target.value);
+                setTheme(next);
+                saveTheme(next);
+              }}
+            >
+              {THEMES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+            <span className="setting-help">{THEMES.find((t) => t.id === theme)?.help}</span>
+          </dd>
+        </div>
+      </dl>
 
       <h3>Scanning</h3>
       <dl className="settings-list">

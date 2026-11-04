@@ -5,8 +5,8 @@ type Props = {
   large?: boolean;
 };
 
-// The item's own picture from the game, in a Cocoa Deep well. Decorative: the name is
-// always written beside it. Names not matched to an item keep the empty well, so names
+// The item's own picture from the game, on a pale tile. Decorative: the name is
+// always written beside it. Names not matched to an item keep the empty tile, so names
 // stay aligned and the missing picture quietly says "not matched yet".
 export function ItemIcon({ itemId, large = false }: Props) {
   // Remembers which id failed to load, so a new id gets its own try.

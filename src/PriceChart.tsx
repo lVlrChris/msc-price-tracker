@@ -1,19 +1,11 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { ItemOverview } from '../shared/types';
 import { formatMesos, formatMesosShort, roundMesos } from './format';
 import { niceTicks } from './scale';
 
 // The chart measures its real width, so one SVG unit is one screen pixel and text
 // never scales up with the card. The height stays fixed.
-const H = 220;
+const H = 184;
 const PAD = { left: 50, right: 12, top: 12, bottom: 28 };
 const PLOT_H = H - PAD.top - PAD.bottom;
 
@@ -109,8 +101,6 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
   const days = useMemo(() => buildDays(overview, now), [overview, now]);
   const [active, setActive] = useState<number | null>(null);
   const [plotRef, measured] = useWidth();
-  // useId() contains characters like « or : that don't survive inside url(#…); keep letters and digits.
-  const washId = `wash${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   const W = measured || 560;
   const colW = (W - PAD.left - PAD.right) / days.length;
@@ -137,7 +127,6 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
   const bottom = PAD.top + PLOT_H;
 
   // The median line breaks where a day has no scan, so missing data never looks flat.
-  // Each unbroken run also gets a soft gold wash beneath it.
   const runs: { x: number; y: number }[][] = [];
   days.forEach((d, i) => {
     if (!d.data) return;
@@ -148,16 +137,6 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
   const toPath = (run: { x: number; y: number }[]) =>
     run.map((p, j) => `${j ? 'L' : 'M'}${p.x} ${p.y}`).join('');
   const line = runs.map(toPath).join('');
-  // The wash: a wide, blurred gold stroke along each run's line, clipped to the area below
-  // it. It hangs the same depth under high and low stretches and never reaches a baseline.
-  const washRuns = runs.filter((run) => run.length > 1);
-  const washLine = washRuns.map(toPath).join('');
-  const washArea = washRuns
-    .map(
-      (run) =>
-        `M${run[0].x} ${bottom}${run.map((p) => `L${p.x} ${p.y}`).join('')}L${run[run.length - 1].x} ${bottom}Z`,
-    )
-    .join('');
 
   const lastScanned = days.findLastIndex((d) => d.data !== null || d.sold.length > 0);
 
@@ -213,15 +192,6 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
           onBlur={() => setActive(null)}
           onKeyDown={onKey}
         >
-          <defs>
-            <clipPath id={`${washId}clip`}>
-              <path d={washArea} />
-            </clipPath>
-            <filter id={`${washId}blur`} x="-5%" y="-50%" width="110%" height="200%">
-              <feGaussianBlur stdDeviation="9" />
-            </filter>
-          </defs>
-
           {ticks.map((t) => (
             <g key={t}>
               <line className="grid" x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} />
@@ -237,12 +207,6 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
               </text>
             ) : null,
           )}
-
-          {washLine ? (
-            <g clipPath={`url(#${washId}clip)`}>
-              <path className="wash" d={washLine} filter={`url(#${washId}blur)`} />
-            </g>
-          ) : null}
 
           {day ? (
             <line className="crosshair" x1={x(active!)} x2={x(active!)} y1={PAD.top} y2={bottom} />

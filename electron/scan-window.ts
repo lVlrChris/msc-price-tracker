@@ -38,7 +38,7 @@ export function openScanPanel({ preload, load, onClosed }: OpenOptions): Browser
     minWidth: 320,
     minHeight: 420,
     title: 'Scanning · MapleStory Price Tracker',
-    backgroundColor: '#1b1512',
+    backgroundColor: '#171917',
     autoHideMenuBar: true,
     webPreferences: {
       preload,

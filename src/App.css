@@ -1,21 +1,20 @@
 /* ---------- Shell ---------- */
 
 .shell {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
 .topbar {
-  position: sticky;
-  top: 0;
+  flex: none;
   z-index: 10;
   display: flex;
   align-items: center;
   gap: 2.25rem;
   height: 60px;
-  padding: 0 2.5rem;
-  background: var(--ground-deep);
+  padding: 0 1.5rem;
+  background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
 
@@ -36,18 +35,18 @@
   border: 0;
   color: var(--muted);
   padding: 0.5rem 0.9rem;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .tab:hover:not(:disabled) {
-  background: var(--panel);
+  background: var(--panel-hi);
   color: var(--ink);
 }
 
 .tab[aria-current='page'] {
   color: var(--ink);
-  background: var(--panel);
-  box-shadow: inset 0 -2px 0 var(--jade);
+  background: var(--panel-hi);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .scan {
@@ -56,10 +55,9 @@
 
 .content {
   flex: 1;
-  width: 100%;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 1.75rem 2.5rem 1.5rem;
+  min-height: 0;
+  overflow-y: auto; /* only this scrolls, so the top bar and Scan never shift between tabs */
+  padding: 1rem 1.5rem 0.5rem;
 }
 
 .stack {
@@ -74,14 +72,14 @@ button {
   color: var(--ink);
   background: var(--panel-hi);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 0.5rem 1rem;
   cursor: pointer;
   transition: background-color 120ms ease-out;
 }
 
 button:hover:not(:disabled) {
-  background: #3e3026;
+  background: var(--panel-hover);
 }
 
 button:disabled {
@@ -99,26 +97,27 @@ button.primary {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  background: var(--gold);
-  border-color: var(--gold);
-  color: #2b1c05;
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
   font-weight: 650;
 }
 
 button.primary:hover:not(:disabled) {
-  background: #f6c262;
+  background: var(--action-hover);
+  border-color: var(--action-hover);
 }
 
 button.active {
-  border-color: var(--jade);
-  background: var(--jade-tint);
+  border-color: var(--accent);
+  background: var(--accent-tint);
 }
 
 button.link {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--jade);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -128,7 +127,7 @@ input {
   color: var(--ink);
   background: var(--ground-deep);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 0.5rem 0.75rem;
   flex: 1;
 }
@@ -163,48 +162,93 @@ input::placeholder {
 
 /* ---------- Lookup ---------- */
 
-/* Fills the window below the top bar, so the data bar always sits at the bottom. */
+/* Exactly fills the window below the top bar. The list and the item panel scroll on their
+   own, so reading the listings never takes the list or the search away. */
 .lookup-page {
-  min-height: calc(100vh - 60px - 1.75rem - 1.5rem);
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
 
 .lookup {
   flex: 1;
+  min-height: 0;
   display: grid;
-  /* Proportional, so the card never takes its full width before the list gets any. */
-  grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr);
+  /* The panel takes what the chart and listings need, and the list the rest. */
+  grid-template-columns: minmax(0, 1fr) clamp(440px, 44vw, 640px);
   grid-template-areas: 'list card';
-  gap: 1.5rem 2rem;
-  align-items: start;
+  gap: 1rem;
 }
 
 .lookup-list {
   grid-area: list;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
-/* Not sticky: the card holds the item's listings too, so it's usually the taller column,
-   and a sticky card taller than the window would hide its own bottom. */
 .lookup-card {
   grid-area: card;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 8px;
+}
+
+.list-filters {
+  flex: none;
+}
+
+/* The list's own frame: its head stays put while the rows scroll under it. */
+.list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.list-head,
+.item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 96px 3.5rem 6.75rem;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.list-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.45rem 0.8rem;
+  background: var(--panel-hi);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.num-head {
+  text-align: right;
 }
 
 .search {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  height: 56px;
-  padding: 0 1.1rem;
-  border-radius: 14px;
+  flex: none;
+  height: 46px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--muted);
 }
 
 .search:focus-within {
-  border-color: var(--jade);
+  border-color: var(--accent);
 }
 
 /* The label holds the icon and the input, so clicking the icon focuses the input. The clear
@@ -224,7 +268,7 @@ input::placeholder {
   border: 0;
   background: transparent;
   padding: 0;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   outline: none;
 }
 
@@ -234,45 +278,113 @@ input::placeholder {
   margin-right: -0.5rem;
 }
 
-/* The field is already --panel, which is the usual icon-button hover. */
-.search .icon-button:hover:not(:disabled) {
-  background: var(--panel-hi);
-}
-
-.lookup-list h2 {
-  margin: 1.6rem 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 650;
+.list-head h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .item-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 2px;
 }
 
 .item-row {
   width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem 7rem 4.5rem;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+  min-height: 64px;
+  padding: 0.35rem 0.8rem;
   border: 0;
-  border-radius: 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
   background: transparent;
   text-align: left;
 }
 
 .item-row:hover:not(:disabled) {
-  background: var(--panel);
+  background: var(--panel-hi);
 }
 
-.item-row[aria-current='true'] {
-  background: var(--panel-hi);
-  box-shadow: inset 0 0 0 1px var(--jade);
+.item-row[aria-current='true'],
+.item-row[aria-current='true']:hover:not(:disabled) {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Inside the scrolling frame an outline would be clipped, so it sits inside the row. */
+.item-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.item-text {
+  min-width: 0;
+  display: grid;
+}
+
+.item-title-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.sparkline {
+  display: block;
+}
+
+.sparkline polyline {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sparkline circle {
+  fill: var(--muted);
+}
+
+.sparkline.up polyline {
+  stroke: var(--up);
+}
+
+.sparkline.up circle {
+  fill: var(--up);
+}
+
+.sparkline.down polyline {
+  stroke: var(--down);
+}
+
+.sparkline.down circle {
+  fill: var(--down);
+}
+
+/* Two columns of the row here; in a narrow window, one stacked column. */
+.trend-cells {
+  display: contents;
+}
+
+.trend-none {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.list-cap {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* The change is read, not coloured: the line beside it carries the direction. */
+.trend-change {
+  text-align: right;
+  font-size: 0.92rem;
 }
 
 /* The item's icon sits with its name: it belongs to the item, as the drop belongs to the price. */
@@ -283,16 +395,15 @@ input::placeholder {
   min-width: 0;
 }
 
-/* Game icons are pixel art up to ~34px. They sit in a Cocoa Deep well, like thumbnails,
-   with no frame: the picture is content, not game-skin chrome. */
+/* Game icons are pixel art up to ~34px with dark outlines, so they sit on a pale tile. */
 .item-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 6px;
-  background: var(--ground-deep);
+  background: var(--well);
 }
 
 .item-icon img {
@@ -303,9 +414,9 @@ input::placeholder {
 
 /* On the card the icon doubles in size; pixelated keeps the pixel art crisp. */
 .item-icon-large {
-  width: 76px;
-  height: 76px;
-  border-radius: 10px;
+  width: 72px;
+  height: 72px;
+  border-radius: 6px;
 }
 
 .item-icon-large img {
@@ -330,7 +441,7 @@ input::placeholder {
 }
 
 .price {
-  color: var(--gold);
+  color: var(--price);
   font-weight: 650;
   text-align: right;
 }
@@ -338,18 +449,20 @@ input::placeholder {
 .evidence,
 .age {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   white-space: nowrap;
 }
 
-.age {
+.evidence {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Low data: the apricot mark before the count. The full reason is on the card. */
+/* Low data: the warning mark before the count. The full reason is on the card. */
 .evidence.low {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.3rem;
 }
 
@@ -377,9 +490,9 @@ input::placeholder {
 }
 
 .row-skeleton {
-  height: 48px;
-  border-radius: 12px;
-  background: var(--panel);
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-hi);
   opacity: 0.6;
 }
 
@@ -388,9 +501,9 @@ input::placeholder {
 }
 
 /* Names with no item. Quieter than the item rows on purpose: no icon, no price, regular
-   weight. The evidence and age line up with the item rows' columns above. */
+   weight. */
 .unidentified {
-  margin-top: 1.6rem;
+  padding: 0.7rem 0.8rem;
 }
 
 .unidentified summary {
@@ -411,18 +524,19 @@ input::placeholder {
   gap: 0.9rem;
   padding: 0.45rem 0.8rem;
   border: 0;
-  border-radius: 12px;
+  border-radius: 6px;
   background: transparent;
   text-align: left;
 }
 
 .unidentified-row:hover:not(:disabled) {
-  background: var(--panel);
+  background: var(--panel-hi);
 }
 
-.unidentified-row[aria-current='true'] {
-  background: var(--panel-hi);
-  box-shadow: inset 0 0 0 1px var(--jade);
+.unidentified-row[aria-current='true'],
+.unidentified-row[aria-current='true']:hover:not(:disabled) {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .unidentified-name {
@@ -458,7 +572,7 @@ input::placeholder {
   gap: 0.7rem;
   padding: 0.4rem 0.8rem 0.4rem 0.4rem;
   border: 0;
-  border-radius: 12px;
+  border-radius: 6px;
   background: transparent;
   text-align: left;
 }
@@ -473,7 +587,7 @@ input::placeholder {
   align-items: flex-start;
   margin-top: 1rem;
   padding: 0.9rem 1rem;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--panel);
   border: 1px solid var(--line-strong);
 }
@@ -487,11 +601,11 @@ input::placeholder {
 /* ---------- Item card ---------- */
 
 .item-card {
+  min-height: 100%;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 1.5rem 1.6rem 1.25rem;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
 }
 
 /* Segoe's display cut for the two lines that answer the question. */
@@ -508,7 +622,7 @@ input::placeholder {
 }
 
 /* Watched: a bell, no colour of its own (every colour already has a job). Off is an
-   outline in latte; on, the bell fills in ink. */
+   outline in muted; on, the bell fills in ink. */
 .watch-button {
   flex: none;
   margin-left: auto;
@@ -571,7 +685,7 @@ input::placeholder {
   align-items: center;
   gap: 0.9rem;
   padding: 0.4rem 0.8rem 0.4rem 0.4rem;
-  border-radius: 12px;
+  border-radius: 6px;
   transition: background-color 120ms ease-out;
 }
 
@@ -598,7 +712,7 @@ input::placeholder {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 .watch-target {
@@ -646,7 +760,7 @@ input::placeholder {
   outline-offset: 1px;
 }
 
-/* A price it can't read: the apricot border of a refused input, and the reason in words. */
+/* A price it can't read: the warning border of a refused input, and the reason in words. */
 .target-input[aria-invalid='true'] {
   border-color: var(--warn);
 }
@@ -702,7 +816,7 @@ input::placeholder {
   color: var(--muted);
 }
 
-/* "Low data" is said in ink at 600, with the one apricot mark; the evidence follows in latte. */
+/* "Low data" is said in ink at 600, with the one warning mark; the evidence follows in muted. */
 .low-data {
   display: inline-flex;
   align-items: center;
@@ -718,7 +832,7 @@ input::placeholder {
   justify-content: space-between;
   gap: 1.5rem;
   flex-wrap: wrap;
-  margin: 1.25rem 0 1.1rem;
+  margin: 0.8rem 0 0.7rem;
 }
 
 .lowest {
@@ -732,7 +846,7 @@ input::placeholder {
   font-size: 2.35rem;
   line-height: 1.05;
   font-weight: 700;
-  color: var(--gold);
+  color: var(--price);
 }
 
 .lowest span {
@@ -772,7 +886,7 @@ input::placeholder {
 .card-skeleton {
   height: 320px;
   margin-top: 1rem;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--panel-hi);
   opacity: 0.5;
 }
@@ -780,6 +894,7 @@ input::placeholder {
 .first-run {
   display: grid;
   justify-items: start;
+  align-content: start;
   gap: 0.6rem;
 }
 
@@ -829,22 +944,26 @@ input::placeholder {
   width: 16px;
   height: 2px;
   border-radius: 1px;
-  background: var(--gold-chart);
+  background: var(--price-chart);
 }
 
 .key-band {
   width: 8px;
   height: 14px;
   border-radius: 4px;
-  background: var(--gold-chart);
-  opacity: 0.4;
+  background: var(--band);
 }
 
 .key-sold {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--violet) 0 2px, #d9ccf7 2px 3.2px, var(--violet) 3.2px);
+  background: radial-gradient(
+    circle,
+    var(--sold) 0 2px,
+    var(--sold-ring) 2px 3.2px,
+    var(--sold) 3.2px
+  );
 }
 
 .chart-plot {
@@ -878,22 +997,13 @@ input::placeholder {
   stroke-dasharray: 3 3;
 }
 
-.chart-plot .wash {
-  fill: none;
-  stroke: var(--gold);
-  stroke-opacity: 0.3;
-  stroke-width: 44;
-  stroke-linejoin: round;
-}
-
 .chart-plot .band {
-  fill: var(--gold-chart);
-  opacity: 0.45;
+  fill: var(--band);
 }
 
 .chart-plot .median-line {
   fill: none;
-  stroke: var(--gold-chart);
+  stroke: var(--price-chart);
   stroke-width: 3;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -916,20 +1026,20 @@ input::placeholder {
 }
 
 .chart-plot .median-dot {
-  fill: var(--gold-chart);
+  fill: var(--price-chart);
   stroke: var(--panel);
   stroke-width: 2;
 }
 
 .chart-plot .sold-coin circle {
-  fill: var(--violet);
+  fill: var(--sold);
   stroke: var(--panel);
   stroke-width: 2;
 }
 
 .chart-plot .sold-coin .ring {
   fill: none;
-  stroke: #d9ccf7;
+  stroke: var(--sold-ring);
   stroke-width: 1.25;
 }
 
@@ -938,7 +1048,7 @@ input::placeholder {
   top: 4px;
   min-width: 190px;
   padding: 0.6rem 0.75rem;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--ground-deep);
   border: 1px solid var(--line-strong);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -986,16 +1096,12 @@ input::placeholder {
 /* ---------- Data bar ---------- */
 
 .data-bar {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   display: flex;
-  gap: 1.5rem;
-  margin-top: 1.5rem;
-  padding: 0.9rem 0;
-  background: var(--ground);
-  border-top: 1px solid var(--line);
+  gap: 1.25rem;
+  padding: 0.4rem 0.1rem 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
 }
 
 .data-bar b {
@@ -1008,7 +1114,7 @@ input::placeholder {
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 1.25rem 1.4rem;
 }
 
@@ -1071,16 +1177,16 @@ td > button {
 
 .region-box {
   position: absolute;
-  border: 2px solid var(--jade);
+  border: 2px solid var(--accent);
   /* A crisp dark edge (not a glow), so the box shows on the game's pale windows too. */
   outline: 1px solid var(--ground-deep);
-  background: rgba(95, 184, 166, 0.15);
+  background: var(--accent-wash);
   pointer-events: none;
 }
 
 .region-box.anchor {
   border-color: var(--ink);
-  background: rgba(247, 238, 223, 0.12);
+  background: var(--ink-wash);
 }
 
 .region-box.draft {
@@ -1124,7 +1230,7 @@ td > button {
 }
 
 .icon-button:hover:not(:disabled) {
-  background: var(--panel);
+  background: var(--panel-hi);
   color: var(--ink);
 }
 
@@ -1149,7 +1255,7 @@ td > button {
   gap: 0.5rem;
   padding: 0.5rem;
   border: 0;
-  border-radius: 14px;
+  border-radius: 8px;
   background: transparent;
   text-align: left;
 }
@@ -1159,8 +1265,8 @@ td > button {
 }
 
 .window-tile[aria-selected='true'] {
-  background: var(--jade-tint);
-  box-shadow: inset 0 0 0 2px var(--jade);
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .window-preview {
@@ -1188,7 +1294,7 @@ td > button {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--jade);
+  background: var(--accent);
   color: var(--ground-deep);
 }
 
@@ -1201,7 +1307,7 @@ td > button {
 
 .window-tile-skeleton {
   aspect-ratio: 16 / 10;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--panel);
   opacity: 0.6;
 }
@@ -1295,7 +1401,7 @@ td > button {
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--ground-deep);
   border: 1px dashed var(--line-strong);
 }
@@ -1335,7 +1441,7 @@ td > button {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--jade);
+  background: var(--accent);
   animation: live 2.4s ease-in-out infinite;
 }
 
@@ -1390,7 +1496,7 @@ td > button {
   align-items: flex-start;
   margin: 0.75rem 0.75rem 0;
   padding: 0.7rem 0.8rem;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--panel);
   border: 1px solid var(--line-strong);
   font-size: 0.92rem;
@@ -1503,7 +1609,7 @@ td > button {
   }
 }
 
-/* Only problems get colour; a good read is a quiet latte tick. */
+/* Only problems get colour; a good read is a quiet muted tick. */
 .scan-row .mark {
   grid-area: mark;
   display: grid;
@@ -1543,7 +1649,7 @@ td > button {
   overflow-wrap: anywhere;
 }
 
-/* Watched items: a bell after the name, like Lookup's list. Latte for a watched item, an
+/* Watched items: a bell after the name, like Lookup's list. Muted for a watched item, an
    outline when a cut-off name only might be one, ink when it's at or below the target. */
 .row-bell {
   display: inline-flex;
@@ -1555,7 +1661,7 @@ td > button {
   color: var(--ink);
 }
 
-/* At or below the target, said in words; the row lifts to Roasted Panel Raised, so it
+/* At or below the target, said in words; the row lifts to raised panel, so it
    stands out at a glance from the game. No colour: none has that job. */
 .row-watch {
   grid-area: watch;
@@ -1570,7 +1676,7 @@ td > button {
 
 .scan-row.at-target {
   background: var(--panel-hi);
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 .scan-row.at-target + .scan-row,
@@ -1585,12 +1691,12 @@ td > button {
 
 .sold-tag {
   flex: none;
-  color: #c4b0f2;
+  color: var(--sold-text);
   font-size: 0.85rem;
   font-weight: 600;
 }
 
-/* Sold at this price, not on offer: no live gold (as sold rows elsewhere go latte). */
+/* Sold at this price, not on offer: no live gold (as sold rows elsewhere go muted). */
 .scan-row.sold .price {
   color: var(--muted);
 }
@@ -1631,7 +1737,7 @@ td > button {
 }
 
 /* The verdict arrow: down for cheap in Cheap Green (a deal is what you scan for), up for
-   pricey in Cream Ink. Typical draws nothing. */
+   pricey in ink. Typical draws nothing. */
 .verdict {
   display: grid;
   place-items: center;
@@ -1769,10 +1875,10 @@ td > button {
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--jade);
+  accent-color: var(--accent);
 }
 
-/* A plain input's well (Cocoa Deep, Hairline Strong, 10px), for a pick from a list. */
+/* A plain input's well (deep ground, Hairline Strong, 10px), for a pick from a list. */
 .setting-select {
   justify-self: start;
   min-width: 14rem;
@@ -1780,7 +1886,7 @@ td > button {
   color: var(--ink);
   background: var(--ground-deep);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 0.45rem 0.6rem;
 }
 
@@ -1790,14 +1896,14 @@ td > button {
   gap: 0.75rem;
 }
 
-/* The filled part of the track is the chosen amount: Jade, like the checkbox's tick. */
+/* The filled part of the track is the chosen amount: accent, like the checkbox's tick. */
 .range-field input {
   flex: 0 0 14rem; /* not the plain inputs' flex: 1: as wide as the sound list above */
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  accent-color: var(--jade);
+  accent-color: var(--accent);
 }
 
 .range-field input:disabled + .setting-value {
@@ -1810,10 +1916,67 @@ td > button {
   display: none;
 }
 
-/* In narrower windows names need the room: the age shrinks to "3h". */
+/* In narrower windows names need the room: the 7-day figure stacks under a smaller trend
+   line, and the ages that have a column shrink to "3h". */
 @media (max-width: 1280px) {
+  .list-head,
   .item-row {
-    grid-template-columns: minmax(0, 1fr) 7rem 6.5rem 2.25rem;
+    grid-template-columns: minmax(0, 1fr) 6.5rem 72px 6.4rem;
+    gap: 0.6rem;
+  }
+
+  .list-head-change {
+    display: none;
+  }
+
+  .trend-cells {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .sparkline {
+    width: 100%;
+    height: auto;
+  }
+
+  .trend-change {
+    font-size: 0.8rem;
+  }
+
+  .trend-none + .trend-change {
+    display: none;
+  }
+
+  /* Tighter, so the panel reaches its first listing without scrolling. */
+  .item-icon-large {
+    width: 56px;
+    height: 56px;
+  }
+
+  .item-icon-large img {
+    zoom: 1.5;
+  }
+
+  .range-chart .chart-legend {
+    gap: 0.8rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    padding-right: 8.5rem;
+  }
+
+  .listings-head {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .listings-head h3 {
+    white-space: nowrap;
+  }
+
+  .listings-head .filters button {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
   }
 
   .unidentified-row {
@@ -1831,6 +1994,10 @@ td > button {
 
 /* Only below the window's 1100px minimum, e.g. when the window is snapped very narrow. */
 @media (max-width: 1000px) {
+  .lookup-page {
+    height: auto;
+  }
+
   .lookup {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -1838,8 +2005,9 @@ td > button {
       'card';
   }
 
-  .lookup-card {
-    position: static;
+  .lookup-card,
+  .list-scroll {
+    overflow-y: visible;
   }
 }
 
@@ -1853,8 +2021,8 @@ td.num-col {
 
 /* The listings close the card, ruled off from the chart: a table, not a card in a card. */
 .item-card .listings {
-  margin-top: 1rem;
-  padding-top: 1rem;
+  margin-top: 0.5rem;
+  padding-top: 0.6rem;
   border-top: 1px solid var(--line);
 }
 
@@ -1916,7 +2084,7 @@ td.num-col {
   gap: 0.45rem;
 }
 
-/* Sold, not on offer: the price goes latte beside the violet coin, as in the scan panel. */
+/* Sold, not on offer: the price goes muted beside the violet coin, as in the scan panel. */
 .listings-table tr.sold .price {
   color: var(--muted);
 }
@@ -1924,8 +2092,14 @@ td.num-col {
 /* The chart's range: three small toggles above it, on the right, ruled off from the price
    check like the chart itself. */
 .range-chart {
-  padding-top: 0.9rem;
+  position: relative;
+  padding-top: 0.7rem;
   border-top: 1px solid var(--line);
+}
+
+/* Leaves room for the range buttons, so a long legend wraps instead of running under them. */
+.range-chart .chart-legend {
+  padding-right: 9rem;
 }
 
 .range-chart .chart-wait {
@@ -1933,11 +2107,13 @@ td.num-col {
   border-top: 0;
 }
 
+/* Beside the chart's legend, so the chart takes less height and the listings come sooner. */
 .range-buttons {
+  position: absolute;
+  top: 0.45rem;
+  right: 0;
   display: flex;
-  justify-content: flex-end;
   gap: 0.35rem;
-  margin-bottom: 0.4rem;
 }
 
 .range-buttons button {
@@ -1948,7 +2124,7 @@ td.num-col {
 
 .chart-skeleton {
   height: 250px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--panel-hi);
   opacity: 0.5;
 }
@@ -1960,26 +2136,26 @@ td.num-col {
 }
 
 .listing-row:hover td {
-  background: var(--panel);
+  background: var(--panel-hi);
 }
 
 .listing-row[aria-selected='true'] td {
-  background: var(--panel-hi);
+  background: var(--accent-tint);
   box-shadow:
-    inset 0 1px 0 var(--jade),
-    inset 0 -1px 0 var(--jade);
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent);
 }
 
 .listing-row[aria-selected='true'] td:first-child {
   box-shadow:
-    inset 1px 1px 0 var(--jade),
-    inset 0 -1px 0 var(--jade);
+    inset 1px 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent);
 }
 
 .listing-row[aria-selected='true'] td:last-child {
   box-shadow:
-    inset -1px 1px 0 var(--jade),
-    inset 0 -1px 0 var(--jade);
+    inset -1px 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent);
 }
 
 .row-open-button {
@@ -2154,7 +2330,7 @@ td.num-col {
   margin-top: 0.9rem;
 }
 
-/* A stack's price is each: a quiet "/ea" inside Lookup's price, in latte. (The Watchlist's
+/* A stack's price is each: a quiet "/ea" inside Lookup's price, in muted. (The Watchlist's
    .per-unit sits beside its price instead, with its own spacing above.) */
 .price .per-unit {
   margin-left: 0.1rem;

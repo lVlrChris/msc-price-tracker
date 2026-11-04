@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DataSummary, ItemRef, ItemSummary, UnidentifiedName } from '../shared/types';
-import { formatAgo, formatAgoShort, formatMesosShort } from './format';
+import { formatAgo, formatMesosShort } from './format';
 import { countLabel, headline, sellerLabel, type Headline } from './headline';
 import { CloseIcon, SearchIcon, WarningIcon } from './icons';
 import { ItemCard } from './ItemCard';
 import { ItemIcon } from './ItemIcon';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
+import { Sparkline } from './Sparkline';
+import { formatPercent, MIN_TREND_DAYS, priceTrend } from './trend';
 import { UnidentifiedList } from './UnidentifiedList';
 import { WatchedMark } from './WatchButton';
 
 const SEARCH_DELAY_MS = 200;
+const LIST_LIMIT = 200; // how many items listItems sends (electron/lookup.ts)
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -32,6 +35,8 @@ export function LookupView({ initialItem, onScan }: Props) {
   // The ids of watched items. Kept here, not in the card, so the list's marks and the
   // card's button always agree.
   const [watchedIds, setWatchedIds] = useState<Set<number>>(new Set());
+  const [watchedOnly, setWatchedOnly] = useState(false);
+  const [hideLowData, setHideLowData] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
 
   const isWatched = (item: ItemRef) => item.itemId !== null && watchedIds.has(item.itemId);
@@ -112,6 +117,12 @@ export function LookupView({ initialItem, onScan }: Props) {
 
   const searching = search.trim() !== '';
   const noDataYet = summary !== null && summary.listings === 0;
+  const filtering = watchedOnly || hideLowData;
+  // The list holds the most recent items, so some watched ones may not be in it.
+  const watchedElsewhere = watchedIds.size - (items?.filter(isWatched).length ?? 0);
+  const shownItems = items?.filter(
+    (item) => (!watchedOnly || isWatched(item)) && !(hideLowData && isLowData(item)),
+  );
 
   return (
     <div className="lookup-page">
@@ -148,50 +159,107 @@ export function LookupView({ initialItem, onScan }: Props) {
             </div>
           ) : null}
 
-          <h2>{searching ? `Results for “${search.trim()}”` : 'Recent'}</h2>
-          {items === null && !error ? (
-            <ul className="item-list" aria-busy="true">
-              {[0, 1, 2, 3].map((i) => (
-                <li key={i} className="row-skeleton" />
-              ))}
-            </ul>
-          ) : items && items.length === 0 ? (
-            <p className="muted-text empty-line">{emptyText(searching, unidentified.length > 0)}</p>
-          ) : items ? (
-            <ul className="item-list">
-              {items.map((item) => (
-                <li key={itemKey(item)}>
-                  <button
-                    className="item-row"
-                    aria-current={
-                      selected && itemKey(item) === itemKey(selected) ? 'true' : undefined
-                    }
-                    onClick={() => setSelected(item)}
-                  >
-                    <span className="item-label">
-                      <ItemIcon itemId={item.itemId} />
-                      <span className="item-name">{item.name}</span>
-                      {isWatched(item) ? <WatchedMark /> : null}
-                    </span>
-                    <ListFigure lead={headline(item)} each={item.stacked} />
-                    <span className="age">
-                      <span className="age-long">{formatAgo(item.lastSeen)}</span>
-                      <span className="age-short">{formatAgoShort(item.lastSeen)}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <div className="filters list-filters" role="group" aria-label="Show">
+            <button
+              className={filtering ? undefined : 'active'}
+              aria-pressed={!filtering}
+              onClick={() => {
+                setWatchedOnly(false);
+                setHideLowData(false);
+              }}
+            >
+              All
+            </button>
+            <button
+              className={watchedOnly ? 'active' : undefined}
+              aria-pressed={watchedOnly}
+              onClick={() => setWatchedOnly((on) => !on)}
+            >
+              Watched
+            </button>
+            <button
+              className={hideLowData ? 'active' : undefined}
+              aria-pressed={hideLowData}
+              onClick={() => setHideLowData((on) => !on)}
+            >
+              Hide low data
+            </button>
+          </div>
 
-          {unidentified.length > 0 ? (
-            <UnidentifiedList
-              names={unidentified}
-              selected={selected}
-              open={searching || items?.length === 0}
-              onSelect={setSelected}
-            />
-          ) : null}
+          <div className="list-scroll">
+            <div className="list-head">
+              <h2>{searching ? `Results for “${search.trim()}”` : 'Recent'}</h2>
+              <span className="num-head">Price</span>
+              <span className="list-head-trend">Trend</span>
+              <span className="num-head list-head-change">7d</span>
+              <span className="num-head">Evidence</span>
+            </div>
+            {items === null && !error ? (
+              <ul className="item-list" aria-busy="true">
+                {[0, 1, 2, 3].map((i) => (
+                  <li key={i} className="row-skeleton" />
+                ))}
+              </ul>
+            ) : items && items.length === 0 ? (
+              <p className="muted-text empty-line">
+                {emptyText(searching, unidentified.length > 0)}
+              </p>
+            ) : shownItems && shownItems.length === 0 ? (
+              <p className="muted-text empty-line">No items match these filters.</p>
+            ) : shownItems ? (
+              <ul className="item-list">
+                {shownItems.map((item) => (
+                  <li key={itemKey(item)}>
+                    <button
+                      className="item-row"
+                      aria-current={
+                        selected && itemKey(item) === itemKey(selected) ? 'true' : undefined
+                      }
+                      onClick={() => setSelected(item)}
+                    >
+                      <span className="item-label">
+                        <ItemIcon itemId={item.itemId} />
+                        <span className="item-text">
+                          <span className="item-title-line">
+                            <span className="item-name" title={item.name}>
+                              {item.name}
+                            </span>
+                            {isWatched(item) ? <WatchedMark /> : null}
+                          </span>
+                          <span className="age">{formatAgo(item.lastSeen)}</span>
+                        </span>
+                      </span>
+                      <ListFigure lead={headline(item)} each={item.stacked} points={item.trend} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            {watchedOnly && !searching && watchedElsewhere > 0 ? (
+              <p className="list-cap">
+                {watchedElsewhere === 1
+                  ? '1 more watched item isn’t'
+                  : `${watchedElsewhere} more watched items aren’t`}{' '}
+                in this list. The Watchlist has them all.
+              </p>
+            ) : null}
+
+            {items?.length === LIST_LIMIT ? (
+              <p className="list-cap">
+                Showing the {LIST_LIMIT} most recent. Search to find others.
+              </p>
+            ) : null}
+
+            {unidentified.length > 0 ? (
+              <UnidentifiedList
+                names={unidentified}
+                selected={selected}
+                open={searching || items?.length === 0}
+                onSelect={setSelected}
+              />
+            ) : null}
+          </div>
         </section>
 
         <section className="lookup-card" aria-live="polite">
@@ -230,6 +298,13 @@ export function LookupView({ initialItem, onScan }: Props) {
   );
 }
 
+// Too little to trust, as the Low data mark says. An item not seen this week isn't low
+// data: it has no figure at all, and says so.
+function isLowData(item: ItemSummary): boolean {
+  const lead = headline(item);
+  return (lead.kind === 'asking' || lead.kind === 'sold') && lead.strength === 'low';
+}
+
 function emptyText(searching: boolean, unidentified: boolean): string {
   if (searching) {
     return unidentified
@@ -239,14 +314,44 @@ function emptyText(searching: boolean, unidentified: boolean): string {
   return unidentified ? 'Nothing identified yet.' : 'Nothing scanned yet.';
 }
 
-// The list row's price and evidence columns, for the figure the item leads with. A
-// low-data figure carries the apricot mark; an old one goes out of live colour.
+// The trend line and the change beside it. Too few days say so, rather than drawing a
+// line through two readings.
+function TrendCells({ points }: { points: (number | null)[] }) {
+  const trend = priceTrend(points);
+  if (trend === null) {
+    return (
+      <span className="trend-cells">
+        <span className="trend-none" title={`Needs listings on at least ${MIN_TREND_DAYS} days`}>
+          too few days
+        </span>
+        <span className="trend-change muted-text">–</span>
+      </span>
+    );
+  }
+  return (
+    <span className="trend-cells">
+      <span className="trend-line" title="Typical asking price over the last 7 days">
+        <Sparkline trend={trend} />
+      </span>
+      <span className="trend-change num">
+        <span className="sr-only">Last 7 days: </span>
+        {formatPercent(trend.percent)}
+      </span>
+    </span>
+  );
+}
+
+// The list row's columns after the name, for the figure the item leads with. A low-data
+// figure carries the warning mark; an old one goes out of live colour.
 // `each`: the item comes in stacks, so its price is per unit ("60k/ea").
-function ListFigure({ lead, each }: { lead: Headline; each: boolean }) {
+type ListFigureProps = { lead: Headline; each: boolean; points: (number | null)[] };
+
+function ListFigure({ lead, each, points }: ListFigureProps) {
   if (lead.kind === 'none') {
     return (
       <>
         <span className="price-cell" />
+        <TrendCells points={points} />
         <span className="evidence" />
       </>
     );
@@ -261,6 +366,7 @@ function ListFigure({ lead, each }: { lead: Headline; each: boolean }) {
             {each ? <span className="per-unit">/ea</span> : null}
           </span>
         </span>
+        <TrendCells points={points} />
         <span className="evidence">none this week</span>
       </>
     );
@@ -276,6 +382,7 @@ function ListFigure({ lead, each }: { lead: Headline; each: boolean }) {
           {each ? <span className="per-unit">/ea</span> : null}
         </span>
       </span>
+      <TrendCells points={points} />
       {low ? (
         <span
           className="evidence low"

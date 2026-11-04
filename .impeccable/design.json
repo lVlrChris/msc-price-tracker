@@ -1,343 +1,1067 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-01T21:05:15.532Z",
+  "generatedAt": "2026-11-04T03:57:43.364Z",
   "title": "Design System: MapleStory Price Tracker",
   "extensions": {
     "colorMeta": {
-      "cocoa-ground": {
+      "ground": {
         "role": "neutral",
-        "displayName": "Cocoa Ground",
-        "canonical": "#1b1512",
-        "oklch": "oklch(20.2% 0.011 48)",
+        "displayName": "Ground",
+        "canonical": "#141a18",
+        "oklch": "oklch(21.1% 0.010 173)",
+        "cssVariable": "--ground",
+        "theme": "ellinia",
         "tonalRamp": [
-          "#0f0a07",
-          "#29221f",
-          "#453e3b",
-          "#635c58",
-          "#867e7a",
-          "#a8a09b",
-          "#cec5c1",
-          "#f1eeec"
-        ]
-      },
-      "cocoa-deep": {
-        "role": "neutral",
-        "displayName": "Cocoa Deep",
-        "canonical": "#15100d",
-        "oklch": "oklch(17.8% 0.010 52)",
-        "tonalRamp": [
-          "#0f0a07",
-          "#28231f",
-          "#443e3b",
-          "#635c58",
-          "#857f7b",
-          "#a7a09c",
-          "#cdc6c1",
-          "#f1eeec"
-        ]
-      },
-      "roasted-panel": {
-        "role": "neutral",
-        "displayName": "Roasted Panel",
-        "canonical": "#2a201a",
-        "oklch": "oklch(25.3% 0.019 52)",
-        "tonalRamp": [
-          "#120905",
-          "#2c221c",
-          "#483d37",
-          "#675b54",
-          "#8a7d76",
-          "#ac9f97",
-          "#d2c4bc",
-          "#f3edea"
-        ]
-      },
-      "roasted-panel-raised": {
-        "role": "neutral",
-        "displayName": "Roasted Panel Raised",
-        "canonical": "#34281f",
-        "oklch": "oklch(28.8% 0.024 58)",
-        "tonalRamp": [
-          "#130903",
-          "#2d2118",
-          "#4a3d33",
-          "#685b50",
-          "#8c7d72",
-          "#ad9e93",
-          "#d4c4b8",
-          "#f4ede8"
-        ]
-      },
-      "roasted-panel-hover": {
-        "role": "neutral",
-        "displayName": "Roasted Panel Hover",
-        "canonical": "#3e3026",
-        "oklch": "oklch(32.2% 0.027 57)",
-        "tonalRamp": [
-          "#140802",
-          "#2e2117",
-          "#4b3c32",
-          "#6a5a4f",
-          "#8d7d71",
-          "#af9e92",
-          "#d5c3b7",
-          "#f4ede8"
-        ]
-      },
-      "hairline": {
-        "role": "neutral",
-        "displayName": "Hairline",
-        "canonical": "#3b2e25",
-        "oklch": "oklch(31.3% 0.025 56)",
-        "tonalRamp": [
-          "#130803",
-          "#2d2118",
-          "#4a3d33",
-          "#695a50",
-          "#8c7d72",
-          "#ae9e93",
-          "#d4c4b8",
-          "#f4ede8"
-        ]
-      },
-      "hairline-strong": {
-        "role": "neutral",
-        "displayName": "Hairline Strong",
-        "canonical": "#4d3c30",
-        "oklch": "oklch(37.1% 0.031 56)",
-        "tonalRamp": [
-          "#150701",
-          "#302015",
-          "#4d3c30",
-          "#6c594d",
-          "#8f7c6f",
-          "#b19d8f",
-          "#d8c3b4",
-          "#f5ede7"
-        ]
-      },
-      "cream-ink": {
-        "role": "neutral",
-        "displayName": "Cream Ink",
-        "canonical": "#f7eedf",
-        "oklch": "oklch(95.2% 0.022 80)",
-        "tonalRamp": [
-          "#100a02",
-          "#2a2318",
-          "#463f33",
-          "#645d50",
-          "#877f72",
-          "#a9a092",
-          "#cfc6b8",
-          "#f2eee8"
-        ]
-      },
-      "latte-muted": {
-        "role": "neutral",
-        "displayName": "Latte",
-        "canonical": "#bfae9c",
-        "oklch": "oklch(76.0% 0.032 68)",
-        "tonalRamp": [
-          "#140800",
-          "#2e2113",
-          "#4b3d2d",
-          "#6a5b4a",
-          "#8d7d6c",
-          "#af9e8d",
-          "#d5c4b2",
-          "#f4ede6"
-        ]
-      },
-      "meso-gold": {
-        "role": "primary",
-        "displayName": "Meso Gold",
-        "canonical": "#f2b544",
-        "oklch": "oklch(81.0% 0.144 79)",
-        "tonalRamp": [
-          "#260000",
-          "#461000",
-          "#663000",
-          "#875000",
-          "#ad7300",
-          "#d19513",
-          "#f9bb4b",
-          "#ffebc4"
-        ]
-      },
-      "meso-gold-hover": {
-        "role": "primary",
-        "displayName": "Meso Gold Hover",
-        "canonical": "#f6c262",
-        "oklch": "oklch(84.2% 0.128 80)",
-        "tonalRamp": [
-          "#230000",
-          "#421500",
-          "#613400",
-          "#825300",
-          "#a77600",
-          "#ca9833",
-          "#f2be5e",
-          "#ffecc8"
-        ]
-      },
-      "meso-gold-ink": {
-        "role": "primary",
-        "displayName": "Meso Gold Ink",
-        "canonical": "#2b1c05",
-        "oklch": "oklch(24.0% 0.043 75)",
-        "tonalRamp": [
-          "#150800",
-          "#302109",
-          "#4d3d25",
-          "#6c5a42",
-          "#907d64",
-          "#b29e84",
-          "#d8c4a9",
-          "#f5ede2"
-        ]
-      },
-      "meso-gold-chart": {
-        "role": "primary",
-        "displayName": "Chart Gold",
-        "canonical": "#b8862a",
-        "oklch": "oklch(65.4% 0.121 78)",
-        "tonalRamp": [
-          "#230000",
-          "#411500",
-          "#613400",
-          "#825300",
-          "#a77610",
-          "#ca973f",
-          "#f2bd67",
-          "#ffebcb"
-        ]
-      },
-      "jade": {
-        "role": "secondary",
-        "displayName": "Jade",
-        "canonical": "#5fb8a6",
-        "oklch": "oklch(72.2% 0.090 178)",
-        "tonalRamp": [
-          "#00150c",
-          "#003125",
-          "#004e40",
-          "#006e5e",
-          "#369281",
-          "#5bb4a2",
-          "#82dbc8",
-          "#d6f7ef"
-        ]
-      },
-      "jade-tint": {
-        "role": "secondary",
-        "displayName": "Jade Tint",
-        "canonical": "#23352f",
-        "oklch": "oklch(31.1% 0.026 171)",
-        "tonalRamp": [
-          "#010f0a",
-          "#172822",
-          "#32443e",
-          "#4f635c",
-          "#71867e",
-          "#92a79f",
-          "#b7cdc5",
+          "#070d0b",
+          "#222826",
+          "#404744",
+          "#616865",
+          "#838b88",
+          "#a8b0ad",
+          "#ced6d3",
           "#e8f1ee"
         ]
       },
-      "sold-violet": {
+      "ground-deep": {
+        "role": "neutral",
+        "displayName": "Deep Ground",
+        "canonical": "#0f1412",
+        "oklch": "oklch(18.5% 0.009 169)",
+        "cssVariable": "--ground-deep",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#080c0a",
+          "#222826",
+          "#414744",
+          "#616865",
+          "#848b88",
+          "#a9b0ad",
+          "#cfd6d3",
+          "#e9f0ed"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#1c2421",
+        "oklch": "oklch(25.1% 0.013 171)",
+        "cssVariable": "--panel",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#060d0a",
+          "#202925",
+          "#3f4744",
+          "#5f6965",
+          "#828c88",
+          "#a6b1ad",
+          "#ccd7d3",
+          "#e7f1ed"
+        ]
+      },
+      "panel-hi": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#26302c",
+        "oklch": "oklch(29.8% 0.015 169)",
+        "cssVariable": "--panel-hi",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#050d0a",
+          "#1f2925",
+          "#3d4844",
+          "#5e6964",
+          "#818c87",
+          "#a5b1ac",
+          "#cbd8d2",
+          "#e5f2ed"
+        ]
+      },
+      "panel-hover": {
+        "role": "neutral",
+        "displayName": "Raised Hover",
+        "canonical": "#2f3b36",
+        "oklch": "oklch(34.0% 0.018 168)",
+        "cssVariable": "--panel-hover",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#040e0a",
+          "#1e2925",
+          "#3c4843",
+          "#5d6a64",
+          "#7f8d87",
+          "#a4b2ac",
+          "#c9d8d2",
+          "#e4f3ec"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#35443e",
+        "oklch": "oklch(37.1% 0.022 169)",
+        "cssVariable": "--line",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#030e09",
+          "#1c2a24",
+          "#3a4943",
+          "#5a6a64",
+          "#7d8e87",
+          "#a1b3ab",
+          "#c7d9d2",
+          "#e1f4ec"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#455a52",
+        "oklch": "oklch(44.8% 0.029 170)",
+        "cssVariable": "--line-strong",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f09",
+          "#172b24",
+          "#364a43",
+          "#566c63",
+          "#798f86",
+          "#9db4ab",
+          "#c3dbd1",
+          "#ddf5eb"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#eef5f1",
+        "oklch": "oklch(96.4% 0.009 161)",
+        "cssVariable": "--ink",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#080c0a",
+          "#232825",
+          "#414743",
+          "#626864",
+          "#858b87",
+          "#a9b0ac",
+          "#cfd6d2",
+          "#e9f0ec"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#b2c6bc",
+        "oklch": "oklch(80.8% 0.026 164)",
+        "cssVariable": "--muted",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#020f08",
+          "#1a2b23",
+          "#384a41",
+          "#596b62",
+          "#7b8e85",
+          "#a0b3aa",
+          "#c6dad0",
+          "#e0f4ea"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#e9ebee",
+        "oklch": "oklch(93.9% 0.005 258)",
+        "cssVariable": "--well",
+        "theme": "all",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252629",
+          "#434547",
+          "#646669",
+          "#87898c",
+          "#acaeb1",
+          "#d2d4d7",
+          "#edeff2"
+        ]
+      },
+      "price": {
+        "role": "primary",
+        "displayName": "Price",
+        "canonical": "#dcf36b",
+        "oklch": "oklch(92.1% 0.162 118)",
+        "cssVariable": "--price",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#0a0d00",
+          "#242a01",
+          "#414b04",
+          "#616e04",
+          "#829400",
+          "#a6bb28",
+          "#cce259",
+          "#e6fd75"
+        ]
+      },
+      "price-chart": {
+        "role": "primary",
+        "displayName": "Chart Price",
+        "canonical": "#8a9e33",
+        "oklch": "oklch(66.3% 0.133 119)",
+        "cssVariable": "--price-chart",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#0a0d00",
+          "#232a00",
+          "#404b02",
+          "#5f6f02",
+          "#809426",
+          "#a4ba51",
+          "#cae178",
+          "#e4fc92"
+        ]
+      },
+      "band": {
+        "role": "primary",
+        "displayName": "Band",
+        "canonical": "#2f4a3e",
+        "oklch": "oklch(38.3% 0.039 165)",
+        "cssVariable": "--band",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f08",
+          "#122c22",
+          "#314c40",
+          "#516d60",
+          "#749183",
+          "#98b6a8",
+          "#beddce",
+          "#d8f7e8"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Accent",
+        "canonical": "#2fc7a8",
+        "oklch": "oklch(74.6% 0.130 175)",
+        "cssVariable": "--accent",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f0a",
+          "#022e25",
+          "#015143",
+          "#0a7763",
+          "#09a085",
+          "#31c8a9",
+          "#65f0cf",
+          "#bdffec"
+        ]
+      },
+      "accent-tint": {
+        "role": "secondary",
+        "displayName": "Accent Tint",
+        "canonical": "#1b3a34",
+        "oklch": "oklch(32.2% 0.039 180)",
+        "cssVariable": "--accent-tint",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f0b",
+          "#0d2d27",
+          "#2d4c46",
+          "#4e6e67",
+          "#70918a",
+          "#94b6af",
+          "#baddd5",
+          "#d4f8ef"
+        ]
+      },
+      "accent-wash": {
+        "role": "secondary",
+        "displayName": "Accent Wash",
+        "canonical": "rgba(47, 199, 168, 0.15)",
+        "oklch": "oklch(74.6% 0.130 175)",
+        "cssVariable": "--accent-wash",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f0a",
+          "#022e25",
+          "#015143",
+          "#0a7763",
+          "#09a085",
+          "#31c8a9",
+          "#65f0cf",
+          "#bdffec"
+        ]
+      },
+      "selection": {
+        "role": "secondary",
+        "displayName": "Selection",
+        "canonical": "rgba(47, 199, 168, 0.35)",
+        "oklch": "oklch(74.6% 0.130 175)",
+        "cssVariable": "--selection",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f0a",
+          "#022e25",
+          "#015143",
+          "#0a7763",
+          "#09a085",
+          "#31c8a9",
+          "#65f0cf",
+          "#bdffec"
+        ]
+      },
+      "action": {
+        "role": "secondary",
+        "displayName": "Action",
+        "canonical": "#2fc7a8",
+        "oklch": "oklch(74.6% 0.130 175)",
+        "cssVariable": "--action",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f0a",
+          "#022e25",
+          "#015143",
+          "#0a7763",
+          "#09a085",
+          "#31c8a9",
+          "#65f0cf",
+          "#bdffec"
+        ]
+      },
+      "action-hover": {
+        "role": "secondary",
+        "displayName": "Action Hover",
+        "canonical": "#4fd6ba",
+        "oklch": "oklch(79.5% 0.124 177)",
+        "cssVariable": "--action-hover",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f0b",
+          "#012e26",
+          "#025144",
+          "#037765",
+          "#06a087",
+          "#3cc7ac",
+          "#6befd2",
+          "#bdfeed"
+        ]
+      },
+      "action-ink": {
+        "role": "secondary",
+        "displayName": "Action Ink",
+        "canonical": "#03201a",
+        "oklch": "oklch(22.0% 0.037 177)",
+        "cssVariable": "--action-ink",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#000f0b",
+          "#0f2c26",
+          "#2f4c44",
+          "#4f6d65",
+          "#729188",
+          "#96b6ad",
+          "#bcddd3",
+          "#d6f7ee"
+        ]
+      },
+      "sold": {
         "role": "tertiary",
-        "displayName": "Sold Violet",
-        "canonical": "#9a7be0",
-        "oklch": "oklch(65.5% 0.148 296)",
+        "displayName": "Sold",
+        "canonical": "#9a7fe0",
+        "oklch": "oklch(66.2% 0.142 295)",
+        "cssVariable": "--sold",
+        "theme": "ellinia",
         "tonalRamp": [
-          "#170040",
-          "#2f0061",
-          "#4a2583",
-          "#6746a6",
-          "#8a6acd",
-          "#ab8cf3",
-          "#d0b2ff",
-          "#f2e7ff"
+          "#100029",
+          "#2f0462",
+          "#4d2e87",
+          "#6e51ae",
+          "#9075d5",
+          "#b59afe",
+          "#d7ccff",
+          "#efebfe"
         ]
       },
-      "sold-violet-ring": {
+      "sold-ring": {
         "role": "tertiary",
-        "displayName": "Sold Lilac Ring",
-        "canonical": "#d9ccf7",
-        "oklch": "oklch(87.0% 0.060 298)",
+        "displayName": "Sold Ring",
+        "canonical": "#e4dcff",
+        "oklch": "oklch(91.2% 0.048 296)",
+        "cssVariable": "--sold-ring",
+        "theme": "ellinia",
         "tonalRamp": [
-          "#0f0420",
-          "#281c3d",
-          "#44385b",
-          "#62567b",
-          "#8579a0",
-          "#a69ac3",
-          "#ccbfea",
-          "#f0ebfd"
+          "#0d061d",
+          "#29213b",
+          "#47405c",
+          "#68617f",
+          "#8b84a4",
+          "#b0a8ca",
+          "#d6cef1",
+          "#f0ebff"
         ]
       },
-      "warn-apricot": {
-        "role": "status",
-        "displayName": "Apricot",
-        "canonical": "#e39b6b",
-        "oklch": "oklch(75.0% 0.107 54)",
+      "sold-text": {
+        "role": "tertiary",
+        "displayName": "Sold Text",
+        "canonical": "#c9b6ff",
+        "oklch": "oklch(81.8% 0.103 296)",
+        "cssVariable": "--sold-text",
+        "theme": "ellinia",
         "tonalRamp": [
-          "#280000",
-          "#480b00",
-          "#692b00",
-          "#8b4a17",
-          "#b16d3e",
-          "#d68f5f",
-          "#feb484",
-          "#ffe8d4"
+          "#100029",
+          "#2c1652",
+          "#4b3775",
+          "#6c599a",
+          "#8f7cc0",
+          "#b3a1e8",
+          "#d8ccfe",
+          "#f0ebff"
         ]
       },
-      "cheap-green": {
-        "role": "status",
-        "displayName": "Cheap Green",
-        "canonical": "#74c784",
-        "oklch": "oklch(75.9% 0.126 149)",
+      "up": {
+        "role": "trend",
+        "displayName": "Up",
+        "canonical": "#3a9bd6",
+        "oklch": "oklch(65.9% 0.125 240)",
+        "cssVariable": "--up",
+        "theme": "ellinia",
         "tonalRamp": [
-          "#001003",
-          "#012d0f",
-          "#034e1e",
-          "#157032",
-          "#419455",
-          "#64b775",
-          "#87db97",
-          "#c8ffd0"
+          "#000d18",
+          "#012a40",
+          "#034a6f",
+          "#046da0",
+          "#2f92cc",
+          "#5ab8f5",
+          "#abdbfe",
+          "#e0f1fe"
         ]
       },
-      "error-coral": {
-        "role": "status",
-        "displayName": "Coral",
-        "canonical": "#f19584",
-        "oklch": "oklch(76.1% 0.115 31)",
+      "down": {
+        "role": "trend",
+        "displayName": "Down",
+        "canonical": "#e25a78",
+        "oklch": "oklch(65.0% 0.170 10)",
+        "cssVariable": "--down",
+        "theme": "ellinia",
         "tonalRamp": [
-          "#2c0000",
-          "#4e0000",
-          "#702015",
-          "#934133",
-          "#bb6455",
-          "#e08575",
-          "#ffab99",
-          "#ffe4dc"
+          "#1e0006",
+          "#4d021b",
+          "#820432",
+          "#b12b50",
+          "#db5372",
+          "#fe8198",
+          "#fdc2ca",
+          "#fee8eb"
+        ]
+      },
+      "cheap": {
+        "role": "status",
+        "displayName": "Cheap",
+        "canonical": "#5fd38d",
+        "oklch": "oklch(78.2% 0.146 155)",
+        "cssVariable": "--cheap",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#001005",
+          "#003017",
+          "#01532c",
+          "#057a44",
+          "#23a25f",
+          "#54c983",
+          "#7df0a9",
+          "#c5ffd7"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "#ffb347",
+        "oklch": "oklch(82.1% 0.149 72)",
+        "cssVariable": "--warn",
+        "theme": "all",
+        "tonalRamp": [
+          "#130800",
+          "#372101",
+          "#603c00",
+          "#8b5a06",
+          "#ba7a05",
+          "#e79c29",
+          "#ffc986",
+          "#feebd5"
+        ]
+      },
+      "error": {
+        "role": "status",
+        "displayName": "Error",
+        "canonical": "#ff8f7a",
+        "oklch": "oklch(76.6% 0.140 32)",
+        "cssVariable": "--error",
+        "theme": "all",
+        "tonalRamp": [
+          "#1e0100",
+          "#4d0600",
+          "#7f1908",
+          "#a7402f",
+          "#d06551",
+          "#f98a75",
+          "#ffc4b8",
+          "#ffe9e4"
+        ]
+      },
+      "ink-wash": {
+        "role": "neutral",
+        "displayName": "Ink Wash",
+        "canonical": "rgba(238, 245, 241, 0.12)",
+        "oklch": "oklch(96.4% 0.009 161)",
+        "cssVariable": "--ink-wash",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#080c0a",
+          "#232825",
+          "#414743",
+          "#626864",
+          "#858b87",
+          "#a9b0ac",
+          "#cfd6d2",
+          "#e9f0ec"
+        ]
+      },
+      "overlay-disc": {
+        "role": "neutral",
+        "displayName": "Overlay Disc",
+        "canonical": "rgba(15, 20, 18, 0.92)",
+        "oklch": "oklch(18.5% 0.009 169)",
+        "cssVariable": "--overlay-disc",
+        "theme": "ellinia",
+        "tonalRamp": [
+          "#080c0a",
+          "#222826",
+          "#414744",
+          "#616865",
+          "#848b88",
+          "#a9b0ad",
+          "#cfd6d3",
+          "#e9f0ed"
+        ]
+      },
+      "ground-perion": {
+        "role": "neutral",
+        "displayName": "Ground (Perion)",
+        "canonical": "#1a1716",
+        "oklch": "oklch(20.8% 0.005 39)",
+        "cssVariable": "--ground",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0d0a0a",
+          "#292625",
+          "#484443",
+          "#696564",
+          "#8c8887",
+          "#b1adab",
+          "#d7d3d2",
+          "#f2edec"
+        ]
+      },
+      "ground-deep-perion": {
+        "role": "neutral",
+        "displayName": "Deep Ground (Perion)",
+        "canonical": "#141110",
+        "oklch": "oklch(18.1% 0.005 39)",
+        "cssVariable": "--ground-deep",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0d0a09",
+          "#292624",
+          "#484443",
+          "#696564",
+          "#8c8887",
+          "#b1adab",
+          "#d8d3d2",
+          "#f2edec"
+        ]
+      },
+      "panel-perion": {
+        "role": "neutral",
+        "displayName": "Panel (Perion)",
+        "canonical": "#231f1d",
+        "oklch": "oklch(24.3% 0.007 48)",
+        "cssVariable": "--panel",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0e0a09",
+          "#2a2523",
+          "#484442",
+          "#6a6562",
+          "#8d8885",
+          "#b2adaa",
+          "#d8d3d0",
+          "#f3edea"
+        ]
+      },
+      "panel-hi-perion": {
+        "role": "neutral",
+        "displayName": "Raised (Perion)",
+        "canonical": "#2e2926",
+        "oklch": "oklch(28.5% 0.009 53)",
+        "cssVariable": "--panel-hi",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0e0a08",
+          "#2a2522",
+          "#494441",
+          "#6b6561",
+          "#8e8884",
+          "#b3aca9",
+          "#d9d3cf",
+          "#f4ede9"
+        ]
+      },
+      "panel-hover-perion": {
+        "role": "neutral",
+        "displayName": "Raised Hover (Perion)",
+        "canonical": "#383230",
+        "oklch": "oklch(32.3% 0.009 39)",
+        "cssVariable": "--panel-hover",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0f0a08",
+          "#2b2523",
+          "#4a4341",
+          "#6b6462",
+          "#8e8785",
+          "#b4acaa",
+          "#dad2d0",
+          "#f4ecea"
+        ]
+      },
+      "line-perion": {
+        "role": "neutral",
+        "displayName": "Hairline (Perion)",
+        "canonical": "#3d3632",
+        "oklch": "oklch(33.9% 0.012 52)",
+        "cssVariable": "--line",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0f0a07",
+          "#2b2521",
+          "#4b433f",
+          "#6c6460",
+          "#8f8783",
+          "#b5aca7",
+          "#dbd2cd",
+          "#f6ece7"
+        ]
+      },
+      "line-strong-perion": {
+        "role": "neutral",
+        "displayName": "Strong Hairline (Perion)",
+        "canonical": "#4f4741",
+        "oklch": "oklch(40.4% 0.015 59)",
+        "cssVariable": "--line-strong",
+        "theme": "perion",
+        "tonalRamp": [
+          "#100a06",
+          "#2c251f",
+          "#4b433d",
+          "#6d645e",
+          "#908781",
+          "#b5aca5",
+          "#dcd2cb",
+          "#f6ece5"
+        ]
+      },
+      "ink-perion": {
+        "role": "neutral",
+        "displayName": "Ink (Perion)",
+        "canonical": "#f2ece6",
+        "oklch": "oklch(94.6% 0.010 68)",
+        "cssVariable": "--ink",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0e0a07",
+          "#2a2621",
+          "#49443f",
+          "#6a6560",
+          "#8d8883",
+          "#b2ada7",
+          "#d9d3cd",
+          "#f3ede7"
+        ]
+      },
+      "muted-perion": {
+        "role": "neutral",
+        "displayName": "Muted (Perion)",
+        "canonical": "#c2b8ae",
+        "oklch": "oklch(78.8% 0.018 68)",
+        "cssVariable": "--muted",
+        "theme": "perion",
+        "tonalRamp": [
+          "#100a04",
+          "#2c251d",
+          "#4c433b",
+          "#6d645b",
+          "#91877e",
+          "#b6aca2",
+          "#ddd2c8",
+          "#f7ede2"
+        ]
+      },
+      "price-perion": {
+        "role": "primary",
+        "displayName": "Price (Perion)",
+        "canonical": "#ffc27a",
+        "oklch": "oklch(85.4% 0.113 70)",
+        "cssVariable": "--price",
+        "theme": "perion",
+        "tonalRamp": [
+          "#140800",
+          "#382101",
+          "#613c01",
+          "#8d5905",
+          "#b57c32",
+          "#dca159",
+          "#ffc98b",
+          "#ffebd5"
+        ]
+      },
+      "price-chart-perion": {
+        "role": "primary",
+        "displayName": "Chart Price (Perion)",
+        "canonical": "#bd8038",
+        "oklch": "oklch(64.9% 0.115 68)",
+        "cssVariable": "--price-chart",
+        "theme": "perion",
+        "tonalRamp": [
+          "#140800",
+          "#392001",
+          "#633b01",
+          "#8f5805",
+          "#b77a32",
+          "#de9f59",
+          "#fec990",
+          "#ffebd7"
+        ]
+      },
+      "band-perion": {
+        "role": "primary",
+        "displayName": "Band (Perion)",
+        "canonical": "#4a3d33",
+        "oklch": "oklch(37.1% 0.025 59)",
+        "cssVariable": "--band",
+        "theme": "perion",
+        "tonalRamp": [
+          "#130903",
+          "#30241a",
+          "#4f4238",
+          "#716358",
+          "#95867b",
+          "#baab9f",
+          "#e1d1c5",
+          "#fcebdf"
+        ]
+      },
+      "accent-perion": {
+        "role": "secondary",
+        "displayName": "Accent (Perion)",
+        "canonical": "#ff7a3d",
+        "oklch": "oklch(72.6% 0.178 43)",
+        "cssVariable": "--accent",
+        "theme": "perion",
+        "tonalRamp": [
+          "#190500",
+          "#441601",
+          "#742a01",
+          "#a94102",
+          "#dd5b14",
+          "#fe8956",
+          "#fec6af",
+          "#feeae1"
+        ]
+      },
+      "accent-tint-perion": {
+        "role": "secondary",
+        "displayName": "Accent Tint (Perion)",
+        "canonical": "#43271a",
+        "oklch": "oklch(30.5% 0.048 45)",
+        "cssVariable": "--accent-tint",
+        "theme": "perion",
+        "tonalRamp": [
+          "#190500",
+          "#3a1e12",
+          "#5b3d2f",
+          "#7e5e4f",
+          "#a38171",
+          "#c9a595",
+          "#f0cbbb",
+          "#ffe9e0"
+        ]
+      },
+      "accent-wash-perion": {
+        "role": "secondary",
+        "displayName": "Accent Wash (Perion)",
+        "canonical": "rgba(255, 122, 61, 0.15)",
+        "oklch": "oklch(72.6% 0.178 43)",
+        "cssVariable": "--accent-wash",
+        "theme": "perion",
+        "tonalRamp": [
+          "#190500",
+          "#441601",
+          "#742a01",
+          "#a94102",
+          "#dd5b14",
+          "#fe8956",
+          "#fec6af",
+          "#feeae1"
+        ]
+      },
+      "selection-perion": {
+        "role": "secondary",
+        "displayName": "Selection (Perion)",
+        "canonical": "rgba(255, 122, 61, 0.35)",
+        "oklch": "oklch(72.6% 0.178 43)",
+        "cssVariable": "--selection",
+        "theme": "perion",
+        "tonalRamp": [
+          "#190500",
+          "#441601",
+          "#742a01",
+          "#a94102",
+          "#dd5b14",
+          "#fe8956",
+          "#fec6af",
+          "#feeae1"
+        ]
+      },
+      "action-perion": {
+        "role": "secondary",
+        "displayName": "Action (Perion)",
+        "canonical": "#ff7a3d",
+        "oklch": "oklch(72.6% 0.178 43)",
+        "cssVariable": "--action",
+        "theme": "perion",
+        "tonalRamp": [
+          "#190500",
+          "#441601",
+          "#742a01",
+          "#a94102",
+          "#dd5b14",
+          "#fe8956",
+          "#fec6af",
+          "#feeae1"
+        ]
+      },
+      "action-hover-perion": {
+        "role": "secondary",
+        "displayName": "Action Hover (Perion)",
+        "canonical": "#ff9159",
+        "oklch": "oklch(76.4% 0.151 47)",
+        "cssVariable": "--action-hover",
+        "theme": "perion",
+        "tonalRamp": [
+          "#190500",
+          "#431700",
+          "#722d00",
+          "#a44501",
+          "#d0672c",
+          "#fa8d54",
+          "#ffc6ab",
+          "#ffe9e0"
+        ]
+      },
+      "action-ink-perion": {
+        "role": "secondary",
+        "displayName": "Action Ink (Perion)",
+        "canonical": "#2a1000",
+        "oklch": "oklch(21.0% 0.053 54)",
+        "cssVariable": "--action-ink",
+        "theme": "perion",
+        "tonalRamp": [
+          "#170600",
+          "#3a1f0b",
+          "#5b3d29",
+          "#7e5e49",
+          "#a3816b",
+          "#c9a68f",
+          "#f1ccb4",
+          "#ffeadd"
+        ]
+      },
+      "sold-perion": {
+        "role": "tertiary",
+        "displayName": "Sold (Perion)",
+        "canonical": "#a875e0",
+        "oklch": "oklch(65.9% 0.160 304)",
+        "cssVariable": "--sold",
+        "theme": "perion",
+        "tonalRamp": [
+          "#130024",
+          "#37005c",
+          "#592288",
+          "#7b48af",
+          "#9f6cd6",
+          "#c492fe",
+          "#dfc8fe",
+          "#f3eaff"
+        ]
+      },
+      "sold-ring-perion": {
+        "role": "tertiary",
+        "displayName": "Sold Ring (Perion)",
+        "canonical": "#e6d6fa",
+        "oklch": "oklch(90.0% 0.051 305)",
+        "cssVariable": "--sold-ring",
+        "theme": "perion",
+        "tonalRamp": [
+          "#10051c",
+          "#2c1f3a",
+          "#4c3e5b",
+          "#6d5f7e",
+          "#9082a3",
+          "#b6a6c9",
+          "#dcccf0",
+          "#f3eafe"
+        ]
+      },
+      "sold-text-perion": {
+        "role": "tertiary",
+        "displayName": "Sold Text (Perion)",
+        "canonical": "#e0a6ff",
+        "oklch": "oklch(81.0% 0.136 313)",
+        "cssVariable": "--sold-text",
+        "theme": "perion",
+        "tonalRamp": [
+          "#160021",
+          "#3c0153",
+          "#5e2877",
+          "#814b9c",
+          "#a66ec3",
+          "#cc93eb",
+          "#e9c3ff",
+          "#f6e9fe"
+        ]
+      },
+      "up-perion": {
+        "role": "trend",
+        "displayName": "Up (Perion)",
+        "canonical": "#3d9cd4",
+        "oklch": "oklch(66.1% 0.121 239)",
+        "cssVariable": "--up",
+        "theme": "perion",
+        "tonalRamp": [
+          "#000d18",
+          "#002a40",
+          "#004a6e",
+          "#016e9f",
+          "#3192ca",
+          "#5cb8f2",
+          "#aadcfe",
+          "#dff2ff"
+        ]
+      },
+      "down-perion": {
+        "role": "trend",
+        "displayName": "Down (Perion)",
+        "canonical": "#df4f8e",
+        "oklch": "oklch(63.9% 0.188 357)",
+        "cssVariable": "--down",
+        "theme": "perion",
+        "tonalRamp": [
+          "#1d000c",
+          "#4b0127",
+          "#7f0246",
+          "#b22068",
+          "#dc4c8b",
+          "#fd7db0",
+          "#fec0d5",
+          "#fee8ef"
+        ]
+      },
+      "cheap-perion": {
+        "role": "status",
+        "displayName": "Cheap (Perion)",
+        "canonical": "#b7d36a",
+        "oklch": "oklch(82.4% 0.136 122)",
+        "cssVariable": "--cheap",
+        "theme": "perion",
+        "tonalRamp": [
+          "#090d00",
+          "#212b00",
+          "#3d4c03",
+          "#5b7004",
+          "#7c9528",
+          "#a0bb52",
+          "#c6e279",
+          "#e0fd93"
+        ]
+      },
+      "ink-wash-perion": {
+        "role": "neutral",
+        "displayName": "Ink Wash (Perion)",
+        "canonical": "rgba(242, 236, 230, 0.12)",
+        "oklch": "oklch(94.6% 0.010 68)",
+        "cssVariable": "--ink-wash",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0e0a07",
+          "#2a2621",
+          "#49443f",
+          "#6a6560",
+          "#8d8883",
+          "#b2ada7",
+          "#d9d3cd",
+          "#f3ede7"
+        ]
+      },
+      "overlay-disc-perion": {
+        "role": "neutral",
+        "displayName": "Overlay Disc (Perion)",
+        "canonical": "rgba(20, 17, 16, 0.92)",
+        "oklch": "oklch(18.1% 0.005 39)",
+        "cssVariable": "--overlay-disc",
+        "theme": "perion",
+        "tonalRamp": [
+          "#0d0a09",
+          "#292624",
+          "#484443",
+          "#696564",
+          "#8c8887",
+          "#b1adab",
+          "#d8d3d2",
+          "#f2edec"
         ]
       },
       "drop-copper": {
         "role": "drop-material",
         "displayName": "Copper",
         "canonical": "#c97b3a",
-        "oklch": "oklch(65.5% 0.126 57)",
+        "oklch": "oklch(65.5% 0.126 58)",
+        "theme": "all",
         "tonalRamp": [
-          "#2b0000",
-          "#4c0300",
-          "#6d2700",
-          "#904700",
-          "#b76a27",
-          "#dc8c4c",
-          "#ffb272",
-          "#ffe7ce"
+          "#160700",
+          "#3d1d00",
+          "#693601",
+          "#985105",
+          "#c17332",
+          "#e99959",
+          "#ffc79f",
+          "#ffeadb"
+        ]
+      },
+      "drop-gold": {
+        "role": "drop-material",
+        "displayName": "Gold Coin",
+        "canonical": "#f2b544",
+        "oklch": "oklch(81.0% 0.144 79)",
+        "theme": "all",
+        "tonalRamp": [
+          "#120900",
+          "#342301",
+          "#5c3f01",
+          "#855e07",
+          "#b27e07",
+          "#dea22b",
+          "#ffcb74",
+          "#feeccf"
         ]
       },
       "drop-bills": {
@@ -345,15 +1069,16 @@
         "displayName": "Green Bills",
         "canonical": "#5bb36c",
         "oklch": "oklch(69.4% 0.134 148)",
+        "theme": "all",
         "tonalRamp": [
-          "#001600",
-          "#003300",
-          "#00510b",
-          "#09712e",
-          "#3c9550",
-          "#60b871",
-          "#87df96",
-          "#d7f9db"
+          "#001003",
+          "#00300e",
+          "#035420",
+          "#1a7a36",
+          "#469f59",
+          "#6dc57d",
+          "#94eda2",
+          "#c9ffd0"
         ]
       },
       "drop-sack": {
@@ -361,30 +1086,31 @@
         "displayName": "Burlap Sack",
         "canonical": "#c49a5c",
         "oklch": "oklch(71.2% 0.094 76)",
+        "theme": "all",
         "tonalRamp": [
-          "#1f0100",
-          "#3d1a00",
-          "#5b3700",
-          "#7c5510",
-          "#a0783a",
-          "#c3995b",
-          "#ebbf81",
-          "#feecd3"
+          "#130900",
+          "#362200",
+          "#5d3e01",
+          "#855e1c",
+          "#aa8143",
+          "#d0a668",
+          "#f8cc8d",
+          "#feecd2"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The lowest price on the answer card, in Meso Gold with tabular figures; Segoe's display optical cut."
+        "purpose": "The item panel's headline price, in Price with tabular figures; Segoe's display optical cut."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "The item name at the top of the answer card; Segoe's display optical cut."
+        "purpose": "The item name at the top of the item panel; Segoe's display optical cut."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Section headings, panel titles and the wordmark (1rem to 1.1rem, 650)."
+        "purpose": "Page headings, panel titles, group headings and the wordmark (1rem to 1.3rem, 650)."
       },
       "body": {
         "displayName": "Body",
@@ -392,86 +1118,177 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Evidence, ages, legend, fact labels, table headers and the data bar, in Latte (0.85rem to 0.92rem)."
+        "purpose": "Evidence, ages, legend, fact labels and the foot line, in Muted (0.8rem to 0.92rem). The list head and table headers at 600."
       },
       "mono": {
         "displayName": "Mono",
-        "purpose": "Inline code only, on a Cocoa Deep chip with a 6px radius."
+        "purpose": "Inline code only, on a Deep Ground chip."
       }
     },
     "shadows": [
       {
-        "name": "card-float",
+        "name": "drawer-float",
         "value": "0 14px 34px rgba(0, 0, 0, 0.35)",
-        "purpose": "Answer card and first-run card only."
+        "purpose": "The listing drawer only."
       },
       {
         "name": "tooltip-float",
         "value": "0 8px 24px rgba(0, 0, 0, 0.45)",
-        "purpose": "Chart tooltip."
+        "purpose": "The chart tooltip."
       },
       {
         "name": "selection-ring",
-        "value": "inset 0 0 0 1px #5fb8a6",
-        "purpose": "Selected list row: an inset jade stroke, not a lift."
+        "value": "inset 0 0 0 1px var(--accent)",
+        "purpose": "The selected list row: an inset stroke, not a lift. A selected window tile takes it at 2px."
       },
       {
         "name": "tab-underline",
-        "value": "inset 0 -2px 0 #5fb8a6",
-        "purpose": "Active top-bar tab."
+        "value": "inset 0 -2px 0 var(--accent)",
+        "purpose": "The active top-bar tab."
       }
     ],
     "focus": {
-      "value": "outline: 2px solid #5fb8a6; outline-offset: 2px",
-      "purpose": "Every focusable element; the chart SVG uses a 4px offset and 6px radius. Caret and text selection are jade too."
+      "value": "outline: 2px solid var(--accent); outline-offset: 2px",
+      "purpose": "Every focusable element; list rows draw it inside at -2px, and the chart SVG uses a 4px offset and 6px radius. Caret and text selection follow the accent too."
     },
     "motion": [
       {
         "name": "control-tint",
         "value": "background-color 120ms ease-out",
-        "purpose": "Hover tint on buttons and tabs."
+        "purpose": "Hover tint on buttons and rows."
       },
       {
         "name": "chart-draw",
         "value": "700ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Median line draws in when an item opens; static under prefers-reduced-motion."
+        "purpose": "The median line draws in when an item opens; static under prefers-reduced-motion."
+      },
+      {
+        "name": "drawer-in",
+        "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The listing drawer slides in 24px; none under prefers-reduced-motion."
+      },
+      {
+        "name": "live-breath",
+        "value": "2.4s ease-in-out infinite",
+        "purpose": "The scan panel's live dot breathes to 45% opacity; static under prefers-reduced-motion."
       }
     ],
     "breakpoints": [
       {
         "name": "window-min",
         "value": "1100px",
-        "purpose": "Electron window minimum width."
+        "purpose": "Electron main window minimum width."
       },
       {
-        "name": "compact-age",
+        "name": "compact",
         "value": "1280px",
-        "purpose": "At and below: the age column shows the short form (3h)."
+        "purpose": "At and below: the list drops to four columns with the 7d change under a smaller trend line, the item panel tightens, and Unidentified and Watchlist ages use the short form (3h)."
       },
       {
         "name": "stack",
         "value": "1000px",
-        "purpose": "Below the window minimum only: the card stacks under the list and stops being sticky."
+        "purpose": "Below the window minimum only: the item panel stacks under the list and the page scrolls."
       }
     ],
-    "dataviz": {
-      "surface": "#2a201a",
-      "mode": "dark",
-      "validated": [
-        "#b8862a",
-        "#9a7be0"
+    "themes": {
+      "default": "ellinia",
+      "source": "src/index.css",
+      "registry": "src/theme.ts",
+      "storageKey": "theme",
+      "attribute": "data-theme on <html>",
+      "list": [
+        {
+          "id": "ellinia",
+          "label": "Ellinia",
+          "character": "Green graphite, lime prices, teal accent."
+        },
+        {
+          "id": "perion",
+          "label": "Perion",
+          "character": "Warm graphite, sand prices, burnt orange accent."
+        }
       ],
-      "checks": [
-        "lightness band",
-        "chroma floor",
-        "CVD separation",
-        "normal-vision separation",
-        "contrast"
+      "inheritedFromRoot": [
+        "--well",
+        "--warn",
+        "--error"
+      ],
+      "addingATheme": "Supply values for the same variables in a :root[data-theme='...'] block in src/index.css, register the theme in THEMES (and the Theme type) in src/theme.ts, and validate its chart and trend colours.",
+      "following": "Every window calls followTheme() as it starts. Open windows hear a change through the storage event; it never fires in the window that made the change, so saveTheme() applies the theme there itself."
+    },
+    "dataviz": {
+      "mode": "dark",
+      "validatedOn": "2026-11-04",
+      "method": "Machado 2009 colour-vision simulation at full severity; separation as OKLab distance x100; WCAG contrast ratios. Reproduce before trusting after any change.",
+      "validated": [
+        "up",
+        "down",
+        "price-chart",
+        "sold"
+      ],
+      "contextOnly": [
+        "band"
       ],
       "textOnly": [
-        "#f2b544"
+        "price"
       ],
-      "note": "Bright price gold is for text and the chart's blurred wash (44px stroke at 30% opacity, Gaussian blur 9, clipped below the median line), never a chart mark."
+      "ellinia": {
+        "surface": "#1c2421",
+        "separation": {
+          "up/down": {
+            "normal": 26.9,
+            "protan": 15.5,
+            "deutan": 15.9,
+            "tritan": 32.3
+          },
+          "price-chart/sold": {
+            "normal": 27.5,
+            "protan": 26,
+            "deutan": 23.8,
+            "tritan": 4.9
+          }
+        },
+        "contrastOnPanel": {
+          "up": 5.17,
+          "down": 4.51,
+          "price-chart": 5.3,
+          "sold": 4.9,
+          "band": 1.64
+        },
+        "contrastOnAccentTint": {
+          "up": 4.02,
+          "down": 3.51
+        }
+      },
+      "perion": {
+        "surface": "#231f1d",
+        "separation": {
+          "up/down": {
+            "normal": 26.8,
+            "protan": 14.4,
+            "deutan": 11.7,
+            "tritan": 32.4
+          },
+          "price-chart/sold": {
+            "normal": 24.4,
+            "protan": 24.9,
+            "deutan": 23.8,
+            "tritan": 10
+          }
+        },
+        "contrastOnPanel": {
+          "up": 5.37,
+          "down": 4.39,
+          "price-chart": 4.91,
+          "sold": 4.89,
+          "band": 1.56
+        },
+        "contrastOnAccentTint": {
+          "up": 4.47,
+          "down": 3.66
+        }
+      },
+      "note": "Median against sold is weakest under tritan in Ellinia; shape carries it (a line and dots against a ringed coin). Band is deliberately quiet and below 3:1 on Panel, so a range must stay readable from the tooltip and the table."
     },
     "mesoTiers": [
       {
@@ -501,95 +1318,114 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The single gold action per window (the top bar's scan action). Its label names what it does.",
-      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M6 4.5v11l9-5.5z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linejoin=\"round\"/></svg>Open scanner</button>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-btn-primary{display:inline-flex;align-items:center;gap:0.45rem;background:var(--gold);border-color:var(--gold);color:#2b1c05;font-weight:650;} .ds-btn-primary:hover{background:#f6c262;}"
+      "description": "The window's one primary action (the top bar's Scan). Its fill is the Action job, which follows the theme.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M6 4.5v11l9-5.5z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linejoin=\"round\"/></svg>Scan</button>",
+      "css": ".ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink, #eef5f1);background:var(--panel-hi, #26302c);border:1px solid var(--line-strong, #455a52);border-radius:6px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;} .ds-btn-primary{display:inline-flex;align-items:center;gap:0.45rem;background:var(--action, #2fc7a8);border-color:var(--action, #2fc7a8);color:var(--action-ink, #03201a);font-weight:650;} .ds-btn-primary:hover{background:var(--action-hover, #4fd6ba);border-color:var(--action-hover, #4fd6ba);}"
     },
     {
       "name": "Default Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Every other action: raised roasted panel with a strong hairline; jade border on jade tint when toggled on.",
-      "html": "<button class=\"ds-btn\">Start session</button> <button class=\"ds-btn ds-btn-active\">Selected</button> <button class=\"ds-btn\" disabled>Disabled</button>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-btn:hover:not(:disabled){background:#3e3026;} .ds-btn-active{border-color:var(--jade);background:#23352f;} .ds-btn:disabled{opacity:0.5;cursor:default;}"
+      "description": "Every other action: Raised with a Strong Hairline; Accent border on Accent Tint when toggled on.",
+      "html": "<button class=\"ds-btn\">Recalibrate</button> <button class=\"ds-btn ds-btn-active\">Selected</button> <button class=\"ds-btn\" disabled>Disabled</button>",
+      "css": ".ds-btn{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink, #eef5f1);background:var(--panel-hi, #26302c);border:1px solid var(--line-strong, #455a52);border-radius:6px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-btn:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;} .ds-btn:hover:not(:disabled){background:var(--panel-hover, #2f3b36);} .ds-btn-active{border-color:var(--accent, #2fc7a8);background:var(--accent-tint, #1b3a34);} .ds-btn:disabled{opacity:0.5;cursor:default;}"
+    },
+    {
+      "name": "Filter Buttons",
+      "kind": "chip",
+      "refersTo": "button-filter",
+      "description": "Lookup's All, Watched and Hide low data: small default buttons with the active toggle for on.",
+      "html": "<div class=\"ds-filters\" role=\"group\" aria-label=\"Show\"><button class=\"ds-filter ds-on\" aria-pressed=\"true\">All</button><button class=\"ds-filter\" aria-pressed=\"false\">Watched</button><button class=\"ds-filter\" aria-pressed=\"false\">Hide low data</button></div>",
+      "css": ".ds-filters{display:flex;gap:0.5rem;} .ds-filter{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;font-size:0.9rem;color:var(--ink, #eef5f1);background:var(--panel-hi, #26302c);border:1px solid var(--line-strong, #455a52);border-radius:6px;padding:0.35rem 0.8rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-filter:hover{background:var(--panel-hover, #2f3b36);} .ds-filter:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;} .ds-on,.ds-on:hover{border-color:var(--accent, #2fc7a8);background:var(--accent-tint, #1b3a34);}"
     },
     {
       "name": "Top Bar Tabs",
       "kind": "nav",
       "refersTo": "tab",
-      "description": "Lookup / Sessions / Scanner tabs; the current tab keeps a panel fill and a jade inset underline.",
-      "html": "<nav class=\"ds-topbar\"><strong class=\"ds-wordmark\">MapleStory Price Tracker</strong><button class=\"ds-tab\" aria-current=\"page\">Lookup</button><button class=\"ds-tab\">Sessions</button><button class=\"ds-tab\">Scanner</button></nav>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-topbar{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.25rem;height:60px;padding:0 1.5rem;background:var(--ground-deep);border-bottom:1px solid var(--line);color:var(--ink);} .ds-wordmark{font-size:1.05rem;font-weight:650;margin-right:2rem;} .ds-tab{font:inherit;background:transparent;border:0;color:var(--muted);padding:0.5rem 0.9rem;border-radius:10px;cursor:pointer;transition:background-color 120ms ease-out;} .ds-tab:hover{background:var(--panel);color:var(--ink);} .ds-tab[aria-current=page]{color:var(--ink);background:var(--panel);box-shadow:inset 0 -2px 0 var(--jade);} .ds-tab:focus-visible{outline:2px solid var(--jade);outline-offset:2px;}"
+      "description": "Lookup, Watchlist, Sessions, Settings on the Panel bar; the current tab has Ink text and an Accent inset underline.",
+      "html": "<nav class=\"ds-topbar\"><strong class=\"ds-wordmark\">MapleStory Price Tracker</strong><button class=\"ds-tab\" aria-current=\"page\">Lookup</button><button class=\"ds-tab\">Watchlist</button><button class=\"ds-tab\">Sessions</button><button class=\"ds-tab\">Settings</button></nav>",
+      "css": ".ds-topbar{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.25rem;height:60px;padding:0 1.5rem;background:var(--panel, #1c2421);border-bottom:1px solid var(--line, #35443e);color:var(--ink, #eef5f1);} .ds-wordmark{font-size:1.05rem;font-weight:650;margin-right:2.25rem;} .ds-tab{font:inherit;background:transparent;border:0;color:var(--muted, #b2c6bc);padding:0.5rem 0.9rem;border-radius:6px;cursor:pointer;} .ds-tab:hover{color:var(--ink, #eef5f1);} .ds-tab[aria-current=page]{color:var(--ink, #eef5f1);box-shadow:inset 0 -2px 0 var(--accent, #2fc7a8);} .ds-tab:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;}"
     },
     {
       "name": "Search Field",
       "kind": "input",
       "refersTo": "input-search",
-      "description": "The hero control of Lookup: 56px tall, 14px radius; the whole field border turns jade on focus.",
+      "description": "At the top of Lookup's list column: 46px tall, 8px radius; the whole field's border turns Accent on focus.",
       "html": "<label class=\"ds-search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"m13 13 4.5 4.5\"/></svg><input placeholder=\"Search an item…\" aria-label=\"Search an item\"></label>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-search{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.75rem;height:56px;padding:0 1.1rem;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--muted);} .ds-search:focus-within{border-color:var(--jade);} .ds-search input{flex:1;height:100%;border:0;background:transparent;padding:0;font:inherit;font-size:1.15rem;color:var(--ink);outline:none;caret-color:var(--jade);} .ds-search input::placeholder{color:var(--muted);}"
+      "css": ".ds-search{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.75rem;height:46px;padding:0 0.9rem;border-radius:8px;background:var(--panel, #1c2421);border:1px solid var(--line, #35443e);color:var(--muted, #b2c6bc);} .ds-search:focus-within{border-color:var(--accent, #2fc7a8);} .ds-search input{flex:1;height:100%;border:0;background:transparent;padding:0;font:inherit;font-size:1.05rem;color:var(--ink, #eef5f1);outline:none;caret-color:var(--accent, #2fc7a8);} .ds-search input::placeholder{color:var(--muted, #b2c6bc);}"
     },
     {
-      "name": "Item Row",
+      "name": "Lookup List",
       "kind": "custom",
       "refersTo": "item-row",
-      "description": "Lookup list row: name, drop + gold price, evidence, age. The selected row is raised with a jade inset ring.",
-      "html": "<div class=\"ds-list\"><button class=\"ds-row\" aria-current=\"true\"><span class=\"ds-name\">Steely Throwing-Knives</span><span class=\"ds-pc\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><span class=\"ds-price\">1.15m</span></span><span class=\"ds-ev\">11 listings</span><span class=\"ds-ev ds-age\">3h ago</span></button><button class=\"ds-row\"><span class=\"ds-name\">Brown Bamboo Hat</span><span class=\"ds-pc\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\" fill=\"none\" stroke=\"#b07a1c\" stroke-width=\"1.25\"/><path d=\"M8.25 9.25a5 5 0 0 1 3.25-2.5\" stroke=\"#ffe3a3\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><span class=\"ds-price\">1,888</span></span><span class=\"ds-ev\">2 listings · low data</span><span class=\"ds-ev ds-age\">1d ago</span></button></div>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-list{display:grid;gap:2px;background:var(--ground);padding:0.5rem;} .ds-row{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;width:100%;display:grid;grid-template-columns:minmax(0,1fr) 7.5rem 7rem 4.5rem;align-items:center;gap:0.9rem;padding:0.65rem 0.8rem;border:0;border-radius:12px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;} .ds-row:hover{background:var(--panel);} .ds-row[aria-current=true]{background:var(--panel-hi);box-shadow:inset 0 0 0 1px var(--jade);} .ds-row:focus-visible{outline:2px solid var(--jade);outline-offset:2px;} .ds-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .ds-pc{display:flex;align-items:center;justify-content:flex-end;gap:0.5rem;} .ds-price{color:var(--gold);font-weight:650;font-variant-numeric:tabular-nums;} .ds-ev{color:var(--muted);font-size:0.9rem;} .ds-age{text-align:right;}"
+      "description": "The list frame with its sticky head and rows: item with age under the name, drop and price, trend line, 7d change in Ink, evidence. Selected is Accent Tint with a 1px Accent ring; too few days draws no line.",
+      "html": "<div class=\"ds-frame\"><div class=\"ds-head\"><span>Recent</span><span class=\"ds-r\">Price</span><span>Trend</span><span class=\"ds-r\">7d</span><span class=\"ds-r\">Evidence</span></div><button class=\"ds-row\" aria-current=\"true\"><span class=\"ds-item\"><i class=\"ds-tile\"></i><span class=\"ds-text\"><span class=\"ds-name\">Steely Throwing-Knives</span><span class=\"ds-age\">3h ago</span></span></span><span class=\"ds-pc\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><span class=\"ds-price\">1.15m</span></span><svg class=\"ds-spark ds-down\" width=\"96\" height=\"26\" viewBox=\"0 0 96 26\" aria-hidden=\"true\"><polyline points=\"3,6 18,8 33,7 48,12 63,14 78,18 93,20\"/><circle cx=\"93\" cy=\"20\" r=\"2.6\"/></svg><span class=\"ds-chg\">-4.2%</span><span class=\"ds-ev\">11 listings</span></button><button class=\"ds-row\"><span class=\"ds-item\"><i class=\"ds-tile\"></i><span class=\"ds-text\"><span class=\"ds-name\">Brown Bamboo Hat</span><span class=\"ds-age\">1d ago</span></span></span><span class=\"ds-pc\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\" fill=\"none\" stroke=\"#b07a1c\" stroke-width=\"1.25\"/><path d=\"M8.25 9.25a5 5 0 0 1 3.25-2.5\" stroke=\"#ffe3a3\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><span class=\"ds-price\">1,888</span></span><svg class=\"ds-spark ds-up\" width=\"96\" height=\"26\" viewBox=\"0 0 96 26\" aria-hidden=\"true\"><polyline points=\"3,20 18,18 33,19 48,14 63,12 78,9 93,6\"/><circle cx=\"93\" cy=\"6\" r=\"2.6\"/></svg><span class=\"ds-chg\">+1.1%</span><span class=\"ds-ev\">20 listings</span></button><button class=\"ds-row\"><span class=\"ds-item\"><i class=\"ds-tile\"></i><span class=\"ds-text\"><span class=\"ds-name\">Red Whip</span><span class=\"ds-age\">2d ago</span></span></span><span class=\"ds-pc\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\" fill=\"none\" stroke=\"#b07a1c\" stroke-width=\"1.25\"/><path d=\"M8.25 9.25a5 5 0 0 1 3.25-2.5\" stroke=\"#ffe3a3\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><span class=\"ds-price\">35.6k</span></span><span class=\"ds-none\">too few days</span><span class=\"ds-chg ds-m\">–</span><span class=\"ds-ev\">2 listings</span></button></div>",
+      "css": ".ds-frame{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel, #1c2421);border:1px solid var(--line, #35443e);border-radius:8px;overflow:hidden;color:var(--ink, #eef5f1);} .ds-head,.ds-row{display:grid;grid-template-columns:minmax(0,1fr) 7.5rem 96px 3.5rem 6.75rem;align-items:center;gap:0.8rem;} .ds-head{padding:0.45rem 0.8rem;background:var(--panel-hi, #26302c);border-bottom:1px solid var(--line, #35443e);color:var(--muted, #b2c6bc);font-size:0.85rem;font-weight:600;} .ds-r{text-align:right;} .ds-row{font:inherit;color:inherit;width:100%;min-height:64px;padding:0.35rem 0.8rem;border:0;border-bottom:1px solid var(--line, #35443e);border-radius:0;background:transparent;text-align:left;cursor:pointer;transition:background-color 120ms ease-out;} .ds-row:hover{background:var(--panel-hi, #26302c);} .ds-row[aria-current=true],.ds-row[aria-current=true]:hover{background:var(--accent-tint, #1b3a34);box-shadow:inset 0 0 0 1px var(--accent, #2fc7a8);} .ds-row:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:-2px;} .ds-item{display:flex;align-items:center;gap:0.7rem;min-width:0;} .ds-tile{flex:none;width:38px;height:38px;border-radius:6px;background:var(--well, #e9ebee);} .ds-text{min-width:0;display:grid;} .ds-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .ds-age,.ds-ev{color:var(--muted, #b2c6bc);font-size:0.85rem;white-space:nowrap;} .ds-ev{text-align:right;} .ds-pc{display:flex;align-items:center;justify-content:flex-end;gap:0.5rem;} .ds-price{color:var(--price, #dcf36b);font-weight:650;font-variant-numeric:tabular-nums;} .ds-chg{text-align:right;font-size:0.92rem;font-variant-numeric:tabular-nums;} .ds-m{color:var(--muted, #b2c6bc);} .ds-none{color:var(--muted, #b2c6bc);font-size:0.8rem;white-space:nowrap;} .ds-spark{display:block;} .ds-spark polyline{fill:none;stroke:var(--muted, #b2c6bc);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;} .ds-spark circle{fill:var(--muted, #b2c6bc);} .ds-up polyline{stroke:var(--up, #3a9bd6);} .ds-up circle{fill:var(--up, #3a9bd6);} .ds-down polyline{stroke:var(--down, #e25a78);} .ds-down circle{fill:var(--down, #e25a78);}"
     },
     {
       "name": "Meso Drop Ladder",
       "kind": "custom",
       "refersTo": "drop-copper",
-      "description": "The signature: copper coin under 1k, gold coin under 100k, bills under 10m, sack at 10m and above. Decorative; the price is always written beside it.",
+      "description": "The drop beside a price: copper coin under 1k, gold coin under 100k, bills under 10m, sack at 10m and above. Decorative, and the same in every theme.",
       "html": "<div class=\"ds-drops\"><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\" fill=\"#c97b3a\" stroke=\"#7e4519\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"4.75\" fill=\"none\" stroke=\"#8f5223\" stroke-width=\"1.25\"/><path d=\"M8.5 9.5a4.5 4.5 0 0 1 3-2.25\" stroke=\"#e8a466\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><b>899</b></span><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\" fill=\"none\" stroke=\"#b07a1c\" stroke-width=\"1.25\"/><path d=\"M8.25 9.25a5 5 0 0 1 3.25-2.5\" stroke=\"#ffe3a3\" stroke-width=\"1.25\" stroke-linecap=\"round\" fill=\"none\"/></svg><b>35.6k</b></span><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><b>1.4m</b></span><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5.5h6l-1.5 2.75c3.75 1.75 6 5.25 6 8.25a3.5 3.5 0 0 1-3.5 3.5H8a3.5 3.5 0 0 1-3.5-3.5c0-3 2.25-6.5 6-8.25z\" fill=\"#c49a5c\" stroke=\"#6e4c22\" stroke-width=\"1.25\" stroke-linejoin=\"round\"/><path d=\"M9.75 8.25h4.5\" stroke=\"#6e4c22\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"15\" r=\"2.75\" fill=\"#f2b544\" stroke=\"#9c6914\" stroke-width=\"1.1\"/></svg><b>18m</b></span></div>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-drops{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;gap:1.5rem;padding:1rem;background:var(--ground);} .ds-drops span{display:flex;align-items:center;gap:0.5rem;} .ds-drops b{color:var(--gold);font-weight:650;font-variant-numeric:tabular-nums;}"
+      "css": ".ds-drops{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;gap:1.5rem;padding:1rem;background:var(--panel, #1c2421);} .ds-drops span{display:flex;align-items:center;gap:0.5rem;} .ds-drops b{color:var(--price, #dcf36b);font-weight:650;font-variant-numeric:tabular-nums;}"
     },
     {
-      "name": "Answer Card",
+      "name": "Item Panel",
       "kind": "card",
       "refersTo": "item-card",
-      "description": "Item card: display-cut name, evidence line, lowest price in gold with a 44px drop, and key facts.",
-      "html": "<article class=\"ds-card\"><h2 class=\"ds-title\">Steely Throwing-Knives</h2><p class=\"ds-evl\">11 listings · 6 shops · seen on 6 of the last 7 days</p><div class=\"ds-head\"><div class=\"ds-low\"><svg width=\"44\" height=\"44\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><div><strong>1,150,000</strong><span>cheapest for sale</span></div></div><dl class=\"ds-facts\"><div><dt>Typical</dt><dd>1,350,000</dd></div><div><dt>Sold</dt><dd>2 listings</dd></div></dl></div></article>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-card{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:1.5rem 1.6rem 1.25rem;box-shadow:0 14px 34px rgba(0,0,0,0.35);color:var(--ink);max-width:560px;} .ds-title,.ds-low strong{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;letter-spacing:-0.01em;} .ds-title{margin:0;font-size:1.45rem;font-weight:650;line-height:1.2;} .ds-evl{margin:0.35rem 0 0;color:var(--muted);} .ds-head{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin:1.25rem 0 0.5rem;} .ds-low{display:flex;align-items:center;gap:0.9rem;} .ds-low strong{display:block;font-size:2.35rem;line-height:1.05;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;} .ds-low span{color:var(--muted);font-size:0.92rem;} .ds-facts{display:flex;gap:1.75rem;margin:0;} .ds-facts dt{color:var(--muted);font-size:0.85rem;} .ds-facts dd{margin:0;font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums;}"
+      "description": "Flat panel beside the list: icon tile, display-cut name, evidence line, headline price with a 44px drop, and key facts in Ink.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-heading\"><i class=\"ds-big\"></i><h2 class=\"ds-title\">Steely Throwing-Knives</h2></div><p class=\"ds-evl\">11 listings · 6 sellers · seen on 6 of the last 7 days</p><div class=\"ds-headline\"><div class=\"ds-low\"><svg width=\"44\" height=\"44\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#2f7a4a\" stroke=\"#1d4f2f\" stroke-width=\"1.25\" transform=\"rotate(-8 11 11)\"/><rect x=\"5\" y=\"8.5\" width=\"16\" height=\"9\" rx=\"1.5\" fill=\"#5bb36c\" stroke=\"#2c6b3e\" stroke-width=\"1.25\"/><rect x=\"11\" y=\"8.5\" width=\"3.5\" height=\"9\" fill=\"#efe6c8\"/><circle cx=\"8\" cy=\"13\" r=\"1.5\" fill=\"none\" stroke=\"#2c6b3e\" stroke-width=\"1.1\"/></svg><div><strong>1,150,000</strong><span>cheapest asking price</span></div></div><dl class=\"ds-facts\"><div><dt>Typical asking</dt><dd>1,350,000</dd></div><div><dt>Range</dt><dd>1.15m – 1.6m</dd></div></dl></div></article>",
+      "css": ".ds-card{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel, #1c2421);border:1px solid var(--line, #35443e);border-radius:8px;padding:1rem 1.2rem;color:var(--ink, #eef5f1);max-width:600px;} .ds-heading{display:flex;align-items:center;gap:1rem;} .ds-big{flex:none;width:72px;height:72px;border-radius:6px;background:var(--well, #e9ebee);} .ds-title,.ds-low strong{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;letter-spacing:-0.01em;} .ds-title{margin:0;font-size:1.45rem;font-weight:650;line-height:1.2;} .ds-evl{margin:0.35rem 0 0;color:var(--muted, #b2c6bc);} .ds-headline{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin:0.8rem 0 0.7rem;} .ds-low{display:flex;align-items:center;gap:0.9rem;} .ds-low strong{display:block;font-size:2.35rem;line-height:1.05;font-weight:700;color:var(--price, #dcf36b);font-variant-numeric:tabular-nums;} .ds-low span{color:var(--muted, #b2c6bc);font-size:0.92rem;} .ds-facts{display:flex;gap:1.75rem;margin:0;} .ds-facts dt{color:var(--muted, #b2c6bc);font-size:0.85rem;} .ds-facts dd{margin:0;font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums;}"
     },
     {
       "name": "Chart Legend and Tooltip",
       "kind": "custom",
       "refersTo": "chart-tooltip",
-      "description": "Chart Gold keys for the median and band, the violet sold coin, and the Cocoa Deep tooltip with tabular figures.",
-      "html": "<div class=\"ds-chart\"><div class=\"ds-legend\"><span><i class=\"ds-k ds-k-line\"></i>Typical for sale</span><span><i class=\"ds-k ds-k-band\"></i>Cheapest to dearest</span><span><i class=\"ds-k ds-k-sold\"></i>Sold</span></div><div class=\"ds-tip\"><div class=\"ds-tip-day\">Wed</div><div class=\"ds-tip-row\"><i class=\"ds-k ds-k-line\"></i>Typical <strong>1,600,000</strong></div><div class=\"ds-tip-row\"><i class=\"ds-k ds-k-sold\"></i>Sold <strong>1,550,000</strong></div></div></div>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-chart{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel);padding:1rem;color:var(--ink);} .ds-legend{display:flex;gap:1.25rem;flex-wrap:wrap;color:var(--muted);font-size:0.85rem;margin-bottom:0.75rem;} .ds-legend span{display:inline-flex;align-items:center;gap:0.45rem;} .ds-k{display:inline-block;flex:none;} .ds-k-line{width:16px;height:2px;border-radius:1px;background:var(--gold-chart);} .ds-k-band{width:8px;height:14px;border-radius:4px;background:var(--gold-chart);opacity:0.4;} .ds-k-sold{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle,var(--violet) 0 2px,#d9ccf7 2px 3.2px,var(--violet) 3.2px);} .ds-tip{display:inline-block;min-width:190px;padding:0.6rem 0.75rem;border-radius:10px;background:var(--ground-deep);border:1px solid var(--line-strong);box-shadow:0 8px 24px rgba(0,0,0,0.45);font-size:0.85rem;} .ds-tip-day{color:var(--muted);margin-bottom:0.3rem;} .ds-tip-row{display:flex;align-items:center;gap:0.5rem;white-space:nowrap;font-variant-numeric:tabular-nums;} .ds-tip-row strong{font-weight:650;}"
+      "description": "The legend with range buttons on its line: Chart Price line key, opaque Band key, sold coin; and the Deep Ground tooltip with tabular figures.",
+      "html": "<div class=\"ds-chart\"><div class=\"ds-bar\"><div class=\"ds-legend\"><span><i class=\"ds-k ds-k-line\"></i>Typical for sale</span><span><i class=\"ds-k ds-k-band\"></i>Cheapest to dearest</span><span><i class=\"ds-k ds-k-sold\"></i>Sold</span></div><div class=\"ds-ranges\"><button>24h</button><button class=\"ds-on\">7d</button><button>30d</button></div></div><div class=\"ds-tip\"><div class=\"ds-tip-day\">Wednesday, Nov 4</div><div class=\"ds-tip-row\"><i class=\"ds-k ds-k-line\"></i><strong>1,600,000</strong> typical</div><div class=\"ds-tip-row\"><i class=\"ds-k ds-k-sold\"></i><strong>1,550,000</strong> sold</div></div></div>",
+      "css": ".ds-chart{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;background:var(--panel, #1c2421);padding:1rem;color:var(--ink, #eef5f1);} .ds-bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:0.75rem;} .ds-legend{display:flex;gap:1.25rem;flex-wrap:wrap;color:var(--muted, #b2c6bc);font-size:0.85rem;} .ds-legend span{display:inline-flex;align-items:center;gap:0.45rem;} .ds-ranges{display:flex;gap:0.35rem;} .ds-ranges button{font:inherit;font-size:0.85rem;font-variant-numeric:tabular-nums;color:var(--ink, #eef5f1);background:var(--panel-hi, #26302c);border:1px solid var(--line-strong, #455a52);border-radius:6px;padding:0.25rem 0.7rem;cursor:pointer;} .ds-ranges button:hover{background:var(--panel-hover, #2f3b36);} .ds-ranges button:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;} .ds-ranges .ds-on,.ds-ranges .ds-on:hover{border-color:var(--accent, #2fc7a8);background:var(--accent-tint, #1b3a34);} .ds-k{display:inline-block;flex:none;} .ds-k-line{width:16px;height:2px;border-radius:1px;background:var(--price-chart, #8a9e33);} .ds-k-band{width:8px;height:14px;border-radius:4px;background:var(--band, #2f4a3e);} .ds-k-sold{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle,var(--sold, #9a7fe0) 0 2px,var(--sold-ring, #e4dcff) 2px 3.2px,var(--sold, #9a7fe0) 3.2px);} .ds-tip{display:inline-block;min-width:190px;padding:0.6rem 0.75rem;border-radius:6px;background:var(--ground-deep, #0f1412);border:1px solid var(--line-strong, #455a52);box-shadow:0 8px 24px rgba(0,0,0,0.45);font-size:0.85rem;} .ds-tip-day{color:var(--muted, #b2c6bc);margin-bottom:0.3rem;} .ds-tip-row{display:flex;align-items:center;gap:0.5rem;white-space:nowrap;font-variant-numeric:tabular-nums;} .ds-tip-row strong{font-weight:650;}"
     },
     {
       "name": "Watch Toggle",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "The item card's watch toggle: a default button with a bell, outline in Latte when off, filled in Cream Ink when on. No colour of its own.",
+      "description": "The item panel's watch toggle: a default button with a bell, outline in Muted when off, filled in Ink when on. No colour of its own.",
       "html": "<button class=\"ds-watch\" aria-pressed=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3a4.75 4.75 0 0 0-4.75 4.75v3.75L3.75 14h12.5l-1.5-2.5V7.75A4.75 4.75 0 0 0 10 3z\" fill=\"none\"/><path d=\"M8.25 16.5a1.75 1.75 0 0 0 3.5 0\"/></svg>Watch</button> <button class=\"ds-watch\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3a4.75 4.75 0 0 0-4.75 4.75v3.75L3.75 14h12.5l-1.5-2.5V7.75A4.75 4.75 0 0 0 10 3z\" fill=\"currentColor\"/><path d=\"M8.25 16.5a1.75 1.75 0 0 0 3.5 0\"/></svg>Watching</button>",
-      "css": ":root{--ground:#1b1512;--ground-deep:#15100d;--panel:#2a201a;--panel-hi:#34281f;--line:#3b2e25;--line-strong:#4d3c30;--ink:#f7eedf;--muted:#bfae9c;--gold:#f2b544;--gold-chart:#b8862a;--jade:#5fb8a6;--violet:#9a7be0;--warn:#e39b6b;--error:#f19584;--cheap:#74c784;} .ds-watch{display:inline-flex;align-items:center;gap:0.45rem;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--panel-hi);border:1px solid var(--line-strong);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-watch svg{color:var(--muted);} .ds-watch[aria-pressed='true'] svg{color:var(--ink);} .ds-watch:hover{background:#3e3026;} .ds-watch:focus-visible{outline:2px solid var(--jade);outline-offset:2px;}"
+      "css": ".ds-watch{display:inline-flex;align-items:center;gap:0.45rem;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink, #eef5f1);background:var(--panel-hi, #26302c);border:1px solid var(--line-strong, #455a52);border-radius:6px;padding:0.5rem 1rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-watch svg{color:var(--muted, #b2c6bc);} .ds-watch[aria-pressed='true'] svg{color:var(--ink, #eef5f1);} .ds-watch:hover{background:var(--panel-hover, #2f3b36);} .ds-watch:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;}"
     }
   ],
   "narrative": {
-    "northStar": "Meso Drops",
-    "overview": "**Creative North Star: \"Meso Drops\"**\n\nThe window is a warm, dim room beside the game: a cocoa ground, roasted-brown panels, cream ink. Every price is written in meso gold and carries a small drop beside it, sized by what it is worth, the way bigger amounts drop as bigger loot in MapleStory: a copper coin, a gold coin, a bundle of green bills, a burlap sack. That ladder is the one place the game shows through. The rest stays a calm, dense lookup tool, MapleStory-flavoured but never a fan-made game skin, and less stern than a trading terminal.\n\nColour variation comes from the world's own materials, and each has one job. Gold means price (and the single primary action). Jade means \"selected\" or \"focused\". Violet means \"sold\". Apricot means \"too little data to trust\". Nothing else is coloured, so a glance from the game lands on the gold number first, the drop beside it second, and the evidence (listings, shops, age) in latte third.\n\nThe system deliberately refuses the category default of a neutral charcoal table with one blue accent. Depth is tonal (ground, panel, raised panel) with one soft float under the answer card. Corners are soft and nest by size. Type is the Windows system sans with tabular figures on every number.",
+    "northStar": "Market Graphite",
+    "overview": "**Creative North Star: \"Market Graphite\"**\n\nThe window is a trusted market tracker beside the game: slightly tinted graphite in clear tonal steps, a list where every row carries its own 7-day trend line, and one roomy item panel beside it. The look comes from precise, trustworthy data screens. The game shows through in two places only: the item icons on their pale tiles and the meso drop beside a price. It refuses both the muddy single-colour room it replaced and the costume of game chrome.\n\nColour tokens are named by job, not by hue, and a theme is only a set of values for those jobs. The user picks a theme in Settings. Ellinia is green graphite with lime prices and a teal accent. Perion is warm graphite with sand prices and a burnt orange accent. In either one, each colour keeps its one job: price, accent, sold, up, down, cheap, warning, error. A glance from the game lands on the price first, the trend line second, and the evidence (listings, age) third.\n\nAn item with too little data says so rather than drawing a trend, because a wrong price that looks authoritative is worse than none. Depth is flat layers with hairline edges. Corners are 6px on controls and 8px on panels. Type is the Windows system sans with tabular figures on numbers.",
     "keyCharacteristics": [
-      "Warm cocoa ground with roasted-brown tonal layers; no neutral greys.",
-      "Meso gold reserved for price text and the one primary action.",
-      "The four-tier meso drop glyph beside every price, decorative, never replacing the number.",
-      "Jade for selection and focus, violet for sold, apricot for thin data.",
-      "System UI sans, tabular figures for every price and count.",
-      "Soft nested radii (6–18px); depth by tone, one soft float, no glows."
+      "Tinted graphite in clear steps (deep ground, ground, panel, raised, hover), never one muddy tone.",
+      "Job-named colour tokens, with values per theme: Ellinia (the default) and Perion.",
+      "A trend line on every list row, with its 7-day change written in ink beside it.",
+      "List and item panel side by side, scrolling separately, so neither is lost.",
+      "The four-tier meso drop beside a price, and item icons on pale tiles.",
+      "System UI sans, tabular figures for prices and table numbers.",
+      "6px controls, 8px panels; flat layers, two soft floats, no glows and no blur."
     ],
     "rules": [
       {
-        "name": "The One Job Rule",
-        "body": "Each saturated colour has one meaning. Gold is price, jade is selection, focus and \"live\", violet is sold, apricot is data not to trust yet, cheap green is a price well under the usual, coral is an error. Never borrow one for decoration or for a second meaning.",
+        "name": "The Job Names Rule",
+        "body": "A colour token is named for what it does, never for its hue or its theme. New colour needs start from a job. If the job exists, use its token; if it doesn't, add the job to every theme.",
         "section": "colors"
       },
       {
-        "name": "The Price Gold Rule",
-        "body": "Bright Meso Gold appears only as price text, the primary action's fill, and the chart's blurred wash. Chart marks use Chart Gold. Gold is never a border, a background tint, a heading colour or an icon colour elsewhere.",
+        "name": "The One Job Rule",
+        "body": "Each saturated colour has one meaning. Price is price, accent is selection, focus and \"live\", action is the one primary button, sold is sold, up and down are a trend's direction, cheap is a price well under the usual, warning is data not to trust yet, error is an error. Never borrow one for decoration or for a second meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Price Colour Rule",
+        "body": "Price appears only as the text of a price the row or panel is answering with. Supporting figures (the facts beside the headline, targets, tooltip rows) are Ink, and chart marks use Chart Price. Price is never a border, a background tint, a heading colour or an icon colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Revalidate Rule",
+        "body": "Up, Down, Chart Price and Sold were validated together, per theme. Change any one, or add a theme, and run all of them through contrast and colour-blind separation again before it ships.",
         "section": "colors"
       },
       {
@@ -604,28 +1440,48 @@
       },
       {
         "name": "The No Glow Rule",
-        "body": "No coloured shadows or halos around controls, text or cards. The chart's blurred gold wash is a data fill under the median line, clipped below it, and is the only blur in the system.",
+        "body": "No coloured shadows, halos, washes or blurs on controls, text, cards or data. The chart is drawn in opaque flat marks, and nothing in the system is blurred.",
         "section": "elevation"
+      },
+      {
+        "name": "The Flat Panels Rule",
+        "body": "A panel is a tone and a Hairline. If it doesn't float over other content, it doesn't get a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Line Carries Direction Rule",
+        "body": "The change is read, not coloured: it stays in Ink, and the line beside it carries the direction. Direction never rests on colour alone: the slope and the written sign say it too.",
+        "section": "components"
       }
     ],
     "dos": [
-      "**Do** write every price in Meso Gold with tabular figures, and put its meso drop immediately to its left.",
+      "**Do** name a new colour for its job, and give it a value in every theme.",
+      "**Do** add a theme by supplying the same variables in `src/index.css` and registering it in `src/theme.ts`.",
+      "**Do** re-validate Up, Down, Chart Price and Sold for contrast and colour-blind separation whenever one changes or a theme is added.",
+      "**Do** write the prices a screen answers with in Price with tabular figures, and put the meso drop immediately to the left.",
       "**Do** pick the drop by tier: copper under 1,000, gold coin under 100,000, bills under 10,000,000, sack above.",
-      "**Do** use Chart Gold (meso-gold-chart) for every chart mark and Sold Violet for sold coins; these two were validated together on the card surface.",
-      "**Do** use Jade for every selection and focus state, including a 2px outline at 2px offset on focus-visible.",
-      "**Do** say low data plainly in words (\"Low data\", with the counts it rests on) with the apricot warning glyph.",
-      "**Do** build depth from the cocoa tonal steps; keep shadows for the answer card and tooltip.",
-      "**Do** nest radii by container size (10px controls inside 18px cards)."
+      "**Do** use Chart Price for the chart's median line, dots and key, Band for its bars, and Sold for sold coins.",
+      "**Do** write the 7-day change in Ink and let the trend line carry the direction.",
+      "**Do** say \"too few days\" under 3 days of listings rather than drawing a trend.",
+      "**Do** use Accent for every selection and focus state, including a 2px outline at 2px offset on focus-visible.",
+      "**Do** say low data plainly in words (\"Low data\", with the counts it rests on) with the Warning mark.",
+      "**Do** put item icons on the Well tile.",
+      "**Do** keep the list and the item panel scrolling separately.",
+      "**Do** build depth from the graphite tonal steps and Hairlines; keep shadows for the listing drawer and the chart tooltip.",
+      "**Do** use 6px on controls and 8px on panels."
     ],
     "donts": [
-      "**Don't** use bright Meso Gold (meso-gold) as a chart line, dot, band or key; it is for price text, the primary action and the chart wash only.",
-      "**Don't** give gold, jade or violet a second meaning, or use them as decorative borders, tints or heading colours.",
+      "**Don't** name a token for its hue or its theme, or write a raw colour in a component; the meso drops are the only fixed colours.",
+      "**Don't** use Price as a chart line, dot, band or key; it is for price text only.",
+      "**Don't** colour the 7-day change, or let colour alone carry a trend's direction.",
+      "**Don't** give a job colour a second meaning, or use one as a decorative border, tint or heading colour.",
       "**Don't** let the meso drop stand in for the number; it is decorative and always accompanies a written price.",
-      "**Don't** add a second gold primary button to a window.",
+      "**Don't** add a second primary button to a window.",
       "**Don't** keep showing a shop the game no longer shows as if it were current; take it out of live colour.",
-      "**Don't** fall back to a neutral charcoal ground with a single blue accent; the ground is warm cocoa.",
-      "**Don't** add coloured glows or halos to controls, text or cards.",
-      "**Don't** push the MapleStory flavour beyond the drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type)."
+      "**Don't** collapse the layers into one muddy tone; each step must stay visibly apart from the next.",
+      "**Don't** put a wash, gradient or blur in the chart, or add coloured glows or halos to controls, text or cards.",
+      "**Don't** open item detail inside the list; the item panel beside it is the one place for it.",
+      "**Don't** push the MapleStory flavour beyond the item icons and drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type)."
     ]
   }
 }
