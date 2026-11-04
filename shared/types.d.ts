@@ -243,6 +243,9 @@ export type ItemSummary = ItemRef &
   PriceFigures & {
     lastSeen: Date;
     truncated: boolean; // the shown name is a raw name that was cut off with "..." in the shop
+    // The typical asking price on each of the last days, oldest first; null for a day with
+    // no listings. Empty for a name with no item.
+    trend: (number | null)[];
   };
 
 // One line in Lookup's Unidentified section: a name with no item, and how many it could be.
@@ -335,12 +338,27 @@ export type WatchlistEntry = WatchedItem & {
 // problem that needs scan setup (the game window or the shop couldn't be found).
 export type MainView = 'scan-ended' | 'setup-window' | 'setup-calibrate';
 
+// A crop of one inventory or storage grid, for main to read. `slots` leaves out the ones something
+// else may be covering. `tooltip` is the title of a tooltip over the grid, and the slots it can
+// belong to.
+export type GridRead = {
+  owner: 'character' | 'storage';
+  tab: string;
+  image: RgbaImage;
+  slots: number[];
+  storageNumbers: boolean;
+  tooltip: { title: RgbaImage; slots: number[] } | null;
+};
+
+export type GridResult = { changed: number; named: string | null };
+
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
   readShop: (shopImage: RgbaImage, layoutOrigin: Point) => Promise<ShopReading>;
   // The map named in a crop of the minimap's two lines; null when they don't read as one.
   readMap: (nameImage: RgbaImage) => Promise<MapReading | null>;
+  readGrid: (read: GridRead) => Promise<GridResult>;
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   listUnidentified: (search: string | null) => Promise<UnidentifiedName[]>;

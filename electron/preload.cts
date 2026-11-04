@@ -47,6 +47,7 @@ const shellApi: ShellApi = {
   resolveNames: (names) => ipcRenderer.invoke('items:resolve-names', names),
   getPriceContext: (items, excludeVisitId) =>
     ipcRenderer.invoke('items:price-context', items, excludeVisitId),
+  readGrid: (read) => ipcRenderer.invoke('inventory:read', read),
   keepCapture: (input) => ipcRenderer.invoke('captures:keep', input),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
   watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),

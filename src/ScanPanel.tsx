@@ -26,6 +26,7 @@ import { MesoGlyph } from './MesoGlyph';
 import { isUnsure } from './ocr-confidence';
 import { isFade } from './place-reading';
 import { createPlaceWatcher } from './place-watcher';
+import { createGridReader } from './grid-reader';
 import { createGridWatcher, windowChanges } from './grid-watcher';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
 import { coveredRows, rememberRows, type SlotMemory } from './slot-memory';
@@ -272,6 +273,15 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   // Where you are and what's open are extra: failing to read them mustn't stop the scan.
   let placeFailed = false;
   let gridsFailed = false;
+  const gridFailed = (err: unknown) => {
+    if (!gridsFailed) ui.addLog(`Couldn't read the inventory: ${errorText(err)}`, 'warn');
+    gridsFailed = true;
+  };
+  const gridReader = createGridReader((grid, { changed, named }) => {
+    gridsFailed = false;
+    if (changed > 0) ui.addLog(`${grid.tab}: ${changed} ${changed === 1 ? 'slot' : 'slots'} read`);
+    if (named) ui.addLog(`Tooltip: ${named}`);
+  }, gridFailed);
   const lookAround = async (pixels: ImageData, shopOpen: boolean) => {
     try {
       await watcher.look(pixels, shopOpen);
@@ -280,10 +290,11 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
       placeFailed = true;
     }
     try {
-      await grids.look(pixels, shopOpen);
+      // Only a frame the watcher looked at: on any other, the tab it knows may be the one you just
+      // left, and that tab would be saved with this one's slots.
+      if (await grids.look(pixels, shopOpen)) gridReader.look(pixels, grids.current());
     } catch (err) {
-      if (!gridsFailed) ui.addLog(`Couldn't look for the inventory: ${errorText(err)}`, 'warn');
-      gridsFailed = true;
+      gridFailed(err);
     }
   };
 

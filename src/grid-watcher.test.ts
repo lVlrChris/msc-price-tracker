@@ -59,6 +59,18 @@ describe('createGridWatcher', () => {
     expect(changes.map((windows) => windows.inventory?.tab)).toEqual(['Use', 'Etc']);
   });
 
+  // The reader relies on this: only a frame looked at has a tab and position that belong to it.
+  it('says whether it looked at this frame', async () => {
+    const game = fakeGame({ inventory: true });
+    const { watcher } = watch(game);
+    expect(await watcher.look(USE, false)).toBe(true);
+    game.state.time += 100;
+    expect(await watcher.look(ETC, false)).toBe(false);
+    game.state.time += 400;
+    expect(await watcher.look(ETC, false)).toBe(true);
+    expect(watcher.current().inventory?.tab).toBe('Etc');
+  });
+
   it('looks at most every 500 ms', async () => {
     const game = fakeGame({ inventory: true });
     const { watcher } = watch(game);

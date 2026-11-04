@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -159,6 +160,36 @@ export const watchlist = pgTable('watchlist', {
   note: text('note'),
   addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// What each inventory and storage slot holds now: not a history. Reading a slot replaces its row.
+// owner is 'character' or 'storage'; a second character would get an owner of its own.
+export const inventorySlots = pgTable(
+  'inventory_slots',
+  {
+    owner: text().notNull(),
+    tab: text().notNull(), // Equip, Use, Set Up, Etc, or All for storage
+    slot: smallint().notNull(),
+    state: text().notNull(), // item, shared (one of sharedIds, same icon) or unknown
+    itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
+    sharedIds: jsonb('shared_ids').$type<number[]>().default([]).notNull(),
+    quantity: integer(),
+    pixelsKey: text('pixels_key').notNull(), // a name from a tooltip holds until this changes
+    picture: text().notNull(), // the slot as captured, a PNG data URL, to check a match by eye
+    seenAt: timestamp('seen_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.owner, table.tab, table.slot] })],
+);
+
+// When each tab was last read. An empty tab has no slots, but "read just now" still means something.
+export const inventoryTabs = pgTable(
+  'inventory_tabs',
+  {
+    owner: text().notNull(),
+    tab: text().notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.owner, table.tab] })],
+);
 
 // Relations don't change the database. They tell Drizzle's query API how tables connect,
 // so a query can ask for "a visit with its snapshots" without writing the join.

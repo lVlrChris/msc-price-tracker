@@ -1,8 +1,9 @@
 # Plan: scan your inventory and storage
 
-Written 2026-11-01. Steps 1 to 4 are done, and the parts of step 5 that don't need the scan (2026-11-04): see
+Written 2026-11-01. Steps 1 to 5 are done, and step 6's slot reading (2026-11-04): see
 [Exactness test](#exactness-test-2026-11-03) and
-[On the inventory](#on-the-inventory-2026-11-04). The scan notices the windows and their tabs and says so in its log, but doesn't read slots yet.
+[On the inventory](#on-the-inventory-2026-11-04). The scan saves what's in your slots. The Inventory
+screen is still to build.
 
 **Scope:** the Equip, Use, Set Up and Etc tabs, and storage. The Cash and Deco tabs are left out
 (decided 2026-11-04): they aren't important.
@@ -10,8 +11,8 @@ Written 2026-11-01. Steps 1 to 4 are done, and the parts of step 5 that don't ne
 ## The idea
 
 While scanning, the app also reads your inventory and storage when they're open, so it knows
-what you have. Later that becomes a list of what you could sell in your own shop, priced from
-the data the scans collect.
+what you have. That becomes a list of what you could sell in your own shop, priced from the data
+the scans collect, so setting up a shop is easy and the prices are good.
 
 Read-only, like shop scanning: you open the windows, switch tabs and scroll; the app watches.
 
@@ -198,6 +199,32 @@ You can drag the inventory over storage, or the other way round
 - **The cursor on ORGANIZE ITEM** scores 0.87, below the threshold, so storage can count as closed
   for a moment. Nothing is read meanwhile, so it costs nothing but a line in the log.
 
+## The Inventory screen, agreed 2026-11-04
+
+A new top-bar tab, in two columns. Built after the slot reading, so it's designed around real data.
+
+- **Can sell:** inventory and storage in one list, best earners first (quantity × price). The same
+  item in both places adds up, and each row says where it is; storage items need fetching.
+- **Suggested price:** just under the cheapest asking price this week, 1% below and rounded to a
+  tidy number (160 becomes 159, 4,000 becomes 3,950). You can edit it, with the `10k` and `1.5m`
+  shorthand.
+- **My shop:** tick an item to add it, then set quantity and price. A shop holds 18 items, so it
+  shows `3 of 18`. The list is saved, and shows what it earns if everything sells. You keep it open
+  beside the game and type the prices into the game's To sell box yourself.
+- **Needs a look:** shared-icon and unknown slots, kept apart, with no price. Hovering a scroll in
+  the game moves it to Can sell.
+- **Checking a match:** a row's drawer shows the captured picture next to the matched icon.
+- **Items that can't be traded** aren't filtered out: you just don't tick them.
+- **Trust:** the Low data mark stays, and a suggestion still shows. If the cheapest listing is far
+  below typical (the 80% rule in `src/verdict.ts`), the row says so, because undercutting a misread
+  or a dumped item loses money. Each tab says when it was last read, or that it never was.
+- **States:** nothing read yet, a tab not read yet, no price this week (listed last), and an item on
+  the shop list that has left your inventory (marked, not removed).
+- **No gold button:** the window's one gold action stays Scan.
+
+Your data on 2026-11-04: of 65 different items, 38 had enough data for a price, 20 had low data
+and 7 had none this week.
+
 ## Whose inventory
 
 The inventory window doesn't say which character it belongs to. For now there's one character
@@ -210,10 +237,13 @@ its own owner.
 
 What you have _now_ matters more than history:
 
-- `characters`: name.
-- `inventory_slots`: owner (a character or storage), tab, slot number, item, quantity, seen at.
-  Reading a slot replaces what was there.
-- `inventory_mesos`: owner, amount, seen at (OCR, like prices).
+- `inventory_slots`: owner (`character` or `storage`), tab, slot number, state (`item`, `shared` or
+  `unknown`), item, the items sharing the icon, quantity, the slot's picture, seen at. Reading a
+  slot replaces what was there, by the rules in `electron/inventory-slots.ts`.
+- `inventory_tabs`: when each tab was last read, which an empty tab can't show through its slots.
+
+A second character would be another owner, so there's no `characters` table until then. Mesos
+aren't stored: nothing needs them yet.
 
 No scroll handling for now. The Equip, Use, Set Up and Etc grids don't scroll: their bars are
 grey with no handle to drag, so the slot number is just the position. Storage's bar has a handle,
@@ -235,9 +265,13 @@ position then.
 4. Icon matching and quantity reading. Done: `electron/icon-matching.ts` and
    `electron/digits.ts`, tested on the fixtures.
 5. Tooltips name the shared-icon slots. Done: `src/slot-tooltip.ts` finds the box and the slots it
-   could belong to, `electron/tooltip-name.ts` picks the name. Not wired in yet: reading the title
-   with OCR, and remembering a name until the slot's pixels change, need step 6's slots.
-6. The tables and an Inventory screen.
+   could belong to, `electron/tooltip-name.ts` picks the name, and a name lasts until the slot's
+   pixels change.
+6. The tables and an Inventory screen. Reading and the tables are done: `src/grid-reader.ts` sends a
+   grid's crop when it changes, and `electron/inventory-read.ts` reads it on a worker thread
+   (`electron/icon-worker.ts`), so neither the scan nor a window waits. A first read takes about
+   5 s, with the icons loading once; unchanged pixels take 14 ms. Still to build: the screen, the
+   shop list's table, and fetching missing icons on a fresh install.
 7. Later: **sell list.** Items you have, each with its lowest asking price, Low data mark
    ([low-data-plan.md](low-data-plan.md)) and a suggested price. Leave out items that
    can't be traded (check whether maplestory.io's item data says so).

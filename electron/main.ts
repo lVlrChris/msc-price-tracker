@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
 import { getCandidatesOf, identifyListing, matchNewNames, resolveNames } from './item-matching.js';
+import { createInventoryReader, isGridRead } from './inventory-read.js';
 import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
 import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
@@ -84,7 +85,7 @@ function createWindow() {
     ...saved?.bounds, // where you left it last time
     minWidth: 1100,
     minHeight: 700,
-    backgroundColor: '#1b1512',
+    backgroundColor: '#171917',
     title: 'MapleStory Price Tracker',
     webPreferences: {
       preload,
@@ -190,7 +191,8 @@ void app.whenReady().then(() => {
   prepareDatabase().catch((error) => console.error(error));
 
   // Icons are cached in the app's own data folder (%APPDATA%/ms-price-tracker/item-icons).
-  const icons = createIconStore(path.join(app.getPath('userData'), 'item-icons'));
+  const iconCache = path.join(app.getPath('userData'), 'item-icons');
+  const icons = createIconStore(iconCache);
   protocol.handle(ICON_SCHEME, async (request) => {
     const id = iconIdFromUrl(request.url);
     const icon = id === null ? null : await icons.getIcon(id).catch(() => null);
@@ -292,6 +294,12 @@ void app.whenReady().then(() => {
     if (!isRgbaImage(nameImage)) throw new Error('nameImage must be RGBA pixels with their size');
     const lines = await readMapLines(toNativeImage(nameImage));
     return mapFromLines(lines, await getMapCatalog());
+  });
+
+  const readGrid = createInventoryReader(iconCache);
+  handleDb('inventory:read', (_event, read: unknown) => {
+    if (!isGridRead(read)) throw new Error('read must be a grid crop with its owner and tab');
+    return readGrid(read);
   });
 
   handleDb('items:list', (_event, search: unknown) => {

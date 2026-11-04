@@ -125,6 +125,12 @@ function ocr(img: NativeImage): Promise<OcrResult> {
   return result;
 }
 
+// A slot tooltip's title, cropped by the scan. Noisy where the cursor is: see tooltip-name.ts.
+export async function readTooltipTitle(title: NativeImage): Promise<string> {
+  const { text } = await ocr(isolateWhiteText(title, TOOLTIP_TITLE_MIN, true));
+  return cleanTooltipTitle(text);
+}
+
 // The minimap's two lines, within the crop the scan sends: the street, then the map.
 const MAP_LINE_HEIGHT = 15;
 const MAP_NAME_LINE_Y = 14;

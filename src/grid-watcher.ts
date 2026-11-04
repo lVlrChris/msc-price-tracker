@@ -29,7 +29,8 @@ export type GridWatcherIo = {
 
 export type GridWatcher = {
   current: () => OpenWindows;
-  look: (frame: ImageData, shopOpen: boolean) => Promise<void>;
+  // Whether it really looked at this frame, so `current()` describes it. Most frames it doesn't.
+  look: (frame: ImageData, shopOpen: boolean) => Promise<boolean>;
 };
 
 const GAME: GridWatcherIo = { findAnchor: findWindowAnchor, now: Date.now };
@@ -72,15 +73,16 @@ export function createGridWatcher(
 
     async look(frame, shopOpen) {
       const now = io.now();
-      if (now - lastLook < LOOK_MS) return;
+      if (now - lastLook < LOOK_MS) return false;
       lastLook = now;
 
       const next: OpenWindows = { ...windows };
       for (const kind of KINDS) next[kind] = await lookFor(kind, frame, shopOpen, now);
-      if (KINDS.every((kind) => sameWindow(next[kind], windows[kind]))) return;
+      if (KINDS.every((kind) => sameWindow(next[kind], windows[kind]))) return true;
       const before = windows;
       windows = next;
       onChange(next, before);
+      return true;
     },
   };
 }
