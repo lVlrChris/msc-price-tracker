@@ -57,4 +57,44 @@ describe('pickNewRows', () => {
     const cheaperShoes = listing('Squishy Shoes', 9999);
     expect(pickNewRows([shoes], [cheaperShoes])).toEqual([cheaperShoes]);
   });
+
+  describe('with names resolved to items', () => {
+    const SABRE = 1302003;
+    const LEATHER = 4000021;
+    const items: Record<string, number> = {
+      Sabre: SABRE,
+      Sahre: SABRE, // the same item, misread
+      Leather: LEATHER,
+      '«weather': LEATHER,
+    };
+    const itemOf = (name: string) => items[name] ?? null;
+
+    it('treats two readings of one item as the same listing', () => {
+      const misread = listing('Sahre', 2999);
+      expect(pickNewRows([listing('Sabre', 2999)], [misread], itemOf)).toEqual([]);
+    });
+
+    it('still keeps a real extra copy read differently', () => {
+      const leather = listing('Leather', 170);
+      const misread = listing('«weather', 170);
+      expect(pickNewRows([leather], [leather, misread], itemOf)).toEqual([misread]);
+    });
+
+    it('records the same item at another price', () => {
+      const cheaper = listing('Sahre', 1999);
+      expect(pickNewRows([listing('Sabre', 2999)], [cheaper], itemOf)).toEqual([cheaper]);
+    });
+
+    it('records two different items at the same price', () => {
+      const leather = listing('Leather', 2999);
+      expect(pickNewRows([listing('Sabre', 2999)], [leather], itemOf)).toEqual([leather]);
+    });
+
+    it('compares a name with no item by its text', () => {
+      const cutOff = listing('Overall Armor DEF Scroll...', 999);
+      const other = listing('Overall Armor DEX Scroll...', 999);
+      expect(pickNewRows([cutOff], [cutOff], itemOf)).toEqual([]);
+      expect(pickNewRows([cutOff], [other], itemOf)).toEqual([other]);
+    });
+  });
 });

@@ -1,5 +1,6 @@
 import type { SavedShop, SaveShopInput, ShopRow } from '../shared/types.js';
 import { getPool } from './db.js';
+import { getItemOf } from './item-matching.js';
 import { pickNewRows, shopMoved, type Listing } from './listings.js';
 
 // Coming back to a shop within this time continues its visit, even after browsing
@@ -28,6 +29,7 @@ export function isShopRow(value: unknown): value is ShopRow {
 // The hovered listing is worked out afterwards, in main.ts.
 export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<SavedShop, 'hovered'>> {
   const { imageHash } = input;
+  const itemOf = await getItemOf(); // before the transaction, which holds a connection
 
   // One transaction: the visit, snapshot and rows are saved together, or not at all.
   const client = await getPool().connect();
@@ -122,7 +124,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
     // A snapshot only when something new was seen. The scan saves every frame in which
     // the shop changed, many a second while the mouse moves over it; a snapshot for
     // each would be thousands an hour with nothing in them.
-    const newRows = pickNewRows(recorded, input.rows);
+    const newRows = pickNewRows(recorded, input.rows, itemOf);
     let snapshotId: string | null = null;
     if (newRows.length > 0) {
       const snapshot = await client.query<{ id: string }>(

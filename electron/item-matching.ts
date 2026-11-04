@@ -1,15 +1,16 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
 import type { ResolvedName } from '../shared/types.js';
-import type { Listing } from './listings.js';
-import { buildCatalog, matchName, type Catalog } from './name-matching.js';
+import type { ItemOf, Listing } from './listings.js';
+import { buildCatalog, matchName, type Catalog, type NameMatch } from './name-matching.js';
 import { withoutEnhancement } from './parsing.js';
 import { itemNameMatches, items, priceRecords, shopSnapshots } from './schema.js';
 
 // The item list, loaded once: 7,000+ names are matched against on every save.
 let catalog: Catalog | null = null;
-// Names that matched nothing, so the next save doesn't redo the fuzzy search for them.
-const unmatchable = new Set<string>();
+// What each scanned name matched, null for nothing: every saved frame asks about every row,
+// and a fuzzy search compares a name with the whole list.
+const nameMatches = new Map<string, NameMatch | null>();
 
 async function getCatalog(): Promise<Catalog | null> {
   if (!catalog) {
@@ -25,7 +26,24 @@ async function getCatalog(): Promise<Catalog | null> {
 // Call after the items table changes, so matching uses the new list.
 export function forgetCatalog(): void {
   catalog = null;
-  unmatchable.clear();
+  nameMatches.clear();
+}
+
+function matchOnce(name: string, truncated: boolean, current: Catalog): NameMatch | null {
+  let match = nameMatches.get(name);
+  if (match === undefined) {
+    match = matchName(name, truncated, current);
+    nameMatches.set(name, match);
+  }
+  return match;
+}
+
+// For telling listings apart when saving. A name ending in "..." counts as cut off whatever
+// its flag says, so the name alone gives the same answer as matchNewNames.
+export async function getItemOf(): Promise<ItemOf> {
+  const current = await getCatalog();
+  if (!current) return () => null; // not imported yet: names go by their text
+  return (name) => matchOnce(name, false, current)?.itemId ?? null;
 }
 
 // Matches every scanned name that has no match yet. Returns how many it matched.
@@ -47,10 +65,8 @@ export async function matchNewNames(): Promise<number> {
 
   const matches = [];
   for (const { name, truncated } of unmatched) {
-    if (unmatchable.has(name)) continue;
-    const match = matchName(name, truncated, current);
+    const match = matchOnce(name, truncated, current);
     if (match) matches.push({ nameRaw: name, ...match });
-    else unmatchable.add(name);
   }
 
   // Another save may have matched the same name a moment ago: keep whichever came first.
