@@ -1,6 +1,6 @@
 # Plan: scan your inventory and storage
 
-Written 2026-11-01. Steps 1 to 4 are done (2026-11-04): see
+Written 2026-11-01. Steps 1 to 4 are done, and the parts of step 5 that don't need the scan (2026-11-04): see
 [Exactness test](#exactness-test-2026-11-03) and
 [On the inventory](#on-the-inventory-2026-11-04). The scan notices the windows and their tabs and says so in its log, but doesn't read slots yet.
 
@@ -146,19 +146,23 @@ Tested on the tooltips in the two captures, with the app's own OCR steps.
 
 - **Titles read well.** In the inventory window, `findTooltip` found the box and all the titles
   matched the right name, most of them exactly.
-- **Scrolls work against their icon's group.** Earring LUK Intermediate, Cape Weapon Def. Lesser
-  and Two-handed Sword Attack Intermediate all won clearly, in 6 of 6 frames. Only 3 different
-  scrolls, so that's a small sample. The closest was Two-handed against One-Handed, 5 edits to 7.
+- **Scrolls work against their icon's group, with one exception.** `nameInTitle` names Earring LUK
+  Intermediate and Cape Weapon Def. Lesser from what OCR read in storage. Only a few scrolls
+  so far, so it's a small sample.
+- **The exception:** in storage the cursor always hides the title's first letter, and for Two-handed
+  against One-Handed that's the letter that decides. So that scroll gets no answer there. In the
+  inventory the box opens further from the cursor and titles read whole.
 - **The cursor hides the title's first letter** and adds noise there (`W:arring`). That's why the
   title is compared at the end of the name too, and why ties must count as no answer: with a
   worse crop, Earring LUK and Overall Armor LUK tied, and only the sort order picked one.
-- **`findTooltip` needs work for storage.** The box is see-through, and the bright strip between
-  the two grids stops its edge walk, so the title gets cut off. For the test, walking left below
-  the cursor until 8 bright pixels in a row worked, but that was a throwaway version. The box
-  also needs its right edge found past the window, where long titles run.
-- **The box sits at a different distance from the cursor per window:** about 27 px below it in
-  the inventory, about 5 px in storage. Worked out by hand from a dozen tooltips, so measure it
-  properly when building this.
+- **`findSlotTooltip` replaces `findTooltip` here.** The box is see-through, and the bright strip
+  between storage's grids stops the shop's edge walk. So this one walks left below the cursor
+  until 8 bright pixels in a row, and ends the title at the last white letter instead of at the
+  box's edge, which can't be seen over the game world. Its left edge is sometimes a few px off.
+- **The box sits at a different distance per window:** 24–44 px below the hovered slot's top in the
+  inventory, 16–28 px in storage. That's about a row of spread, so `hoveredSlots` gives a few
+  candidates and the title decides, as in the shop. If two neighbouring slots hold the same kind of
+  scroll and both fit, there's no answer.
 
 ## Reading the numbers, 2026-11-04
 
@@ -230,7 +234,9 @@ position then.
    yet in a live scan. Measure what those searches cost a look.
 4. Icon matching and quantity reading. Done: `electron/icon-matching.ts` and
    `electron/digits.ts`, tested on the fixtures.
-5. Tooltips name the shared-icon slots, with tests on the tooltip fixtures.
+5. Tooltips name the shared-icon slots. Done: `src/slot-tooltip.ts` finds the box and the slots it
+   could belong to, `electron/tooltip-name.ts` picks the name. Not wired in yet: reading the title
+   with OCR, and remembering a name until the slot's pixels change, need step 6's slots.
 6. The tables and an Inventory screen.
 7. Later: **sell list.** Items you have, each with its lowest asking price, Low data mark
    ([low-data-plan.md](low-data-plan.md)) and a suggested price. Leave out items that
