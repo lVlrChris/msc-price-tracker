@@ -106,3 +106,27 @@ Seen 2026-11-01 in session 34. **Fixed**, and the fixtures pass.
 Still open: the cursor over the start of the title adds a stray letter or two
 (`"I Topwear DEF Scroll: Greater"`), and an item tagged with its owner's name shows
 that in orange as its first line (`"Jungki's"`).
+
+## Stray characters after a name
+
+Seen 2026-11-04 as `"Two-handed Blunt Weap... |"` in Lookup. **Fixed.**
+
+The name crop ran to x = 61, but `rowIsCovered` checks lines only up to x = 58. A tooltip's
+left edge or the cursor between the two left the row counted as uncovered, and got into
+the crop. That did three things:
+
+- OCR read it as a stray character: mostly `|`, also `:`, `;`, `{`, or a letter or digit
+  (`"Slime Bubble 4"`, `"Leaf p"`).
+- The name no longer matched the listing's clean reading, so one listing was saved twice.
+  A cut-off name also stopped counting as cut off, so it couldn't match an item.
+- The dark pixels made a sold-out row look unsold: `isSoldOut` wants no dark pixel at all.
+
+Names now stop at x = 57 (`ROWS.nameWidth`). The longest name in 4,554 rows ends at 54.
+Prices keep the wider crop: their parser ignores what follows "mesos", and the overlay
+marks use its width. Fixtures: `tooltip-edge-over-sold-rows`, `cursor-sprite-over-sold-row`.
+
+The saved records were cleaned on 2026-11-04 (backup:
+`backups/before-stray-char-cleanup-2026-11-04.dump`). 134 duplicates of a clean record in
+the same visit were excluded, all with `excluded_at = '2026-11-04 00:47:03.603951+00'`, 17
+clean records took over the tooltip's item from their duplicate, and 6 records with no clean
+twin were renamed. `Chery Layered T` was left alone: its `T` belongs to the name.

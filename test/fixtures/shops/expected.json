@@ -915,6 +915,118 @@
         "y": 65
       },
       "sellerOnScreen": "Tzuwie"
+    },
+    "tooltip-edge-over-sold-rows": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "NX + Crates",
+      "seller": "Miri",
+      "coveredSlots": [],
+      "tooltip": {
+        "title": "Yellow Rainbow Sheaks",
+        "slots": [3]
+      },
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Blue Bucket Hat",
+          "bundle": 1,
+          "price": 19000,
+          "soldOut": true
+        },
+        {
+          "slot": 1,
+          "name": "Blue Bucket Hat",
+          "bundle": 1,
+          "price": 19000,
+          "soldOut": true
+        },
+        {
+          "slot": 2,
+          "name": "Reggae Hat",
+          "bundle": 1,
+          "price": 20000,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Yellow Rainbow Sneaks",
+          "bundle": 1,
+          "price": 18000,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Beetle Long Sleeve",
+          "bundle": 1,
+          "price": 17000,
+          "soldOut": true
+        },
+        {
+          "slot": 5,
+          "name": "Purple Dorothy Dress",
+          "bundle": 1,
+          "price": 18000,
+          "soldOut": true
+        }
+      ],
+      "sellerOnScreen": "Niri"
+    },
+    "cursor-sprite-over-sold-row": {
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "Temu",
+      "seller": "Cromi",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Dragon Skin",
+          "bundle": 1,
+          "price": 350,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Dragon Skin",
+          "bundle": 1,
+          "price": 350,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Dragon Skin",
+          "bundle": 1,
+          "price": 350,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Dragon Skin",
+          "bundle": 1,
+          "price": 350,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Yellow Icarus Cape",
+          "bundle": 1,
+          "price": 20000,
+          "soldOut": true
+        },
+        {
+          "slot": 5,
+          "name": "Adamantium Knuckle",
+          "bundle": 1,
+          "price": 25000,
+          "soldOut": true
+        }
+      ]
     }
   }
 }

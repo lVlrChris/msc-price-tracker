@@ -6,6 +6,11 @@ import type { Region } from '../shared/types.js';
 export const ROWS = {
   textX: -96, // text starts right of the item icon
   textWidth: 158,
+  // Ends at x = 57. The longest name ends at 54, and this must stay inside what
+  // rowIsCovered checks (up to 58): a tooltip's edge or the cursor just past that isn't
+  // seen as covering the row, so in the crop it reads as a stray "|" on the name, and its
+  // dark pixels make a sold-out row look unsold.
+  nameWidth: 154,
   nameY: 99,
   priceY: 116,
   lineHeight: 15,
@@ -21,7 +26,7 @@ export function nameLine(slot: number): Region {
   return {
     x: ROWS.textX,
     y: ROWS.nameY + slot * ROWS.pitch,
-    width: ROWS.textWidth,
+    width: ROWS.nameWidth,
     height: ROWS.lineHeight,
   };
 }
