@@ -32,8 +32,8 @@ Captures give image pixels; the overlay needs screen positions. Measured with a 
 
 ## What it shows
 
-Only what needs a look (chosen 2026-11-03): nothing on rows read fine, ⚠ on an unsure
-reading, and the deals: the cheap arrow and the watched bell. Covered rows get no mark: you
+Only what needs a look (chosen 2026-11-03): nothing on rows read fine, a question mark on an
+unsure reading (a shaky price, or a name with no item known yet), and the deals: the cheap arrow and the watched bell. Covered rows get no mark: you
 can see the tooltip or cursor over them yourself, and they're read once it moves.
 
 The overlay hides when the game is minimised, not in front (another window covers it, so

@@ -208,6 +208,7 @@ export async function readShop(frame: NativeImage, origin: Point): Promise<ShopR
       price: parsed?.price ?? null,
       rawPrice: priceLineText.text,
       confidence: Math.round(Math.min(name.confidence, priceLineText.confidence)),
+      priceConfidence: Math.round(priceLineText.confidence),
     });
   }
 

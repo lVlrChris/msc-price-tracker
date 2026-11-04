@@ -4,7 +4,7 @@ import { rememberBounds, savedWindow } from './window-bounds.js';
 // The scan panel: its own narrow window that sits beside the game while you scan.
 // It opens where you last put it; the first time, at the right of the screen.
 
-const DEFAULT_WIDTH = 360;
+const DEFAULT_WIDTH = 440;
 const DEFAULT_HEIGHT = 780;
 
 let panel: BrowserWindow | null = null;

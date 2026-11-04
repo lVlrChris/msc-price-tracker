@@ -84,7 +84,7 @@ html.overlay-page body {
 }
 
 /* A badge: a 20px Cocoa Deep disc with one mark, so it reads on MapleStory's pale shop
-   window without a colour of its own. Same marks and colours as the scan panel's rows. */
+   window without a colour of its own. Same colours as the scan panel's rows. */
 .overlay-badge {
   flex: none;
   display: grid;

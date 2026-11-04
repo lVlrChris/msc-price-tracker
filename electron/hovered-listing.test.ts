@@ -12,6 +12,7 @@ function row(slot: number, name: string, price = 50000): ShopRow {
     price,
     rawPrice: `1 for ${price} mesos`,
     confidence: 90,
+    priceConfidence: 90,
   };
 }
 

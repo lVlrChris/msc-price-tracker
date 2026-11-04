@@ -110,6 +110,7 @@ export type ShopRow = {
   price: number | null; // null when the price line couldn't be parsed
   rawPrice: string; // exactly what OCR read, kept for checking mistakes
   confidence: number; // OCR's own 0-100 score, the lower of the two lines
+  priceConfidence: number; // the price line's score alone
 };
 
 export type ShopReading = {

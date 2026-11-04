@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { OverlayMarkKind, PlacedMark } from '../shared/types';
-import { BellIcon, WarningIcon } from './icons';
+import { BellIcon, QuestionIcon } from './icons';
 import { VerdictMark } from './VerdictMark';
 
 // The overlay window over the game (docs/overlay-plan.md): transparent and click-through,
@@ -37,12 +37,12 @@ export function Overlay() {
   );
 }
 
-// The same marks as the scan panel's rows, each on a dark disc so it reads on the game's
-// pale shop window.
+// The scan panel's marks, with a question for an unsure reading, each on a dark disc so it
+// reads on the game's pale shop window.
 function Badge({ kind }: { kind: OverlayMarkKind }) {
   return (
     <span className={`overlay-badge ${kind}`}>
-      {kind === 'unsure' ? <WarningIcon size={14} /> : null}
+      {kind === 'unsure' ? <QuestionIcon size={14} /> : null}
       {kind === 'cheap' ? <VerdictMark verdict="cheap" label="Cheap" /> : null}
       {kind === 'watched' || kind === 'target' ? <BellIcon size={14} filled /> : null}
     </span>

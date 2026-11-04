@@ -46,6 +46,16 @@ export function WarningIcon(props: IconProps) {
   );
 }
 
+// The overlay's unsure reading: the app is asking, so you can hover the row and tell it.
+export function QuestionIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6.75 7.5a3.25 3.25 0 1 1 5.2 2.6c-1.1.8-1.95 1.5-1.95 2.9" />
+      <path d="M10 16.25v.25" />
+    </Svg>
+  );
+}
+
 // Watched items. Outline when off; `filled` (in the text colour) when the item is watched.
 export function BellIcon({ filled = false, ...props }: IconProps & { filled?: boolean }) {
   return (

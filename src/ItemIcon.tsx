@@ -17,6 +17,7 @@ export function ItemIcon({ itemId, large = false }: Props) {
     <span className={large ? 'item-icon item-icon-large' : 'item-icon'} aria-hidden="true">
       {show ? (
         <img
+          key={itemId}
           src={`item-icon://item/${itemId}`}
           alt=""
           draggable={false}

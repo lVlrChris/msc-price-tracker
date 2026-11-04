@@ -1208,7 +1208,7 @@ td > button {
   color: var(--ink);
 }
 
-/* ---------- Scan panel (its own window, ~360px) ---------- */
+/* ---------- Scan panel (its own window, ~440px) ---------- */
 
 .scan-panel {
   height: 100vh;
@@ -1355,14 +1355,20 @@ td > button {
 
 .scan-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: 22px 36px minmax(0, 1fr) auto;
   grid-template-areas:
-    'mark name open'
-    '. watch watch'
-    '. note note'
-    '. price price';
+    'mark icon name open'
+    '. icon watch watch'
+    '. icon note note'
+    '. icon price price';
   column-gap: 0.4rem;
   padding: 0.45rem;
+}
+
+/* Beside the row's two lines, so the picture costs no height. */
+.scan-row .item-icon {
+  grid-area: icon;
+  margin-right: 0.2rem;
 }
 
 .scan-row + .scan-row {
@@ -1407,7 +1413,8 @@ td > button {
   color: var(--warn);
 }
 
-.scan-row.covered .mark {
+.scan-row.covered .mark,
+.scan-row.held .mark {
   color: var(--muted);
 }
 
@@ -1491,7 +1498,8 @@ td > button {
   color: var(--muted);
 }
 
-.scan-shop.stale .meso-glyph {
+.scan-shop.stale .meso-glyph,
+.scan-shop.stale .item-icon img {
   filter: grayscale(1);
   opacity: 0.55;
 }
