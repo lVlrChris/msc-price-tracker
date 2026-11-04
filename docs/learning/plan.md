@@ -43,26 +43,26 @@ R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
 
 ## React
 
-| ID  | Topic                                          | Status      | Needs   | In your code                          | Lesson           |
-| --- | ---------------------------------------------- | ----------- | ------- | ------------------------------------- | ---------------- |
-| R1  | Components, JSX and conditional rendering      | done        |         | `src/SessionsPanel.tsx`               | Chat, 2026-10-25 |
-| R2  | useState: memory that redraws                  | done        | R1      | `src/Overlay.tsx`                     | Chat, 2026-10-25 |
-| R3  | Props: data down, events up                    | done        | R2      | `src/RegionSelector.tsx`              | Chat, Lesson 6   |
-| R4  | Lifting state up                               | done        | R3      | `src/LookupView.tsx`                  | Chat, 2026-11-01 |
-| R5  | Controlled inputs                              | done        | R2      | `src/ItemCard.tsx`                    | Chat, 2026-10-26 |
-| R6  | useRef: values that survive a redraw           | done        | R2      | `src/ScanPanel.tsx`                   | Chat, Lesson 12  |
-| R7  | Stale closures and functional updates          | done        | R6      | `src/ScanPanel.tsx`                   | Chat, Lesson 12  |
-| R8  | Lists and keys                                 | not started | R1      | `src/Overlay.tsx`                     |                  |
-| R9  | useEffect: when it runs, dependencies, cleanup | not started | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx` |                  |
-| R10 | StrictMode: why effects run twice in dev       | not started | R9      | `src/main.tsx`                        |                  |
-| R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                   |                  |
-| R12 | Custom hooks                                   | not started | R9      | `src/PriceChart.tsx` (`useWidth`)     |                  |
-| R13 | useMemo and useCallback                        | not started | R9      | `src/PriceChart.tsx`, `src/App.tsx`   |                  |
-| R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                   |                  |
-| R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                   |                  |
-| R16 | useReducer                                     | not started | R2      | Not in the code yet                   |                  |
+| ID  | Topic                                          | Status      | Needs   | In your code                           | Lesson                         |
+| --- | ---------------------------------------------- | ----------- | ------- | -------------------------------------- | ------------------------------ |
+| R1  | Components, JSX and conditional rendering      | done        |         | `src/SessionsPanel.tsx`                | Chat, 2026-10-25               |
+| R2  | useState: memory that redraws                  | done        | R1      | `src/Overlay.tsx`                      | Chat, 2026-10-25               |
+| R3  | Props: data down, events up                    | done        | R2      | `src/RegionSelector.tsx`               | Chat, Lesson 6                 |
+| R4  | Lifting state up                               | done        | R3      | `src/LookupView.tsx`                   | Chat, 2026-11-01               |
+| R5  | Controlled inputs                              | done        | R2      | `src/ItemCard.tsx`                     | Chat, 2026-10-26               |
+| R6  | useRef: values that survive a redraw           | done        | R2      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
+| R7  | Stale closures and functional updates          | done        | R6      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
+| R8  | Lists and keys                                 | done        | R1      | `src/Overlay.tsx`, `src/ScanPanel.tsx` | [Lesson](r8-lists-and-keys.md) |
+| R9  | useEffect: when it runs, dependencies, cleanup | not started | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx`  |                                |
+| R10 | StrictMode: why effects run twice in dev       | not started | R9      | `src/main.tsx`                         |                                |
+| R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                    |                                |
+| R12 | Custom hooks                                   | not started | R9      | `src/PriceChart.tsx` (`useWidth`)      |                                |
+| R13 | useMemo and useCallback                        | not started | R9      | `src/PriceChart.tsx`, `src/App.tsx`    |                                |
+| R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                    |                                |
+| R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                    |                                |
+| R16 | useReducer                                     | not started | R2      | Not in the code yet                    |                                |
 
-R8 and R9 came up in passing in Lessons 4 and 12, but never got a lesson of their own.
+R9 came up in passing in Lessons 4 and 12, but never got a lesson of its own.
 
 ## TypeScript
 
@@ -84,16 +84,16 @@ Advanced topics only, since the basics are already comfortable.
 
 ## Testing with Vitest
 
-| ID  | Topic                                         | Status      | Needs  | In your code                               | Lesson          |
-| --- | --------------------------------------------- | ----------- | ------ | ------------------------------------------ | --------------- |
-| V1  | Test anatomy: describe, it, expect            | done        |        | `electron/listings.test.ts`                | Chat, Lesson 15 |
-| V2  | One test, many inputs: `it.each`              | done        | V1     | `electron/pixels.test.ts`                  | Chat, Lesson 16 |
-| V3  | Fixtures                                      | done        | V1     | `test/fixtures/`                           | Chat, Lesson 16 |
-| V4  | Unit tests and integration tests              | done        | V1     | `test/ocr-check.mjs`                       | Chat, Lesson 17 |
-| V5  | What to test: keeping logic out of components | not started | V1, R1 | `src/verdict.ts`, `src/watchlist-order.ts` |                 |
-| V6  | Writing the test first                        | not started | V1     | `electron/watch-match.test.ts`             |                 |
-| V7  | Fakes and mocks: `vi.fn`, `vi.mock`           | not started | V1     | `electron/item-icons.test.ts`              |                 |
-| V8  | Testing React components                      | not started | V5, R9 | Not in the code yet                        |                 |
+| ID  | Topic                                         | Status      | Needs  | In your code                           | Lesson                                          |
+| --- | --------------------------------------------- | ----------- | ------ | -------------------------------------- | ----------------------------------------------- |
+| V1  | Test anatomy: describe, it, expect            | done        |        | `electron/listings.test.ts`            | Chat, Lesson 15                                 |
+| V2  | One test, many inputs: `it.each`              | done        | V1     | `electron/pixels.test.ts`              | Chat, Lesson 16                                 |
+| V3  | Fixtures                                      | done        | V1     | `test/fixtures/`                       | Chat, Lesson 16                                 |
+| V4  | Unit tests and integration tests              | done        | V1     | `test/ocr-check.mjs`                   | Chat, Lesson 17                                 |
+| V5  | What to test: keeping logic out of components | done        | V1, R1 | `src/verdict.ts`, `src/slot-memory.ts` | [Lesson](v5-keeping-logic-out-of-components.md) |
+| V6  | Writing the test first                        | not started | V1     | `electron/watch-match.test.ts`         |                                                 |
+| V7  | Fakes and mocks: `vi.fn`, `vi.mock`           | not started | V1     | `electron/item-icons.test.ts`          |                                                 |
+| V8  | Testing React components                      | not started | V5, R9 | Not in the code yet                    |                                                 |
 
 ## Vite and build tooling
 
