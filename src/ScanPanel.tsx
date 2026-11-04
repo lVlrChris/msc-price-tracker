@@ -26,6 +26,7 @@ import { MesoGlyph } from './MesoGlyph';
 import { isUnsure } from './ocr-confidence';
 import { isFade } from './place-reading';
 import { createPlaceWatcher } from './place-watcher';
+import { createGridWatcher, windowChanges } from './grid-watcher';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
 import { coveredRows, rememberRows, type SlotMemory } from './slot-memory';
 import { SoldCoin } from './SoldCoin';
@@ -265,14 +266,24 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     }
     if (!place.fadedFrom) saidChannel = place.channel;
   });
-  // Where you are is extra: failing to read it mustn't stop the scan.
+  const grids = createGridWatcher((windows, before) => {
+    for (const line of windowChanges(before, windows)) ui.addLog(line);
+  });
+  // Where you are and what's open are extra: failing to read them mustn't stop the scan.
   let placeFailed = false;
+  let gridsFailed = false;
   const lookAround = async (pixels: ImageData, shopOpen: boolean) => {
     try {
       await watcher.look(pixels, shopOpen);
     } catch (err) {
       if (!placeFailed) ui.addLog(`Couldn't read the map: ${errorText(err)}`, 'warn');
       placeFailed = true;
+    }
+    try {
+      await grids.look(pixels, shopOpen);
+    } catch (err) {
+      if (!gridsFailed) ui.addLog(`Couldn't look for the inventory: ${errorText(err)}`, 'warn');
+      gridsFailed = true;
     }
   };
 

@@ -1,8 +1,8 @@
 # Plan: scan your inventory and storage
 
-Written 2026-11-01. Steps 1, 2 and 4 are done (2026-11-04): see
+Written 2026-11-01. Steps 1 to 4 are done (2026-11-04): see
 [Exactness test](#exactness-test-2026-11-03) and
-[On the inventory](#on-the-inventory-2026-11-04). The scan doesn't use the matcher or the digit reader yet.
+[On the inventory](#on-the-inventory-2026-11-04). The scan notices the windows and their tabs and says so in its log, but doesn't read slots yet.
 
 **Scope:** the Equip, Use, Set Up and Etc tabs, and storage. The Cash and Deco tabs are left out
 (decided 2026-11-04): they aren't important.
@@ -20,7 +20,8 @@ Read-only, like shop scanning: you open the windows, switch tabs and scroll; the
 From screenshots on 2026-11-01 and stream frames on 2026-11-04:
 
 - **Inventory:** tabs Equip, Use, Set Up, Etc, Cash, Deco. A grid of 5 columns by 6 rows with a
-  scrollbar. Mesos at the bottom. The open tab is pink, and fades in when you switch.
+  scrollbar. Mesos at the bottom. The open tab is pink, and stays pale pink while you work in
+  another of the game's windows, such as storage.
 - **Storage:** two grids side by side, 5 columns by 6 rows each. On the left the storage itself
   (one "All" tab), on the right your inventory (tabs Equip, Use, Set up, Etc; no Cash or Deco).
 - **Slots** repeat every 36 px across and 34 px down, in both windows. The empty slot colour is
@@ -175,6 +176,24 @@ icon's art. A stack of 800 looks like 808 by eye for that reason.
   the cursor moves off, because the slot's pixels change and it's read again. Shop rows have
   `rowIsCovered`, which stock-sales needs, because a shorter number there would invent a sale.
 
+## Windows on top of each other, 2026-11-04
+
+You can drag the inventory over storage, or the other way round
+(`test/fixtures/inventory/overlap-*`).
+
+- **Inventory on top of storage:** both windows are found, but storage's slots underneath show
+  the inventory's items. Reading them would put those items in storage.
+- **Storage on top of the inventory:** the inventory's title is hidden, so it counts as closed,
+  and nothing of it is read. That's safe. With its title showing, its lower rows could still be
+  covered.
+- **The rule for step 6:** don't read a slot that touches the other window's rectangle, whichever
+  is on top, and keep what that slot held. Working out which one is on top isn't worth it: moving
+  a window away makes every slot readable again.
+- **A covered slot isn't an empty slot.** Only a slot that was really seen empty may clear what it
+  held. Unknown keeps the old reading too.
+- **The cursor on ORGANIZE ITEM** scores 0.87, below the threshold, so storage can count as closed
+  for a moment. Nothing is read meanwhile, so it costs nothing but a line in the log.
+
 ## Whose inventory
 
 The inventory window doesn't say which character it belongs to. For now there's one character
@@ -205,8 +224,10 @@ position then.
    with.
 2. The exactness test from step 1 of matching. Done, see above.
 3. Detect the inventory and storage windows in the scan loop next to the shop, and which tab is
-   open. Find them by their title bar and buttons in each look, near the last spot as the shop
-   does, because they get dragged. No calibration.
+   open. Done: `src/grid-watcher.ts` and `src/inventory-window.ts`. It finds the inventory by its
+   title and storage by its ORGANIZE ITEM button, near the last spot, and searches the whole frame
+   every 5 s for a window that isn't open, but never with a shop open. Tested on stream frames, not
+   yet in a live scan. Measure what those searches cost a look.
 4. Icon matching and quantity reading. Done: `electron/icon-matching.ts` and
    `electron/digits.ts`, tested on the fixtures.
 5. Tooltips name the shared-icon slots, with tests on the tooltip fixtures.

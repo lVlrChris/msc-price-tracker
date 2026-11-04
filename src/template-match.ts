@@ -1,8 +1,11 @@
 import type { Mat } from '@techstark/opencv-js';
 import type { Point, Region, ShopMatch, ShopTemplate } from '../shared/types';
+import inventoryTitleUrl from './assets/inventory-title.png';
 import minimapTitleUrl from './assets/minimap-title.png';
 import shopButtonsUrl from './assets/shop-buttons.png';
+import storageOrganizeUrl from './assets/storage-organize.png';
 import { clipRegion, cropImage, cropPixels, loadImageData } from './image';
+import type { WindowKind } from './inventory-window';
 import { loadOpenCv } from './opencv';
 
 // Measured on real frames: the shop matches at 1.000, frames without a shop
@@ -124,22 +127,55 @@ export async function findShop(
   return shopMatch(template, score, at);
 }
 
-let minimapTitle: Promise<ImageData> | null = null;
+// Bundled images, decoded once each.
+const decoded = new Map<string, Promise<ImageData>>();
 
-// Finds the minimap by the label in its title bar, the same at every width. Measured on real
-// frames: 1.000 with the minimap, 0.495 without. Around `near` only, unless `wholeFrame`
-// allows the slow search: a hidden minimap would otherwise cost one on every look.
-export async function findMinimap(
+function bundledImage(url: string): Promise<ImageData> {
+  let image = decoded.get(url);
+  if (!image) {
+    image = loadImageData(url);
+    decoded.set(url, image);
+  }
+  return image;
+}
+
+// Finds a bundled image. Around `near` only, unless `wholeFrame` allows the slow search: a
+// hidden window would otherwise cost one on every look.
+async function findImage(
+  url: string,
   frame: ImageData,
   near: Point | null,
   wholeFrame: boolean,
 ): Promise<Point | null> {
-  const title = await (minimapTitle ??= loadImageData(minimapTitleUrl));
-  const nearby = near ? await locateNear(frame, title, near) : null;
+  const image = await bundledImage(url);
+  const nearby = near ? await locateNear(frame, image, near) : null;
   if (nearby) return nearby.at;
   if (!wholeFrame) return null;
-  const { score, at } = await locate(frame, title);
+  const { score, at } = await locate(frame, image);
   return score >= MATCH_THRESHOLD ? at : null;
+}
+
+// Finds the minimap by the label in its title bar, the same at every width. Measured on real
+// frames: 1.000 with the minimap, 0.495 without.
+export function findMinimap(
+  frame: ImageData,
+  near: Point | null,
+  wholeFrame: boolean,
+): Promise<Point | null> {
+  return findImage(minimapTitleUrl, frame, near, wholeFrame);
+}
+
+// Finds the item inventory by its title, storage by its ORGANIZE ITEM button. Measured on real
+// frames: at least 0.95 with the window, at most 0.79 and 0.46 without. The cursor partly over
+// the button gives 0.87, a miss, which only costs a moment of not reading storage.
+export function findWindowAnchor(
+  kind: WindowKind,
+  frame: ImageData,
+  near: Point | null,
+  wholeFrame: boolean,
+): Promise<Point | null> {
+  const url = kind === 'inventory' ? inventoryTitleUrl : storageOrganizeUrl;
+  return findImage(url, frame, near, wholeFrame);
 }
 
 function shopMatch(template: ShopTemplate, score: number, at: Point): ShopMatch {
