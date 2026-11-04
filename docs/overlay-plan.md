@@ -58,8 +58,18 @@ marks would land on that window), or no shop is open.
    same table OCR reads by), and the overlay draws 20px dark badges at each line's right end
    (DESIGN.md, Overlay). Checked end to end on a stand-in window showing a shop fixture: the
    cheap, at-target and watched badges land on their rows.
-4. **Later: calibration through the overlay** (wireframe setup step 2): drag the boxes on the
-   game itself. The overlay then takes the mouse only while calibrating.
+4. **Parked (2026-11-03, not important for now): calibration through the overlay** (wireframe
+   setup step 2): drag the boxes at the game's real size instead of on the shrunken capture in
+   setup. Nothing is built. The idea, if it comes back:
+   - Show an opaque still of the capture exactly over the game, not a see-through overlay on
+     the live game. The anchor box is dragged over BUY ITEM and LEAVE STORE, so a click leaking
+     through would reach the game. A still also works with the main window over the game, and
+     the shop can close while you draw, since the boxes are cut from that same frame.
+   - The overlay then takes the mouse only while drawing, and stays unfocusable. Reuse
+     `RegionSelector` filling the window, placed at the capture's rectangle.
+   - A "Draw on the game" button in setup; the overlay has its own Cancel, because it can
+     cover the main window. Drawing on the capture in setup stays as the fallback.
+   - Close the overlay when the main window closes, or it keeps the app running.
 
 ## Open questions
 

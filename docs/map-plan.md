@@ -1,7 +1,8 @@
 # Plan: record the map a shop is in
 
-Written 2026-11-01, built 2026-11-03. Checked on real frames of the Free Market Entrance and
-rooms 3 and 10. Not yet checked in play: see "Still to check".
+Written 2026-11-01, built 2026-11-03. Works in play: a real scan saved a shop's map and
+channel, and changing channel from the list was picked up without opening it again (confirmed
+2026-11-03). A few cases are still open: see "Still to check".
 
 ## The idea
 
@@ -90,14 +91,9 @@ What wasn't known when a visit started is filled in when the same shop is saved 
 
 The fixtures in `test/fixtures/location` can't show these, so they need a real scan:
 
-1. **The fade.** Everything about the channel rests on it, and no frame of one was seen.
-   `isFade` expects at least 85% of the window dark, checked 10 times a second with no shop
-   open. If the game's interface stays lit, or the fade is shorter than that, a channel
-   change goes unnoticed and the old channel stays.
-2. **The other minimap sizes** and a hidden minimap: a size that hides the name should give
+1. **The other minimap sizes** and a hidden minimap: a size that hides the name should give
    no map.
-3. **Other room numbers.** Only <3> and <10> were read. If digits get mixed up, the two reads
+2. **Other room numbers.** Only <3> and <10> were read. If digits get mixed up, the two reads
    may not catch it when both misread the same way.
-4. **A cell under the cursor** in the channel list: hovering may change its colour. The dark
-   cell and the selection have also only been seen in screenshots, not in the stream.
-5. **A long map name,** in case it wraps.
+3. **A cell under the cursor** in the channel list: hovering may change its colour.
+4. **A long map name,** in case it wraps.
