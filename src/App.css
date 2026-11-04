@@ -194,7 +194,7 @@ input::placeholder {
 .search {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   height: 56px;
   padding: 0 1.1rem;
   border-radius: 14px;
@@ -207,13 +207,36 @@ input::placeholder {
   border-color: var(--jade);
 }
 
+/* The label holds the icon and the input, so clicking the icon focuses the input. The clear
+   button sits beside it: a label can't hold a second control. */
+.search-field {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .search input {
+  min-width: 0;
   height: 100%;
   border: 0;
   background: transparent;
   padding: 0;
   font-size: 1.15rem;
   outline: none;
+}
+
+/* The negative margin leaves the same 10px around the button on the right as above and below. */
+.search .icon-button {
+  flex: none;
+  margin-right: -0.5rem;
+}
+
+/* The field is already --panel, which is the usual icon-button hover. */
+.search .icon-button:hover:not(:disabled) {
+  background: var(--panel-hi);
 }
 
 .lookup-list h2 {
@@ -362,6 +385,86 @@ input::placeholder {
 
 .empty-line {
   padding: 0.5rem 0.8rem;
+}
+
+/* Names with no item. Quieter than the item rows on purpose: no icon, no price, regular
+   weight. The evidence and age line up with the item rows' columns above. */
+.unidentified {
+  margin-top: 1.6rem;
+}
+
+.unidentified summary {
+  width: fit-content;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.unidentified > p {
+  margin: 0.35rem 0 0.5rem;
+}
+
+.unidentified-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 4.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+
+.unidentified-row:hover:not(:disabled) {
+  background: var(--panel);
+}
+
+.unidentified-row[aria-current='true'] {
+  background: var(--panel-hi);
+  box-shadow: inset 0 0 0 1px var(--jade);
+}
+
+.unidentified-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Replaces the figures on the card of a name with no item. */
+.name-candidates p {
+  margin: 0.35rem 0 0;
+}
+
+.name-candidates h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.candidate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.candidate-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+
+.candidate-row:hover:not(:disabled) {
+  background: var(--panel-hi);
 }
 
 .notice {
@@ -1711,6 +1814,10 @@ td > button {
 @media (max-width: 1280px) {
   .item-row {
     grid-template-columns: minmax(0, 1fr) 7rem 6.5rem 2.25rem;
+  }
+
+  .unidentified-row {
+    grid-template-columns: minmax(0, 1fr) 6.5rem 2.25rem;
   }
 
   .age-long {

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
-import type { DataSummary, ItemRef, ItemSummary } from '../shared/types';
+import { useEffect, useRef, useState } from 'react';
+import type { DataSummary, ItemRef, ItemSummary, UnidentifiedName } from '../shared/types';
 import { formatAgo, formatAgoShort, formatMesosShort } from './format';
 import { countLabel, headline, sellerLabel, type Headline } from './headline';
-import { SearchIcon, WarningIcon } from './icons';
+import { CloseIcon, SearchIcon, WarningIcon } from './icons';
 import { ItemCard } from './ItemCard';
 import { ItemIcon } from './ItemIcon';
 import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
+import { UnidentifiedList } from './UnidentifiedList';
 import { WatchedMark } from './WatchButton';
 
 const SEARCH_DELAY_MS = 200;
@@ -24,12 +25,14 @@ type Props = {
 export function LookupView({ initialItem, onScan }: Props) {
   const [search, setSearch] = useState(initialItem?.name ?? '');
   const [items, setItems] = useState<ItemSummary[] | null>(null);
+  const [unidentified, setUnidentified] = useState<UnidentifiedName[]>([]);
   const [selected, setSelected] = useState<ItemRef | null>(initialItem);
   const [summary, setSummary] = useState<DataSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The ids of watched items. Kept here, not in the card, so the list's marks and the
   // card's button always agree.
   const [watchedIds, setWatchedIds] = useState<Set<number>>(new Set());
+  const searchInput = useRef<HTMLInputElement>(null);
 
   const isWatched = (item: ItemRef) => item.itemId !== null && watchedIds.has(item.itemId);
 
@@ -78,15 +81,17 @@ export function LookupView({ initialItem, onScan }: Props) {
   useEffect(() => {
     let current = true;
     const timer = setTimeout(() => {
-      window.shellApi
-        .listItems(search.trim() || null)
-        .then((result) => {
+      const query = search.trim() || null;
+      Promise.all([window.shellApi.listItems(query), window.shellApi.listUnidentified(query)])
+        .then(([result, names]) => {
           if (!current) return;
           setItems(result);
+          setUnidentified(names);
           setError(null);
-          // Keep the selection while it's still in the list; otherwise show the first item.
+          // Keep the selection while it's still listed; otherwise show the first item.
+          const listed = [...result, ...names];
           setSelected((prev) =>
-            prev && result.some((i) => itemKey(i) === itemKey(prev)) ? prev : (result[0] ?? null),
+            prev && listed.some((i) => itemKey(i) === itemKey(prev)) ? prev : (listed[0] ?? null),
           );
         })
         .catch((err) => {
@@ -99,6 +104,12 @@ export function LookupView({ initialItem, onScan }: Props) {
     };
   }, [search]);
 
+  // The focus goes back to the input: the button is about to vanish, and you'll likely type next.
+  const clearSearch = () => {
+    setSearch('');
+    searchInput.current?.focus();
+  };
+
   const searching = search.trim() !== '';
   const noDataYet = summary !== null && summary.listings === 0;
 
@@ -106,16 +117,25 @@ export function LookupView({ initialItem, onScan }: Props) {
     <div className="lookup-page">
       <div className="lookup">
         <section className="lookup-list" aria-label="Items">
-          <label className="search">
-            <SearchIcon size={20} />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search an item…"
-              aria-label="Search an item"
-              autoFocus
-            />
-          </label>
+          <div className="search">
+            <label className="search-field">
+              <SearchIcon size={20} />
+              <input
+                ref={searchInput}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search an item…"
+                aria-label="Search an item"
+                autoFocus
+              />
+            </label>
+            {search !== '' ? (
+              <button className="icon-button" title="Clear search" onClick={clearSearch}>
+                <CloseIcon />
+                <span className="sr-only">Clear search</span>
+              </button>
+            ) : null}
+          </div>
 
           {error ? (
             <div className="notice notice-error" role="alert">
@@ -136,9 +156,7 @@ export function LookupView({ initialItem, onScan }: Props) {
               ))}
             </ul>
           ) : items && items.length === 0 ? (
-            <p className="muted-text empty-line">
-              {searching ? 'No item with that name has been scanned yet.' : 'Nothing scanned yet.'}
-            </p>
+            <p className="muted-text empty-line">{emptyText(searching, unidentified.length > 0)}</p>
           ) : items ? (
             <ul className="item-list">
               {items.map((item) => (
@@ -165,6 +183,15 @@ export function LookupView({ initialItem, onScan }: Props) {
               ))}
             </ul>
           ) : null}
+
+          {unidentified.length > 0 ? (
+            <UnidentifiedList
+              names={unidentified}
+              selected={selected}
+              open={searching || items?.length === 0}
+              onSelect={setSelected}
+            />
+          ) : null}
         </section>
 
         <section className="lookup-card" aria-live="polite">
@@ -176,6 +203,7 @@ export function LookupView({ initialItem, onScan }: Props) {
               item={selected}
               watched={isWatched(selected)}
               onToggleWatch={() => toggleWatch(selected)}
+              onOpenItem={setSelected}
             />
           ) : null}
         </section>
@@ -200,6 +228,15 @@ export function LookupView({ initialItem, onScan }: Props) {
       </footer>
     </div>
   );
+}
+
+function emptyText(searching: boolean, unidentified: boolean): string {
+  if (searching) {
+    return unidentified
+      ? 'No identified item with that name.'
+      : 'No item with that name has been scanned yet.';
+  }
+  return unidentified ? 'Nothing identified yet.' : 'Nothing scanned yet.';
 }
 
 // The list row's price and evidence columns, for the figure the item leads with. A

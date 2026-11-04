@@ -285,7 +285,7 @@ Quiet, warm and tactile; only one shouts.
 
 ### Inputs / Fields
 
-- **Search:** the hero control. 56px tall, 14px radius, Roasted Panel with a Hairline border, a 20px search icon in Latte, input text at 1.15rem. On focus-within the whole field's border turns Jade.
+- **Search:** the hero control. 56px tall, 14px radius, Roasted Panel with a Hairline border, a 20px search icon in Latte, input text at 1.15rem. On focus-within the whole field's border turns Jade. Once anything is typed, a Latte close icon button (the default 36px icon button, hovering to Roasted Panel Raised) sits at the right with 10px around it; it clears the search and puts the focus back in the input.
 - **Plain inputs:** Cocoa Deep well, Hairline Strong border, 10px radius, Latte placeholders.
 
 ### Item Rows
@@ -298,6 +298,14 @@ Quiet, warm and tactile; only one shouts.
 - **Nothing this week:** the last known price goes out of live colour (Latte price, greyed drop) and the evidence reads "none this week".
 - **Loading:** 48px Roasted Panel skeleton tiles at 60% opacity.
 - **Watched:** a 14px filled bell in Latte right after the name, outside its ellipsis so it stays visible on a cut-off name; screen readers hear "Watched". It has no colour of its own (every colour already has a job): the bell's shape carries the meaning.
+
+### Unidentified Names
+
+Listings whose name resolves to no item. They aren't items, so they stay out of the item rows and carry no price: a cut-off name's listings can be several different items, and a median across them would be a wrong number that looks right.
+
+- **Section:** a closed disclosure below the list ("Unidentified 7": 650 Cream Ink, the count in Latte), opening by itself while searching. A Latte line says what these are.
+- **Rows:** quieter than item rows on purpose: no icon well, no price, the name at 400 in Cream Ink, then "4 possible" (or "no match") and the age in Latte, lined up with the item rows' evidence and age columns. Hover and selection as for item rows.
+- **Card:** the name without an icon, the Low data style mark reading "Not identified", one Latte line saying why and how it gets settled, then "Could be": the items it fits, each a row with its icon that opens that item. No headline price, no facts, no chart, no Watch. The listings table stays: each listing's own price is a real reading.
 
 ### Item Icon
 
