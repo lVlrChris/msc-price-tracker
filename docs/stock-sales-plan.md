@@ -107,7 +107,10 @@ else. Show the quantity next to it ("sold 50").
 
 1. Fixtures: a bundle above 1, two- and three-digit stock, sold-out rows, and the same shop
    before and after a reopen.
-2. Digit reading in `electron/pixels.ts` with tests, plus the `stock` column.
+2. Digit reading: done, in `electron/digits.ts`, built for the inventory and tested on shop rows
+   too. Stock starts at (-135, 120) from the shop's origin, 40 px per row. Still to add: the
+   `stock` column, and only reading rows `rowIsCovered` lets through: a digit that's mostly
+   hidden can read as a shorter number, which would invent a sale.
 3. `stockSale` with tests for every row of the rules table.
 4. The `sales` table, filled when records are saved.
 5. Lookup and item detail use it. Works together with [low-data-plan.md](low-data-plan.md).

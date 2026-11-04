@@ -1,5 +1,5 @@
 {
-  "note": "Item per occupied slot, from the matcher, checked by eye against the icons. item null: the matcher should answer unknown, or, with sharedIcon, one of several items with this exact icon. x and y: the first slot, inside the crop.",
+  "note": "Item and quantity per occupied slot, from the matcher and the digit reader, checked by eye. item null: the matcher should answer unknown, or, with sharedIcon, one of several items with this exact icon. quantity null: no number can be read. x and y: the first slot, inside the crop.",
   "slot": {
     "pitchX": 36,
     "pitchY": 34
@@ -15,142 +15,170 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Bronze Ore"
+              "item": "Bronze Ore",
+              "quantity": 2
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Iron Ore"
+              "item": "Iron Ore",
+              "quantity": 5
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Mithril Ore"
+              "item": "Mithril Ore",
+              "quantity": 15
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Adamantium Ore"
+              "item": "Adamantium Ore",
+              "quantity": 3
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Silver Ore"
+              "item": "Silver Ore",
+              "quantity": 6
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Orihalcon Ore"
+              "item": "Orihalcon Ore",
+              "quantity": 10
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Gold Ore"
+              "item": "Gold Ore",
+              "quantity": 12
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Amethyst Ore"
+              "item": "Amethyst Ore",
+              "quantity": 4
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Emerald Ore"
+              "item": "Emerald Ore",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Opal Ore"
+              "item": "Opal Ore",
+              "quantity": 6
             },
             {
               "row": 2,
               "col": 0,
-              "item": "Sapphire Ore"
+              "item": "Sapphire Ore",
+              "quantity": 3
             },
             {
               "row": 2,
               "col": 1,
-              "item": "Topaz Ore"
+              "item": "Topaz Ore",
+              "quantity": 5
             },
             {
               "row": 2,
               "col": 2,
-              "item": "Diamond Ore"
+              "item": "Diamond Ore",
+              "quantity": 1
             },
             {
               "row": 3,
               "col": 0,
-              "item": "Red Snail Shell"
+              "item": "Red Snail Shell",
+              "quantity": 30
             },
             {
               "row": 3,
               "col": 1,
-              "item": "Tree Branch"
+              "item": "Tree Branch",
+              "quantity": 6
             },
             {
               "row": 3,
               "col": 2,
-              "item": "Pig's Ribbon"
+              "item": "Pig's Ribbon",
+              "quantity": 193
             },
             {
               "row": 3,
               "col": 3,
-              "item": "Leaf"
+              "item": "Leaf",
+              "quantity": 66
             },
             {
               "row": 3,
               "col": 4,
-              "item": "Garnet Ore"
+              "item": "Garnet Ore",
+              "quantity": 1
             },
             {
               "row": 4,
               "col": 0,
-              "item": "Firewood"
+              "item": "Firewood",
+              "quantity": 56
             },
             {
               "row": 4,
               "col": 1,
-              "item": "Horny Mushroom Cap"
+              "item": "Horny Mushroom Cap",
+              "quantity": 11
             },
             {
               "row": 4,
               "col": 2,
-              "item": "Wild Boar Tooth"
+              "item": "Wild Boar Tooth",
+              "quantity": 84
             },
             {
               "row": 4,
               "col": 3,
-              "item": "Leather"
+              "item": "Leather",
+              "quantity": 5
             },
             {
               "row": 4,
               "col": 4,
-              "item": "Animal Fur Bundle"
+              "item": "Animal Fur Bundle",
+              "quantity": 45
             },
             {
               "row": 5,
               "col": 0,
-              "item": "Processed Wood"
+              "item": "Processed Wood",
+              "quantity": 26
             },
             {
               "row": 5,
               "col": 1,
-              "item": "Stiff Feather"
+              "item": "Stiff Feather",
+              "quantity": 61
             },
             {
               "row": 5,
               "col": 2,
-              "item": "Spool of Thread"
+              "item": "Spool of Thread",
+              "quantity": 63
             },
             {
               "row": 5,
               "col": 3,
-              "item": "Stirge Wing"
+              "item": "Stirge Wing",
+              "quantity": 13
             },
             {
               "row": 5,
               "col": 4,
-              "item": "Fragment of Magic"
+              "item": "Fragment of Magic",
+              "quantity": 1
             }
           ]
         }
@@ -166,153 +194,183 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 600
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Arrows for Crossbows"
+              "item": "Arrows for Crossbows",
+              "quantity": 1000
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Red Potion"
+              "item": "Red Potion",
+              "quantity": 7
             },
             {
               "row": 2,
               "col": 0,
-              "item": "Orange Potion"
+              "item": "Orange Potion",
+              "quantity": 2
             },
             {
               "row": 2,
               "col": 1,
-              "item": "Blue Potion"
+              "item": "Blue Potion",
+              "quantity": 43
             },
             {
               "row": 2,
               "col": 2,
-              "item": "Warrior Potion"
+              "item": "Warrior Potion",
+              "quantity": 2
             },
             {
               "row": 2,
               "col": 3,
-              "item": "Lemon"
+              "item": "Lemon",
+              "quantity": 90
             },
             {
               "row": 2,
               "col": 4,
-              "item": "Pet Food"
+              "item": "Pet Food",
+              "quantity": 15
             },
             {
               "row": 3,
               "col": 0,
-              "item": "Return Scroll - Nearest Town"
+              "item": "Return Scroll - Nearest Town",
+              "quantity": 3
             },
             {
               "row": 3,
               "col": 1,
-              "item": "Return Scroll to Ellinia"
+              "item": "Return Scroll to Ellinia",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 2,
-              "item": "Return Scroll to Perion"
+              "item": "Return Scroll to Perion",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 3,
-              "item": "Return Scroll to Henesys"
+              "item": "Return Scroll to Henesys",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 4,
-              "item": "Return Scroll to Kerning City"
+              "item": "Return Scroll to Kerning City",
+              "quantity": 2
             },
             {
               "row": 4,
               "col": 0,
-              "item": "Return Scroll to Sleepywood"
+              "item": "Return Scroll to Sleepywood",
+              "quantity": 2
             },
             {
               "row": 4,
               "col": 1,
-              "item": "Return Scroll - Nearest Town"
+              "item": "Return Scroll - Nearest Town",
+              "quantity": 5
             },
             {
               "row": 4,
               "col": 2,
-              "item": "Lemon"
+              "item": "Lemon",
+              "quantity": 19
             },
             {
               "row": 4,
               "col": 3,
-              "item": "Fried Chicken"
+              "item": "Fried Chicken",
+              "quantity": 21
             },
             {
               "row": 4,
               "col": 4,
-              "item": "Cake"
+              "item": "Cake",
+              "quantity": 20
             },
             {
               "row": 5,
               "col": 0,
-              "item": "Leatherworking Kit"
+              "item": "Leatherworking Kit",
+              "quantity": 1
             },
             {
               "row": 5,
               "col": 1,
-              "item": "White Potion"
+              "item": "White Potion",
+              "quantity": 30
             },
             {
               "row": 5,
               "col": 2,
-              "item": "Companion's Magic Box"
+              "item": "Companion's Magic Box",
+              "quantity": 1
             },
             {
               "row": 5,
               "col": 3,
               "item": null,
-              "sharedIcon": true
+              "sharedIcon": true,
+              "quantity": 1
             },
             {
               "row": 5,
               "col": 4,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             }
           ]
         }
@@ -328,27 +386,32 @@
             {
               "row": 0,
               "col": 0,
-              "item": "The Green Relaxer"
+              "item": "The Green Relaxer",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Oak Window"
+              "item": "Oak Window",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Corked Storage Jar"
+              "item": "Corked Storage Jar",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Oak Barrel"
+              "item": "Oak Barrel",
+              "quantity": 1
             },
             {
               "row": 5,
               "col": 4,
-              "item": null
+              "item": null,
+              "quantity": null
             }
           ]
         }
@@ -364,57 +427,68 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Green Loosecap"
+              "item": "Green Loosecap",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Green Loosecap"
+              "item": "Green Loosecap",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Ribboned Pig Headband"
+              "item": "Ribboned Pig Headband",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Leaf Earrings"
+              "item": "Leaf Earrings",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Grey T-Shirt"
+              "item": "Grey T-Shirt",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Steel Sergeant Kilt"
+              "item": "Steel Sergeant Kilt",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Blue Jewelry Boots"
+              "item": "Blue Jewelry Boots",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Work Gloves"
+              "item": "Work Gloves",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Wooden Buckler"
+              "item": "Wooden Buckler",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Green Winter Hat"
+              "item": "Green Winter Hat",
+              "quantity": 1
             },
             {
               "row": 2,
               "col": 0,
-              "item": null
+              "item": null,
+              "quantity": 1
             }
           ]
         }
@@ -431,89 +505,106 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 1,
               "item": null,
-              "sharedIcon": true
+              "sharedIcon": true,
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 2,
               "item": null,
-              "sharedIcon": true
+              "sharedIcon": true,
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Sap of Ancient Tree"
+              "item": "Sap of Ancient Tree",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Set of Match Cards"
+              "item": "Set of Match Cards",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Slime & Mushroom Omok Set"
+              "item": "Slime & Mushroom Omok Set",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Slime & Pig Omok Set"
+              "item": "Slime & Pig Omok Set",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 2,
-              "item": null
+              "item": null,
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Garnet Ore"
+              "item": "Garnet Ore",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Amethyst Ore"
+              "item": "Amethyst Ore",
+              "quantity": 2
             },
             {
               "row": 2,
               "col": 0,
-              "item": "Adamantium Ore"
+              "item": "Adamantium Ore",
+              "quantity": 1
             },
             {
               "row": 2,
               "col": 1,
-              "item": "Squishy Liquid"
+              "item": "Squishy Liquid",
+              "quantity": 27
             },
             {
               "row": 2,
               "col": 2,
-              "item": "Slime Bubble"
+              "item": "Slime Bubble",
+              "quantity": 4
             },
             {
               "row": 2,
               "col": 3,
-              "item": "Pig's Head"
+              "item": "Pig's Head",
+              "quantity": 18
             },
             {
               "row": 2,
               "col": 4,
-              "item": "Blue Mushroom Cap"
+              "item": "Blue Mushroom Cap",
+              "quantity": 8
             },
             {
               "row": 3,
               "col": 0,
-              "item": "Screw"
+              "item": "Screw",
+              "quantity": 9
             },
             {
               "row": 3,
               "col": 1,
-              "item": "Processed Cloth"
+              "item": "Processed Cloth",
+              "quantity": 5
             }
           ]
         },
@@ -526,57 +617,68 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Green Loosecap"
+              "item": "Green Loosecap",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Green Loosecap"
+              "item": "Green Loosecap",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Ribboned Pig Headband"
+              "item": "Ribboned Pig Headband",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Leaf Earrings"
+              "item": "Leaf Earrings",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Grey T-Shirt"
+              "item": "Grey T-Shirt",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Steel Sergeant Kilt"
+              "item": "Steel Sergeant Kilt",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Blue Jewelry Boots"
+              "item": "Blue Jewelry Boots",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Work Gloves"
+              "item": "Work Gloves",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Wooden Buckler"
+              "item": "Wooden Buckler",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Green Winter Hat"
+              "item": "Green Winter Hat",
+              "quantity": 1
             },
             {
               "row": 2,
               "col": 0,
-              "item": null
+              "item": null,
+              "quantity": 1
             }
           ]
         }
@@ -593,153 +695,183 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 600
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Arrows for Crossbows"
+              "item": "Arrows for Crossbows",
+              "quantity": 1000
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Red Potion"
+              "item": "Red Potion",
+              "quantity": 7
             },
             {
               "row": 2,
               "col": 0,
-              "item": "Orange Potion"
+              "item": "Orange Potion",
+              "quantity": 2
             },
             {
               "row": 2,
               "col": 1,
-              "item": "Blue Potion"
+              "item": "Blue Potion",
+              "quantity": 43
             },
             {
               "row": 2,
               "col": 2,
-              "item": "Warrior Potion"
+              "item": "Warrior Potion",
+              "quantity": 2
             },
             {
               "row": 2,
               "col": 3,
-              "item": "Lemon"
+              "item": "Lemon",
+              "quantity": 90
             },
             {
               "row": 2,
               "col": 4,
-              "item": "Pet Food"
+              "item": "Pet Food",
+              "quantity": 15
             },
             {
               "row": 3,
               "col": 0,
-              "item": "Return Scroll - Nearest Town"
+              "item": "Return Scroll - Nearest Town",
+              "quantity": 3
             },
             {
               "row": 3,
               "col": 1,
-              "item": "Return Scroll to Ellinia"
+              "item": "Return Scroll to Ellinia",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 2,
-              "item": "Return Scroll to Perion"
+              "item": "Return Scroll to Perion",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 3,
-              "item": "Return Scroll to Henesys"
+              "item": "Return Scroll to Henesys",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 4,
-              "item": "Return Scroll to Kerning City"
+              "item": "Return Scroll to Kerning City",
+              "quantity": 2
             },
             {
               "row": 4,
               "col": 0,
-              "item": "Return Scroll to Sleepywood"
+              "item": "Return Scroll to Sleepywood",
+              "quantity": 2
             },
             {
               "row": 4,
               "col": 1,
-              "item": "Return Scroll - Nearest Town"
+              "item": "Return Scroll - Nearest Town",
+              "quantity": 5
             },
             {
               "row": 4,
               "col": 2,
-              "item": "Lemon"
+              "item": "Lemon",
+              "quantity": 19
             },
             {
               "row": 4,
               "col": 3,
-              "item": "Fried Chicken"
+              "item": "Fried Chicken",
+              "quantity": 21
             },
             {
               "row": 4,
               "col": 4,
-              "item": "Cake"
+              "item": "Cake",
+              "quantity": 20
             },
             {
               "row": 5,
               "col": 0,
-              "item": "Leatherworking Kit"
+              "item": "Leatherworking Kit",
+              "quantity": 1
             },
             {
               "row": 5,
               "col": 1,
-              "item": "White Potion"
+              "item": "White Potion",
+              "quantity": 30
             },
             {
               "row": 5,
               "col": 2,
-              "item": null
+              "item": null,
+              "quantity": null
             },
             {
               "row": 5,
               "col": 3,
               "item": null,
-              "sharedIcon": true
+              "sharedIcon": true,
+              "quantity": 1
             },
             {
               "row": 5,
               "col": 4,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             }
           ]
         }
@@ -756,105 +888,125 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Leatherworking Kit"
+              "item": "Leatherworking Kit",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Sap of Ancient Tree"
+              "item": "Sap of Ancient Tree",
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 2,
               "item": null,
-              "sharedIcon": true
+              "sharedIcon": true,
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 3,
               "item": null,
-              "sharedIcon": true
+              "sharedIcon": true,
+              "quantity": 1
             },
             {
               "row": 0,
               "col": 4,
               "item": null,
-              "sharedIcon": true
+              "sharedIcon": true,
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Red Snail Shell"
+              "item": "Red Snail Shell",
+              "quantity": 30
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Squishy Liquid"
+              "item": "Squishy Liquid",
+              "quantity": 27
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Slime Bubble"
+              "item": "Slime Bubble",
+              "quantity": 4
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Pig's Head"
+              "item": "Pig's Head",
+              "quantity": 18
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Blue Mushroom Cap"
+              "item": "Blue Mushroom Cap",
+              "quantity": 8
             },
             {
               "row": 2,
               "col": 0,
-              "item": "Fragment of Magic"
+              "item": "Fragment of Magic",
+              "quantity": 1
             },
             {
               "row": 2,
               "col": 1,
-              "item": "Screw"
+              "item": "Screw",
+              "quantity": 9
             },
             {
               "row": 2,
               "col": 2,
-              "item": "Processed Cloth"
+              "item": "Processed Cloth",
+              "quantity": 5
             },
             {
               "row": 2,
               "col": 3,
-              "item": "Adamantium Ore"
+              "item": "Adamantium Ore",
+              "quantity": 1
             },
             {
               "row": 2,
               "col": 4,
-              "item": "Garnet Ore"
+              "item": "Garnet Ore",
+              "quantity": 1
             },
             {
               "row": 3,
               "col": 0,
-              "item": "Amethyst Ore"
+              "item": "Amethyst Ore",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 1,
-              "item": null
+              "item": null,
+              "quantity": 1
             },
             {
               "row": 3,
               "col": 2,
-              "item": "Slime & Mushroom Omok Set"
+              "item": "Slime & Mushroom Omok Set",
+              "quantity": 1
             },
             {
               "row": 3,
               "col": 3,
-              "item": "Slime & Pig Omok Set"
+              "item": "Slime & Pig Omok Set",
+              "quantity": 1
             },
             {
               "row": 3,
               "col": 4,
-              "item": "Set of Match Cards"
+              "item": "Set of Match Cards",
+              "quantity": 1
             }
           ]
         },
@@ -867,142 +1019,170 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 800
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Bronze Arrows for Bows"
+              "item": "Bronze Arrows for Bows",
+              "quantity": 600
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Arrows for Crossbows"
+              "item": "Arrows for Crossbows",
+              "quantity": 1000
             },
             {
               "row": 2,
               "col": 0,
-              "item": "Red Potion"
+              "item": "Red Potion",
+              "quantity": 12
             },
             {
               "row": 2,
               "col": 1,
-              "item": "Orange Potion"
+              "item": "Orange Potion",
+              "quantity": 2
             },
             {
               "row": 2,
               "col": 2,
-              "item": null
+              "item": null,
+              "quantity": 45
             },
             {
               "row": 2,
               "col": 3,
-              "item": "Blue Potion"
+              "item": "Blue Potion",
+              "quantity": 43
             },
             {
               "row": 2,
               "col": 4,
-              "item": "Warrior Potion"
+              "item": "Warrior Potion",
+              "quantity": 2
             },
             {
               "row": 3,
               "col": 0,
-              "item": "Lemon"
+              "item": "Lemon",
+              "quantity": 100
             },
             {
               "row": 3,
               "col": 1,
-              "item": "Lemon"
+              "item": "Lemon",
+              "quantity": 9
             },
             {
               "row": 3,
               "col": 2,
-              "item": "Fried Chicken"
+              "item": "Fried Chicken",
+              "quantity": 21
             },
             {
               "row": 3,
               "col": 3,
-              "item": "Cake"
+              "item": "Cake",
+              "quantity": 20
             },
             {
               "row": 3,
               "col": 4,
-              "item": "Pet Food"
+              "item": "Pet Food",
+              "quantity": 15
             },
             {
               "row": 4,
               "col": 0,
-              "item": "Return Scroll - Nearest Town"
+              "item": "Return Scroll - Nearest Town",
+              "quantity": 3
             },
             {
               "row": 4,
               "col": 1,
-              "item": "Return Scroll to Ellinia"
+              "item": "Return Scroll to Ellinia",
+              "quantity": 2
             },
             {
               "row": 4,
               "col": 2,
-              "item": "Return Scroll to Perion"
+              "item": "Return Scroll to Perion",
+              "quantity": 2
             },
             {
               "row": 4,
               "col": 3,
-              "item": "Return Scroll to Henesys"
+              "item": "Return Scroll to Henesys",
+              "quantity": 2
             },
             {
               "row": 4,
               "col": 4,
-              "item": "Return Scroll to Kerning City"
+              "item": "Return Scroll to Kerning City",
+              "quantity": 2
             },
             {
               "row": 5,
               "col": 0,
-              "item": "Return Scroll to Sleepywood"
+              "item": "Return Scroll to Sleepywood",
+              "quantity": 2
             },
             {
               "row": 5,
               "col": 1,
-              "item": "Return Scroll - Nearest Town"
+              "item": "Return Scroll - Nearest Town",
+              "quantity": 5
             },
             {
               "row": 5,
               "col": 2,
-              "item": "Arrows for Bows"
+              "item": "Arrows for Bows",
+              "quantity": 1000
             }
           ]
         }
@@ -1019,132 +1199,158 @@
             {
               "row": 0,
               "col": 0,
-              "item": "Bronze Ore"
+              "item": "Bronze Ore",
+              "quantity": 2
             },
             {
               "row": 0,
               "col": 1,
-              "item": "Iron Ore"
+              "item": "Iron Ore",
+              "quantity": 5
             },
             {
               "row": 0,
               "col": 2,
-              "item": "Mithril Ore"
+              "item": "Mithril Ore",
+              "quantity": 15
             },
             {
               "row": 0,
               "col": 3,
-              "item": "Adamantium Ore"
+              "item": "Adamantium Ore",
+              "quantity": 3
             },
             {
               "row": 0,
               "col": 4,
-              "item": "Silver Ore"
+              "item": "Silver Ore",
+              "quantity": 6
             },
             {
               "row": 1,
               "col": 0,
-              "item": "Orihalcon Ore"
+              "item": "Orihalcon Ore",
+              "quantity": 10
             },
             {
               "row": 1,
               "col": 1,
-              "item": "Gold Ore"
+              "item": "Gold Ore",
+              "quantity": 12
             },
             {
               "row": 1,
               "col": 2,
-              "item": "Garnet Ore"
+              "item": "Garnet Ore",
+              "quantity": 1
             },
             {
               "row": 1,
               "col": 3,
-              "item": "Amethyst Ore"
+              "item": "Amethyst Ore",
+              "quantity": 4
             },
             {
               "row": 1,
               "col": 4,
-              "item": "Emerald Ore"
+              "item": "Emerald Ore",
+              "quantity": 1
             },
             {
               "row": 2,
               "col": 0,
-              "item": "Opal Ore"
+              "item": "Opal Ore",
+              "quantity": 6
             },
             {
               "row": 2,
               "col": 1,
-              "item": "Sapphire Ore"
+              "item": "Sapphire Ore",
+              "quantity": 3
             },
             {
               "row": 2,
               "col": 2,
-              "item": "Topaz Ore"
+              "item": "Topaz Ore",
+              "quantity": 5
             },
             {
               "row": 2,
               "col": 3,
-              "item": "Diamond Ore"
+              "item": "Diamond Ore",
+              "quantity": 1
             },
             {
               "row": 2,
               "col": 4,
-              "item": "Tree Branch"
+              "item": "Tree Branch",
+              "quantity": 6
             },
             {
               "row": 3,
               "col": 0,
-              "item": "Pig's Ribbon"
+              "item": "Pig's Ribbon",
+              "quantity": 193
             },
             {
               "row": 3,
               "col": 1,
-              "item": "Leaf"
+              "item": "Leaf",
+              "quantity": 66
             },
             {
               "row": 3,
               "col": 2,
-              "item": "Firewood"
+              "item": "Firewood",
+              "quantity": 56
             },
             {
               "row": 3,
               "col": 3,
-              "item": "Stirge Wing"
+              "item": "Stirge Wing",
+              "quantity": 13
             },
             {
               "row": 3,
               "col": 4,
-              "item": "Horny Mushroom Cap"
+              "item": "Horny Mushroom Cap",
+              "quantity": 11
             },
             {
               "row": 4,
               "col": 0,
-              "item": "Wild Boar Tooth"
+              "item": "Wild Boar Tooth",
+              "quantity": 84
             },
             {
               "row": 4,
               "col": 1,
-              "item": "Leather"
+              "item": "Leather",
+              "quantity": 5
             },
             {
               "row": 4,
               "col": 2,
-              "item": "Animal Fur Bundle"
+              "item": "Animal Fur Bundle",
+              "quantity": 45
             },
             {
               "row": 4,
               "col": 3,
-              "item": "Processed Wood"
+              "item": "Processed Wood",
+              "quantity": 26
             },
             {
               "row": 4,
               "col": 4,
-              "item": "Stiff Feather"
+              "item": "Stiff Feather",
+              "quantity": 61
             },
             {
               "row": 5,
               "col": 0,
-              "item": "Spool of Thread"
+              "item": "Spool of Thread",
+              "quantity": 63
             }
           ]
         }

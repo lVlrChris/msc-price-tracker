@@ -1,8 +1,8 @@
 # Plan: scan your inventory and storage
 
-Written 2026-11-01. Steps 1 and 2 and the matcher of step 4 are done (2026-11-04): see
+Written 2026-11-01. Steps 1, 2 and 4 are done (2026-11-04): see
 [Exactness test](#exactness-test-2026-11-03) and
-[On the inventory](#on-the-inventory-2026-11-04). The scan doesn't use the matcher yet.
+[On the inventory](#on-the-inventory-2026-11-04). The scan doesn't use the matcher or the digit reader yet.
 
 **Scope:** the Equip, Use, Set Up and Etc tabs, and storage. The Cash and Deco tabs are left out
 (decided 2026-11-04): they aren't important.
@@ -29,8 +29,7 @@ From screenshots on 2026-11-01 and stream frames on 2026-11-04:
   several grids can be on screen at once. Other windows can cover them.
 - **No names**, only icons. The quantity starts in the icon's bottom left corner, in the same
   digit font as a shop row's stock ([stock-sales-plan.md](stock-sales-plan.md)), so one digit
-  reader serves both. Three digits already span most of the slot's width. Equipment shows no
-  number.
+  reader serves both. Three digits already span most of the slot's width. Equipment shows a 1.
 - A **selected** slot is tinted pink. Its icon won't match: leave it unknown, like rows covered
   by the cursor.
 - **Marks on slots.** A blue border with a small triangle marks the arrows you'll use next. A
@@ -160,6 +159,22 @@ Tested on the tooltips in the two captures, with the app's own OCR steps.
   the inventory, about 5 px in storage. Worked out by hand from a dozen tooltips, so measure it
   properly when building this.
 
+## Reading the numbers, 2026-11-04
+
+`electron/digits.ts` matches each digit exactly against a small font, kept in the code as pixel
+art: bright fill, dark outline, and "don't care" for the holes in 0, 6, 8 and 9, which show the
+icon's art. A stack of 800 looks like 808 by eye for that reason.
+
+- **204 of the 206 slots read,** all as checked by eye. The other 2 are the cursor over an empty
+  slot and the pink selected slot, and they give no number, as they should.
+- **Shop rows read too,** with no changes: stock starts 135 px left of and 120 px below the shop's
+  origin. See [stock-sales-plan.md](stock-sales-plan.md).
+- **The left storage grid draws its numbers 1 px higher** than every other grid.
+- **Known limit:** a digit with a little of it covered gives no reading, but one that's mostly
+  hidden looks like art, so 1000 can read as 100. In the inventory that fixes itself as soon as
+  the cursor moves off, because the slot's pixels change and it's read again. Shop rows have
+  `rowIsCovered`, which stock-sales needs, because a shorter number there would invent a sale.
+
 ## Whose inventory
 
 The inventory window doesn't say which character it belongs to. For now there's one character
@@ -192,8 +207,8 @@ position then.
 3. Detect the inventory and storage windows in the scan loop next to the shop, and which tab is
    open. Find them by their title bar and buttons in each look, near the last spot as the shop
    does, because they get dragged. No calibration.
-4. Icon matching (done: `electron/icon-matching.ts`, tested on the fixtures) and quantity
-   reading (not yet: the digit reader, shared with [stock-sales-plan.md](stock-sales-plan.md)).
+4. Icon matching and quantity reading. Done: `electron/icon-matching.ts` and
+   `electron/digits.ts`, tested on the fixtures.
 5. Tooltips name the shared-icon slots, with tests on the tooltip fixtures.
 6. The tables and an Inventory screen.
 7. Later: **sell list.** Items you have, each with its lowest asking price, Low data mark
