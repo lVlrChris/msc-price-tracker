@@ -48,6 +48,9 @@ const shellApi: ShellApi = {
   getPriceContext: (items, excludeVisitId) =>
     ipcRenderer.invoke('items:price-context', items, excludeVisitId),
   readGrid: (read) => ipcRenderer.invoke('inventory:read', read),
+  getInventoryOverview: () => ipcRenderer.invoke('inventory:overview'),
+  setShopListEntry: (entry) => ipcRenderer.invoke('shop-list:set', entry),
+  removeShopListEntry: (itemId) => ipcRenderer.invoke('shop-list:remove', itemId),
   keepCapture: (input) => ipcRenderer.invoke('captures:keep', input),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
   watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),

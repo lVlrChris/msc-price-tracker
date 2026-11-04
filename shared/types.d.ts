@@ -352,6 +352,37 @@ export type GridRead = {
 
 export type GridResult = { changed: number; named: string | null };
 
+// An item you have, and its for-sale listings this week.
+export type OwnedItem = {
+  itemId: number;
+  name: string;
+  carrying: number;
+  stored: number;
+  context: PriceContext;
+};
+
+// A slot that can't go on the sell list yet. `possible`: how many items share its icon.
+export type NeedsLook = {
+  owner: string;
+  tab: string;
+  slot: number;
+  state: 'shared' | 'unknown';
+  possible: number;
+  quantity: number | null;
+  picture: string;
+  seenAt: Date;
+};
+
+export type TabRead = { owner: string; tab: string; readAt: Date };
+export type ShopListEntry = { itemId: number; quantity: number; price: number };
+
+export type InventoryOverview = {
+  items: OwnedItem[];
+  needsLook: NeedsLook[];
+  tabs: TabRead[];
+  shopList: ShopListEntry[];
+};
+
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
@@ -359,6 +390,9 @@ export interface ShellApi {
   // The map named in a crop of the minimap's two lines; null when they don't read as one.
   readMap: (nameImage: RgbaImage) => Promise<MapReading | null>;
   readGrid: (read: GridRead) => Promise<GridResult>;
+  getInventoryOverview: () => Promise<InventoryOverview>;
+  setShopListEntry: (entry: ShopListEntry) => Promise<void>;
+  removeShopListEntry: (itemId: number) => Promise<void>;
   saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   listUnidentified: (search: string | null) => Promise<UnidentifiedName[]>;

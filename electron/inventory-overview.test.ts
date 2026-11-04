@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { groupSlots, isShopListEntry } from './inventory-overview.js';
+
+const seenAt = new Date('2026-11-04T03:00:00Z');
+const slot = (changes: Partial<Parameters<typeof groupSlots>[0][number]>) => ({
+  owner: 'character',
+  tab: 'Use',
+  slot: 0,
+  state: 'item',
+  itemId: 1,
+  name: 'Lemon',
+  sharedIds: [],
+  quantity: 5,
+  picture: 'data:image/png;base64,x',
+  seenAt,
+  ...changes,
+});
+
+describe('groupSlots', () => {
+  it('adds up stacks of one item, and keeps carrying and storage apart', () => {
+    const { owned } = groupSlots([
+      slot({ slot: 0, quantity: 91 }),
+      slot({ slot: 1, quantity: 9 }),
+      slot({ owner: 'storage', tab: 'All', quantity: 20 }),
+    ]);
+    expect(owned).toEqual([{ itemId: 1, name: 'Lemon', carrying: 100, stored: 20 }]);
+  });
+
+  it('keeps different items apart', () => {
+    const { owned } = groupSlots([slot({}), slot({ itemId: 2, name: 'Orange' })]);
+    expect(owned.map((item) => item.name)).toEqual(['Lemon', 'Orange']);
+  });
+
+  it('sets shared-icon and unknown slots aside for a look', () => {
+    const { owned, needsLook } = groupSlots([
+      slot({ state: 'shared', itemId: null, name: null, sharedIds: [1, 2, 3] }),
+      slot({ slot: 1, state: 'unknown', itemId: null, name: null }),
+    ]);
+    expect(owned).toEqual([]);
+    expect(needsLook).toMatchObject([
+      { state: 'shared', possible: 3 },
+      { state: 'unknown', possible: 0 },
+    ]);
+  });
+
+  it('counts a stack whose number is not known as nothing, not as a guess', () => {
+    const { owned } = groupSlots([slot({ quantity: null })]);
+    expect(owned[0].carrying).toBe(0);
+  });
+});
+
+describe('isShopListEntry', () => {
+  it('takes a whole quantity and price', () => {
+    expect(isShopListEntry({ itemId: 1, quantity: 100, price: 159 })).toBe(true);
+  });
+
+  it.each([
+    [{ itemId: 1, quantity: 0, price: 159 }],
+    [{ itemId: 1, quantity: 1.5, price: 159 }],
+    [{ itemId: 1, quantity: 1, price: -5 }],
+    [{ itemId: 'x', quantity: 1, price: 5 }],
+    [null],
+  ])('refuses %j', (value) => {
+    expect(isShopListEntry(value)).toBe(false);
+  });
+});

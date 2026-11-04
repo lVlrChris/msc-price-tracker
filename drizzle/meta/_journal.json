@@ -92,6 +92,13 @@
       "when": 1793762342847,
       "tag": "0012_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793764420482,
+      "tag": "0013_shop_list",
+      "breakpoints": true
     }
   ]
 }

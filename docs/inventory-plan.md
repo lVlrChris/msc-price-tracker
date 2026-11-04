@@ -205,9 +205,9 @@ A new top-bar tab, in two columns. Built after the slot reading, so it's designe
 
 - **Can sell:** inventory and storage in one list, best earners first (quantity × price). The same
   item in both places adds up, and each row says where it is; storage items need fetching.
-- **Suggested price:** just under the cheapest asking price this week, 1% below and rounded to a
-  tidy number (160 becomes 159, 4,000 becomes 3,950). You can edit it, with the `10k` and `1.5m`
-  shorthand.
+- **Suggested price:** just under the cheapest asking price this week: 1% below, at least 1 meso,
+  rounded down to 3 significant digits (160 becomes 159, 4,000 becomes 3,960). Under 2 mesos it
+  keeps two decimals, for arrows and the like. You can edit it, with the `10k` and `1.5m` shorthand.
 - **My shop:** tick an item to add it, then set quantity and price. A shop holds 18 items, so it
   shows `3 of 18`. The list is saved, and shows what it earns if everything sells. You keep it open
   beside the game and type the prices into the game's To sell box yourself.
@@ -215,9 +215,11 @@ A new top-bar tab, in two columns. Built after the slot reading, so it's designe
   the game moves it to Can sell.
 - **Checking a match:** a row's drawer shows the captured picture next to the matched icon.
 - **Items that can't be traded** aren't filtered out: you just don't tick them.
-- **Trust:** the Low data mark stays, and a suggestion still shows. If the cheapest listing is far
-  below typical (the 80% rule in `src/verdict.ts`), the row says so, because undercutting a misread
-  or a dumped item loses money. Each tab says when it was last read, or that it never was.
+- **Trust:** the Low data mark stays, and a suggestion still shows. If the cheapest listing stands
+  alone, under 60% of the next one, the row says so and the suggestion goes by the next one, because
+  undercutting a misread or a dumped item loses money. Comparing with the median didn't work: it
+  flagged 28 of 40 items, against 2 of 52 for this, both plainly odd (200 next to 999). Each tab says
+  when it was last read, or that it never was.
 - **States:** nothing read yet, a tab not read yet, no price this week (listed last), and an item on
   the shop list that has left your inventory (marked, not removed).
 - **No gold button:** the window's one gold action stays Scan.
@@ -270,8 +272,10 @@ position then.
 6. The tables and an Inventory screen. Reading and the tables are done: `src/grid-reader.ts` sends a
    grid's crop when it changes, and `electron/inventory-read.ts` reads it on a worker thread
    (`electron/icon-worker.ts`), so neither the scan nor a window waits. A first read takes about
-   5 s, with the icons loading once; unchanged pixels take 14 ms. Still to build: the screen, the
-   shop list's table, and fetching missing icons on a fresh install.
+   5 s, with the icons loading once; unchanged pixels take 14 ms. What the screen needs is done too:
+   `src/sell-list.ts` (ranking and suggested prices), `electron/inventory-overview.ts` (its data,
+   and the shop list). Still to build: the screen itself, waiting for the redesign in progress, and
+   fetching missing icons on a fresh install.
 7. Later: **sell list.** Items you have, each with its lowest asking price, Low data mark
    ([low-data-plan.md](low-data-plan.md)) and a suggested price. Leave out items that
    can't be traded (check whether maplestory.io's item data says so).

@@ -6,6 +6,12 @@ import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
 import { getCandidatesOf, identifyListing, matchNewNames, resolveNames } from './item-matching.js';
+import {
+  getInventoryOverview,
+  isShopListEntry,
+  removeShopListEntry,
+  setShopListEntry,
+} from './inventory-overview.js';
 import { createInventoryReader, isGridRead } from './inventory-read.js';
 import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
@@ -300,6 +306,16 @@ void app.whenReady().then(() => {
   handleDb('inventory:read', (_event, read: unknown) => {
     if (!isGridRead(read)) throw new Error('read must be a grid crop with its owner and tab');
     return readGrid(read);
+  });
+
+  handleDb('inventory:overview', () => getInventoryOverview());
+  handleDb('shop-list:set', (_event, entry: unknown) => {
+    if (!isShopListEntry(entry)) throw new Error('entry must be an item, a quantity and a price');
+    return setShopListEntry(entry);
+  });
+  handleDb('shop-list:remove', (_event, itemId: unknown) => {
+    if (!Number.isInteger(itemId)) throw new Error('itemId must be an integer');
+    return removeShopListEntry(itemId as number);
   });
 
   handleDb('items:list', (_event, search: unknown) => {

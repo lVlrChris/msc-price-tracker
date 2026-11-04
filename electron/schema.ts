@@ -191,6 +191,16 @@ export const inventoryTabs = pgTable(
   (table) => [primaryKey({ columns: [table.owner, table.tab] })],
 );
 
+// What you mean to put in your own shop. You type it into the game yourself: the app never does.
+export const shopList = pgTable('shop_list', {
+  itemId: integer('item_id')
+    .primaryKey()
+    .references(() => items.id, { onDelete: 'cascade' }),
+  quantity: integer().notNull(),
+  price: bigint({ mode: 'number' }).notNull(),
+  addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 // Relations don't change the database. They tell Drizzle's query API how tables connect,
 // so a query can ask for "a visit with its snapshots" without writing the join.
 export const scanSessionsRelations = relations(scanSessions, ({ many }) => ({
