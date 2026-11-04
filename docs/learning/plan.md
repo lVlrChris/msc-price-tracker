@@ -53,7 +53,7 @@ R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
 | R6  | useRef: values that survive a redraw           | done        | R2      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
 | R7  | Stale closures and functional updates          | done        | R6      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
 | R8  | Lists and keys                                 | done        | R1      | `src/Overlay.tsx`, `src/ScanPanel.tsx` | [Lesson](r8-lists-and-keys.md) |
-| R9  | useEffect: when it runs, dependencies, cleanup | not started | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx`  |                                |
+| R9  | useEffect: when it runs, dependencies, cleanup | done        | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx`  | [Lesson](r9-use-effect.md)     |
 | R10 | StrictMode: why effects run twice in dev       | not started | R9      | `src/main.tsx`                         |                                |
 | R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                    |                                |
 | R12 | Custom hooks                                   | not started | R9      | `src/PriceChart.tsx` (`useWidth`)      |                                |
@@ -61,8 +61,6 @@ R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
 | R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                    |                                |
 | R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                    |                                |
 | R16 | useReducer                                     | not started | R2      | Not in the code yet                    |                                |
-
-R9 came up in passing in Lessons 4 and 12, but never got a lesson of its own.
 
 ## TypeScript
 
@@ -73,7 +71,7 @@ Advanced topics only, since the basics are already comfortable.
 | T1  | Narrowing                                    | done        |        | `src/LookupView.tsx`                                | Chat, 2026-11-01      |
 | T2  | Type guards: `value is X`                    | done        | T1     | `electron/captures.ts`                              | Chat, Lesson 9        |
 | T3  | Overriding TypeScript, and keeping it narrow | done        |        | `src/template-match.ts`                             | Chat, Lessons 5 and 7 |
-| T4  | Generics                                     | not started |        | `electron/listings.ts` (`pickNewRows`)              |                       |
+| T4  | Generics                                     | queued      |        | `electron/listings.ts` (`pickNewRows`)              |                       |
 | T5  | Discriminated unions                         | queued      | T1     | `src/headline.ts`                                   |                       |
 | T6  | Utility types: Pick, Partial, Omit, Record   | not started | T4     | `electron/listings.ts`, `electron/window-bounds.ts` |                       |
 | T7  | `as const` and literal types                 | not started |        | `src/PriceChart.tsx`, `electron/main.ts`            |                       |
