@@ -1,6 +1,11 @@
 # Plan: scan your inventory and storage
 
-Written 2026-11-01. Not built yet.
+Written 2026-11-01. Steps 1 and 2 and the matcher of step 4 are done (2026-11-04): see
+[Exactness test](#exactness-test-2026-11-03) and
+[On the inventory](#on-the-inventory-2026-11-04). The scan doesn't use the matcher yet.
+
+**Scope:** the Equip, Use, Set Up and Etc tabs, and storage. The Cash and Deco tabs are left out
+(decided 2026-11-04): they aren't important.
 
 ## The idea
 
@@ -12,41 +17,148 @@ Read-only, like shop scanning: you open the windows, switch tabs and scroll; the
 
 ## What the game shows
 
-From screenshots, 2026-11-01:
+From screenshots on 2026-11-01 and stream frames on 2026-11-04:
 
-- **Inventory:** tabs Equip, Use, Set Up, Etc, Cash, Deco. A grid of 4 columns by 6 rows with a
-  scrollbar. Mesos at the bottom. The open tab is highlighted.
-- **Storage:** two grids side by side. On the left the storage itself (one "All" tab, 5 columns),
-  on the right your inventory (tabs Equip, Use, Set up, Etc; no Cash or Deco).
-- **No names**, only icons. The quantity is in the icon's bottom left corner, in the same digit
-  font as a shop row's stock ([stock-sales-plan.md](stock-sales-plan.md)), so one digit
-  reader serves both. Equipment shows no number.
-- A **selected** slot is tinted pink (the first slot of the right grid in the storage
-  screenshot). Its icon won't match: skip it, like rows covered by the cursor.
+- **Inventory:** tabs Equip, Use, Set Up, Etc, Cash, Deco. A grid of 5 columns by 6 rows with a
+  scrollbar. Mesos at the bottom. The open tab is pink, and fades in when you switch.
+- **Storage:** two grids side by side, 5 columns by 6 rows each. On the left the storage itself
+  (one "All" tab), on the right your inventory (tabs Equip, Use, Set up, Etc; no Cash or Deco).
+- **Slots** repeat every 36 px across and 34 px down, in both windows. The empty slot colour is
+  224,223,212, the same as a shop row's icon cell.
+- **Windows move.** You can drag both, and the item inventory stays open next to storage, so
+  several grids can be on screen at once. Other windows can cover them.
+- **No names**, only icons. The quantity starts in the icon's bottom left corner, in the same
+  digit font as a shop row's stock ([stock-sales-plan.md](stock-sales-plan.md)), so one digit
+  reader serves both. Three digits already span most of the slot's width. Equipment shows no
+  number.
+- A **selected** slot is tinted pink. Its icon won't match: leave it unknown, like rows covered
+  by the cursor.
+- **Marks on slots.** A blue border with a small triangle marks the arrows you'll use next. A
+  small clock at the top left marks a time-limited item. Neither changes what the item is, so
+  the matcher looks past them. An orange border also appears, and doesn't affect the score.
 
 ## Matching icons
 
 The item has to be recognised from its icon alone.
 
-1. **Find out how exact it can be.** We already download icons from maplestory.io
-   (`electron/item-icons.ts`). Put one on the slot's background colour (icons are transparent
-   PNGs) and compare it with the same item cut from a screenshot. If the pixels are identical,
-   matching is a lookup: hash the icon's pixels, skipping the corner where the digits are, and
-   look the hash up. Same idea as the OCR cache. If they differ slightly, fall back to the best
-   score among candidates (template matching, which the shop detection already uses).
-2. **Fewer candidates per tab.** `items.category` already holds Equip, Use, Setup, Etc and
-   Cash, the same split as the inventory tabs, so an Etc slot only compares with Etc icons.
-   Check what the Deco tab holds.
-3. **All candidate icons, once.** Matching needs every non-cash icon up front, not only the
-   ones Lookup has shown: about 2,650 downloads. Fetch them once, slowly (the store already
-   limits itself to 4 at a time), and keep them in the existing cache.
-4. **Icons that look alike.** Some items share an icon (scrolls of one kind with different
-   success rates, for example). Those slots stay "one of these" until you hover them: the
-   tooltip shows the name, as in [tooltip-plan.md](tooltip-plan.md). Or you pick once and the
-   app remembers it for that slot until the slot changes.
+1. **Score candidates, don't hash.** We already download icons from maplestory.io
+   (`electron/item-icons.ts`). Put each candidate on the slot's background colour (icons are
+   transparent PNGs) and score it against the slot: brightness pixel by pixel, colour in 4 px
+   blocks, only above the digits. The lowest score wins, if it's under the cut-off of 12.
+   If not, score again leaving out the top left corner, where the clock and the blue border's
+   triangle sit. Still above 12 means the slot is unknown, never a guess. Don't leave the corner
+   out from the start: it raises every score and closes the gap the cut-off relies on. A hash of
+   the icon can't work, because the video stream changes the pixels
+   ([exactness test](#exactness-test-2026-11-03)). Hashing still has a job as a cache: an
+   unchanged slot has identical pixels from frame to frame, so its answer can be remembered, like
+   the OCR cache.
+2. **Fewer candidates per tab.** `items.category` already holds Equip, Use, Setup and Etc, the
+   same split as the inventory tabs, so an Etc slot only compares with Etc icons.
+3. **All icons, once.** Matching needs its icons up front, not only the ones Lookup has shown:
+   all 7,361 items, cash included. Cash items appear in shops (White Casual Suit, Angel Halo), so
+   one candidate list serves the inventory, storage and the shop-row bonus below. It costs about
+   twice the time of non-cash icons alone, but only for slots that changed. Fetch once, slowly
+   (the store already limits itself to 4 at a time), non-cash first, and keep them in the
+   existing cache.
+4. **Icons that look alike.** 521 items share their icon with an item of another name, in 120
+   groups. The largest are the scrolls: about 52 items each for Lesser, Intermediate, Greater
+   and Chaos, whatever they raise, so a scroll's icon only shows its type, not its name. An
+   exact tie means the same art, so the slot stays "one of several": it shows its icon and
+   quantity, has no name, and stays off the sell list until you hover it. Never show the
+   matcher's first candidate as the answer: a slot it listed as Hat Accuracy Scroll was an
+   Earring LUK Scroll.
+5. **Tooltips name shared icons,** the same trick as the shop
+   ([tooltip-plan.md](tooltip-plan.md)). You hover, the app only watches. The tooltip's position
+   gives the slots the cursor could be on, and the title decides. The title is only compared
+   with the items sharing that slot's icon, about 52 for a scroll, not with all 7,361 names, so
+   a partly hidden title is enough. Exactly one slot and one name must fit clearly: a tie is no
+   answer, because a wrong item is worse than none. The answer is remembered until that slot's
+   pixels change. Slots you never hover stay "one of several".
 
 A bonus: the same matcher can recognise the icon on a **shop row**. That settles many truncated
 names without a tooltip.
+
+## Exactness test, 2026-11-03
+
+Run on the shop fixtures, which are real stream frames, because no inventory fixtures exist yet.
+42 different icon cells, each compared with the maplestory.io icon for its item, then ranked
+against 418 candidates including look-alike families (Red and Blue Bandana, the ores).
+
+| Score                                  | Right item first | Tightest margin | Median margin |
+| -------------------------------------- | ---------------- | --------------- | ------------- |
+| Red, green and blue, pixel by pixel    | 42 of 42         | 1.35×           | 4.2×          |
+| Brightness only                        | 42 of 42         | 1.12×           | 6.0×          |
+| Brightness, plus colour in 4 px blocks | 42 of 42         | 1.45×           | 6.4×          |
+
+The margin is the best wrong item's score divided by the right item's. The tightest call in the
+last row is Purple against Blue Jewelry Boots.
+
+- **Pixels are not identical.** Median 3% of a cell's pixels match exactly, 68% at best.
+- **The art is the same.** Brightness differs by almost nothing. The error is colour, along
+  edges between colours, which is how video compression blurs. Grey items come out nearly exact
+  and bright ones worst. Brightness alone can't tell recolours apart, so colour stays, but in
+  blocks large enough to survive the blur.
+- **Icons sit in a fixed place.** The bottom edge is the same in every cell and the icon is
+  centred across it, in all 49 cells measured, so few positions need trying. That includes
+  Cherub's Bow, a 38×38 icon with sparkles that fills the whole cell.
+- **Digits hide the bottom third of a cell**, so the score only uses the rows above them.
+- **Icon files can't be compared as files.** maplestory.io adds a JSON notice with a timestamp
+  after the end of each PNG. `pngjs` refuses to read them until it's cut off.
+
+## On the inventory, 2026-11-04
+
+206 occupied slots from `test/fixtures/inventory`, from two captures, against every icon in the
+tab's category, or all 7,191 icons for the storage grid. Brightness picks a shortlist of 12, then
+brightness plus block colour decides. The second pass leaves out the top left corner.
+
+| Outcome                  | Slots | Scores         |
+| ------------------------ | ----- | -------------- |
+| Named on the first pass  | 192   | 9.6 or less    |
+| Named on the second pass | 7     | 3.7 to 8.0     |
+| Unknown                  | 7     | 22.6 or higher |
+
+- **All 199 named slots look right** next to their icon, by eye. Tooltips also confirm Bronze
+  Arrows, Cake, Return Scroll - Nearest Town, White Potion, Fried Chicken, Lemon, Wooden Buckler,
+  Animal Fur Bundle, Blue Mushroom Cap and Horny Mushroom Cap. The answers are in
+  `test/fixtures/inventory/expected.json`.
+- **The 7 unknown slots should be unknown:** the cursor over an empty slot, two selected slots,
+  and two items seen twice each that match no icon, a pumpkin bucket and a white gem.
+- **Other ways of ignoring marks did worse.** Leaving the corner out everywhere shrinks the gap
+  to 11.8 against 12.0. Also leaving out the slot's outer 2 px pushes real items over the
+  cut-off (Lemon, Pig's Head).
+- **The bottom edge is less fixed here.** The icon's bottom is 31 px below the slot's top for most
+  items, but a few sit 1–2 px off (The Green Relaxer, Animal Fur Bundle), so the matcher tries 16
+  positions.
+- **Tight calls:** Bronze against Iron Arrows at 1.5×, Wild Boar against Fire Boar's Tooth at
+  1.8×.
+- **Speed:** about 95 ms a slot against all the icons, with `electron/icon-matching.ts`. With the
+  cache that's a cost per changed slot, not per look. Loading is slower: about 9 s to decode and
+  prepare the icons, most of it decoding with `pngjs`. Do that once, and off any thread that
+  serves the scan or the windows.
+- **Missing icons:** maplestory.io has no icon for 170 of the 7,361 items, 166 of them cash
+  Equip. Those can only ever read as unknown.
+- **The window's title bar finds it,** even after dragging: it matched near exactly at every
+  position.
+
+## Tooltips on the inventory, 2026-11-04
+
+Tested on the tooltips in the two captures, with the app's own OCR steps.
+
+- **Titles read well.** In the inventory window, `findTooltip` found the box and all the titles
+  matched the right name, most of them exactly.
+- **Scrolls work against their icon's group.** Earring LUK Intermediate, Cape Weapon Def. Lesser
+  and Two-handed Sword Attack Intermediate all won clearly, in 6 of 6 frames. Only 3 different
+  scrolls, so that's a small sample. The closest was Two-handed against One-Handed, 5 edits to 7.
+- **The cursor hides the title's first letter** and adds noise there (`W:arring`). That's why the
+  title is compared at the end of the name too, and why ties must count as no answer: with a
+  worse crop, Earring LUK and Overall Armor LUK tied, and only the sort order picked one.
+- **`findTooltip` needs work for storage.** The box is see-through, and the bright strip between
+  the two grids stops its edge walk, so the title gets cut off. For the test, walking left below
+  the cursor until 8 bright pixels in a row worked, but that was a throwaway version. The box
+  also needs its right edge found past the window, where long titles run.
+- **The box sits at a different distance from the cursor per window:** about 27 px below it in
+  the inventory, about 5 px in storage. Worked out by hand from a dozen tooltips, so measure it
+  properly when building this.
 
 ## Whose inventory
 
@@ -65,19 +177,26 @@ What you have _now_ matters more than history:
   Reading a slot replaces what was there.
 - `inventory_mesos`: owner, amount, seen at (OCR, like prices).
 
-The slot number needs the scroll position: read the scrollbar's thumb, or recognise rows seen
-before, as the shop does. Check whether the grid scrolls by row or by page.
+No scroll handling for now. The Equip, Use, Set Up and Etc grids don't scroll: their bars are
+grey with no handle to drag, so the slot number is just the position. Storage's bar has a handle,
+but everything fits on its first screen, so only read it with the handle at the top. If a tab
+ever needs scrolling, the handle moves in small steps (seen on Deco), so work out the scroll
+position then.
 
 ## Steps
 
-1. Fixtures: every inventory tab, the storage window, a selected slot, quantities of 1–4
-   digits, the grid scrolled.
-2. The exactness test from step 1 of matching. It decides the approach.
-3. Detect the inventory and storage windows in the scan loop next to the shop (calibrated
-   once, like the shop), and which tab is open.
-4. Icon matching and quantity reading, with tests on the fixtures.
-5. The tables and an Inventory screen.
-6. Later: **sell list.** Items you have, each with its lowest asking price, Low data mark
+1. Fixtures: done, in `test/fixtures/inventory`. Take more with `npm run grab:frames`, which
+   saves stream frames. Screenshots won't do: they lack the colour blur the matching has to cope
+   with.
+2. The exactness test from step 1 of matching. Done, see above.
+3. Detect the inventory and storage windows in the scan loop next to the shop, and which tab is
+   open. Find them by their title bar and buttons in each look, near the last spot as the shop
+   does, because they get dragged. No calibration.
+4. Icon matching (done: `electron/icon-matching.ts`, tested on the fixtures) and quantity
+   reading (not yet: the digit reader, shared with [stock-sales-plan.md](stock-sales-plan.md)).
+5. Tooltips name the shared-icon slots, with tests on the tooltip fixtures.
+6. The tables and an Inventory screen.
+7. Later: **sell list.** Items you have, each with its lowest asking price, Low data mark
    ([low-data-plan.md](low-data-plan.md)) and a suggested price. Leave out items that
    can't be traded (check whether maplestory.io's item data says so).
 

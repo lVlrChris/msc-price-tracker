@@ -1,0 +1,1154 @@
+{
+  "note": "Item per occupied slot, from the matcher, checked by eye against the icons. item null: the matcher should answer unknown, or, with sharedIcon, one of several items with this exact icon. x and y: the first slot, inside the crop.",
+  "slot": {
+    "pitchX": 36,
+    "pitchY": 34
+  },
+  "fixtures": {
+    "inventory-etc": {
+      "grids": [
+        {
+          "tab": "Etc",
+          "x": 7,
+          "y": 50,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Bronze Ore"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Iron Ore"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Mithril Ore"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Adamantium Ore"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Silver Ore"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Orihalcon Ore"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Gold Ore"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Amethyst Ore"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Emerald Ore"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Opal Ore"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": "Sapphire Ore"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "item": "Topaz Ore"
+            },
+            {
+              "row": 2,
+              "col": 2,
+              "item": "Diamond Ore"
+            },
+            {
+              "row": 3,
+              "col": 0,
+              "item": "Red Snail Shell"
+            },
+            {
+              "row": 3,
+              "col": 1,
+              "item": "Tree Branch"
+            },
+            {
+              "row": 3,
+              "col": 2,
+              "item": "Pig's Ribbon"
+            },
+            {
+              "row": 3,
+              "col": 3,
+              "item": "Leaf"
+            },
+            {
+              "row": 3,
+              "col": 4,
+              "item": "Garnet Ore"
+            },
+            {
+              "row": 4,
+              "col": 0,
+              "item": "Firewood"
+            },
+            {
+              "row": 4,
+              "col": 1,
+              "item": "Horny Mushroom Cap"
+            },
+            {
+              "row": 4,
+              "col": 2,
+              "item": "Wild Boar Tooth"
+            },
+            {
+              "row": 4,
+              "col": 3,
+              "item": "Leather"
+            },
+            {
+              "row": 4,
+              "col": 4,
+              "item": "Animal Fur Bundle"
+            },
+            {
+              "row": 5,
+              "col": 0,
+              "item": "Processed Wood"
+            },
+            {
+              "row": 5,
+              "col": 1,
+              "item": "Stiff Feather"
+            },
+            {
+              "row": 5,
+              "col": 2,
+              "item": "Spool of Thread"
+            },
+            {
+              "row": 5,
+              "col": 3,
+              "item": "Stirge Wing"
+            },
+            {
+              "row": 5,
+              "col": 4,
+              "item": "Fragment of Magic"
+            }
+          ]
+        }
+      ]
+    },
+    "inventory-use": {
+      "grids": [
+        {
+          "tab": "Use",
+          "x": 7,
+          "y": 50,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Arrows for Crossbows"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Red Potion"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": "Orange Potion"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "item": "Blue Potion"
+            },
+            {
+              "row": 2,
+              "col": 2,
+              "item": "Warrior Potion"
+            },
+            {
+              "row": 2,
+              "col": 3,
+              "item": "Lemon"
+            },
+            {
+              "row": 2,
+              "col": 4,
+              "item": "Pet Food"
+            },
+            {
+              "row": 3,
+              "col": 0,
+              "item": "Return Scroll - Nearest Town"
+            },
+            {
+              "row": 3,
+              "col": 1,
+              "item": "Return Scroll to Ellinia"
+            },
+            {
+              "row": 3,
+              "col": 2,
+              "item": "Return Scroll to Perion"
+            },
+            {
+              "row": 3,
+              "col": 3,
+              "item": "Return Scroll to Henesys"
+            },
+            {
+              "row": 3,
+              "col": 4,
+              "item": "Return Scroll to Kerning City"
+            },
+            {
+              "row": 4,
+              "col": 0,
+              "item": "Return Scroll to Sleepywood"
+            },
+            {
+              "row": 4,
+              "col": 1,
+              "item": "Return Scroll - Nearest Town"
+            },
+            {
+              "row": 4,
+              "col": 2,
+              "item": "Lemon"
+            },
+            {
+              "row": 4,
+              "col": 3,
+              "item": "Fried Chicken"
+            },
+            {
+              "row": 4,
+              "col": 4,
+              "item": "Cake"
+            },
+            {
+              "row": 5,
+              "col": 0,
+              "item": "Leatherworking Kit"
+            },
+            {
+              "row": 5,
+              "col": 1,
+              "item": "White Potion"
+            },
+            {
+              "row": 5,
+              "col": 2,
+              "item": "Companion's Magic Box"
+            },
+            {
+              "row": 5,
+              "col": 3,
+              "item": null,
+              "sharedIcon": true
+            },
+            {
+              "row": 5,
+              "col": 4,
+              "item": "Arrows for Bows"
+            }
+          ]
+        }
+      ]
+    },
+    "inventory-setup": {
+      "grids": [
+        {
+          "tab": "Set Up",
+          "x": 7,
+          "y": 50,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "The Green Relaxer"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Oak Window"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Corked Storage Jar"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Oak Barrel"
+            },
+            {
+              "row": 5,
+              "col": 4,
+              "item": null
+            }
+          ]
+        }
+      ]
+    },
+    "inventory-equip": {
+      "grids": [
+        {
+          "tab": "Equip",
+          "x": 7,
+          "y": 50,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Green Loosecap"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Green Loosecap"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Ribboned Pig Headband"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Leaf Earrings"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Grey T-Shirt"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Steel Sergeant Kilt"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Blue Jewelry Boots"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Work Gloves"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Wooden Buckler"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Green Winter Hat"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": null
+            }
+          ]
+        }
+      ]
+    },
+    "storage-equip": {
+      "grids": [
+        {
+          "side": "left",
+          "tab": "All",
+          "x": 6,
+          "y": 126,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": null,
+              "sharedIcon": true
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": null,
+              "sharedIcon": true
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Sap of Ancient Tree"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Set of Match Cards"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Slime & Mushroom Omok Set"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Slime & Pig Omok Set"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": null
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Garnet Ore"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Amethyst Ore"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": "Adamantium Ore"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "item": "Squishy Liquid"
+            },
+            {
+              "row": 2,
+              "col": 2,
+              "item": "Slime Bubble"
+            },
+            {
+              "row": 2,
+              "col": 3,
+              "item": "Pig's Head"
+            },
+            {
+              "row": 2,
+              "col": 4,
+              "item": "Blue Mushroom Cap"
+            },
+            {
+              "row": 3,
+              "col": 0,
+              "item": "Screw"
+            },
+            {
+              "row": 3,
+              "col": 1,
+              "item": "Processed Cloth"
+            }
+          ]
+        },
+        {
+          "side": "right",
+          "tab": "Equip",
+          "x": 214,
+          "y": 125,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Green Loosecap"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Green Loosecap"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Ribboned Pig Headband"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Leaf Earrings"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Grey T-Shirt"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Steel Sergeant Kilt"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Blue Jewelry Boots"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Work Gloves"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Wooden Buckler"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Green Winter Hat"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": null
+            }
+          ]
+        }
+      ]
+    },
+    "storage-use-selected": {
+      "grids": [
+        {
+          "side": "right",
+          "tab": "Use",
+          "x": 214,
+          "y": 125,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Arrows for Crossbows"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Red Potion"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": "Orange Potion"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "item": "Blue Potion"
+            },
+            {
+              "row": 2,
+              "col": 2,
+              "item": "Warrior Potion"
+            },
+            {
+              "row": 2,
+              "col": 3,
+              "item": "Lemon"
+            },
+            {
+              "row": 2,
+              "col": 4,
+              "item": "Pet Food"
+            },
+            {
+              "row": 3,
+              "col": 0,
+              "item": "Return Scroll - Nearest Town"
+            },
+            {
+              "row": 3,
+              "col": 1,
+              "item": "Return Scroll to Ellinia"
+            },
+            {
+              "row": 3,
+              "col": 2,
+              "item": "Return Scroll to Perion"
+            },
+            {
+              "row": 3,
+              "col": 3,
+              "item": "Return Scroll to Henesys"
+            },
+            {
+              "row": 3,
+              "col": 4,
+              "item": "Return Scroll to Kerning City"
+            },
+            {
+              "row": 4,
+              "col": 0,
+              "item": "Return Scroll to Sleepywood"
+            },
+            {
+              "row": 4,
+              "col": 1,
+              "item": "Return Scroll - Nearest Town"
+            },
+            {
+              "row": 4,
+              "col": 2,
+              "item": "Lemon"
+            },
+            {
+              "row": 4,
+              "col": 3,
+              "item": "Fried Chicken"
+            },
+            {
+              "row": 4,
+              "col": 4,
+              "item": "Cake"
+            },
+            {
+              "row": 5,
+              "col": 0,
+              "item": "Leatherworking Kit"
+            },
+            {
+              "row": 5,
+              "col": 1,
+              "item": "White Potion"
+            },
+            {
+              "row": 5,
+              "col": 2,
+              "item": null
+            },
+            {
+              "row": 5,
+              "col": 3,
+              "item": null,
+              "sharedIcon": true
+            },
+            {
+              "row": 5,
+              "col": 4,
+              "item": "Arrows for Bows"
+            }
+          ]
+        }
+      ]
+    },
+    "storage-use-2": {
+      "grids": [
+        {
+          "side": "left",
+          "tab": "All",
+          "x": 6,
+          "y": 126,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Leatherworking Kit"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Sap of Ancient Tree"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": null,
+              "sharedIcon": true
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": null,
+              "sharedIcon": true
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": null,
+              "sharedIcon": true
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Red Snail Shell"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Squishy Liquid"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Slime Bubble"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Pig's Head"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Blue Mushroom Cap"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": "Fragment of Magic"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "item": "Screw"
+            },
+            {
+              "row": 2,
+              "col": 2,
+              "item": "Processed Cloth"
+            },
+            {
+              "row": 2,
+              "col": 3,
+              "item": "Adamantium Ore"
+            },
+            {
+              "row": 2,
+              "col": 4,
+              "item": "Garnet Ore"
+            },
+            {
+              "row": 3,
+              "col": 0,
+              "item": "Amethyst Ore"
+            },
+            {
+              "row": 3,
+              "col": 1,
+              "item": null
+            },
+            {
+              "row": 3,
+              "col": 2,
+              "item": "Slime & Mushroom Omok Set"
+            },
+            {
+              "row": 3,
+              "col": 3,
+              "item": "Slime & Pig Omok Set"
+            },
+            {
+              "row": 3,
+              "col": 4,
+              "item": "Set of Match Cards"
+            }
+          ]
+        },
+        {
+          "side": "right",
+          "tab": "Use",
+          "x": 214,
+          "y": 125,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Bronze Arrows for Bows"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Arrows for Crossbows"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": "Red Potion"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "item": "Orange Potion"
+            },
+            {
+              "row": 2,
+              "col": 2,
+              "item": null
+            },
+            {
+              "row": 2,
+              "col": 3,
+              "item": "Blue Potion"
+            },
+            {
+              "row": 2,
+              "col": 4,
+              "item": "Warrior Potion"
+            },
+            {
+              "row": 3,
+              "col": 0,
+              "item": "Lemon"
+            },
+            {
+              "row": 3,
+              "col": 1,
+              "item": "Lemon"
+            },
+            {
+              "row": 3,
+              "col": 2,
+              "item": "Fried Chicken"
+            },
+            {
+              "row": 3,
+              "col": 3,
+              "item": "Cake"
+            },
+            {
+              "row": 3,
+              "col": 4,
+              "item": "Pet Food"
+            },
+            {
+              "row": 4,
+              "col": 0,
+              "item": "Return Scroll - Nearest Town"
+            },
+            {
+              "row": 4,
+              "col": 1,
+              "item": "Return Scroll to Ellinia"
+            },
+            {
+              "row": 4,
+              "col": 2,
+              "item": "Return Scroll to Perion"
+            },
+            {
+              "row": 4,
+              "col": 3,
+              "item": "Return Scroll to Henesys"
+            },
+            {
+              "row": 4,
+              "col": 4,
+              "item": "Return Scroll to Kerning City"
+            },
+            {
+              "row": 5,
+              "col": 0,
+              "item": "Return Scroll to Sleepywood"
+            },
+            {
+              "row": 5,
+              "col": 1,
+              "item": "Return Scroll - Nearest Town"
+            },
+            {
+              "row": 5,
+              "col": 2,
+              "item": "Arrows for Bows"
+            }
+          ]
+        }
+      ]
+    },
+    "storage-etc-2": {
+      "grids": [
+        {
+          "side": "right",
+          "tab": "Etc",
+          "x": 214,
+          "y": 125,
+          "slots": [
+            {
+              "row": 0,
+              "col": 0,
+              "item": "Bronze Ore"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "item": "Iron Ore"
+            },
+            {
+              "row": 0,
+              "col": 2,
+              "item": "Mithril Ore"
+            },
+            {
+              "row": 0,
+              "col": 3,
+              "item": "Adamantium Ore"
+            },
+            {
+              "row": 0,
+              "col": 4,
+              "item": "Silver Ore"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "item": "Orihalcon Ore"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "item": "Gold Ore"
+            },
+            {
+              "row": 1,
+              "col": 2,
+              "item": "Garnet Ore"
+            },
+            {
+              "row": 1,
+              "col": 3,
+              "item": "Amethyst Ore"
+            },
+            {
+              "row": 1,
+              "col": 4,
+              "item": "Emerald Ore"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "item": "Opal Ore"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "item": "Sapphire Ore"
+            },
+            {
+              "row": 2,
+              "col": 2,
+              "item": "Topaz Ore"
+            },
+            {
+              "row": 2,
+              "col": 3,
+              "item": "Diamond Ore"
+            },
+            {
+              "row": 2,
+              "col": 4,
+              "item": "Tree Branch"
+            },
+            {
+              "row": 3,
+              "col": 0,
+              "item": "Pig's Ribbon"
+            },
+            {
+              "row": 3,
+              "col": 1,
+              "item": "Leaf"
+            },
+            {
+              "row": 3,
+              "col": 2,
+              "item": "Firewood"
+            },
+            {
+              "row": 3,
+              "col": 3,
+              "item": "Stirge Wing"
+            },
+            {
+              "row": 3,
+              "col": 4,
+              "item": "Horny Mushroom Cap"
+            },
+            {
+              "row": 4,
+              "col": 0,
+              "item": "Wild Boar Tooth"
+            },
+            {
+              "row": 4,
+              "col": 1,
+              "item": "Leather"
+            },
+            {
+              "row": 4,
+              "col": 2,
+              "item": "Animal Fur Bundle"
+            },
+            {
+              "row": 4,
+              "col": 3,
+              "item": "Processed Wood"
+            },
+            {
+              "row": 4,
+              "col": 4,
+              "item": "Stiff Feather"
+            },
+            {
+              "row": 5,
+              "col": 0,
+              "item": "Spool of Thread"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

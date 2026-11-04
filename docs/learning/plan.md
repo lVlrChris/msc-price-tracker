@@ -74,7 +74,7 @@ Advanced topics only, since the basics are already comfortable.
 | T2  | Type guards: `value is X`                    | done        | T1     | `electron/captures.ts`                              | Chat, Lesson 9        |
 | T3  | Overriding TypeScript, and keeping it narrow | done        |        | `src/template-match.ts`                             | Chat, Lessons 5 and 7 |
 | T4  | Generics                                     | not started |        | `electron/listings.ts` (`pickNewRows`)              |                       |
-| T5  | Discriminated unions                         | not started | T1     | `src/headline.ts`                                   |                       |
+| T5  | Discriminated unions                         | queued      | T1     | `src/headline.ts`                                   |                       |
 | T6  | Utility types: Pick, Partial, Omit, Record   | not started | T4     | `electron/listings.ts`, `electron/window-bounds.ts` |                       |
 | T7  | `as const` and literal types                 | not started |        | `src/PriceChart.tsx`, `electron/main.ts`            |                       |
 | T8  | `satisfies`                                  | not started | T7     | `electron/main.ts`                                  |                       |

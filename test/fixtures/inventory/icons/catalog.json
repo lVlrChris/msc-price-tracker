@@ -1,0 +1,892 @@
+[
+  {
+    "id": 21019,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21119,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21219,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21319,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21419,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21519,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21619,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21719,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 21819,
+    "name": "Hera's Radiance",
+    "category": "Equip"
+  },
+  {
+    "id": 30140,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30141,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30142,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30143,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30144,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30145,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30146,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30147,
+    "name": "Topknot",
+    "category": "Equip"
+  },
+  {
+    "id": 30750,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 30751,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 30752,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 30753,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 30754,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 30755,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 30756,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 30757,
+    "name": "Buddha Fire",
+    "category": "Equip"
+  },
+  {
+    "id": 31090,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 31091,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 31092,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 31093,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 31094,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 31095,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 31096,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 31097,
+    "name": "Bridget",
+    "category": "Equip"
+  },
+  {
+    "id": 1002010,
+    "name": "Red Swimming Cap",
+    "category": "Equip"
+  },
+  {
+    "id": 1002022,
+    "name": "Brown Winter Hat",
+    "category": "Equip"
+  },
+  {
+    "id": 1002023,
+    "name": "Green Winter Hat",
+    "category": "Equip"
+  },
+  {
+    "id": 1002071,
+    "name": "Brown Loosecap",
+    "category": "Equip"
+  },
+  {
+    "id": 1002072,
+    "name": "Green Loosecap",
+    "category": "Equip"
+  },
+  {
+    "id": 1002081,
+    "name": "Brown Bamboo Hat",
+    "category": "Equip"
+  },
+  {
+    "id": 1002100,
+    "name": "Ribboned Pig Headband",
+    "category": "Equip"
+  },
+  {
+    "id": 1002132,
+    "name": "Dark Matty",
+    "category": "Equip"
+  },
+  {
+    "id": 1002183,
+    "name": "Old Mithril Nordic Helm",
+    "category": "Equip"
+  },
+  {
+    "id": 1017078,
+    "name": "Purple Rage",
+    "category": "Equip"
+  },
+  {
+    "id": 1017080,
+    "name": "Doggy Mouth",
+    "category": "Equip"
+  },
+  {
+    "id": 1017083,
+    "name": "Kitty Paint",
+    "category": "Equip"
+  },
+  {
+    "id": 1032015,
+    "name": "Leaf Earrings",
+    "category": "Equip"
+  },
+  {
+    "id": 1040002,
+    "name": "Grey T-Shirt",
+    "category": "Equip"
+  },
+  {
+    "id": 1040013,
+    "name": "Blue One-lined T-Shirt",
+    "category": "Equip"
+  },
+  {
+    "id": 1041016,
+    "name": "Purple Arianne",
+    "category": "Equip"
+  },
+  {
+    "id": 1047153,
+    "name": "Red Layered Hooded Shirt",
+    "category": "Equip"
+  },
+  {
+    "id": 1060008,
+    "name": "Red Cloth Pants",
+    "category": "Equip"
+  },
+  {
+    "id": 1060016,
+    "name": "Steel Sergeant Kilt",
+    "category": "Equip"
+  },
+  {
+    "id": 1060017,
+    "name": "Red Sergeant Kilt",
+    "category": "Equip"
+  },
+  {
+    "id": 1061009,
+    "name": "Red Cloth Pants",
+    "category": "Equip"
+  },
+  {
+    "id": 1061011,
+    "name": "Black Cloth Pants",
+    "category": "Equip"
+  },
+  {
+    "id": 1061026,
+    "name": "Green Shivermail Skirt",
+    "category": "Equip"
+  },
+  {
+    "id": 1067093,
+    "name": "Blue Slit Skirt",
+    "category": "Equip"
+  },
+  {
+    "id": 1072031,
+    "name": "Blue Jewelry Boots",
+    "category": "Equip"
+  },
+  {
+    "id": 1072032,
+    "name": "Purple Jewelry Boots",
+    "category": "Equip"
+  },
+  {
+    "id": 1072075,
+    "name": "Bronze Chain Boots",
+    "category": "Equip"
+  },
+  {
+    "id": 1077156,
+    "name": "Cutie Birk Shoes",
+    "category": "Equip"
+  },
+  {
+    "id": 1082000,
+    "name": "Work Gloves",
+    "category": "Equip"
+  },
+  {
+    "id": 1087012,
+    "name": "Well-Loved Work Gloves",
+    "category": "Equip"
+  },
+  {
+    "id": 1092001,
+    "name": "Wooden Buckler",
+    "category": "Equip"
+  },
+  {
+    "id": 1092004,
+    "name": "Mithril Buckler",
+    "category": "Equip"
+  },
+  {
+    "id": 1097000,
+    "name": "Transparent Shield",
+    "category": "Equip"
+  },
+  {
+    "id": 2000000,
+    "name": "Red Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000001,
+    "name": "Orange Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000002,
+    "name": "White Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000003,
+    "name": "Blue Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000007,
+    "name": "Red Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2002000,
+    "name": "Warrior Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2002002,
+    "name": "Sniper Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2002008,
+    "name": "Leatherworking Kit",
+    "category": "Use"
+  },
+  {
+    "id": 2010004,
+    "name": "Orange",
+    "category": "Use"
+  },
+  {
+    "id": 2010005,
+    "name": "Lemon",
+    "category": "Use"
+  },
+  {
+    "id": 2012002,
+    "name": "Sap of Ancient Tree",
+    "category": "Use"
+  },
+  {
+    "id": 2020001,
+    "name": "Fried Chicken",
+    "category": "Use"
+  },
+  {
+    "id": 2020002,
+    "name": "Cake",
+    "category": "Use"
+  },
+  {
+    "id": 2020006,
+    "name": "Hot Dog Supreme",
+    "category": "Use"
+  },
+  {
+    "id": 2020008,
+    "name": "Fat Sausage",
+    "category": "Use"
+  },
+  {
+    "id": 2022001,
+    "name": "Red Bean Porridge",
+    "category": "Use"
+  },
+  {
+    "id": 2022002,
+    "name": "Cider",
+    "category": "Use"
+  },
+  {
+    "id": 2030000,
+    "name": "Return Scroll - Nearest Town",
+    "category": "Use"
+  },
+  {
+    "id": 2030002,
+    "name": "Return Scroll to Ellinia",
+    "category": "Use"
+  },
+  {
+    "id": 2030003,
+    "name": "Return Scroll to Perion",
+    "category": "Use"
+  },
+  {
+    "id": 2030004,
+    "name": "Return Scroll to Henesys",
+    "category": "Use"
+  },
+  {
+    "id": 2030005,
+    "name": "Return Scroll to Kerning City",
+    "category": "Use"
+  },
+  {
+    "id": 2030006,
+    "name": "Return Scroll to Sleepywood",
+    "category": "Use"
+  },
+  {
+    "id": 2030011,
+    "name": "Return Scroll - Nearest Town",
+    "category": "Use"
+  },
+  {
+    "id": 2040000,
+    "name": "Hat Accuracy Scroll: Lesser",
+    "category": "Use"
+  },
+  {
+    "id": 2040001,
+    "name": "Hat Accuracy Scroll: Intermediate",
+    "category": "Use"
+  },
+  {
+    "id": 2040004,
+    "name": "Hat HP Scroll: Lesser",
+    "category": "Use"
+  },
+  {
+    "id": 2040005,
+    "name": "Hat HP Scroll: Intermediate",
+    "category": "Use"
+  },
+  {
+    "id": 2040313,
+    "name": "Earring LUK Scroll: Intermediate",
+    "category": "Use"
+  },
+  {
+    "id": 2041000,
+    "name": "Cape Weapon Def. Scroll: Lesser",
+    "category": "Use"
+  },
+  {
+    "id": 2044001,
+    "name": "Two-handed Sword Attack Scroll: Intermediate",
+    "category": "Use"
+  },
+  {
+    "id": 2060000,
+    "name": "Arrows for Bows",
+    "category": "Use"
+  },
+  {
+    "id": 2060001,
+    "name": "Bronze Arrows for Bows",
+    "category": "Use"
+  },
+  {
+    "id": 2060002,
+    "name": "Iron Arrows for Bows",
+    "category": "Use"
+  },
+  {
+    "id": 2061000,
+    "name": "Arrows for Crossbows",
+    "category": "Use"
+  },
+  {
+    "id": 2120000,
+    "name": "Pet Food",
+    "category": "Use"
+  },
+  {
+    "id": 2430000,
+    "name": "Companion's Magic Box",
+    "category": "Use"
+  },
+  {
+    "id": 2430024,
+    "name": "Founder's Thief Avatar Set",
+    "category": "Use"
+  },
+  {
+    "id": 2430045,
+    "name": "Mystery Palette Exchange Coupon",
+    "category": "Use"
+  },
+  {
+    "id": 2430053,
+    "name": "Compensation Box",
+    "category": "Use"
+  },
+  {
+    "id": 2430054,
+    "name": "Compensation Box",
+    "category": "Use"
+  },
+  {
+    "id": 2430055,
+    "name": "Compensation Box",
+    "category": "Use"
+  },
+  {
+    "id": 2430056,
+    "name": "Compensation Box",
+    "category": "Use"
+  },
+  {
+    "id": 2430057,
+    "name": "Compensation Box",
+    "category": "Use"
+  },
+  {
+    "id": 3000000,
+    "name": "Oak Window",
+    "category": "Setup"
+  },
+  {
+    "id": 3000001,
+    "name": "Cherry Lattice Window",
+    "category": "Setup"
+  },
+  {
+    "id": 3000011,
+    "name": "Wooden Scrub Brush",
+    "category": "Setup"
+  },
+  {
+    "id": 3000012,
+    "name": "Rope-Wrapped Jug",
+    "category": "Setup"
+  },
+  {
+    "id": 3000013,
+    "name": "Corked Storage Jar",
+    "category": "Setup"
+  },
+  {
+    "id": 3000015,
+    "name": "Oak Barrel",
+    "category": "Setup"
+  },
+  {
+    "id": 3000047,
+    "name": "Steel Drum",
+    "category": "Setup"
+  },
+  {
+    "id": 3010000,
+    "name": "The Green Relaxer",
+    "category": "Setup"
+  },
+  {
+    "id": 3010001,
+    "name": "The Yellow Relaxer",
+    "category": "Setup"
+  },
+  {
+    "id": 3020000,
+    "name": "Worn Wooden Chest",
+    "category": "Setup"
+  },
+  {
+    "id": 3992015,
+    "name": "Yellow Miniature Bulb",
+    "category": "Setup"
+  },
+  {
+    "id": 3992016,
+    "name": "Green Miniature Bulb",
+    "category": "Setup"
+  },
+  {
+    "id": 3992018,
+    "name": "Blue Ball Ornament",
+    "category": "Setup"
+  },
+  {
+    "id": 4000001,
+    "name": "Snail Shell",
+    "category": "Etc"
+  },
+  {
+    "id": 4000004,
+    "name": "Red Snail Shell",
+    "category": "Etc"
+  },
+  {
+    "id": 4000005,
+    "name": "Tree Branch",
+    "category": "Etc"
+  },
+  {
+    "id": 4000006,
+    "name": "Squishy Liquid",
+    "category": "Etc"
+  },
+  {
+    "id": 4000007,
+    "name": "Slime Bubble",
+    "category": "Etc"
+  },
+  {
+    "id": 4000008,
+    "name": "Pig's Head",
+    "category": "Etc"
+  },
+  {
+    "id": 4000010,
+    "name": "Pig's Ribbon",
+    "category": "Etc"
+  },
+  {
+    "id": 4000011,
+    "name": "Leaf",
+    "category": "Etc"
+  },
+  {
+    "id": 4000013,
+    "name": "Green Mushroom Cap",
+    "category": "Etc"
+  },
+  {
+    "id": 4000014,
+    "name": "Bubbling's Huge Bubble",
+    "category": "Etc"
+  },
+  {
+    "id": 4000015,
+    "name": "Firewood",
+    "category": "Etc"
+  },
+  {
+    "id": 4000016,
+    "name": "Blue Mushroom Cap",
+    "category": "Etc"
+  },
+  {
+    "id": 4000017,
+    "name": "Stirge Wing",
+    "category": "Etc"
+  },
+  {
+    "id": 4000019,
+    "name": "Horny Mushroom Cap",
+    "category": "Etc"
+  },
+  {
+    "id": 4000021,
+    "name": "Wild Boar Tooth",
+    "category": "Etc"
+  },
+  {
+    "id": 4000026,
+    "name": "Fire Boar's Tooth",
+    "category": "Etc"
+  },
+  {
+    "id": 4000049,
+    "name": "Leather",
+    "category": "Etc"
+  },
+  {
+    "id": 4000053,
+    "name": "Golden Stirge Wing",
+    "category": "Etc"
+  },
+  {
+    "id": 4000062,
+    "name": "Animal Fur Bundle",
+    "category": "Etc"
+  },
+  {
+    "id": 4000063,
+    "name": "Fragment of Magic",
+    "category": "Etc"
+  },
+  {
+    "id": 4000078,
+    "name": "Solid Horn",
+    "category": "Etc"
+  },
+  {
+    "id": 4000079,
+    "name": "Dark Leatty Furball",
+    "category": "Etc"
+  },
+  {
+    "id": 4000081,
+    "name": "Hard Walnut",
+    "category": "Etc"
+  },
+  {
+    "id": 4000111,
+    "name": "Firebomb Flame",
+    "category": "Etc"
+  },
+  {
+    "id": 4001016,
+    "name": "Transparent Item",
+    "category": "Etc"
+  },
+  {
+    "id": 4003000,
+    "name": "Screw",
+    "category": "Etc"
+  },
+  {
+    "id": 4003001,
+    "name": "Processed Wood",
+    "category": "Etc"
+  },
+  {
+    "id": 4003002,
+    "name": "Stiff Feather",
+    "category": "Etc"
+  },
+  {
+    "id": 4003007,
+    "name": "Spool of Thread",
+    "category": "Etc"
+  },
+  {
+    "id": 4003008,
+    "name": "Processed Cloth",
+    "category": "Etc"
+  },
+  {
+    "id": 4010000,
+    "name": "Bronze Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4010001,
+    "name": "Iron Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4010002,
+    "name": "Mithril Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4010003,
+    "name": "Adamantium Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4010004,
+    "name": "Silver Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4010005,
+    "name": "Orihalcon Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4010006,
+    "name": "Gold Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020000,
+    "name": "Garnet Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020001,
+    "name": "Amethyst Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020002,
+    "name": "Aquamarine Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020003,
+    "name": "Emerald Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020004,
+    "name": "Opal Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020005,
+    "name": "Sapphire Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020006,
+    "name": "Topaz Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020007,
+    "name": "Diamond Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020008,
+    "name": "Black Crystal Ore",
+    "category": "Etc"
+  },
+  {
+    "id": 4020105,
+    "name": "Sapphire",
+    "category": "Etc"
+  },
+  {
+    "id": 4020107,
+    "name": "Diamond",
+    "category": "Etc"
+  },
+  {
+    "id": 4031004,
+    "name": "Old Wooden Board",
+    "category": "Etc"
+  },
+  {
+    "id": 4031088,
+    "name": "Rotten Root Fragment",
+    "category": "Etc"
+  },
+  {
+    "id": 4031131,
+    "name": "Encrypted Document",
+    "category": "Etc"
+  },
+  {
+    "id": 4031132,
+    "name": "Encrypted Document",
+    "category": "Etc"
+  },
+  {
+    "id": 4080000,
+    "name": "Slime & Mushroom Omok Set",
+    "category": "Etc"
+  },
+  {
+    "id": 4080001,
+    "name": "Slime & Pig Omok Set",
+    "category": "Etc"
+  },
+  {
+    "id": 4080100,
+    "name": "Set of Match Cards",
+    "category": "Etc"
+  }
+]
