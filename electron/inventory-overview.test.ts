@@ -23,7 +23,9 @@ describe('groupSlots', () => {
       slot({ slot: 1, quantity: 9 }),
       slot({ owner: 'storage', tab: 'All', quantity: 20 }),
     ]);
-    expect(owned).toEqual([{ itemId: 1, name: 'Lemon', carrying: 100, stored: 20 }]);
+    expect(owned).toEqual([
+      { itemId: 1, name: 'Lemon', carrying: 100, stored: 20, picture: 'data:image/png;base64,x' },
+    ]);
   });
 
   it('keeps different items apart', () => {

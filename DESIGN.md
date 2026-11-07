@@ -379,7 +379,7 @@ Quiet and exact; only one stands out.
 
 ### Navigation
 
-- **Top-bar tabs:** Lookup, Watchlist, Sessions, Settings. Transparent, Muted text, 6px radius. Hover turns the text Ink. The current tab has Ink text and a 2px inset Accent underline. Setup opened from Settings keeps the Settings tab current.
+- **Top-bar tabs:** Lookup, Watchlist, Inventory, Sessions, Settings. Transparent, Muted text, 6px radius. Hover turns the text Ink. The current tab has Ink text and a 2px inset Accent underline. Setup opened from Settings keeps the Settings tab current.
 
 ### Inputs / Fields
 
@@ -484,6 +484,19 @@ A page in the main window (1120px max): "Watchlist" at 1.3rem/650 with the item 
 - **Target, edited in place:** the target reads as text until pointed at, then lifts like a default button (Raised, Strong Hairline, 6px radius). A click turns it into a small right-aligned plain input (6px radius) with "Enter saves · Esc cancels" in Muted at 0.75rem below. Players' shorthand works ("10k", "1.5m"); an empty input clears the target. A price it can't read gets the Warning border of a refused input and says so in Ink ("Not a price: try 800 or 1.5m"). Enter or Esc gives the focus back to the target; clicking away saves a valid price and drops anything else.
 - **Not seen:** "none this week" or "never seen" as the evidence, with no price.
 - **Empty:** "Nothing on your watchlist yet.", one Muted line saying how to watch an item (62ch max), and an Accent "Go to Lookup" link.
+
+### Inventory
+
+What you have, best earners first, and the shop you mean to set up from it (`src/InventoryView.tsx`; the figures come from `src/sell-list.ts` and `src/shop-list.ts`, see docs/inventory-plan.md). You type the shop into the game yourself: the app only watches it.
+
+- **Page:** Lookup's shape. "Inventory" at 1.3rem/650 with the item count in Muted, and under it at 0.85rem how fresh each part is ("Equip just now · Use 2m ago · Set Up not read yet · Storage 3m ago"): a part never read says "not read yet" in Ink at 600, so it isn't missed. Below, the list and the shop panel fill the window and scroll on their own, the panel at `clamp(380px, 34vw, 520px)`.
+- **Can sell:** a filter button, **Show captured**, then the list in Lookup's frame with its sticky head (Can sell, Have, Suggested, Earns, Evidence). Rows are a seven-column grid: an 18px Accent checkbox, the icon tile, the name at 600 (a button that opens the item in Lookup, underlined on hover) with where it is under it in Muted ("carrying", "in storage · fetch it first", "91 carrying · 9 in storage"), the quantity, the suggested price each (drop and Price, "/ea" and "100 for 44" in Muted for things sold in bundles), what the stack earns in Ink, and the evidence as Lookup says it. Best earners first; items with no price come last, with "no price yet".
+- **On your shop list:** the row fills Accent Tint and its box is ticked. A box that can't be ticked (no price, less than one bundle, a full shop) is dimmed and says why in its title.
+- **Odd price:** when the cheapest listing stands alone (under 60% of the next), a line under the name with the Warning mark says so, and the suggestion goes by the next listing.
+- **Show captured:** each item's slot as the scan saw it, number and all, on a second tile beside the matched icon, so a wrong match shows at a glance. The pictures' column widens for every row at once.
+- **Needs a look:** Unidentified's disclosure at the foot of the frame, open, with the count in Muted and one Muted line saying what these are. Rows: the captured picture on its tile, "One of 52 items with this icon" or "Not recognised", where it is and the quantity in Muted, and the age.
+- **My shop:** a panel like Lookup's item panel. "My shop" at 1.1rem/650 and "3 of 18" in Muted, one Muted line on how to type it into the game, then a line per item: the icon, the name at 600 across the line's width, a Muted close icon button that takes it out, and under the name two plain inputs (Items, and Price each or Price per 100) with their labels in Muted at 0.75rem. They save on Enter or when you leave them, Escape puts them back, and one that can't be read gets the Warning border and says so in Ink ("Not a price: try 800 or 1.5m"). A line that no longer matches what you have says so with the Warning mark ("No longer in your inventory", "You have 91"); one still in storage says so in Muted. At the foot, "If everything sells" with the total as a drop and Price at 1.25rem: the answer this panel gives.
+- **Empty:** "Nothing read from your inventory yet." and a Muted line on how to get it read (62ch max).
 
 ### Overlay (on the game window)
 

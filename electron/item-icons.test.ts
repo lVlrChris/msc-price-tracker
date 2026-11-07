@@ -46,6 +46,15 @@ describe('fetchMissingIcons', () => {
     const store = createIconStore(dir, fetchIcon as typeof fetch);
     expect(await fetchMissingIcons(store, dir, [5, 6])).toBe(0);
   });
+
+  it("doesn't ask again on the next start for an icon that doesn't exist", async () => {
+    const fetchIcon = vi.fn(async () => new Response('', { status: 404 }));
+    await fetchMissingIcons(createIconStore(dir, fetchIcon as typeof fetch), dir, [5]);
+    const nextStart = createIconStore(dir, fetchIcon as typeof fetch);
+    expect(await fetchMissingIcons(nextStart, dir, [5])).toBe(0);
+    expect(await nextStart.getIcon(5)).toBeNull();
+    expect(fetchIcon).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('createIconStore', () => {

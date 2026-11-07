@@ -9,6 +9,7 @@ function owned(name: string, carrying: number, stored: number, unitPrices: numbe
     name,
     carrying,
     stored,
+    picture: '',
     context: {
       itemId: name.length,
       name,

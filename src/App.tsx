@@ -3,6 +3,7 @@ import type { ItemRef } from '../shared/types';
 import { sendGameFocus } from './game-focus';
 import { ScanIcon } from './icons';
 import { LookupView } from './LookupView';
+import { InventoryView } from './InventoryView';
 import { usePlace, type Tab, type View } from './navigation';
 import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
 import { ScanSetup, type SetupPurpose } from './ScanSetup';
@@ -13,6 +14,7 @@ import { WatchlistView } from './WatchlistView';
 const TABS: { tab: Tab; label: string }[] = [
   { tab: 'lookup', label: 'Lookup' },
   { tab: 'watchlist', label: 'Watchlist' },
+  { tab: 'inventory', label: 'Inventory' },
   { tab: 'sessions', label: 'Sessions' },
   { tab: 'settings', label: 'Settings' },
 ];
@@ -107,6 +109,7 @@ function App() {
         {view === 'watchlist' ? (
           <WatchlistView onOpen={openItem} onLookup={() => show('lookup')} />
         ) : null}
+        {view === 'inventory' ? <InventoryView onOpen={openItem} /> : null}
         {view === 'sessions' ? <SessionsPanel key={sessionsVersion} /> : null}
         {view === 'settings' ? (
           <SettingsView onSetup={(step) => show({ setup: step, purpose: 'settings' })} />

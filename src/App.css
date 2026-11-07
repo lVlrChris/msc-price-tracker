@@ -2337,3 +2337,348 @@ td.num-col {
   font-weight: 400;
   font-size: 0.85em;
 }
+/* ---------- Inventory ---------- */
+
+/* What you have, best earners first, and the shop you mean to set up from it. Lookup's shape:
+   the list and the shop panel fill the window and scroll on their own, so editing the shop never
+   takes the list away. */
+.inventory-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.inventory-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+}
+
+.inventory-heading h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+
+/* How fresh each part is. A tab never read is said in words, in ink, so it isn't missed. */
+.inventory-freshness {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-unread {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.inventory-empty {
+  max-width: 62ch;
+}
+
+.inventory-empty p {
+  margin: 0 0 0.5rem;
+}
+
+.inventory {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 520px);
+  gap: 1rem;
+}
+
+.inventory-list {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Checkbox, pictures, name, have, suggested, earns, evidence. With the captured pictures shown,
+   their column widens for every row at once, so the rows stay lined up. */
+.inventory-head,
+.inventory-row {
+  display: grid;
+  grid-template-columns: 1.25rem 38px minmax(0, 1fr) 4.5rem 8.5rem 5rem 6.75rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.35rem 0.8rem;
+}
+
+.captured .inventory-head,
+.captured .inventory-row {
+  grid-template-columns:
+    1.25rem calc(76px + 0.3rem) minmax(0, 1fr)
+    4.5rem 8.5rem 5rem 6.75rem;
+}
+
+.inventory-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 0.45rem;
+  background: var(--panel-hi);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* "Can sell" heads both the pictures and the names. */
+.inventory-head h3 {
+  grid-column: span 2;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.inventory-row {
+  min-height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+
+.inventory-row:hover {
+  background: var(--panel-hi);
+}
+
+/* On your shop list: the row says so with the selected fill, as a chosen row does elsewhere. */
+.inventory-row.listed,
+.inventory-row.listed:hover {
+  background: var(--accent-tint);
+}
+
+.inventory-row input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.inventory-row input[type='checkbox']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.inventory-pictures {
+  display: flex;
+  gap: 0.3rem;
+  align-self: center;
+}
+
+/* The slot as captured, beside the icon it was matched to: same tile, so a mismatch shows. The
+   capture already carries the game's own slot background. */
+.inventory-captured {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  background: var(--well);
+  overflow: hidden;
+}
+
+.inventory-captured img {
+  width: 33px;
+  height: 31px;
+  image-rendering: pixelated;
+}
+
+/* The name is the way into Lookup, so it's a button that reads as the name. */
+.inventory-name {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inventory-name:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.inventory-where {
+  font-size: 0.85rem;
+}
+
+.inventory-odd {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.inventory-odd svg,
+.inventory-status svg {
+  flex: none;
+  color: var(--warn);
+}
+
+.inventory-have,
+.inventory-earns {
+  text-align: right;
+}
+
+.inventory-price {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+  text-align: right;
+}
+
+/* Slots with no name: their pictures and where they are, in Unidentified's quieter form. */
+.inventory-needs {
+  border-top: 1px solid var(--line);
+}
+
+.inventory-look {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 7.5rem 4.5rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.35rem 0;
+}
+
+/* The shop you mean to set up: a panel beside the list, like Lookup's item panel. */
+.inventory-shop {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.2rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.inventory-shop-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.inventory-shop-heading h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.inventory-shop > p {
+  margin: 0.4rem 0 0.8rem;
+}
+
+/* The name has the line's width, so it isn't cut off; the fields sit under it. */
+.inventory-line {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 0.5rem 0.7rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.inventory-line .item-text {
+  grid-column: 2;
+}
+
+.inventory-line .icon-button {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.inventory-status {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.inventory-fields {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.inventory-field {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+}
+
+.inventory-field input {
+  width: 6.5rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.95rem;
+  text-align: right;
+}
+
+/* A value it can't read: the warning border of a refused input, and the reason in words. */
+.inventory-field input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+
+.inventory-refusal {
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.inventory-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.8rem;
+  font-weight: 600;
+}
+
+.inventory-total .price {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 1280px) {
+  .inventory-head,
+  .inventory-row {
+    grid-template-columns:
+      1.25rem 38px minmax(0, 1fr)
+      3.75rem 7.5rem 4.5rem 6rem;
+    gap: 0.6rem;
+  }
+
+  .captured .inventory-head,
+  .captured .inventory-row {
+    grid-template-columns:
+      1.25rem calc(76px + 0.3rem) minmax(0, 1fr)
+      3.75rem 7.5rem 4.5rem 6rem;
+  }
+
+  .inventory-look {
+    grid-template-columns: 38px minmax(0, 1fr) 6.5rem 3rem;
+  }
+
+  .inventory-field input {
+    width: 5.5rem;
+  }
+}
+
+/* Snapped narrower than the window's minimum: the shop goes under the list, and the page scrolls. */
+@media (max-width: 1000px) {
+  .inventory-page {
+    height: auto;
+  }
+
+  .inventory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

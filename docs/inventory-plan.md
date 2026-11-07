@@ -1,9 +1,9 @@
 # Plan: scan your inventory and storage
 
-Written 2026-11-01. Steps 1 to 5 are done, and step 6's slot reading (2026-11-04): see
+Written 2026-11-01. Built, steps 1 to 7 (2026-11-08): see
 [Exactness test](#exactness-test-2026-11-03) and
-[On the inventory](#on-the-inventory-2026-11-04). The scan saves what's in your slots. The Inventory
-screen is still to build.
+[On the inventory](#on-the-inventory-2026-11-04). The scan saves what's in your slots, and the
+Inventory tab shows what you could sell, for how much, and the shop you mean to set up.
 
 **Scope:** the Equip, Use, Set Up and Etc tabs, and storage. The Cash and Deco tabs are left out
 (decided 2026-11-04): they aren't important.
@@ -274,9 +274,10 @@ position then.
    (`electron/icon-worker.ts`), so neither the scan nor a window waits. A first read takes about
    5 s, with the icons loading once; unchanged pixels take 14 ms. What the screen needs is done too:
    `src/sell-list.ts` (ranking and suggested prices), `electron/inventory-overview.ts` (its data,
-   and the shop list). Still to build: the screen itself, waiting for the redesign in progress, and
-   fetching missing icons on a fresh install.
-7. Later: **sell list.** Items you have, each with its lowest asking price, Low data mark
+   and the shop list). The screen: `src/InventoryView.tsx`, reviewed on sample data in the review
+   database. A fresh install fetches the icons itself at startup, two at a time, and notes the 170
+   that maplestory.io doesn't have so it doesn't ask again.
+7. Done: **sell list.** Items you have, each with its lowest asking price, Low data mark
    ([low-data-plan.md](low-data-plan.md)) and a suggested price. Leave out items that
    can't be traded (check whether maplestory.io's item data says so).
 

@@ -4,6 +4,7 @@ import type {
   NeedsLook,
   OwnedItem,
   ShopListEntry,
+  ShopListItem,
   TabRead,
 } from '../shared/types.js';
 import { getDb } from './db.js';
@@ -54,6 +55,7 @@ export function groupSlots(rows: SlotRow[]): {
       name: row.name,
       carrying: 0,
       stored: 0,
+      picture: row.picture,
     };
     if (row.owner === 'storage') entry.stored += row.quantity ?? 0;
     else entry.carrying += row.quantity ?? 0;
@@ -89,14 +91,16 @@ export async function getInventoryOverview(): Promise<InventoryOverview> {
   const contextOf = new Map(contexts.map((context) => [context.itemId, context]));
 
   const tabs: TabRead[] = await db.select().from(inventoryTabs);
-  const list: ShopListEntry[] = await db
+  const list: ShopListItem[] = await db
     .select({
       itemId: shopList.itemId,
+      name: items.name,
       quantity: shopList.quantity,
       bundle: shopList.bundle,
       price: shopList.price,
     })
     .from(shopList)
+    .innerJoin(items, eq(items.id, shopList.itemId))
     .orderBy(asc(shopList.addedAt));
 
   return {

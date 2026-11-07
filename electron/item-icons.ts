@@ -31,11 +31,7 @@ export async function fetchMissingIcons(
 ): Promise<number> {
   const queue: number[] = [];
   for (const id of ids) {
-    try {
-      await fs.access(path.join(cacheDir, `${id}.png`));
-    } catch {
-      queue.push(id);
-    }
+    if (!(await isKnown(cacheDir, id))) queue.push(id);
   }
   let fetched = 0;
   await Promise.all(
@@ -48,10 +44,30 @@ export async function fetchMissingIcons(
   return fetched;
 }
 
+// An icon maplestory.io doesn't have leaves a note in the cache, so the next start doesn't ask
+// for it again: 170 of 7,361 items have none.
+const missingNote = (cacheDir: string, id: number) => path.join(cacheDir, `${id}.missing`);
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await fs.access(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Cached, or known not to exist.
+async function isKnown(cacheDir: string, id: number): Promise<boolean> {
+  return (
+    (await exists(path.join(cacheDir, `${id}.png`))) || (await exists(missingNote(cacheDir, id)))
+  );
+}
+
 export function createIconStore(cacheDir: string, fetchIcon: typeof fetch = fetch): IconStore {
   // One promise per icon being fetched, so two requests for it share one download.
   const pending = new Map<number, Promise<Buffer | null>>();
-  // Icons maplestory.io doesn't have (404): not asked for again until the app restarts.
+  // Icons maplestory.io doesn't have (404): not asked for again, this run or the next.
   const missing = new Set<number>();
   let downloads = 0;
   const waiting: (() => void)[] = [];
@@ -64,6 +80,8 @@ export function createIconStore(cacheDir: string, fetchIcon: typeof fetch = fetc
       const response = await fetchIcon(iconUrl(id), { signal: AbortSignal.timeout(15_000) });
       if (response.status === 404) {
         missing.add(id);
+        await fs.mkdir(cacheDir, { recursive: true });
+        await fs.writeFile(missingNote(cacheDir, id), '');
         return null;
       }
       if (!response.ok || response.headers.get('content-type') !== 'image/png') return null;
@@ -80,6 +98,10 @@ export function createIconStore(cacheDir: string, fetchIcon: typeof fetch = fetc
       return await fs.readFile(file);
     } catch {
       // Not cached yet.
+    }
+    if (await exists(missingNote(cacheDir, id))) {
+      missing.add(id);
+      return null;
     }
     const icon = await download(id);
     if (icon) {

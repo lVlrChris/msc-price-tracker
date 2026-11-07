@@ -372,6 +372,7 @@ export type OwnedItem = {
   name: string;
   carrying: number;
   stored: number;
+  picture: string; // one of its slots as captured, to check the match by eye
   context: PriceContext;
 };
 
@@ -391,11 +392,13 @@ export type TabRead = { owner: string; tab: string; readAt: Date };
 // As the game's To sell box asks: items in all, items per bundle, and the price of one bundle.
 export type ShopListEntry = { itemId: number; quantity: number; bundle: number; price: number };
 
+export type ShopListItem = ShopListEntry & { name: string };
+
 export type InventoryOverview = {
   items: OwnedItem[];
   needsLook: NeedsLook[];
   tabs: TabRead[];
-  shopList: ShopListEntry[];
+  shopList: ShopListItem[];
 };
 
 // The contract between preload (which implements it) and renderer (which calls it).
