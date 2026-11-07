@@ -50,15 +50,18 @@ describe('groupSlots', () => {
 });
 
 describe('isShopListEntry', () => {
-  it('takes a whole quantity and price', () => {
-    expect(isShopListEntry({ itemId: 1, quantity: 100, price: 159 })).toBe(true);
+  it('takes a whole quantity, bundle and price', () => {
+    expect(isShopListEntry({ itemId: 1, quantity: 100, bundle: 1, price: 159 })).toBe(true);
+    expect(isShopListEntry({ itemId: 1, quantity: 5000, bundle: 100, price: 44 })).toBe(true);
   });
 
   it.each([
-    [{ itemId: 1, quantity: 0, price: 159 }],
-    [{ itemId: 1, quantity: 1.5, price: 159 }],
-    [{ itemId: 1, quantity: 1, price: -5 }],
-    [{ itemId: 'x', quantity: 1, price: 5 }],
+    [{ itemId: 1, quantity: 0, bundle: 1, price: 159 }],
+    [{ itemId: 1, quantity: 1.5, bundle: 1, price: 159 }],
+    [{ itemId: 1, quantity: 1, bundle: 1, price: -5 }],
+    [{ itemId: 'x', quantity: 1, bundle: 1, price: 5 }],
+    [{ itemId: 1, quantity: 150, bundle: 100, price: 44 }],
+    [{ itemId: 1, quantity: 100, price: 159 }],
     [null],
   ])('refuses %j', (value) => {
     expect(isShopListEntry(value)).toBe(false);

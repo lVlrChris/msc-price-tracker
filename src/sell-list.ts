@@ -23,11 +23,26 @@ export function suggestedPrice(under: number): number {
   return Math.floor(raw / step) * step;
 }
 
+// How to put an item in the game's To sell box: one each, or in bundles for things that sell for
+// less than 2 mesos each, since a price is whole mesos. The smallest bundle of 10, 100 or 1000
+// that costs at least 10 mesos, so 0.44 each becomes 100 for 44.
+const BUNDLES = [10, 100, 1000];
+const MIN_BUNDLE_PRICE = 10;
+
+export function listingFor(unitPrice: number): { bundle: number; price: number } {
+  if (unitPrice >= WHOLE_MESOS_FROM) return { bundle: 1, price: unitPrice };
+  const bundle =
+    BUNDLES.find((size) => unitPrice * size >= MIN_BUNDLE_PRICE) ?? BUNDLES[BUNDLES.length - 1];
+  return { bundle, price: Math.max(1, Math.floor(unitPrice * bundle)) };
+}
+
 export type SellRow = OwnedItem & {
   quantity: number; // carrying and in storage together
   cheapest: number | null; // cheapest asking price each this week, null without listings
-  suggested: number | null;
-  worth: number | null; // what the whole stack brings in at the suggested price
+  suggested: number | null; // each
+  bundle: number; // items per bundle in the suggestion
+  bundlePrice: number | null; // the suggested price of one bundle, in whole mesos
+  worth: number | null; // what the whole stack brings in at the suggested price, whole bundles only
   strength: DataStrength;
   // The cheapest listing stands far below the next one, so it may be a misread or a dumped item.
   // Undercutting it would lose money, so the suggestion goes by the next one.
@@ -43,13 +58,17 @@ function toRow(item: OwnedItem): SellRow {
     unitPrices.length >= MIN_LISTINGS && cheapest !== null && cheapest < next! * ALONE;
   const under = oddlyCheap ? next : cheapest;
   const suggested = under === null ? null : suggestedPrice(under);
+  const listing = suggested === null ? null : listingFor(suggested);
+  const bundle = listing?.bundle ?? 1;
   const strength = dataStrength(asking);
   return {
     ...item,
     quantity,
     cheapest,
     suggested,
-    worth: suggested === null ? null : suggested * quantity,
+    bundle,
+    bundlePrice: listing?.price ?? null,
+    worth: listing === null ? null : Math.floor(quantity / bundle) * listing.price,
     strength,
     oddlyCheap,
   };

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Worker } from 'node:worker_threads';
 import type { GridRead, GridResult, RgbaImage } from '../shared/types.js';
 import { getDb } from './db.js';
@@ -56,6 +56,9 @@ function createIconWorker(cacheDir: string) {
     { resolve: (r: JobResult) => void; reject: (e: Error) => void }
   >();
 
+  // New icons arrived: the next read starts a worker that loads them, once nothing is waiting.
+  let stale = false;
+
   const failAll = (error: Error) => {
     for (const { reject } of waiting.values()) reject(error);
     waiting.clear();
@@ -78,7 +81,12 @@ function createIconWorker(cacheDir: string) {
     return started;
   }
 
-  return async function read(job: Omit<GridJob, 'id'>): Promise<JobResult> {
+  async function read(job: Omit<GridJob, 'id'>): Promise<JobResult> {
+    if (stale && worker && waiting.size === 0) {
+      void worker.terminate();
+      worker = null;
+      stale = false;
+    }
     worker ??= await start();
     const id = nextId++;
     const running = worker;
@@ -86,7 +94,18 @@ function createIconWorker(cacheDir: string) {
       waiting.set(id, { resolve, reject });
       running.postMessage({ ...job, id });
     });
-  };
+  }
+
+  return { read, reload: () => (stale = true) };
+}
+
+// Every item, cheapest to fetch first: cash items are only for shop rows and storage.
+export async function iconItemIds(): Promise<number[]> {
+  const rows = await getDb()
+    .select({ id: items.id })
+    .from(items)
+    .orderBy(asc(items.isCash), asc(items.id));
+  return rows.map(({ id }) => id);
 }
 
 const toStored = (row: typeof inventorySlots.$inferSelect): StoredSlot => ({
@@ -122,11 +141,12 @@ async function nameHoveredSlot(
 }
 
 export function createInventoryReader(cacheDir: string) {
-  const readIcons = createIconWorker(cacheDir);
+  const icons = createIconWorker(cacheDir);
+  const readIcons = icons.read;
   // What each slot last looked like when nothing fitted.
   const lastUnknown = new Map<string, string>();
 
-  return async function readGrid(read: GridRead): Promise<GridResult> {
+  async function readGrid(read: GridRead): Promise<GridResult> {
     const { owner, tab } = read;
     const db = getDb();
     const inThisTab = and(eq(inventorySlots.owner, owner), eq(inventorySlots.tab, tab));
@@ -187,5 +207,7 @@ export function createInventoryReader(cacheDir: string) {
         .where(and(inThisTab, eq(inventorySlots.slot, hovered.slot)));
     }
     return { changed, named: hovered?.name ?? null };
-  };
+  }
+
+  return { readGrid, reloadIcons: icons.reload };
 }

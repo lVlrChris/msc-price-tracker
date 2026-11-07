@@ -196,8 +196,9 @@ export const shopList = pgTable('shop_list', {
   itemId: integer('item_id')
     .primaryKey()
     .references(() => items.id, { onDelete: 'cascade' }),
-  quantity: integer().notNull(),
-  price: bigint({ mode: 'number' }).notNull(),
+  quantity: integer().notNull(), // items in all
+  bundle: integer().default(1).notNull(), // items per bundle, as the game's To sell box asks
+  price: bigint({ mode: 'number' }).notNull(), // per bundle
   addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
 });
 

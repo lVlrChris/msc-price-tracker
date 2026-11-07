@@ -12,8 +12,8 @@ import {
   removeShopListEntry,
   setShopListEntry,
 } from './inventory-overview.js';
-import { createInventoryReader, isGridRead } from './inventory-read.js';
-import { createIconStore, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
+import { createInventoryReader, iconItemIds, isGridRead } from './inventory-read.js';
+import { createIconStore, fetchMissingIcons, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
 import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
 import { mapFromLines } from './map-matching.js';
@@ -329,7 +329,17 @@ void app.whenReady().then(() => {
     return mapFromLines(lines, await getMapCatalog());
   });
 
-  const readGrid = createInventoryReader(iconCache);
+  const { readGrid, reloadIcons } = createInventoryReader(iconCache);
+  // A fresh install has no icons, and reading slots needs them all. Fetched in the background.
+  void whenMigrated()
+    .then(iconItemIds)
+    .then((ids) => fetchMissingIcons(icons, iconCache, ids))
+    .then((fetched) => {
+      if (fetched === 0) return;
+      console.log(`Fetched ${fetched} item icons`);
+      reloadIcons();
+    })
+    .catch((err: unknown) => console.error('Fetching item icons failed:', err));
   handleDb('inventory:read', (_event, read: unknown) => {
     if (!isGridRead(read)) throw new Error('read must be a grid crop with its owner and tab');
     return readGrid(read);

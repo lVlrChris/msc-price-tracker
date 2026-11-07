@@ -388,7 +388,8 @@ export type NeedsLook = {
 };
 
 export type TabRead = { owner: string; tab: string; readAt: Date };
-export type ShopListEntry = { itemId: number; quantity: number; price: number };
+// As the game's To sell box asks: items in all, items per bundle, and the price of one bundle.
+export type ShopListEntry = { itemId: number; quantity: number; bundle: number; price: number };
 
 export type InventoryOverview = {
   items: OwnedItem[];

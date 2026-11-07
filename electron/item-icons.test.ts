@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createIconStore, iconIdFromUrl } from './item-icons.js';
+import { createIconStore, fetchMissingIcons, iconIdFromUrl } from './item-icons.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 
@@ -20,6 +20,31 @@ describe('iconIdFromUrl', () => {
     expect(iconIdFromUrl('item-icon://item/2000000/x')).toBeNull();
     expect(iconIdFromUrl('item-icon://0.30.132.128/')).toBeNull();
     expect(iconIdFromUrl('https://item/2000000')).toBeNull();
+  });
+});
+
+describe('fetchMissingIcons', () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'icons-'));
+  });
+  afterEach(async () => {
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  it('downloads only the icons that are not cached, and counts them', async () => {
+    await fs.writeFile(path.join(dir, '1.png'), PNG);
+    const fetchIcon = vi.fn(async () => pngResponse());
+    const store = createIconStore(dir, fetchIcon as typeof fetch);
+    expect(await fetchMissingIcons(store, dir, [1, 2, 3])).toBe(2);
+    expect(fetchIcon).toHaveBeenCalledTimes(2);
+    expect(await fs.readFile(path.join(dir, '3.png'))).toEqual(PNG);
+  });
+
+  it("doesn't count icons maplestory.io doesn't have", async () => {
+    const fetchIcon = vi.fn(async () => new Response('', { status: 404 }));
+    const store = createIconStore(dir, fetchIcon as typeof fetch);
+    expect(await fetchMissingIcons(store, dir, [5, 6])).toBe(0);
   });
 });
 

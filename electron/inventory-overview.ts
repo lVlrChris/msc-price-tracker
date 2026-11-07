@@ -90,7 +90,12 @@ export async function getInventoryOverview(): Promise<InventoryOverview> {
 
   const tabs: TabRead[] = await db.select().from(inventoryTabs);
   const list: ShopListEntry[] = await db
-    .select({ itemId: shopList.itemId, quantity: shopList.quantity, price: shopList.price })
+    .select({
+      itemId: shopList.itemId,
+      quantity: shopList.quantity,
+      bundle: shopList.bundle,
+      price: shopList.price,
+    })
     .from(shopList)
     .orderBy(asc(shopList.addedAt));
 
@@ -110,16 +115,23 @@ const isCount = (value: unknown, max: number): value is number =>
 
 export function isShopListEntry(value: unknown): value is ShopListEntry {
   if (typeof value !== 'object' || value === null) return false;
-  const { itemId, quantity, price } = value as Record<string, unknown>;
+  const { itemId, quantity, bundle, price } = value as Record<string, unknown>;
   return (
     isCount(itemId, 2_000_000_000) &&
     isCount(quantity, 1_000_000) &&
+    isCount(bundle, 10_000) &&
+    (quantity as number) % (bundle as number) === 0 && // the game sells whole bundles
     isCount(price, Number.MAX_SAFE_INTEGER)
   );
 }
 
 // Adds an item to the shop list, or changes it. A shop only holds so many.
-export async function setShopListEntry({ itemId, quantity, price }: ShopListEntry): Promise<void> {
+export async function setShopListEntry({
+  itemId,
+  quantity,
+  bundle,
+  price,
+}: ShopListEntry): Promise<void> {
   const db = getDb();
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -130,8 +142,8 @@ export async function setShopListEntry({ itemId, quantity, price }: ShopListEntr
   }
   await db
     .insert(shopList)
-    .values({ itemId, quantity, price })
-    .onConflictDoUpdate({ target: shopList.itemId, set: { quantity, price } });
+    .values({ itemId, quantity, bundle, price })
+    .onConflictDoUpdate({ target: shopList.itemId, set: { quantity, bundle, price } });
 }
 
 export async function removeShopListEntry(itemId: number): Promise<void> {

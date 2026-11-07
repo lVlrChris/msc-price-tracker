@@ -1,0 +1,1 @@
+ALTER TABLE "shop_list" ADD COLUMN "bundle" integer DEFAULT 1 NOT NULL;

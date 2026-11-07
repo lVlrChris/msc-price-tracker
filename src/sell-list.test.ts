@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnedItem } from '../shared/types';
-import { sellRows, suggestedPrice } from './sell-list';
+import { listingFor, sellRows, suggestedPrice } from './sell-list';
 
 function owned(name: string, carrying: number, stored: number, unitPrices: number[]): OwnedItem {
   const count = unitPrices.length;
@@ -50,6 +50,19 @@ describe('suggestedPrice', () => {
   });
 });
 
+describe('listingFor', () => {
+  it('sells one at a time from 2 mesos each', () => {
+    expect(listingFor(159)).toEqual({ bundle: 1, price: 159 });
+    expect(listingFor(2)).toEqual({ bundle: 1, price: 2 });
+  });
+
+  it('bundles what sells for less, in the smallest bundle worth 10 mesos', () => {
+    expect(listingFor(0.44)).toEqual({ bundle: 100, price: 44 });
+    expect(listingFor(1.5)).toEqual({ bundle: 10, price: 15 });
+    expect(listingFor(0.01)).toEqual({ bundle: 1000, price: 10 });
+  });
+});
+
 describe('sellRows', () => {
   it('adds up what you carry and what is in storage', () => {
     const [row] = sellRows([owned('Lemon', 91, 9, [160])]);
@@ -64,6 +77,12 @@ describe('sellRows', () => {
       owned('A little', 2, 0, [100]),
     ]);
     expect(rows.map((row) => row.name)).toEqual(['Dear', 'A little', 'Cheap', 'No price']);
+  });
+
+  // From real scans: 5,052 arrows, the cheapest at 0.452 each.
+  it('prices arrows in bundles, and counts only whole bundles', () => {
+    const [row] = sellRows([owned('Arrows for Bows', 5052, 0, [0.452, 0.5, 0.5])]);
+    expect(row).toMatchObject({ suggested: 0.44, bundle: 100, bundlePrice: 44, worth: 2200 });
   });
 
   it('leaves the price out when nothing was listed', () => {

@@ -20,6 +20,34 @@ export function iconIdFromUrl(url: string): number | null {
 
 export type IconStore = { getIcon: (id: number) => Promise<Buffer | null> };
 
+// Downloads every icon that isn't cached yet: recognising a slot needs all of them up front, and a
+// fresh install has none. Two at a time, so icons you open meanwhile still get a download slot.
+const BACKGROUND_DOWNLOADS = 2;
+
+export async function fetchMissingIcons(
+  store: IconStore,
+  cacheDir: string,
+  ids: number[],
+): Promise<number> {
+  const queue: number[] = [];
+  for (const id of ids) {
+    try {
+      await fs.access(path.join(cacheDir, `${id}.png`));
+    } catch {
+      queue.push(id);
+    }
+  }
+  let fetched = 0;
+  await Promise.all(
+    Array.from({ length: BACKGROUND_DOWNLOADS }, async () => {
+      for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+        if (await store.getIcon(id)) fetched++;
+      }
+    }),
+  );
+  return fetched;
+}
+
 export function createIconStore(cacheDir: string, fetchIcon: typeof fetch = fetch): IconStore {
   // One promise per icon being fetched, so two requests for it share one download.
   const pending = new Map<number, Promise<Buffer | null>>();

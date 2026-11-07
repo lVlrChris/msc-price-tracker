@@ -99,6 +99,13 @@
       "when": 1793764420482,
       "tag": "0013_shop_list",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794092112340,
+      "tag": "0014_shop_list_bundle",
+      "breakpoints": true
     }
   ]
 }
