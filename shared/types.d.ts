@@ -127,6 +127,8 @@ export type SaveShopInput = {
   capturedAt: Date;
   shopTitle: string;
   sellerName: string;
+  // The visit the scan last saved to, if that shop's window hasn't closed since.
+  openVisitId: number | null;
   imageHash: string; // SHA-256 of the shop crop's pixels, as hex
   rows: ShopRow[];
   tooltip: ShopReading['tooltip'];

@@ -502,6 +502,7 @@ void app.whenReady().then(() => {
       capturedAt,
       shopTitle,
       sellerName,
+      openVisitId,
       imageHash,
       rows,
       tooltip,
@@ -517,6 +518,9 @@ void app.whenReady().then(() => {
     }
     if (typeof shopTitle !== 'string' || typeof sellerName !== 'string') {
       throw new Error('shopTitle and sellerName must be strings');
+    }
+    if (openVisitId !== null && !Number.isInteger(openVisitId)) {
+      throw new Error('openVisitId must be null or an integer');
     }
     if (typeof imageHash !== 'string' || !/^[0-9a-f]{64}$/.test(imageHash)) {
       throw new Error('imageHash must be a SHA-256 in hex');
@@ -538,6 +542,7 @@ void app.whenReady().then(() => {
       capturedAt,
       shopTitle,
       sellerName,
+      openVisitId: openVisitId as number | null,
       imageHash,
       rows,
       tooltip,

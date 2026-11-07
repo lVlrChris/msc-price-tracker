@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickNewRows, shopMoved, type Listing } from './listings.js';
+import { pickNewRows, shopMoved, stillSameShop, type Listing } from './listings.js';
 
 // A small helper keeps each test focused on what differs.
 function listing(name: string, price: number | null, soldOut = false): Listing {
@@ -23,6 +23,39 @@ describe('shopMoved', () => {
   it("doesn't count what wasn't known", () => {
     expect(shopMoved({ mapId: null, channel: 18 }, { mapId: 2, channel: null })).toBe(false);
     expect(shopMoved({ mapId: 1, channel: null }, { mapId: null, channel: 18 })).toBe(false);
+  });
+});
+
+// Readings from real scans, where one open shop was saved as several visits.
+describe('stillSameShop', () => {
+  const meba = 'Meba.pan.Earring Crit.glassshoe';
+
+  it('keeps a shop whose seller label is partly covered', () => {
+    const visit = { title: meba, seller: 'Soulhate' };
+    expect(stillSameShop(visit, { title: meba, seller: 'Soulhaten' })).toBe(true);
+    expect(stillSameShop(visit, { title: meba, seller: 'Soulhatei' })).toBe(true);
+  });
+
+  it('keeps a shop whose title is misread, by a seller read nearly the same', () => {
+    const visit = { title: 'lucky scrolls', seller: 'Olaff' };
+    expect(stillSameShop(visit, { title: 'lucky scrol1s', seller: 'Qlaff' })).toBe(true);
+  });
+
+  it('sees another shop when both title and seller differ', () => {
+    const visit = { title: 'stuff', seller: 'Deadsoll' };
+    expect(stillSameShop(visit, { title: 'NX', seller: 'LewdRacc' })).toBe(false);
+    expect(stillSameShop({ title: '1', seller: 'Kanny' }, { title: '11', seller: 'Kojin' })).toBe(
+      false,
+    );
+  });
+
+  it("doesn't match on an empty title or seller", () => {
+    expect(stillSameShop({ title: '', seller: 'Bean' }, { title: '', seller: 'Flaps' })).toBe(
+      false,
+    );
+    expect(stillSameShop({ title: 'D', seller: '' }, { title: 'cheap', seller: 'Doc' })).toBe(
+      false,
+    );
   });
 });
 

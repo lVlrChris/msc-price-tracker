@@ -1,7 +1,7 @@
 import type { SavedShop, SaveShopInput, ShopRow } from '../shared/types.js';
 import { getPool } from './db.js';
 import { getItemOf } from './item-matching.js';
-import { pickNewRows, shopMoved, type Listing } from './listings.js';
+import { pickNewRows, shopMoved, stillSameShop, type Listing } from './listings.js';
 
 // Coming back to a shop within this time continues its visit, even after browsing
 // other shops, so only what changed gets recorded. Shops don't change often.
@@ -46,30 +46,64 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
     if (session.rows.length === 0) throw new Error(`Scan session ${sessionId} doesn't exist.`);
     if (session.rows[0].ended_at) throw new Error(`Scan session ${sessionId} has already ended.`);
 
-    // Seen this shop earlier in this session, recently enough? Then continue that visit.
-    // A shop is known by its seller: a character runs one shop at a time, and the title
-    // is unreliable (the seller's own sprite can cover it, and OCR then reads something
-    // different every capture). Only when no seller name was read does the title decide.
-    const latest = await client.query<{
+    type VisitRow = {
       id: string;
+      shop_title: string;
+      seller_name: string;
       last_seen_at: Date;
       map_id: number | null;
       channel: number | null;
-    }>(
-      `SELECT id, last_seen_at, map_id, channel FROM shop_visits
-       WHERE session_id = $1 AND seller_name = $3 AND ($3 <> '' OR shop_title = $2)
-       ORDER BY last_seen_at DESC LIMIT 1`,
-      [sessionId, input.shopTitle, input.sellerName],
-    );
-    const previous = latest.rows[0];
+    };
+    const visitColumns = 'id, shop_title, seller_name, last_seen_at, map_id, channel';
     const { mapId, mapNameRaw, channel } = input;
-    const continues =
-      previous !== undefined &&
-      input.capturedAt.getTime() - previous.last_seen_at.getTime() <= VISIT_GAP_MS &&
-      !shopMoved({ mapId: previous.map_id, channel: previous.channel }, { mapId, channel });
+    const here = (visit: VisitRow) =>
+      !shopMoved({ mapId: visit.map_id, channel: visit.channel }, { mapId, channel });
+    const reading = { title: input.shopTitle, seller: input.sellerName };
+
+    // The shop's window stayed open since the last save: still that visit, even if OCR
+    // reads the seller differently this time (a sprite over the name label).
+    // The visit this capture continues; undefined for a new one.
+    let previous: VisitRow | undefined;
+    if (input.openVisitId !== null) {
+      const open = await client.query<VisitRow>(
+        `SELECT ${visitColumns} FROM shop_visits WHERE id = $1 AND session_id = $2`,
+        [input.openVisitId, sessionId],
+      );
+      const visit = open.rows[0];
+      if (
+        visit &&
+        here(visit) &&
+        stillSameShop({ title: visit.shop_title, seller: visit.seller_name }, reading)
+      ) {
+        previous = visit;
+      }
+    }
+
+    // Otherwise: seen this shop earlier in this session, recently enough? Then continue
+    // that visit. A shop is known by its seller: a character runs one shop at a time, and
+    // the title is unreliable (the seller's own sprite can cover it, and OCR then reads
+    // something different every capture). Only when no seller name was read does the
+    // title decide.
+    if (!previous) {
+      const latest = await client.query<VisitRow>(
+        `SELECT ${visitColumns} FROM shop_visits
+         WHERE session_id = $1 AND seller_name = $3 AND ($3 <> '' OR shop_title = $2)
+         ORDER BY last_seen_at DESC LIMIT 1`,
+        [sessionId, input.shopTitle, input.sellerName],
+      );
+      const visit = latest.rows[0];
+      if (
+        visit &&
+        input.capturedAt.getTime() - visit.last_seen_at.getTime() <= VISIT_GAP_MS &&
+        here(visit)
+      ) {
+        previous = visit;
+      }
+    }
+    const continues = previous !== undefined;
 
     let visitId: string;
-    if (continues) {
+    if (previous) {
       visitId = previous.id;
       // What wasn't known when the visit started may be known by now.
       await client.query(

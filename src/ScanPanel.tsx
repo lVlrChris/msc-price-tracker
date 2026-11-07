@@ -240,6 +240,9 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let lastAnchor: Point | null = null; // where the shop was last found; kept while it's closed
   let lastMatchAt = Date.now();
   let currentVisit: number | null = null;
+  // The visit last saved to, while its shop stays open: what OCR reads in it can vary
+  // (a sprite over the seller's name), but the shop can't change without closing.
+  let openVisit: number | null = null;
   const matched: Names['matched'] = {};
   const asked = new Set<string>(); // names already looked up (matched or not)
   let hovered: Names['hovered'] = {};
@@ -302,6 +305,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     stream?.close();
     stream = null;
     previousShop = null;
+    openVisit = null;
     showOverlay(null);
     ui.setProblem({ kind: 'window-lost' });
     if (!lost) ui.addLog('Lost the game window', 'warn');
@@ -382,6 +386,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
           if (seenShop) ui.addLog('Shop closed');
           seenShop = false;
+          openVisit = null;
           showOverlay(null);
           wait = GLANCE_MS;
         } else {
@@ -433,6 +438,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 capturedAt: frame.capturedAt,
                 shopTitle: newReading.title,
                 sellerName: newReading.seller,
+                openVisitId: openVisit,
                 imageHash: await hashPixels(shop),
                 rows: newReading.rows,
                 tooltip: newReading.tooltip,
@@ -440,6 +446,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 mapNameRaw: map?.rawName ?? null,
                 channel,
               });
+              openVisit = saved.visitId;
               if (saved.visitId !== currentVisit) {
                 currentVisit = saved.visitId;
                 hovered = {};

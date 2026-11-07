@@ -1,4 +1,5 @@
 import type { ShopRow } from '../shared/types.js';
+import { editDistance } from './name-matching.js';
 
 // What makes two rows "the same listing". The slot isn't part of it, because
 // scrolling moves listings to other slots.
@@ -26,6 +27,27 @@ export type ShopSpot = { mapId: number | null; channel: number | null };
 export function shopMoved(before: ShopSpot, now: ShopSpot): boolean {
   const differ = (a: number | null, b: number | null) => a !== null && b !== null && a !== b;
   return differ(before.mapId, now.mapId) || differ(before.channel, now.channel);
+}
+
+// What a shop's window says it is, as OCR read it.
+export type ShopLabel = { title: string; seller: string };
+
+// OCR misreads that still count as the same seller: "Soulhate" and "Soulhatei" (the
+// seller's sprite hides the end of the label, a bit more or less as it moves), "Olaff"
+// and "Qlaff". "Kanny" and "Kojin" are 3 apart.
+const SELLER_EDITS = 2;
+
+// A shop that stayed open since the last save is still the same shop: you can't switch
+// shops without closing one. Only a quick switch between two looks could fool that, and
+// then the title and seller would both be different. One of them agreeing is enough,
+// because a sprite can cover either.
+export function stillSameShop(visit: ShopLabel, reading: ShopLabel): boolean {
+  if (visit.title !== '' && visit.title === reading.title) return true;
+  return (
+    visit.seller !== '' &&
+    reading.seller !== '' &&
+    editDistance(visit.seller, reading.seller, SELLER_EDITS) <= SELLER_EDITS
+  );
 }
 
 // The rows of a new capture that this visit hasn't recorded yet. A row is new when
