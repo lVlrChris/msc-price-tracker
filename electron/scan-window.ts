@@ -24,17 +24,34 @@ type OpenOptions = {
   preload: string;
   load: (window: BrowserWindow) => void;
   onClosed: () => void;
+  // Opened because you switched to the game: show it without taking the game's focus.
+  inactive?: boolean;
 };
 
-export function openScanPanel({ preload, load, onClosed }: OpenOptions): BrowserWindow {
+// Shows the panel above the game but leaves the keyboard with the game. showInactive shows
+// (or un-minimises) a window without activating it; on its own, Windows may leave it
+// behind the window in front, so moveTop lifts it, also without activating it.
+export function raiseScanPanel(): void {
+  if (!panel) return;
+  panel.showInactive();
+  panel.moveTop();
+}
+
+export function openScanPanel({ preload, load, onClosed, inactive }: OpenOptions): BrowserWindow {
   if (panel) {
-    panel.show();
-    panel.focus();
+    if (inactive) raiseScanPanel();
+    else {
+      panel.show();
+      panel.focus();
+    }
     return panel;
   }
 
   panel = new BrowserWindow({
     ...(savedWindow('scanPanel')?.bounds ?? defaultBounds()),
+    // A new window shows itself, and takes focus, as it is created. When it must not take
+    // focus, it starts hidden and is shown inactive once its first paint is ready.
+    show: !inactive,
     minWidth: 320,
     minHeight: 420,
     title: 'Scanning · MapleStory Price Tracker',
@@ -51,6 +68,7 @@ export function openScanPanel({ preload, load, onClosed }: OpenOptions): Browser
 
   const window = panel;
   rememberBounds(window, 'scanPanel');
+  if (inactive) window.once('ready-to-show', raiseScanPanel);
   window.on('closed', () => {
     panel = null;
     onClosed();

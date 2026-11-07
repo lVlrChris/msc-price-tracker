@@ -1,7 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import readline from 'node:readline';
 
-// Where another app's window is on screen, for the overlay (docs/overlay-plan.md).
+// Where another app's window is on screen, for the overlay (docs/overlay-plan.md), and which
+// window is in front, for bringing the scan panel up with the game (game-focus.ts).
 // Electron can't ask that about a window it doesn't own, so one long-lived PowerShell asks
 // Windows for it: about a second to start, then about 50 ms per question. Read-only: it
 // looks windows up and never moves, focuses or sends anything to them.
@@ -37,8 +38,18 @@ export function parsePlace(line: string): WindowPlace | null {
   };
 }
 
-// The helper: compiles a few Windows calls once, then answers one handle per line. Only a
-// handle of digits is ever written to it (see locate), so nothing else can reach the shell.
+// The window in front: its handle and its title bar text.
+export type ForegroundWindow = { handle: string; title: string };
+
+// An answer to "front": "<handle> <title>". The title may be empty, or have spaces of its own.
+export function parseForeground(line: string): ForegroundWindow | null {
+  const match = /^(\d+) ?(.*)$/.exec(line.trimEnd());
+  return match ? { handle: match[1], title: match[2] } : null;
+}
+
+// The helper: compiles a few Windows calls once, then answers one question per line: a
+// handle (where is that window?) or "front" (which window is in front?). Only digits or
+// that one word are ever written to it (see locate), so nothing else can reach the shell.
 const HELPER = String.raw`
 Add-Type -TypeDefinition @"
 using System;
@@ -52,12 +63,21 @@ public static class Place {
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int max);
 }
 "@
 [Console]::Out.WriteLine("ready")
 while ($true) {
   $line = [Console]::In.ReadLine()
   if ($line -eq $null) { break }
+  if ($line -eq "front") {
+    $front = [Place]::GetForegroundWindow()
+    $title = New-Object System.Text.StringBuilder 512
+    [void][Place]::GetWindowText($front, $title, 512)
+    $text = $title.ToString() -replace '\s', ' '
+    [Console]::Out.WriteLine("$([long]$front) $text")
+    continue
+  }
   $h = [IntPtr][long]$line
   if (-not [Place]::IsWindow($h)) { [Console]::Out.WriteLine("gone"); continue }
   $c = New-Object Place+RECT; [void][Place]::GetClientRect($h, [ref]$c)
@@ -107,14 +127,24 @@ export class WindowLocator {
   // Where the window with this handle is now; null if it's gone or the helper isn't running.
   async locate(handle: string): Promise<WindowPlace | null> {
     if (!/^\d+$/.test(handle)) return null;
+    const line = await this.ask(handle);
+    return line === null || line.trim() === 'gone' ? null : parsePlace(line);
+  }
+
+  // The window in front now (maybe one of this app's own); null if the helper isn't running.
+  async foreground(): Promise<ForegroundWindow | null> {
+    const line = await this.ask('front');
+    return line === null ? null : parseForeground(line);
+  }
+
+  private async ask(question: string): Promise<string | null> {
     await this.start();
     const shell = this.shell;
     if (!shell) return null;
-    const line = await new Promise<string | null>((resolve) => {
+    return new Promise<string | null>((resolve) => {
       this.waiting.push(resolve);
-      shell.stdin.write(handle + '\n');
+      shell.stdin.write(question + '\n');
     });
-    return line === null || line.trim() === 'gone' ? null : parsePlace(line);
   }
 
   stop(): void {

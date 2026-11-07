@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { handleFromSourceId, parsePlace } from './window-locator.js';
+import { handleFromSourceId, parseForeground, parsePlace } from './window-locator.js';
+
+describe('parseForeground', () => {
+  it('reads the handle and the title, spaces and all', () => {
+    expect(parseForeground('4721136 MapleStory')).toEqual({
+      handle: '4721136',
+      title: 'MapleStory',
+    });
+    expect(parseForeground('723434 Scanning · MapleStory Price Tracker')).toEqual({
+      handle: '723434',
+      title: 'Scanning · MapleStory Price Tracker',
+    });
+  });
+
+  it('reads a window without a title, and nothing in front (the desktop locked)', () => {
+    expect(parseForeground('65552 ')).toEqual({ handle: '65552', title: '' });
+    expect(parseForeground('0')).toEqual({ handle: '0', title: '' });
+  });
+
+  it('refuses anything else', () => {
+    expect(parseForeground('gone')).toBeNull();
+    expect(parseForeground('')).toBeNull();
+  });
+});
 
 describe('handleFromSourceId', () => {
   it('takes the window handle from a capture source id', () => {

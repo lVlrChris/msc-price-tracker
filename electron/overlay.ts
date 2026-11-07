@@ -1,7 +1,7 @@
 import { BrowserWindow, screen } from 'electron';
 import type { OverlayMarkKind, OverlayScene, PlacedMark } from '../shared/types.js';
 import { priceLine, ROWS } from './shop-layout.js';
-import { handleFromSourceId, WindowLocator, type WindowPlace } from './window-locator.js';
+import { handleFromSourceId, type WindowLocator, type WindowPlace } from './window-locator.js';
 
 // The overlay (docs/overlay-plan.md): a transparent, click-through window over the game's
 // client area that marks shop rows in place. It never takes the mouse or the keyboard and
@@ -98,11 +98,12 @@ type OverlayOptions = {
   load: (window: BrowserWindow) => void;
   // The app's own windows: one of them in front (you clicked the scan panel) keeps the marks.
   ownWindows: () => (BrowserWindow | null)[];
+  // Shared with game-focus.ts, so a scan doesn't run a second PowerShell helper.
+  locator: WindowLocator;
 };
 
 export class Overlay {
   private window: BrowserWindow | null = null;
-  private readonly locator = new WindowLocator();
   private scene: OverlayScene | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private busy = false;
@@ -123,11 +124,10 @@ export class Overlay {
     void this.follow();
   }
 
-  // The scan ended: no window, no helper.
+  // The scan ended: no window. The helper stays: game-focus.ts may still be asking it.
   stop(): void {
     this.scene = null;
     this.stopFollowing();
-    this.locator.stop();
     this.window?.destroy();
     this.window = null;
     this.sent = '';
@@ -152,7 +152,7 @@ export class Overlay {
     this.busy = true;
     try {
       const handle = handleFromSourceId(scene.sourceId)!;
-      const place = await this.locator.locate(handle);
+      const place = await this.options.locator.locate(handle);
       const own = this.options
         .ownWindows()
         .flatMap((w) => (w && !w.isDestroyed() ? [handleOf(w)] : []));

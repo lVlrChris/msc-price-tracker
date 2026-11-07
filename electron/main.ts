@@ -31,8 +31,10 @@ import {
 import { getPriceContext, isItemRef, isItemRefList } from './price-context.js';
 import { isWatchMatchInputList, watchMatch } from './watch-match.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
-import { getScanPanel, openScanPanel } from './scan-window.js';
+import { getScanPanel, openScanPanel, raiseScanPanel } from './scan-window.js';
 import { isOverlayScene, Overlay } from './overlay.js';
+import { GameFocus, isGameFocusConfig } from './game-focus.js';
+import { WindowLocator } from './window-locator.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
 import { capturesFolder, isKeepCaptureInput, keepCapture } from './captures.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
@@ -52,11 +54,21 @@ const preload = path.join(__dirname, 'preload.cjs');
 let mainWindow: BrowserWindow | null = null;
 // The session the scan panel is running, so closing the panel (even with its ✕) ends it.
 let panelSessionId: number | null = null;
+// Asks Windows where the game is and which window is in front (one PowerShell helper).
+const locator = new WindowLocator();
 // Marks on the game while scanning; its window opens with the first marks.
 const overlay = new Overlay({
   preload,
   load: (window) => loadRenderer(window, 'overlay'),
   ownWindows: () => [mainWindow, getScanPanel()],
+  locator,
+});
+// Brings the scan panel up when you switch to the game, without taking its focus.
+const gameFocus = new GameFocus({
+  locator,
+  panelOpen: () => getScanPanel() !== null,
+  raisePanel: raiseScanPanel,
+  openPanel: () => showScanPanel({ inactive: true }),
 });
 // Why the panel closed, for the main window: End, or a problem that needs setup.
 let afterPanel: MainView = 'scan-ended';
@@ -109,6 +121,8 @@ function createWindow() {
   // Closing the main window quits the app, so a scan panel left open would be orphaned.
   mainWindow.on('closed', () => {
     mainWindow = null;
+    gameFocus.stop();
+    locator.stop();
     getScanPanel()?.close();
   });
 
@@ -127,17 +141,20 @@ function loadRenderer(window: BrowserWindow, hash?: string) {
   void window.loadFile(path.join(__dirname, '../dist/index.html'), { hash });
 }
 
-function showScanPanel() {
+// inactive: opened because you switched to the game, so the game keeps the keyboard.
+function showScanPanel({ inactive = false } = {}) {
   afterPanel = 'scan-ended';
   openScanPanel({
     preload,
     load: (panel) => loadRenderer(panel, 'scan'),
     onClosed: scanPanelClosed,
+    inactive,
   });
 }
 
 function scanPanelClosed() {
   overlay.stop();
+  gameFocus.panelClosed();
   // Normally the panel ended its session before closing; this covers the ✕ and crashes.
   if (panelSessionId !== null) {
     endSession(panelSessionId).catch(() => {}); // already ended is fine
@@ -243,6 +260,16 @@ void app.whenReady().then(() => {
   });
 
   ipcMain.handle('scan:open-panel', () => showScanPanel());
+  // The main window holds the settings; only it may change them.
+  ipcMain.handle('game-focus:set', (event, config: unknown) => {
+    if (event.sender !== mainWindow?.webContents) return;
+    if (!isGameFocusConfig(config)) {
+      throw new Error(
+        "config must be a mode ('off', 'raise' or 'open'), a window title or null, and canStartScan",
+      );
+    }
+    gameFocus.configure(config);
+  });
   // From the panel: End, or a problem that needs setup (pick the window again, recalibrate).
   ipcMain.handle('scan:close-panel', (_event, next: unknown) => {
     if (next !== 'scan-ended' && next !== 'setup-window' && next !== 'setup-calibrate') {

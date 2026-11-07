@@ -11,6 +11,7 @@ const shellApi: ShellApi = {
   listSessions: () => ipcRenderer.invoke('sessions:list'),
   openScanPanel: () => ipcRenderer.invoke('scan:open-panel'),
   closeScanPanel: (next) => ipcRenderer.invoke('scan:close-panel', next),
+  setGameFocus: (config) => ipcRenderer.invoke('game-focus:set', config),
   // A message the main process sends, not a request: subscribe, and hand back the way
   // to unsubscribe (a React effect calls it in its cleanup).
   onMainShow: (listener) => {

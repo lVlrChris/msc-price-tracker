@@ -338,6 +338,18 @@ export type WatchlistEntry = WatchedItem & {
 // problem that needs scan setup (the game window or the shop couldn't be found).
 export type MainView = 'scan-ended' | 'setup-window' | 'setup-calibrate';
 
+// What happens when you switch to the game: nothing, the scan panel comes up if it's open,
+// or it also opens (and starts a scan) when it's closed. It never takes the game's focus.
+export type GameFocusMode = 'off' | 'raise' | 'open';
+
+// What the main process needs to know for that. The settings live in the renderer's
+// localStorage, so the main window sends this at start and whenever it may have changed.
+export type GameFocusConfig = {
+  mode: GameFocusMode;
+  windowName: string | null; // the game window's title, as picked in setup
+  canStartScan: boolean; // calibrated and not in the middle of setup
+};
+
 // A crop of one inventory or storage grid, for main to read. `slots` leaves out the ones something
 // else may be covering. `tooltip` is the title of a tooltip over the grid, and the slots it can
 // belong to.
@@ -423,6 +435,8 @@ export interface ShellApi {
   listSessions: () => Promise<ScanSessionSummary[]>;
   openScanPanel: () => Promise<void>;
   closeScanPanel: (next: MainView) => Promise<void>;
+  // Main window only: the settings for bringing the panel up when you switch to the game.
+  setGameFocus: (config: GameFocusConfig) => Promise<void>;
   // Main window only: called when the scan panel closes. Returns a function that stops listening.
   onMainShow: (listener: (view: MainView) => void) => () => void;
   // From the scan panel: bring the main window forward with this item in Lookup.

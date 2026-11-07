@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CaptureSource } from '../shared/types';
 import { DevPanel } from './DevPanel';
+import { GAME_FOCUS_MODES, loadGameFocus, saveGameFocus } from './game-focus';
 import {
   findWindow,
   loadKeepCaptures,
@@ -30,6 +31,7 @@ export function SettingsView({ onSetup }: Props) {
   const calibrated = loadTemplate() !== null;
   const [windows, setWindows] = useState<CaptureSource[] | null>(null);
   const [theme, setTheme] = useState(loadTheme);
+  const [gameFocus, setGameFocus] = useState(loadGameFocus);
   const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [soundId, setSoundId] = useState(() => loadWatchSound()?.id ?? 'off');
@@ -110,6 +112,34 @@ export function SettingsView({ onSetup }: Props) {
           <button onClick={() => onSetup('calibrate')} disabled={!windowName}>
             {calibrated ? 'Recalibrate' : 'Calibrate'}
           </button>
+        </div>
+
+        <div className="setting">
+          <dt>
+            <label htmlFor="game-focus">When the game comes to the front</label>
+          </dt>
+          <dd>
+            <select
+              id="game-focus"
+              className="setting-select"
+              value={gameFocus}
+              onChange={(e) => {
+                const next = GAME_FOCUS_MODES.find((m) => m.id === e.target.value)?.id;
+                if (!next) return;
+                setGameFocus(next);
+                saveGameFocus(next);
+              }}
+            >
+              {GAME_FOCUS_MODES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <span className="setting-help">
+              {GAME_FOCUS_MODES.find((m) => m.id === gameFocus)?.help}
+            </span>
+          </dd>
         </div>
       </dl>
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
+import { sendGameFocus } from './game-focus';
 import { ScanIcon } from './icons';
 import { LookupView } from './LookupView';
 import { usePlace, type Tab, type View } from './navigation';
@@ -48,6 +49,12 @@ function App() {
   );
 
   useEffect(() => window.shellApi.onOpenItem(openItem), [openItem]);
+
+  // The main process brings the scan panel up when you switch to the game; tell it the
+  // settings at start, and again as setup opens and closes: setup is where a new game
+  // window or calibration gets saved, and during it no scan may start by itself.
+  const inSetup = typeof view === 'object';
+  useEffect(() => sendGameFocus(inSetup), [inSetup]);
 
   // ▶ Scan goes straight to the panel when setup is done; otherwise setup asks for
   // only what's missing.
