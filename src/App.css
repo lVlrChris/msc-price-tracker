@@ -1526,6 +1526,8 @@ td > button {
 }
 
 .scan-status {
+  flex: 1;
+  min-width: 0;
   font-weight: 650;
 }
 
@@ -1654,98 +1656,152 @@ td > button {
   padding: 0 0.45rem 0.5rem;
 }
 
+/* A ledger line: the item on the left, its price in a right-hand column so a glance runs
+   straight down the prices. Under the name, one line says only what needs saying (at your
+   target, an unsure reading, sold, where the name came from); a good plain reading leaves
+   it empty.
+   Every row is the same height, room for a two-line name and that one line, like the
+   game's own fixed rows: names, icons and notes fill in after a row is drawn, and none of
+   that may move the rows below. The price column is one width for every row, so a price
+   arriving never rewraps a name. */
 .scan-row {
   display: grid;
-  grid-template-columns: 22px 36px minmax(0, 1fr) auto;
+  grid-template-columns: 38px minmax(0, 1fr) minmax(8.5rem, auto);
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-    'mark icon name open'
-    '. icon watch watch'
-    '. icon note note'
-    '. icon price price';
-  column-gap: 0.4rem;
-  padding: 0.45rem;
+    'icon name figure'
+    'icon details each';
+  column-gap: 0.65rem;
+  align-items: start;
+  height: 4.6rem;
+  padding: 0.4rem 0.5rem;
+  overflow: hidden;
 }
 
-/* Beside the row's two lines, so the picture costs no height. */
+/* Beside both lines and centred in the row, so the picture costs no height. */
 .scan-row .item-icon {
   grid-area: icon;
-  margin-right: 0.2rem;
+  align-self: center;
 }
 
 .scan-row + .scan-row {
   border-top: 1px solid var(--line);
 }
 
-/* Look up: on the name line, so the price line keeps the full width. It takes no
-   height of its own (negative margins) and shows on hover or focus; it stays in place,
-   so rows don't reflow under the pointer. Touch screens can't hover: always shown. */
-.row-open {
-  grid-area: open;
-  width: 28px;
-  height: 28px;
-  margin: -0.2rem -0.2rem -0.2rem 0;
-  opacity: 0;
-  transition:
-    opacity 120ms ease-out,
-    background-color 120ms ease-out;
-}
-
-.scan-row:hover .row-open,
-.row-open:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .row-open {
-    opacity: 1;
-  }
-}
-
-/* Only problems get colour; a good read is a quiet muted tick. */
-.scan-row .mark {
-  grid-area: mark;
-  display: grid;
-  place-items: center;
-  height: 1.4rem;
-  color: var(--muted);
-}
-
-.scan-row.unsure .mark {
-  color: var(--warn);
-}
-
-.scan-row.covered .mark,
-.scan-row.held .mark {
-  color: var(--muted);
-}
-
 .row-name {
   grid-area: name;
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
   min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Full names can be long: they wrap between words onto a second line rather than hide the
+   part that tells items apart (often the end: "… 60%"). Past two lines they're cut, with
+   the whole name in the tooltip. */
+.scan-row .name-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+/* The name opens the item in Lookup: plain text until you point at it. */
+.row-name-link {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.row-name-link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+/* The price column: drop, price and one fixed slot after it (verdict arrow, or the covered
+   mark), so prices line up down the list whatever follows them. */
+.row-figure {
+  grid-area: figure;
+  justify-self: end;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.row-figure .muted-text {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.row-slot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  color: var(--muted);
+}
+
+.row-details {
+  grid-area: details;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Several notes share the one line. */
+.row-details > * + *::before {
+  content: ' · ';
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* A stack's count and price each, under the bundle price and on its column. */
+.row-each {
+  grid-area: each;
+  justify-self: end;
+  padding-right: calc(16px + 0.35rem);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* At or below the target, said in words; the row lifts to Raised, so it stands out at a
+   glance from the game. No colour: none has that job. */
+.row-say {
+  color: var(--ink);
   font-weight: 600;
 }
 
-/* Full names can be long: they wrap rather than hide the part that tells items apart. */
-.name-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
+/* An unsure reading: the reason in ink, with the one Warning mark. */
+.row-doubt {
+  color: var(--ink);
 }
 
-.row-note {
-  grid-area: note;
-  color: var(--muted);
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
+.row-doubt svg {
+  margin-right: 0.3rem;
+  vertical-align: -2px;
+  color: var(--warn);
 }
 
 /* Watched items: a bell after the name, like Lookup's list. Muted for a watched item, an
    outline when a cut-off name only might be one, ink when it's at or below the target. */
 .row-bell {
   display: inline-flex;
-  align-self: center;
+  margin-left: 0.4rem;
+  vertical-align: -2px;
   color: var(--muted);
 }
 
@@ -1753,17 +1809,8 @@ td > button {
   color: var(--ink);
 }
 
-/* At or below the target, said in words; the row lifts to raised panel, so it
-   stands out at a glance from the game. No colour: none has that job. */
-.row-watch {
-  grid-area: watch;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.row-watch.maybe {
-  color: var(--muted);
-  font-weight: 400;
+.name-tail {
+  white-space: nowrap;
 }
 
 .scan-row.at-target {
@@ -1776,8 +1823,43 @@ td > button {
   border-top-color: transparent;
 }
 
+/* At the panel's narrowest the name needs every pixel it can get, and the second line takes
+   the price column's width too, unless a stack's count sits there. */
+@media (max-width: 380px) {
+  .scan-row {
+    column-gap: 0.5rem;
+    grid-template-columns: 38px minmax(0, 1fr) minmax(7.25rem, auto);
+    grid-template-areas:
+      'icon name figure'
+      'icon details details';
+  }
+
+  .scan-row.has-each {
+    grid-template-areas:
+      'icon name figure'
+      'icon details each';
+  }
+
+  .row-figure {
+    gap: 0.25rem;
+    font-size: 1rem;
+  }
+
+  .row-each {
+    padding-right: calc(16px + 0.25rem);
+  }
+}
+
+/* Covered rows nothing is known about: an empty tile and how to uncover them. */
 .scan-row.covered .row-name {
   font-weight: 400;
+  color: var(--muted);
+}
+
+/* Under the tooltip, from its last reading: out of live colour until it's read again. */
+.scan-row.held .row-name,
+.scan-row.held .price,
+.scan-row.held .row-bell {
   color: var(--muted);
 }
 
@@ -1795,37 +1877,28 @@ td > button {
 
 /* The shop is no longer on screen: keep it for reference, out of live colour. */
 .scan-shop.stale .row-name,
-.scan-shop.stale .price {
+.scan-shop.stale .price,
+.scan-shop.stale .row-details *,
+.scan-shop.stale .row-slot .verdict,
+.scan-shop.stale .row-bell {
   color: var(--muted);
 }
 
 .scan-shop.stale .meso-glyph,
 .scan-shop.stale .item-icon img {
   filter: grayscale(1);
+}
+
+/* The whole tile dims, not just its picture, or the pale tiles outshine the muted text. */
+.scan-shop.stale .meso-glyph,
+.scan-shop.stale .item-icon {
   opacity: 0.55;
 }
 
-.row-price {
-  grid-area: price;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-  font-size: 0.92rem;
-}
-
-.scan-row.covered .row-price {
-  font-size: 0.85rem;
-}
-
-.row-price .confidence {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.scan-row.unsure .confidence {
-  color: var(--warn);
+/* No item known: a dashed outline, like the covered mark, instead of a bright empty tile. */
+.scan-row .item-icon:not(:has(img)) {
+  background: var(--panel);
+  border: 1px dashed var(--line-strong);
 }
 
 /* The verdict arrow: down for cheap in Cheap Green (a deal is what you scan for), up for
@@ -1858,12 +1931,18 @@ td > button {
   font-size: 0.85rem;
 }
 
+/* Problem notes live here, under the shop, so one coming or going never moves the rows. */
+.scan-foot .scan-note {
+  margin: 0 0 0.6rem;
+}
+
+/* Room for all four events from the start, so the foot doesn't grow as they arrive. */
 .scan-log {
   list-style: none;
   margin: 0 0 0.5rem;
   padding: 0;
   color: var(--muted);
-  min-height: 1.2em;
+  min-height: 5.8em;
 }
 
 .scan-log li {

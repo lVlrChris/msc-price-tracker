@@ -17,13 +17,13 @@ import type {
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
 import { formatMesos, formatMesosShort, formatPlace, roundMesos } from './format';
-import { BellIcon, CheckIcon, CoveredIcon, SearchIcon, StopIcon, WarningIcon } from './icons';
+import { BellIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { ItemIcon } from './ItemIcon';
 import { itemKey } from './item-ref';
 import { NO_PLACE, placeWarning, type Place } from './location';
 import { MesoGlyph } from './MesoGlyph';
-import { isUnsure } from './ocr-confidence';
+import { isUnsure, LOW_CONFIDENCE } from './ocr-confidence';
 import { isFade } from './place-reading';
 import { createPlaceWatcher } from './place-watcher';
 import { createGridReader } from './grid-reader';
@@ -718,27 +718,19 @@ export function ScanPanel() {
     <div className="scan-panel">
       <header className="scan-head">
         <span className={live ? 'live-dot' : 'live-dot idle'} aria-hidden="true" />
+        {/* Takes the free width, so a longer status never moves the timer or End. */}
         <strong className="scan-status">{status}</strong>
         {session ? <span className="num muted-text">{elapsed(session.startedAt, now)}</span> : null}
         <button className="end" onClick={() => close('scan-ended')} disabled={phase === 'ending'}>
           <StopIcon size={14} /> End
         </button>
       </header>
-      {phase === 'scanning' ? <PlaceLine place={place} settling={settling} /> : null}
+      {/* Always one line, so the shop below never moves when the place is read. */}
+      <PlaceLine place={place} settling={settling} scanning={phase === 'scanning'} />
       <p className="scan-totals num">
         {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
         {totals.rows === 1 ? 'row' : 'rows'} saved
       </p>
-
-      {problem ? <ProblemNote problem={problem} onClose={close} /> : null}
-      {missing ? (
-        <div className="scan-note warn">
-          <WarningIcon size={18} />
-          <p>
-            <strong>{missing.problem}</strong> Shops are saved without it. {missing.fix}
-          </p>
-        </div>
-      ) : null}
 
       {reading ? (
         <section
@@ -759,11 +751,24 @@ export function ScanPanel() {
           </div>
           <ShopRows reading={reading} names={names} onOpen={openInLookup} />
         </section>
-      ) : phase === 'scanning' && !problem ? (
-        <p className="scan-empty muted-text">Looking for a shop…</p>
+      ) : phase === 'scanning' && (!problem || problem.kind === 'no-shop') ? (
+        <p className="scan-empty muted-text">Open a player shop and scroll through it.</p>
       ) : null}
 
+      {/* Notes sit at the foot, under the shop, so one coming or going never moves the rows.
+          "No shop open" has none: the header already says "Waiting for a shop". */}
       <footer className="scan-foot">
+        {problem && problem.kind !== 'no-shop' ? (
+          <ProblemNote problem={problem} onClose={close} />
+        ) : null}
+        {missing ? (
+          <div className="scan-note warn">
+            <WarningIcon size={18} />
+            <p>
+              <strong>{missing.problem}</strong> Shops are saved without it. {missing.fix}
+            </p>
+          </div>
+        ) : null}
         <ol className="scan-log" aria-label="Recent events" aria-live="polite">
           {log.map((entry) => (
             <li key={entry.id} className={entry.tone}>
@@ -778,11 +783,19 @@ export function ScanPanel() {
 
 // Where you are, as a shop opened now would be saved. Right after a fade that isn't known
 // yet, so the last place stays up, out of live colour, until a reading settles it.
-function PlaceLine({ place, settling }: { place: Place; settling: boolean }) {
+function PlaceLine({
+  place,
+  settling,
+  scanning,
+}: {
+  place: Place;
+  settling: boolean;
+  scanning: boolean;
+}) {
   const before = settling ? place.fadedFrom : null;
   const { map, channel } = before ?? place;
-  const known = formatPlace(map?.name ?? null, channel);
-  if (!known) return null;
+  const known = scanning ? formatPlace(map?.name ?? null, channel) : null;
+  if (!known) return <p className="scan-place num settling">Map and channel not read yet</p>;
   return <p className={before ? 'scan-place num settling' : 'scan-place num'}>{known}</p>;
 }
 
@@ -795,13 +808,7 @@ function ProblemNote({
 }) {
   switch (problem.kind) {
     case 'no-shop':
-      return (
-        <div className="scan-note">
-          <p>
-            <strong>No shop open.</strong> Open a player shop to continue.
-          </p>
-        </div>
-      );
+      return null; // the header's "Waiting for a shop" says it
     case 'no-match':
       return (
         <div className="scan-note warn">
@@ -863,24 +870,19 @@ function ProblemNote({
   }
 }
 
-// A row, read now or remembered from before a tooltip covered it, or a run of neighbouring
-// covered rows nothing is known about.
-type Line = { slot: number; row: ShopRow; covered: boolean } | { slot: number; lastSlot: number };
+// A row, read now or remembered from before a tooltip covered it, or a covered row nothing
+// is known about.
+type Line = { slot: number; row: ShopRow; covered: boolean } | { slot: number; row: null };
 
-// The visible rows in shop order, covered ones included, so the list matches the game.
+// The visible rows in shop order, covered ones included, one line per row like the game, so
+// a tooltip moving over the shop never changes how many lines there are.
 function shopLines(reading: ShownReading): Line[] {
+  const known = new Set(reading.coveredRows.map((row) => row.slot));
   const lines: Line[] = [
     ...reading.rows.map((row) => ({ slot: row.slot, row, covered: false })),
     ...reading.coveredRows.map((row) => ({ slot: row.slot, row, covered: true })),
+    ...reading.coveredSlots.filter((slot) => !known.has(slot)).map((slot) => ({ slot, row: null })),
   ];
-  const known = new Set(reading.coveredRows.map((row) => row.slot));
-  const unknown = reading.coveredSlots.filter((slot) => !known.has(slot));
-  for (const slot of unknown.sort((a, b) => a - b)) {
-    const previous = lines.at(-1);
-    if (previous && 'lastSlot' in previous && previous.lastSlot === slot - 1)
-      previous.lastSlot = slot;
-    else lines.push({ slot, lastSlot: slot });
-  }
   return lines.sort((a, b) => a.slot - b.slot);
 }
 
@@ -897,7 +899,7 @@ function ShopRows({ reading, names, onOpen }: ShopRowsProps) {
   return (
     <ol className="scan-rows">
       {lines.map((line) => {
-        if ('row' in line)
+        if (line.row)
           return (
             <RowLine
               key={line.slot}
@@ -907,20 +909,19 @@ function ShopRows({ reading, names, onOpen }: ShopRowsProps) {
               onOpen={onOpen}
             />
           );
-        const one = line.lastSlot === line.slot;
         return (
           <li key={line.slot} className="scan-row covered">
-            <span className="mark">
-              <CoveredIcon size={16} />
-            </span>
             <ItemIcon itemId={null} />
             <span className="row-name">
-              {one
-                ? `Row ${line.slot + 1} is under the tooltip`
-                : `Rows ${line.slot + 1}–${line.lastSlot + 1} are under the tooltip`}
+              <span className="name-text">Row {line.slot + 1} is under the tooltip</span>
             </span>
-            <span className="row-price muted-text">
-              Move the mouse away to read {one ? 'it' : 'them'}.
+            <span className="row-figure">
+              <span className="row-slot">
+                <CoveredIcon size={16} />
+              </span>
+            </span>
+            <span className="row-details">
+              <span>Move the mouse away to read it.</span>
             </span>
           </li>
         );
@@ -980,95 +981,123 @@ function RowLine({ row, covered, names, onOpen }: RowLineProps) {
     covered ? 'held' : '',
     row.soldOut ? 'sold' : '',
     watch?.kind === 'below' ? 'at-target' : '',
+    stack && row.price !== null ? 'has-each' : '',
   ]
     .filter(Boolean)
     .join(' ');
+  const doubt = unsure ? unsureReason(row) : null;
+  const bell = bellLabel(watch);
+  const target =
+    watch?.kind === 'below' ? `At your target (${formatMesos(watch.watch.targetPrice!)})` : null;
+  const maybe = watch?.kind === 'maybe' ? 'Maybe watched: hover it to check' : null;
+  const details = [target, doubt, maybe, row.soldOut ? 'sold' : null, note].filter(Boolean);
   return (
     <li className={classes}>
-      <RowMark unsure={unsure} covered={covered} />
       <ItemIcon itemId={item.itemId} />
+      {/* The name is the way to Lookup: no button column, so long names keep the width. */}
       <span className="row-name">
-        <span className="name-text" title={name}>
-          {name || 'Unnamed item'}
-        </span>
-        {row.soldOut ? <span className="sold-tag">sold</span> : null}
-        <WatchBell match={watch} />
+        {item.name ? (
+          <button
+            className="row-name-link"
+            title={`${name}: look up in the main window`}
+            aria-label={`Look up ${name}${bell ? `, ${bell}` : ''}`}
+            onClick={() => onOpen(item)}
+          >
+            <span className="name-text">
+              <NameWithBell name={name} match={watch} />
+            </span>
+          </button>
+        ) : (
+          <span className="name-text">
+            <NameWithBell name="Unnamed item" match={watch} />
+          </span>
+        )}
       </span>
-      {/* Shown on hover and focus: a glance at the panel sees prices, not a column of icons. */}
-      {item.name ? (
-        <button
-          className="icon-button row-open"
-          title="Look up in the main window"
-          aria-label={`Look up ${name}`}
-          onClick={() => onOpen(item)}
-        >
-          <SearchIcon size={16} />
-        </button>
-      ) : null}
-      {watch?.kind === 'below' ? (
-        <span className="row-watch">at your target ({formatMesos(watch.watch.targetPrice!)})</span>
-      ) : null}
-      {watch?.kind === 'maybe' ? (
-        <span className="row-watch maybe">maybe watched: hover to check</span>
-      ) : null}
-      {note ? <span className="row-note">{note}</span> : null}
-      <span className="row-price">
+      <span className="row-figure">
         {row.price === null ? (
-          <span className="warn-text">Couldn't read “{row.rawPrice}”</span>
+          <span className="muted-text">no price</span>
         ) : (
           <>
             {row.soldOut ? <SoldCoin /> : <MesoGlyph mesos={row.price} size={16} />}
-            <span className="num">
-              {stack ? <span className="muted-text">{row.bundle} for </span> : null}
-              <span className="price">{formatMesos(row.price)}</span>
-              {stack ? (
-                <span className="muted-text">
-                  {' '}
-                  · {formatMesosShort(roundMesos(row.price / row.bundle!))}/ea
-                </span>
-              ) : null}
-            </span>
-            <VerdictArrow row={row} names={names} />
+            <span className="price num">{formatMesos(row.price)}</span>
+            <span className="sr-only"> mesos{row.soldOut ? ', sold' : ''}</span>
           </>
         )}
-        <span className="confidence num">
-          <span className="sr-only">OCR confidence </span>
-          {Math.round(row.confidence)}
+        {/* One fixed slot after every price, so the prices line up whatever follows them. */}
+        <span className="row-slot">
+          {covered ? (
+            <span title="Under the tooltip: shown from an earlier reading">
+              <CoveredIcon size={16} />
+              <span className="sr-only">Under the tooltip: shown from an earlier reading</span>
+            </span>
+          ) : (
+            <VerdictArrow row={row} names={names} />
+          )}
         </span>
+        <span className="sr-only">, OCR confidence {Math.round(row.confidence)}</span>
       </span>
+      {/* The second line says only what needs saying; a plain good reading has none. It is
+          one line, cut off if it runs long, so the tooltip holds all of it. */}
+      <span className="row-details" title={details.join(' · ') || undefined}>
+        {target ? <span className="row-say">{target}</span> : null}
+        {doubt ? (
+          <span className="row-doubt">
+            <WarningIcon size={14} />
+            {doubt}
+          </span>
+        ) : null}
+        {maybe ? <span>{maybe}</span> : null}
+        {row.soldOut ? <span className="sold-tag">sold</span> : null}
+        {note ? <span>{note}</span> : null}
+      </span>
+      {stack && row.price !== null ? (
+        <span className="row-each num">
+          {row.bundle} × {formatMesosShort(roundMesos(row.price / row.bundle!))}
+        </span>
+      ) : null}
     </li>
   );
 }
 
-// How the row was read. A covered row keeps everything else, so only this changes while the
-// mouse moves over the shop and the list stays still.
-function RowMark({ unsure, covered }: { unsure: boolean; covered: boolean }) {
-  if (covered) {
-    const label = 'Under the tooltip: shown from an earlier reading';
-    return (
-      <span className="mark" title={label}>
-        <CoveredIcon size={16} />
-        <span className="sr-only">{label}:</span>
-      </span>
-    );
-  }
-  return (
-    <span className="mark">
-      {unsure ? <WarningIcon size={16} /> : <CheckIcon size={16} />}
-      <span className="sr-only">{unsure ? 'Unsure reading:' : 'Read:'}</span>
-    </span>
-  );
+// Why a row is unsure, in the words the second line uses.
+function unsureReason(row: ShopRow): string {
+  if (row.price === null) return `Couldn't read the price “${row.rawPrice}”`;
+  if (row.priceConfidence < LOW_CONFIDENCE)
+    return `Price unsure · ${Math.round(row.priceConfidence)}`;
+  if (row.byIcon?.kind === 'disputed') return 'Icon is another item: hover it in the game';
+  return row.truncated ? 'Name cut off: hover it in the game' : 'Item not recognised';
 }
 
 // After a watched item's name: a bell, like Lookup's list. Filled in latte for a watched
 // item, in ink when it's at or below the target, an outline when the cut-off name only
 // might be one.
-function WatchBell({ match }: { match: WatchMatch | undefined }) {
+function bellLabel(match: WatchMatch | undefined): string | null {
   if (!match || match.kind === 'none') return null;
-  const label = { maybe: 'Maybe watched', seen: 'Watched', below: 'At your target' }[match.kind];
+  return { maybe: 'Maybe watched', seen: 'Watched', below: 'At your target' }[match.kind];
+}
+
+// The name with the bell glued to its last word, so a wrapped name never leaves the bell
+// behind on a line of its own.
+function NameWithBell({ name, match }: { name: string; match: WatchMatch | undefined }) {
+  if (!bellLabel(match)) return <>{name}</>;
+  const cut = name.lastIndexOf(' ') + 1;
   return (
-    <span className={`row-bell ${match.kind}`} title={label}>
-      <BellIcon size={14} filled={match.kind !== 'maybe'} />
+    <>
+      {name.slice(0, cut)}
+      <span className="name-tail">
+        {name.slice(cut)}
+        <WatchBell match={match} />
+      </span>
+    </>
+  );
+}
+
+function WatchBell({ match }: { match: WatchMatch | undefined }) {
+  const label = bellLabel(match);
+  if (!label) return null;
+  return (
+    <span className={`row-bell ${match!.kind}`} title={label}>
+      <BellIcon size={14} filled={match!.kind !== 'maybe'} />
       <span className="sr-only">{label}</span>
     </span>
   );

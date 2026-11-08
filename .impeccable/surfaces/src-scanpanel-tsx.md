@@ -7,18 +7,25 @@ related_targets: ["src/ScanSetup.tsx"]
 
 # Scan panel (its own window) and Scan setup (main window)
 
-Mode: Operate. A narrow always-on-top window beside the windowed game while the user browses shops by hand; glanced at, rarely touched. Setup (pick window, calibrate) happens occasionally in the main window. Extends the established Meso Drops world in DESIGN.md: no new identity, same tokens, the meso drop on every price.
+Mode: Operate. A narrow ordinary window beside the windowed game (raised above it when you switch to the game, never taking focus) while the user browses shops by hand; glanced at, rarely touched. Setup (pick window, calibrate) happens occasionally in the main window. Extends Market Graphite in DESIGN.md (Ellinia and Perion themes): no new identity, same job-named tokens, the meso drop on every price.
 
 ## Direction contract
 
 THESIS: The scan as a quiet companion strip, per docs/wireframes.md "Scan panel A/D": what the tracker sees right now, in shop order, and whether anything needs you. Refuses the developer capture screen (raw frame, buttons, tables) it replaces.
 
-OWN-WORLD: DESIGN.md unchanged: cocoa ground, roasted panels, cream ink, gold only on prices, jade for the live/selection state, violet for sold, apricot (warn) for problems. Row marks are drawn SVG, not glyph characters.
+OWN-WORLD: Market Graphite as DESIGN.md records it: graphite ground and panels, Ink and Muted text, Price only on prices, Accent for the live/selection state, Sold for sold, Warning for problems, Cheap only on the cheap arrow. Row marks are drawn SVG, not glyph characters.
 
 STORY: Press Scan; the panel opens beside the game and starts by itself. While you scroll a shop it lists that shop's rows with their prices and drops, marks rows hidden by a tooltip, and counts what was saved. Problems (no shop, lost window, nothing matched for a while) say what to do. End closes it and the main window shows the scan in Sessions.
 
-FIRST VIEWPORT: Panel ~440 px wide: header with live dot, "Scanning", elapsed time, End. Session counts line. Current shop block (title, seller, new rows this visit). Rows list in shop order (mark, item icon, name, drop + gold price, sold tag). Interval and event log at the foot. Setup in the main window: step 1 window picker, step 2 calibration on the full frame with a live "shop found" test, then Save & start.
+FIRST VIEWPORT: Panel ~440 px wide: header with live dot, "Scanning", elapsed time, End. Session counts line. Current shop block (title, seller, new rows this visit). Rows list in shop order as ledger lines (item icon, name, a right-hand price column with drop and verdict slot, a second line only for what needs saying). Interval and event log at the foot. Setup in the main window: step 1 window picker, step 2 calibration on the full frame with a live "shop found" test, then Save & start.
 
 FORM: Extension of the established world, structure fixed by the wireframes, so the roll was recorded but not dealt (no concept round). seed:fe11d1c8e18d52af
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Decisions
+
+- 2026-11-08, rows: Ledger, picked on the decision page over Price first (price as the headline, names muted under it) and Shop and finds (one-line rows plus a session list of finds, which needs new scan state). Good readings carry no mark and no confidence number; only rows that need you get a second line. Review ran on a fake game feed (scratchpad harness: a canvas window with fixture images, stubbed readings).
+- The name is the Lookup link, replacing the hover magnifier: its column made long names wrap early.
+- 2026-11-08, stability (the user: "the layout is bouncing around too much because data gets filled in or changes"): fixed-height rows (two-line name plus one detail line), a fixed-width price column, notes moved to the foot, the place line always present, the timer pinned beside End, one line per covered row, no "No shop open" note. Measured with a layout-shift recorder on a scripted session: total shift 0.262 before, 0.056 after, and no shift moves a row.
+- Next: a visual pass on the header, counts, notes and empty states (the waiting screens are still mostly blank).
