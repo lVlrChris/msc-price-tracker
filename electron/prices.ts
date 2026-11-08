@@ -8,6 +8,7 @@ import type {
 } from '../shared/types.js';
 import { getPool } from './db.js';
 import { getCandidatesOf } from './item-matching.js';
+import { RECHARGEABLE_TYPES } from './rechargeable.js';
 
 // In a LIKE pattern, % and _ are wildcards and \ escapes them. Escape all three in
 // user input, so searching for "100%" looks for those characters literally.
@@ -27,9 +28,14 @@ const LISTINGS = `
 const ITEM_ID = `(CASE WHEN p.item_source = 'disputed' THEN NULL
   ELSE coalesce(p.item_id, m.item_id) END)`;
 
+// How many items a listing's price is for: its bundle, but 1 for a throwing star or bullet
+// stack, which is one item (rechargeable.ts). The same rule as pricedBundle in item-group.ts.
+const BUNDLE = `(CASE WHEN ${ITEM_ID} / 10000 IN (${RECHARGEABLE_TYPES.join(', ')}) THEN 1
+  ELSE coalesce(p.bundle_size, 1) END)`;
+
 // What one of a listing costs: 100 Elixirs for 500,000 is 5,000 each. float8, so a price
 // that doesn't divide evenly keeps its fraction until it's shown.
-const UNIT = '(p.price::float8 / coalesce(p.bundle_size, 1))';
+const UNIT = `(p.price::float8 / ${BUNDLE})`;
 
 // A price each more than this many times the usual is a placeholder, not an offer. Sellers
 // ask 8,888,888,888 for a row they never want sold: their shop can't sell out, so it keeps
@@ -51,7 +57,7 @@ function groupedListings(days: string, where = 'TRUE'): string {
     WITH listing AS (
     SELECT ${ITEM_ID} AS item_id, coalesce(i.name, p.item_name_raw) AS name,
            p.item_name_raw, p.name_truncated, p.price, p.sold_out, s.captured_at, v.seller_name,
-           ${UNIT} AS unit, coalesce(p.bundle_size, 1) > 1 AS stack,
+           ${UNIT} AS unit, ${BUNDLE} > 1 AS stack,
            s.captured_at >= now() - make_interval(days => ${days}) AS recent,
            max(s.captured_at) FILTER (WHERE NOT p.sold_out) OVER grp AS last_asking_at,
            max(s.captured_at) FILTER (WHERE p.sold_out) OVER grp     AS last_sold_at

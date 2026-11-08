@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm';
 import type { ItemRef, PriceContext } from '../shared/types.js';
 import { getDb } from './db.js';
-import { listingItemId, listingRawName, ofItems } from './item-group.js';
+import { listingItemId, listingRawName, ofItems, pricedBundle } from './item-group.js';
 import { itemNameMatches, items, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Is `value` an ItemRef, as the renderer sends it? Checked before using it.
@@ -41,8 +41,8 @@ export async function getPriceContext(
   if (refs.length === 0) return [];
   const itemId = listingItemId;
   const rawName = listingRawName;
-  // float8, so 100 Elixirs for 500,001 is 5,000.01 each rather than rounded down.
-  const unitPrice = sql`(${priceRecords.price}::float8 / coalesce(${priceRecords.bundleSize}, 1))`;
+  // float8, so 100 Elixirs for 500,001 is 5,000.01 each rather than rounded down. A star stack: whole.
+  const unitPrice = sql`(${priceRecords.price}::float8 / ${pricedBundle})`;
 
   const rows = await getDb()
     .select({

@@ -244,6 +244,9 @@ export type ItemListing = {
   id: number;
   price: number; // mesos for the whole bundle
   bundle: number | null; // the "100" in "100 for 500,000"; null when not shown
+  // How many items `price` is for: `bundle`, or 1 for a single item and for a throwing star
+  // stack, which is one item however many it holds (electron/rechargeable.ts).
+  pricedBundle: number;
   soldOut: boolean;
   confidence: number; // OCR's 0-100 score
   rawPrice: string; // exactly what OCR read on the price line

@@ -9,6 +9,7 @@ import type {
 } from '../shared/types.js';
 import { getDb } from './db.js';
 import { getPriceContext } from './price-context.js';
+import { isRechargeable } from './rechargeable.js';
 import { inventorySlots, inventoryTabs, items, shopList } from './schema.js';
 
 // What the Inventory screen shows, and the list of what you mean to put in your shop.
@@ -58,8 +59,10 @@ export function groupSlots(rows: SlotRow[]): { owned: Owned[]; needsLook: NeedsL
       picture: row.picture,
       category: row.category ?? '',
     };
-    if (row.owner === 'storage') entry.stored += row.quantity ?? 0;
-    else entry.carrying += row.quantity ?? 0;
+    // A slot of throwing stars is one stack, sold whole, whatever number it shows: one item.
+    const quantity = isRechargeable(row.itemId) ? 1 : (row.quantity ?? 0);
+    if (row.owner === 'storage') entry.stored += quantity;
+    else entry.carrying += quantity;
     owned.set(row.itemId, entry);
   }
   return { owned: [...owned.values()], needsLook };

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import type { Watch, WatchChanges, WatchedItem, WatchlistEntry } from '../shared/types.js';
 import { getDb } from './db.js';
-import { listingItemId } from './item-group.js';
+import { listingItemId, pricedBundle } from './item-group.js';
 import {
   itemNameMatches,
   items,
@@ -72,8 +72,8 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
   if (watched.length === 0) return [];
   const ids = watched.map((w) => w.itemId);
 
-  // float8, so 100 Elixirs for 500,001 is 5,000.01 each rather than rounded down.
-  const unitPrice = sql<number>`(${priceRecords.price}::float8 / coalesce(${priceRecords.bundleSize}, 1))`;
+  // float8, so 100 Elixirs for 500,001 is 5,000.01 each rather than rounded down. A star stack: whole.
+  const unitPrice = sql<number>`(${priceRecords.price}::float8 / ${pricedBundle})`;
   const recent = sql`${shopSnapshots.capturedAt} >= now() - make_interval(days => ${days})`;
   // For-sale listings of the watched items, ever: the window is applied per column below.
   const forSale = and(
@@ -109,7 +109,8 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
       itemId: listingItemId,
       unitPrice: unitPrice.mapWith(Number),
       price: priceRecords.price,
-      bundleSize: priceRecords.bundleSize,
+      // Null for a single item, and for a star stack, which is one.
+      bundleSize: sql<number | null>`nullif(${pricedBundle}, 1)`,
       seller: shopVisits.sellerName,
       shopTitle: shopVisits.shopTitle,
       mapName: sql<string | null>`coalesce(${maps.name}, ${shopVisits.mapNameRaw})`,

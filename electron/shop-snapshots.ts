@@ -186,6 +186,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       newVisit: !continues,
       snapshotId: snapshotId === null ? null : Number(snapshotId),
       savedRows: newRows.length,
+      savedSlots: newRows.map((row) => row.slot),
       skippedRows: input.rows.length - newRows.length,
     };
   } catch (error) {

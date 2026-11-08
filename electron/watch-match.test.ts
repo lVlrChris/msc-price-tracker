@@ -30,6 +30,17 @@ describe('watchMatch', () => {
     expect(watchMatch(row('Work Gloves', 3999), work, watchlist)).toEqual({ kind: 'none' });
   });
 
+  // From a scan: 638 Kumbi Throwing Stars for 550,000 is one stack, not 638 at 862 each.
+  it('prices a throwing star stack whole', () => {
+    const kumbi = watch(2070003, 'Kumbi Throwing Stars', 600_000);
+    const ref = { itemId: kumbi.itemId, name: kumbi.name };
+    expect(watchMatch(row(kumbi.name, 550_000, { bundle: 638 }), ref, [kumbi])).toEqual({
+      kind: 'below',
+      watch: kumbi,
+      unitPrice: 550_000,
+    });
+  });
+
   it('is below at or under the target', () => {
     const ref = { itemId: bandana.itemId, name: bandana.name };
     expect(watchMatch(row('Red Bandana', 899), ref, watchlist)).toEqual({

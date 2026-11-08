@@ -1,5 +1,6 @@
 import type { ItemRef, WatchedItem, WatchMatch, WatchMatchInput } from '../shared/types.js';
 import { nameFitsTitle } from './hovered-listing.js';
+import { isRechargeable } from './rechargeable.js';
 import { TRUNCATION } from './name-matching.js';
 
 // What a scanned row means for the watchlist (the kinds are described at WatchMatch in
@@ -16,7 +17,9 @@ export function watchMatch(
   if (item.itemId !== null) {
     const watch = watchlist.find((w) => w.itemId === item.itemId);
     if (!watch) return { kind: 'none' };
-    const unitPrice = row.price === null ? null : row.price / (row.bundle ?? 1);
+    // A throwing star stack is one item: its price is the stack's.
+    const bundle = isRechargeable(item.itemId) ? 1 : (row.bundle ?? 1);
+    const unitPrice = row.price === null ? null : row.price / bundle;
     if (watch.targetPrice !== null && unitPrice !== null && unitPrice <= watch.targetPrice) {
       return { kind: 'below', watch, unitPrice };
     }

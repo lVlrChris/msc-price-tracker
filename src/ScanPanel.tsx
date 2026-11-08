@@ -27,6 +27,7 @@ import { createGridReader } from './grid-reader';
 import { createGridWatcher, windowChanges } from './grid-watcher';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
 import { SoldCoin } from './SoldCoin';
+import { pricedBundle } from './stack';
 import { findShop, MATCH_THRESHOLD } from './template-match';
 import { belowNpcPrice, typicalPrice, verdict } from './verdict';
 import { VerdictMark } from './VerdictMark';
@@ -119,11 +120,11 @@ function rowIsUnsure({ row, itemUnknown }: SettledRow): boolean {
 // they get nothing either.
 function overlayRows(shop: ScannedShop): OverlayScene['rows'] {
   return shop.rows.flatMap((settled) => {
-    const { row, context, watch } = settled;
+    const { row, item, context, watch } = settled;
     const marks: OverlayMarkKind[] = [];
     if (rowIsUnsure(settled)) marks.push('unsure');
     else if (context && row.price !== null && !row.soldOut) {
-      const each = row.price / (row.bundle ?? 1);
+      const each = row.price / pricedBundle(row.bundle, item.itemId);
       if (belowNpcPrice(each, context)) marks.push('npc');
       else if (verdict(each, context) === 'cheap') marks.push('cheap');
     }
@@ -140,11 +141,11 @@ function showOverlay(scene: OverlayScene | null) {
 
 type LogEntry = { id: number; at: Date; text: string; tone?: 'warn' | 'error' };
 
-// A price each, as the log says it: "899", or "5,000 each" for a stack.
-function priceEach(unitPrice: number | null, row: ShopRow): string {
+// A price each, as the log says it: "899", or "5,000 each" for a stack (a star stack is one).
+function priceEach(unitPrice: number | null, row: ShopRow, itemId: number): string {
   if (unitPrice === null) return 'price not read';
   const price = formatMesos(roundMesos(unitPrice));
-  return row.bundle !== null && row.bundle > 1 ? `${price} each` : price;
+  return pricedBundle(row.bundle, itemId) > 1 ? `${price} each` : price;
 }
 
 // Tells you about a watched listing: a log line, and for one at or below its target a
@@ -161,9 +162,11 @@ function announceWatch(
   if (match.kind === 'maybe') {
     ui.addLog(`Maybe watched: ${row.name} (hover it to check)`);
   } else if (match.kind === 'seen') {
-    ui.addLog(`Watched: ${match.watch.name}, ${priceEach(match.unitPrice, row)} at ${shop}`);
+    ui.addLog(
+      `Watched: ${match.watch.name}, ${priceEach(match.unitPrice, row, match.watch.itemId)} at ${shop}`,
+    );
   } else if (match.kind === 'below') {
-    const price = priceEach(match.unitPrice, row);
+    const price = priceEach(match.unitPrice, row, match.watch.itemId);
     const target = formatMesos(match.watch.targetPrice!);
     ui.addLog(`At your target: ${match.watch.name}, ${price} at ${shop}`);
     playWatchSound();
@@ -891,15 +894,18 @@ function ShopRows({ reading, ring, onOpen }: ShopRowsProps) {
 }
 
 // What an NPC pays for one, when this for-sale row's price is below it: buy it, sell it on.
-function npcPriceAbove({ row, context }: SettledRow): number | null {
+function npcPriceAbove({ row, item, context }: SettledRow): number | null {
   if (row.price === null || row.soldOut || !context) return null;
-  return belowNpcPrice(row.price / (row.bundle ?? 1), context) ? context.npcPrice : null;
+  const each = row.price / pricedBundle(row.bundle, item.itemId);
+  return belowNpcPrice(each, context) ? context.npcPrice : null;
 }
 
 // "An NPC pays 20 · 2 more", per item for a stack: "An NPC pays 20 each · 1.5 more each".
-function npcLine(row: ShopRow, npc: number): string {
-  const each = row.bundle !== null && row.bundle > 1 ? ' each' : '';
-  const more = roundMesos(npc - row.price! / (row.bundle ?? 1));
+// A star stack is one item, so it gets no "each".
+function npcLine({ row, item }: SettledRow, npc: number): string {
+  const bundle = pricedBundle(row.bundle, item.itemId);
+  const each = bundle > 1 ? ' each' : '';
+  const more = roundMesos(npc - row.price! / bundle);
   return `An NPC pays ${formatMesos(npc)}${each} · ${formatMesos(more)} more${each}`;
 }
 
@@ -907,19 +913,20 @@ function npcLine(row: ShopRow, npc: number): string {
 // Typical gets nothing, so the panel stays quiet and the arrows stand out. Below what an NPC
 // pays wins over both: the arrow through a floor, whatever the other listings say.
 function VerdictArrow({ settled }: { settled: SettledRow }) {
-  const { row, context } = settled;
+  const { row, item, context } = settled;
   if (row.price === null || row.soldOut || !context) return null;
   const npc = npcPriceAbove(settled);
   if (npc !== null) {
-    return <VerdictMark verdict="npc" label={`Below what an NPC pays: ${npcLine(row, npc)}`} />;
+    return <VerdictMark verdict="npc" label={`Below what an NPC pays: ${npcLine(settled, npc)}`} />;
   }
-  const each = row.price / (row.bundle ?? 1);
+  const bundle = pricedBundle(row.bundle, item.itemId);
+  const each = row.price / bundle;
   const found = verdict(each, context);
   if (found === null || found === 'typical') return null;
   const usual = typicalPrice(context.unitPrices)!;
   const percent = Math.round(Math.abs(each / usual - 1) * 100);
   const what = found === 'cheap' ? `Cheap: ${percent}% below` : `Pricey: ${percent}% above`;
-  const tip = `${what} the usual ${formatMesos(roundMesos(usual))}${row.bundle && row.bundle > 1 ? ' each' : ''} (${context.asking.count} listings this week)`;
+  const tip = `${what} the usual ${formatMesos(roundMesos(usual))}${bundle > 1 ? ' each' : ''} (${context.asking.count} listings this week)`;
   return <VerdictMark verdict={found} label={tip} />;
 }
 
@@ -933,7 +940,8 @@ type RowLineProps = {
 function RowLine({ settled, covered, ring, onOpen }: RowLineProps) {
   const { row, item, name, nameNote: note, watch } = settled;
   const unsure = rowIsUnsure(settled);
-  const stack = row.bundle !== null && row.bundle > 1;
+  // More than one item for the price: a star stack is one, so it gets no "638 × 862".
+  const stack = pricedBundle(row.bundle, item.itemId) > 1;
   const npc = covered ? null : npcPriceAbove(settled);
   const classes = [
     'scan-row',
@@ -951,7 +959,7 @@ function RowLine({ settled, covered, ring, onOpen }: RowLineProps) {
   const target =
     watch?.kind === 'below' ? `At your target (${formatMesos(watch.watch.targetPrice!)})` : null;
   const maybe = watch?.kind === 'maybe' ? 'Maybe watched: hover it to check' : null;
-  const npcSay = npc !== null ? npcLine(row, npc) : null;
+  const npcSay = npc !== null ? npcLine(settled, npc) : null;
   const details = [target, npcSay, doubt, maybe, row.soldOut ? 'sold' : null, note].filter(Boolean);
   return (
     <li className={classes}>

@@ -1,8 +1,7 @@
 # Plan: motion in the scan panel and main window
 
-Written 2026-11-08. Steps 1 (the place warning), 2 (the drawer closing) and 4 (the watch bell)
-are built and checked offscreen, not yet seen in the app; step 3 was dropped, and step 5 is
-waiting. The lessons behind it are M1 to M5 in
+Written 2026-11-08. Steps 1 (the place warning), 2 (the drawer closing), 4 (the watch bell) and
+5 (saved rows) are built and checked offscreen, not yet seen in the app; step 3 was dropped. The lessons behind it are M1 to M5 in
 [learning/plan.md](learning/plan.md#frontend-motion).
 
 ## The idea
@@ -110,14 +109,29 @@ of its handle, 22°, −16°, 10°, −4° and still, over 650ms, once.
   isn't at its target. 16° at first read too faintly at 14px, so it swings 22°. Not yet seen in a
   live scan.
 
-### 5. Rows saved this visit
+### 5. Rows saved this visit (built 2026-11-08)
 
-`src/ScanPanel.tsx` (`ShopRows`), `src/App.css`.
+`src/ScanPanel.tsx` (`markSaved`, `RowLine`), `src/App.css` (`.row-fresh`),
+`electron/shop-snapshots.ts`, `shared/types.d.ts` (`SavedShop.savedSlots`).
 
-A faint Accent wash on a newly saved row that fades out over about 600ms, so you see the tracker
-caught it. A keyframe that runs on mount; it relies on rows keeping a stable `key`
-([R8](learning/r8-lists-and-keys.md)) so rows that were already there don't flash again. Check it
-on a scripted session: scrolling a shop shouldn't make the whole list flicker.
+A wash of 16% Accent behind a newly saved row that fades out over 700ms, once, so you see the
+tracker caught it. Opening a shop washes every row it saves; scrolling washes only the rows new
+to the visit.
+
+- **Changed from the plan:** "a keyframe that runs on mount, relying on stable keys" doesn't work
+  here. Rows are keyed by slot, so a row mounting isn't a listing being saved: scrolling slides
+  saved listings through the same slots. The wash follows the save instead. `SavedShop` now
+  says which slots it saved (`savedSlots`, from the rows it wrote), and `markSaved` marks them
+  for a second with the same `Pulse` helper as the bell.
+- **How:** a layer of its own in the row, keyed by the pulse count, so it plays when it appears
+  and the row is never replaced. The row is a stacking context (`position: relative;
+  z-index: 0`) and the layer sits at `z-index: -1`: above the row's background, including the
+  at-target lift, under its content.
+- **Reduced motion:** the same, being opacity only.
+- **Checked** on a copy of the state on the real row classes and stylesheet: the fade over time,
+  nothing after a second, nothing when listings scroll to other slots, only the newly saved slot
+  on the next save, and no row changing height. Stills held at full strength in both themes:
+  the wash is under the text and over the at-target lift.
 
 ## Not animated, on purpose
 

@@ -57,6 +57,17 @@ describe('groupSlots', () => {
     const { owned } = groupSlots([slot({ quantity: null })]);
     expect(owned[0].carrying).toBe(0);
   });
+
+  // A stack of throwing stars is one item, sold whole: two slots of them are two to sell.
+  it('counts each slot of throwing stars as one, whatever number it shows', () => {
+    const kumbi = { itemId: 2070003, name: 'Kumbi Throwing Stars' };
+    const { owned } = groupSlots([
+      slot({ ...kumbi, quantity: 638 }),
+      slot({ ...kumbi, slot: 1, quantity: null }),
+      slot({ ...kumbi, owner: 'storage', tab: 'All', quantity: 700 }),
+    ]);
+    expect(owned[0]).toMatchObject({ carrying: 2, stored: 1 });
+  });
 });
 
 describe('isShopListEntry', () => {

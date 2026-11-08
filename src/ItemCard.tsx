@@ -272,7 +272,7 @@ function RangeChart({ item, week, weekAt, version }: RangeChartProps) {
 function RangeFact({ listings }: { listings: ItemListing[] }) {
   const prices = listings
     .filter((l) => !l.soldOut && !l.excluded)
-    .map((l) => l.price / (l.bundle ?? 1));
+    .map((l) => l.price / l.pricedBundle);
   if (prices.length < 2) return null;
   const low = roundMesos(Math.min(...prices));
   const high = roundMesos(Math.max(...prices));
@@ -385,8 +385,8 @@ function ListingPrice({
   listing: ItemListing;
   compact?: boolean;
 }) {
-  const stack = l.bundle !== null && l.bundle > 1;
-  const each = roundMesos(l.price / (l.bundle ?? 1));
+  const stack = l.pricedBundle > 1; // a star stack is one item: no "/ea"
+  const each = roundMesos(l.price / l.pricedBundle);
   return (
     <span className="listing-price">
       {l.soldOut ? <SoldCoin /> : <MesoGlyph mesos={each} size={16} />}

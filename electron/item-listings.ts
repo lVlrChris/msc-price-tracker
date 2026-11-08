@@ -1,7 +1,7 @@
 import { and, count, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import type { ItemListing, ItemRef, ListingVisit } from '../shared/types.js';
 import { getDb } from './db.js';
-import { ofItems } from './item-group.js';
+import { ofItems, pricedBundle } from './item-group.js';
 import { itemNameMatches, maps, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Every listing of one item over the last `days` days, newest first, with where it was
@@ -17,6 +17,7 @@ export async function getItemListings(
       id: priceRecords.id,
       price: sql<number>`${priceRecords.price}`, // never null: filtered below
       bundle: priceRecords.bundleSize,
+      pricedBundle,
       soldOut: priceRecords.soldOut,
       confidence: priceRecords.ocrConfidence,
       rawPrice: priceRecords.rawPriceText,

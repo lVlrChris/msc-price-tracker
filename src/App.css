@@ -1880,6 +1880,30 @@ td > button {
   height: 4.6rem;
   padding: 0.4rem 0.5rem;
   overflow: hidden;
+  /* Its own stacking context, so the saved wash can sit under the content. */
+  position: relative;
+  z-index: 0;
+}
+
+/* Just saved: a faint Accent wash ("live": the tracker caught it) that fades out over 700ms,
+   once, behind the row's content. Opacity only and out of the grid, so nothing moves; it is the
+   same under reduced motion, being a change of light. The layer stays at opacity 0 until
+   ScanPanel takes it away. */
+.row-fresh {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: row-fresh 700ms ease-out;
+}
+
+@keyframes row-fresh {
+  from {
+    opacity: 1;
+  }
 }
 
 /* Beside both lines and centred in the row, so the picture costs no height. */

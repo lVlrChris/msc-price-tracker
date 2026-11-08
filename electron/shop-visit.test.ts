@@ -86,6 +86,7 @@ function fakeStore(
         newVisit: known === undefined,
         snapshotId: 1,
         savedRows: input.rows.length,
+        savedSlots: input.rows.map((row) => row.slot),
         skippedRows: 0,
       };
     },

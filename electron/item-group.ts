@@ -1,5 +1,6 @@
 import { and, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { ItemRef } from '../shared/types.js';
+import { RECHARGEABLE_TYPES } from './rechargeable.js';
 import { itemNameMatches, priceRecords } from './schema.js';
 
 // Which listings belong to an item, the way the Prices view groups them, for Drizzle queries that
@@ -10,6 +11,11 @@ import { itemNameMatches, priceRecords } from './schema.js';
 // yet, or when its icon disputes the name's match. The same rule as ITEM_ID in prices.ts.
 export const listingItemId = sql<number | null>`(case when ${priceRecords.itemSource} = 'disputed'
   then null else coalesce(${priceRecords.itemId}, ${itemNameMatches.itemId}) end)`;
+
+// How many items a listing's price is for: its bundle, but 1 for a throwing star or bullet stack,
+// which is one item (rechargeable.ts). The same rule as BUNDLE in prices.ts.
+export const pricedBundle = sql<number>`(case when ${listingItemId} / 10000 in (${sql.raw(RECHARGEABLE_TYPES.join(', '))})
+  then 1 else coalesce(${priceRecords.bundleSize}, 1) end)`;
 
 // The raw name, only for listings without an item: those group by it.
 export const listingRawName = sql<

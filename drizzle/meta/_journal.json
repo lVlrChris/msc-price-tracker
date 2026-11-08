@@ -134,6 +134,20 @@
       "when": 1794166160727,
       "tag": "0018_shop_list_price_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794168915923,
+      "tag": "0019_npc_price_each",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794169500570,
+      "tag": "0020_npc_price_per_stack",
+      "breakpoints": true
     }
   ]
 }
