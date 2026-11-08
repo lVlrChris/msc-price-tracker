@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import type { ChartRange, ItemListing, ItemOverview, ItemRef, ListingVisit } from '../shared/types';
 import { cardLoader, DAYS, type CardData } from './card-data';
 import {
@@ -48,9 +48,16 @@ export function ItemCard({
   onOpenItem,
 }: Props) {
   const { itemId, name } = item;
-  // The list preloads every card, so this is almost always here: the card draws in full on
-  // the click, with no placeholder in between. The load below then brings it up to date.
+  // The list preloads every card, so this is almost always here before the click. The load
+  // below then brings it up to date.
   const [loaded, setLoaded] = useState<CardData | null>(() => cardLoader.peek(item));
+  // The heading (icon, name, Watch) draws on the click. The figures, chart and listings are
+  // most of the card's work, so they draw just after, in the background, with the
+  // placeholder until then: React pauses that drawing whenever you click or hover, and
+  // drops it if you pick another item first. A fresh load later swaps in the same way,
+  // keeping the old figures on screen until the new ones are drawn.
+  // useDeferredValue(value, null): null on the first draw, then `loaded`, drawn in the background.
+  const shown = useDeferredValue(loaded, null);
   const [error, setError] = useState<string | null>(null);
   // The listing whose drawer is open (its row is selected in the table).
   const [open, setOpen] = useState<ItemListing | null>(null);
@@ -85,7 +92,7 @@ export function ItemCard({
         if (!current) return;
         setLoaded(data);
         // Keep the drawer on the same reading, now with its new values.
-        setOpen((prev) => (prev ? (listings.find((l) => l.id === prev.id) ?? null) : null));
+        setOpen((prev) => (prev ? (data.listings.find((l) => l.id === prev.id) ?? null) : null));
       })
       .catch((err) => {
         if (current) setError(errorText(err));
@@ -140,7 +147,7 @@ export function ItemCard({
         ) : null}
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {loaded === null ? (
+      {shown === null ? (
         <div className="card-skeleton" aria-busy="true" />
       ) : (
         <>
@@ -148,20 +155,20 @@ export function ItemCard({
             <NameCandidates name={name} onOpenItem={onOpenItem} />
           ) : (
             <ItemFigures
-              overview={loaded.overview}
-              now={loaded.at}
-              moreFacts={<RangeFact listings={loaded.listings} />}
+              overview={shown.overview}
+              now={shown.at}
+              moreFacts={<RangeFact listings={shown.listings} />}
               chart={
                 <RangeChart
                   item={item}
-                  week={loaded.overview}
-                  weekAt={loaded.at}
+                  week={shown.overview}
+                  weekAt={shown.at}
                   version={version}
                 />
               }
             />
           )}
-          <ListingsTable listings={loaded.listings} open={open} onOpen={show} />
+          <ListingsTable listings={shown.listings} open={open} onOpen={show} />
         </>
       )}
       {/* The same key while open and while leaving, so closing keeps the same drawer (and what
