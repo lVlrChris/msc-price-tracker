@@ -151,8 +151,10 @@ html.overlay-page body {
 }
 
 /* At or below the target: the bell in ink on a raised disc, as the scan panel lifts
-   that row. No colour has the job. */
-.overlay-badge.target {
+   that row. No colour has the job. Below what an NPC pays lifts the same way, its arrow in
+   Cheap. */
+.overlay-badge.target,
+.overlay-badge.npc {
   color: var(--ink);
   background: var(--panel-hi);
   border-color: var(--muted);

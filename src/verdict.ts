@@ -48,3 +48,11 @@ export function verdict(unitPrice: number, context: PriceContext): Verdict | nul
   if (ratio >= PRICEY) return 'pricey';
   return 'typical';
 }
+
+// Listed for less than an NPC shop pays for it: buy it, sell it to an NPC, keep the difference.
+// Unlike the verdict this needs no other listings, since the NPC price is fixed. An NPC price of
+// 0 (or none) never counts.
+export function belowNpcPrice(unitPrice: number, context: PriceContext | null): boolean {
+  const npc = context?.npcPrice ?? null;
+  return npc !== null && npc > 0 && unitPrice < npc;
+}

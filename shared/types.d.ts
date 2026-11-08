@@ -61,9 +61,9 @@ export type Region = {
 };
 
 // What the overlay marks on a shop row (docs/overlay-plan.md): an unsure reading, or a deal
-// (cheap; a watched item; a watched item at or below its target). Rows read fine and rows
-// covered by a tooltip get nothing.
-export type OverlayMarkKind = 'unsure' | 'cheap' | 'watched' | 'target';
+// (cheap; below what an NPC pays; a watched item; a watched item at or below its target). Rows
+// read fine and rows covered by a tooltip get nothing.
+export type OverlayMarkKind = 'unsure' | 'cheap' | 'npc' | 'watched' | 'target';
 
 // The scan panel's latest reading, for the overlay: which game window, its capture's size,
 // where the shop's layout origin is in the capture, and the marks of each row (by slot).
@@ -275,6 +275,9 @@ export type ListingVisit = {
 export type PriceContext = ItemRef & {
   asking: DataCounts; // those listings: how many, from how many sellers
   unitPrices: number[]; // their prices per unit (price / bundle), cheapest first
+  // What an NPC shop pays for one (maplestory.io); null without an item, or not fetched yet.
+  // 0 when an NPC pays nothing.
+  npcPrice: number | null;
 };
 
 // The item screen's chart ranges: 24 hours by the hour, or 7 or 30 days by the day.

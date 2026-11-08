@@ -1881,13 +1881,18 @@ td > button {
   white-space: nowrap;
 }
 
-.scan-row.at-target {
+/* A deal worth acting on from beside the game lifts the row: at your target, or below what an
+   NPC pays. */
+.scan-row.at-target,
+.scan-row.below-npc {
   background: var(--panel-hi);
   border-radius: 6px;
 }
 
 .scan-row.at-target + .scan-row,
-.scan-row + .scan-row.at-target {
+.scan-row + .scan-row.at-target,
+.scan-row.below-npc + .scan-row,
+.scan-row + .scan-row.below-npc {
   border-top-color: transparent;
 }
 
@@ -1950,7 +1955,8 @@ td > button {
   flex: none;
 }
 
-.verdict.cheap {
+.verdict.cheap,
+.verdict.npc {
   color: var(--cheap);
 }
 
@@ -2742,6 +2748,18 @@ td.num-col {
 
 .inventory-where {
   font-size: 0.85rem;
+}
+
+/* The suggestion stopped at what an NPC pays: said in Muted, the price in Ink. No mark: nothing
+   here is wrong, the market is just below an NPC. */
+.inventory-npc {
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.inventory-npc .num {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .inventory-odd {

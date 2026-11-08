@@ -51,6 +51,9 @@ export type SellRow = OwnedItem & {
   // The cheapest listing stands far below the next one, so it may be a misread or a dumped item.
   // Undercutting it would lose money, so the suggestion goes by the next one.
   oddlyCheap: boolean;
+  // Undercutting would go below what an NPC pays (context.npcPrice), so the suggestion stops
+  // there: an NPC would pay more than the market.
+  atNpcPrice: boolean;
 };
 
 function toRow(item: OwnedItem): SellRow {
@@ -61,7 +64,10 @@ function toRow(item: OwnedItem): SellRow {
   const oddlyCheap =
     unitPrices.length >= MIN_LISTINGS && cheapest !== null && cheapest < next! * ALONE;
   const under = oddlyCheap ? next : cheapest;
-  const suggested = under === null ? null : suggestedPrice(under);
+  const market = under === null ? null : suggestedPrice(under);
+  const npc = item.context.npcPrice;
+  const atNpcPrice = market !== null && npc !== null && market < npc;
+  const suggested = atNpcPrice ? npc : market;
   const listing = suggested === null ? null : listingFor(suggested);
   const bundle = listing?.bundle ?? 1;
   const strength = dataStrength(asking);
@@ -77,6 +83,7 @@ function toRow(item: OwnedItem): SellRow {
     worth: listing === null ? null : Math.floor(quantity / bundle) * listing.price,
     strength,
     oddlyCheap,
+    atNpcPrice,
   };
 }
 
@@ -95,7 +102,14 @@ export function sellPresets(row: SellRow, bundle: number): TargetPreset[] {
   const add = (label: string, each: number | null) => {
     if (each !== null) presets.push({ label, price: Math.max(1, Math.round(each * bundle)) });
   };
-  add(row.oddlyCheap ? 'Suggested, under the next one' : 'Suggested, just under', row.suggested);
+  add(
+    row.atNpcPrice
+      ? 'Suggested, what an NPC pays'
+      : row.oddlyCheap
+        ? 'Suggested, under the next one'
+        : 'Suggested, just under',
+    row.suggested,
+  );
   add('Cheapest now', row.cheapest);
   add('Typical asking', row.typical);
   add('Sold for', row.soldFor);

@@ -16,6 +16,7 @@ const row = (changes: Partial<SellRow> = {}): SellRow => ({
     name: 'Lemon',
     asking: { count: 4, sellers: 2, lastSeen: null },
     unitPrices: [160],
+    npcPrice: null,
   },
   quantity: 91,
   cheapest: 160,
@@ -27,6 +28,7 @@ const row = (changes: Partial<SellRow> = {}): SellRow => ({
   worth: 14_469,
   strength: 'low',
   oddlyCheap: false,
+  atNpcPrice: false,
   ...changes,
 });
 

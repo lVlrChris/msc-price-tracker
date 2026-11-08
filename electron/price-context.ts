@@ -1,8 +1,20 @@
-import { and, count, countDistinct, eq, gte, isNotNull, isNull, max, ne, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  countDistinct,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  ne,
+  sql,
+} from 'drizzle-orm';
 import type { ItemRef, PriceContext } from '../shared/types.js';
 import { getDb } from './db.js';
 import { listingItemId, listingRawName, ofItems } from './item-group.js';
-import { itemNameMatches, priceRecords, shopSnapshots, shopVisits } from './schema.js';
+import { itemNameMatches, items, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Is `value` an ItemRef, as the renderer sends it? Checked before using it.
 export function isItemRef(value: unknown): value is ItemRef {
@@ -60,6 +72,7 @@ export async function getPriceContext(
   const found = new Map(
     rows.map((row) => [row.itemId !== null ? `item:${row.itemId}` : `name:${row.name}`, row]),
   );
+  const npcPrices = await getNpcPrices(refs);
   return refs.map((ref) => {
     const row = found.get(ref.itemId !== null ? `item:${ref.itemId}` : `name:${ref.name}`);
     return {
@@ -71,6 +84,18 @@ export async function getPriceContext(
         lastSeen: row?.lastSeen ?? null,
       },
       unitPrices: row?.unitPrices ?? [],
+      npcPrice: ref.itemId !== null ? (npcPrices.get(ref.itemId) ?? null) : null,
     };
   });
+}
+
+// What an NPC pays for each of these items, by item id; items without a price are left out.
+async function getNpcPrices(refs: ItemRef[]): Promise<Map<number, number>> {
+  const ids = [...new Set(refs.flatMap((ref) => (ref.itemId !== null ? [ref.itemId] : [])))];
+  if (ids.length === 0) return new Map();
+  const rows = await getDb()
+    .select({ id: items.id, npcPrice: items.npcPrice })
+    .from(items)
+    .where(and(inArray(items.id, ids), isNotNull(items.npcPrice)));
+  return new Map(rows.map((row) => [row.id, row.npcPrice!]));
 }

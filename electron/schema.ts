@@ -129,6 +129,9 @@ export const items = pgTable(
     name: text('name').notNull(),
     category: text('category').notNull(), // Equip, Use, Setup, Etc, Cash
     isCash: boolean('is_cash').notNull(),
+    // Mesos an NPC shop pays for one, from the item's own details (item-import.ts). 0: an NPC
+    // pays nothing, or maplestory.io gives no price, as the game does then. Null: not fetched yet.
+    npcPrice: integer('npc_price'),
   },
   (table) => [index('items_name_idx').on(table.name)],
 );

@@ -44,6 +44,7 @@ function Badge({ kind }: { kind: OverlayMarkKind }) {
     <span className={`overlay-badge ${kind}`}>
       {kind === 'unsure' ? <QuestionIcon size={14} /> : null}
       {kind === 'cheap' ? <VerdictMark verdict="cheap" label="Cheap" /> : null}
+      {kind === 'npc' ? <VerdictMark verdict="npc" label="Below what an NPC pays" /> : null}
       {kind === 'watched' || kind === 'target' ? <BellIcon size={14} filled /> : null}
     </span>
   );

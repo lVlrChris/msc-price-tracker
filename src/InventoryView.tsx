@@ -288,6 +288,12 @@ function SellLine({ row, listed, full, showCaptured, onOpen, onAdd, onRemove }: 
             One listing at {each(row.cheapest)} stands alone, so this goes by the next one.
           </span>
         ) : null}
+        {row.atNpcPrice ? (
+          <span className="inventory-npc muted-text">
+            Sell to an NPC: it pays <span className="num">{each(row.context.npcPrice!)}</span>
+            {row.bundle > 1 ? ' each' : ''}
+          </span>
+        ) : null}
       </span>
       <span className="num inventory-have">{quantity.toLocaleString('en-GB')}</span>
       <Market row={row} />

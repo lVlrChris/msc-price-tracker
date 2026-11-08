@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { PriceContext } from '../shared/types';
-import { median, typicalPrice, verdict, withoutPlaceholders } from './verdict';
+import { belowNpcPrice, median, typicalPrice, verdict, withoutPlaceholders } from './verdict';
 
 const seen = new Date('2026-11-01T12:00:00Z');
-const context = (unitPrices: number[], sellers = 3): PriceContext => ({
+const context = (
+  unitPrices: number[],
+  sellers = 3,
+  npcPrice: number | null = null,
+): PriceContext => ({
   itemId: 4010001,
   name: 'Iron Ore',
   asking: { count: unitPrices.length, sellers, lastSeen: seen },
   unitPrices,
+  npcPrice,
 });
 
 describe('median', () => {
@@ -75,5 +80,30 @@ describe('verdict', () => {
 
   it('says nothing when the listings come from too few sellers', () => {
     expect(verdict(100, context([300, 360, 380, 400, 420], 2))).toBeNull();
+  });
+});
+
+describe('belowNpcPrice', () => {
+  it('is a price under what an NPC pays', () => {
+    expect(belowNpcPrice(19, context([], 0, 20))).toBe(true);
+  });
+
+  it('needs no other listings: the NPC price is fixed', () => {
+    expect(belowNpcPrice(0.5, context([], 0, 1))).toBe(true);
+  });
+
+  it('is not the NPC price itself: selling it on earns nothing', () => {
+    expect(belowNpcPrice(20, context([], 0, 20))).toBe(false);
+  });
+
+  it.each([
+    ['no NPC price', null],
+    ['an NPC paying nothing', 0],
+  ])('never counts with %s', (_case, npcPrice) => {
+    expect(belowNpcPrice(0, context([], 0, npcPrice))).toBe(false);
+  });
+
+  it('is false without a context', () => {
+    expect(belowNpcPrice(1, null)).toBe(false);
   });
 });

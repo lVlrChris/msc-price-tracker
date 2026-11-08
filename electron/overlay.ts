@@ -14,7 +14,7 @@ const FOLLOW_MS = 250;
 // the capture stream rounds odd sizes to even ones.
 const SIZE_SLACK = 2;
 
-const KINDS: OverlayMarkKind[] = ['unsure', 'cheap', 'watched', 'target'];
+const KINDS: OverlayMarkKind[] = ['unsure', 'cheap', 'npc', 'watched', 'target'];
 
 // Is `value` a scene as the scan panel sends it? Checked before using it.
 export function isOverlayScene(value: unknown): value is OverlayScene {

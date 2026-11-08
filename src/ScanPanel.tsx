@@ -28,7 +28,7 @@ import { createGridWatcher, windowChanges } from './grid-watcher';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
 import { SoldCoin } from './SoldCoin';
 import { findShop, MATCH_THRESHOLD } from './template-match';
-import { typicalPrice, verdict } from './verdict';
+import { belowNpcPrice, typicalPrice, verdict } from './verdict';
 import { VerdictMark } from './VerdictMark';
 import { playWatchSound } from './watch-sound';
 
@@ -112,15 +112,18 @@ function rowIsUnsure({ row, itemUnknown }: SettledRow): boolean {
 }
 
 // What the overlay marks on each read row (docs/overlay-plan.md): only what needs a look.
-// An unsure reading, a cheap price, a watched item (at or below its target, or not). Rows
-// read fine get nothing; covered rows aren't in `shop.rows`, so they get nothing either.
+// An unsure reading, a price below what an NPC pays (else a cheap one), a watched item (at or
+// below its target, or not). Rows read fine get nothing; covered rows aren't in `shop.rows`, so
+// they get nothing either.
 function overlayRows(shop: ScannedShop): OverlayScene['rows'] {
   return shop.rows.flatMap((settled) => {
     const { row, context, watch } = settled;
     const marks: OverlayMarkKind[] = [];
     if (rowIsUnsure(settled)) marks.push('unsure');
-    else if (context && row.price !== null) {
-      if (verdict(row.price / (row.bundle ?? 1), context) === 'cheap') marks.push('cheap');
+    else if (context && row.price !== null && !row.soldOut) {
+      const each = row.price / (row.bundle ?? 1);
+      if (belowNpcPrice(each, context)) marks.push('npc');
+      else if (verdict(each, context) === 'cheap') marks.push('cheap');
     }
     if (watch.kind === 'below') marks.push('target');
     else if (watch.kind === 'seen') marks.push('watched');
@@ -820,10 +823,29 @@ function ShopRows({ reading, onOpen }: ShopRowsProps) {
   );
 }
 
-// Cheap or pricey: an arrow after the price, down or up, drawn like the other line icons.
-// Typical gets nothing, so the panel stays quiet and the arrows stand out.
-function VerdictArrow({ settled: { row, context } }: { settled: SettledRow }) {
+// What an NPC pays for one, when this for-sale row's price is below it: buy it, sell it on.
+function npcPriceAbove({ row, context }: SettledRow): number | null {
   if (row.price === null || row.soldOut || !context) return null;
+  return belowNpcPrice(row.price / (row.bundle ?? 1), context) ? context.npcPrice : null;
+}
+
+// "An NPC pays 20 · 2 more", per item for a stack: "An NPC pays 20 each · 1.5 more each".
+function npcLine(row: ShopRow, npc: number): string {
+  const each = row.bundle !== null && row.bundle > 1 ? ' each' : '';
+  const more = roundMesos(npc - row.price! / (row.bundle ?? 1));
+  return `An NPC pays ${formatMesos(npc)}${each} · ${formatMesos(more)} more${each}`;
+}
+
+// Cheap or pricey: an arrow after the price, down or up, drawn like the other line icons.
+// Typical gets nothing, so the panel stays quiet and the arrows stand out. Below what an NPC
+// pays wins over both: the arrow through a floor, whatever the other listings say.
+function VerdictArrow({ settled }: { settled: SettledRow }) {
+  const { row, context } = settled;
+  if (row.price === null || row.soldOut || !context) return null;
+  const npc = npcPriceAbove(settled);
+  if (npc !== null) {
+    return <VerdictMark verdict="npc" label={`Below what an NPC pays: ${npcLine(row, npc)}`} />;
+  }
   const each = row.price / (row.bundle ?? 1);
   const found = verdict(each, context);
   if (found === null || found === 'typical') return null;
@@ -844,12 +866,14 @@ function RowLine({ settled, covered, onOpen }: RowLineProps) {
   const { row, item, name, nameNote: note, watch } = settled;
   const unsure = rowIsUnsure(settled);
   const stack = row.bundle !== null && row.bundle > 1;
+  const npc = covered ? null : npcPriceAbove(settled);
   const classes = [
     'scan-row',
     unsure ? 'unsure' : '',
     covered ? 'held' : '',
     row.soldOut ? 'sold' : '',
     watch?.kind === 'below' ? 'at-target' : '',
+    npc !== null ? 'below-npc' : '',
     stack && row.price !== null ? 'has-each' : '',
   ]
     .filter(Boolean)
@@ -859,7 +883,8 @@ function RowLine({ settled, covered, onOpen }: RowLineProps) {
   const target =
     watch?.kind === 'below' ? `At your target (${formatMesos(watch.watch.targetPrice!)})` : null;
   const maybe = watch?.kind === 'maybe' ? 'Maybe watched: hover it to check' : null;
-  const details = [target, doubt, maybe, row.soldOut ? 'sold' : null, note].filter(Boolean);
+  const npcSay = npc !== null ? npcLine(row, npc) : null;
+  const details = [target, npcSay, doubt, maybe, row.soldOut ? 'sold' : null, note].filter(Boolean);
   return (
     <li className={classes}>
       <ItemIcon itemId={item.itemId} />
@@ -909,6 +934,7 @@ function RowLine({ settled, covered, onOpen }: RowLineProps) {
           one line, cut off if it runs long, so the tooltip holds all of it. */}
       <span className="row-details" title={details.join(' · ') || undefined}>
         {target ? <span className="row-say">{target}</span> : null}
+        {npcSay ? <span className="row-say">{npcSay}</span> : null}
         {doubt ? (
           <span className="row-doubt">
             <WarningIcon size={14} />

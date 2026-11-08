@@ -79,6 +79,12 @@ crops wait until a misread needs one.
 - Done: item icons, fetched from `/api/MCW/1/item/{id}/icon` the first time they're needed, cached
   in the app's user data folder, served to the renderer through the `item-icon:` protocol.
 - Done: group listings by matched item.
+- Done (2026-11-08): what an NPC pays per item (`items.npc_price`), from each item's details
+  (`/api/MCW/1/item/{id}`, `metaInfo.price`), fetched in the background for items without one
+  (2,655 requests on the first start, none after). No price there counts as 0, as in the game.
+  It rides along on the price context, for two uses: a scanned listing under it is marked in the
+  scan panel and the overlay (buy it, sell it to an NPC), and the Inventory's suggested price
+  never goes under it. In real scans, most equips listed under their NPC price had sold out.
 - Confirm a truncated name once and remember the match.
 
 ### 4. Scan panel
@@ -123,17 +129,7 @@ calibration through the overlay.
 
 ## Backlog
 
-Not ordered, not planned yet.
-
-- **NPC sell price per item** (added 2026-11-08): what an NPC shop pays for one of the item. Two
-  uses:
-  - **Below NPC price:** a scanned listing whose price each is under the NPC price is free money
-    (buy it, sell it to an NPC), so mark it while scanning, like the watchlist's marks.
-  - **Never sell below it:** the Inventory tab's suggested price (1% under the cheapest asking
-    price) stops at the NPC price, and the row says so, since an NPC would pay more.
-  - Source to check: maplestory.io's item details (`/api/MCW/1/item/{id}`) seem to carry it as
-    `metaInfo.price`; if so, import it into `items` alongside the names. Compare per unit, so
-    stacks and bundles are fair.
+Not ordered, not planned yet. Empty for now.
 
 ## Open questions
 

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { OwnedItem } from '../shared/types';
 import { listingFor, sellPresets, sellRows, suggestedPrice } from './sell-list';
 
-function owned(name: string, carrying: number, stored: number, unitPrices: number[]): OwnedItem {
+function owned(
+  name: string,
+  carrying: number,
+  stored: number,
+  unitPrices: number[],
+  npcPrice: number | null = null,
+): OwnedItem {
   const count = unitPrices.length;
   return {
     itemId: name.length,
@@ -17,6 +23,7 @@ function owned(name: string, carrying: number, stored: number, unitPrices: numbe
       name,
       asking: { count, sellers: count, lastSeen: count > 0 ? new Date() : null },
       unitPrices,
+      npcPrice,
     },
   };
 }
@@ -71,6 +78,11 @@ describe('sellPresets', () => {
     expect(sellPresets(row, 100).map((p) => p.price)).toEqual([44, 45, 50]);
   });
 
+  it('says when the suggestion stops at what an NPC pays', () => {
+    const [row] = sellRows([owned('Bronze Ore', 1, 0, [18, 19, 20], 20)]);
+    expect(sellPresets(row, 1)[0]).toEqual({ label: 'Suggested, what an NPC pays', price: 20 });
+  });
+
   it('says when the suggestion goes by the next listing', () => {
     const [row] = sellRows([owned('Omok Set', 1, 0, [200, 999, 999])]);
     expect(sellPresets(row, 1)[0]).toEqual({ label: 'Suggested, under the next one', price: 990 });
@@ -123,6 +135,25 @@ describe('sellRows', () => {
   it('says low data when there is little to go on, and still suggests a price', () => {
     const [row] = sellRows([owned('Lemon', 1, 0, [160, 170])]);
     expect(row).toMatchObject({ strength: 'low', suggested: 159 });
+  });
+
+  it('stops at what an NPC pays: an NPC would pay more than the market', () => {
+    const [row] = sellRows([owned('Bronze Ore', 10, 0, [18, 19, 20], 20)]);
+    expect(row).toMatchObject({ atNpcPrice: true, cheapest: 18, suggested: 20, worth: 200 });
+  });
+
+  it('undercuts as usual when the market is above what an NPC pays', () => {
+    const [row] = sellRows([owned('Bronze Ore', 1, 0, [160, 170], 20)]);
+    expect(row).toMatchObject({ atNpcPrice: false, suggested: 159 });
+  });
+
+  it('stops even at a price whole mesos sell in bundles', () => {
+    const [row] = sellRows([owned('Arrows for Bows', 1000, 0, [0.452, 0.5, 0.5], 1)]);
+    expect(row).toMatchObject({ atNpcPrice: true, suggested: 1, bundle: 10, bundlePrice: 10 });
+  });
+
+  it('suggests nothing from the NPC price alone, with no listings', () => {
+    expect(sellRows([owned('Rare', 1, 0, [], 500)])[0]).toMatchObject({ suggested: null });
   });
 
   // From real scans: 200 next to 999.

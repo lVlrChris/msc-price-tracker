@@ -31,3 +31,20 @@ function toItem(entry: unknown): NewItem | null {
 
   return { id: id as number, name: trimmed, category, isCash };
 }
+
+// One item's details, which carry what an NPC shop pays for it (the item list doesn't).
+export const itemDetailsUrl = (id: number) => `${ITEM_LIST_URL}/${id}`;
+
+// What an NPC pays for one of the item, from its details: `metaInfo.price`, in mesos. 0 is a real
+// answer (quest items, some starter gear: an NPC pays nothing), and so is no price at all: the
+// game's own default (skins, hair, coupons; 422 of 2,655 items). Null only for details that
+// aren't an object, or a price that isn't a whole number of mesos, so it's asked again.
+export function parseNpcPrice(json: unknown): number | null {
+  if (typeof json !== 'object' || json === null) return null;
+  const { metaInfo } = json as Record<string, unknown>;
+  if (metaInfo === undefined) return 0;
+  if (typeof metaInfo !== 'object' || metaInfo === null) return null;
+  const { price } = metaInfo as Record<string, unknown>;
+  if (price === undefined) return 0;
+  return Number.isInteger(price) && (price as number) >= 0 ? (price as number) : null;
+}

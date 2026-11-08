@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
-import { importItemsIfEmpty } from './item-import.js';
+import { fetchMissingNpcPrices, importItemsIfEmpty } from './item-import.js';
 import {
   getCandidatesOf,
   identifyListing,
@@ -228,6 +228,12 @@ async function prepareDatabase() {
   await whenStaleSessionsClosed();
   const imported = await importItemsIfEmpty();
   if (imported !== null) console.log(`Imported ${imported} items from maplestory.io`);
+  // Not awaited: a first run takes minutes. Until then, a row just has no NPC price to compare.
+  void fetchMissingNpcPrices()
+    .then((saved) => {
+      if (saved > 0) console.log(`Fetched ${saved} NPC prices from maplestory.io`);
+    })
+    .catch((error: unknown) => console.error('Fetching NPC prices failed:', error));
   const matched = await matchNewNames();
   if (matched > 0) console.log(`Matched ${matched} scanned names to items`);
   // Without the map list shops still save, with the map names as read: it tries again next start.
