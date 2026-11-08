@@ -67,13 +67,21 @@ function buildDays(overview: ItemOverview, now: Date): Day[] {
   return days;
 }
 
+// Made once and reused, like the formats in format.ts: every column is named on each draw.
+const DAY_LONG = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  month: 'short',
+  day: 'numeric',
+});
+const DAY_SHORT = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+});
+
 // "Sunday, Nov 1" for a day, "Sun, Nov 1, 15:00–16:00" for an hour.
 function bucketName(date: Date, bucket: ItemOverview['bucket'], long: boolean): string {
-  const day = date.toLocaleDateString('en-US', {
-    weekday: long && bucket === 'day' ? 'long' : 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  const day = (long && bucket === 'day' ? DAY_LONG : DAY_SHORT).format(date);
   if (bucket === 'day') return day;
   const hour = (h: number) => `${String(h % 24).padStart(2, '0')}:00`;
   return `${day}, ${hour(date.getHours())}–${hour(date.getHours() + 1)}`;

@@ -242,43 +242,47 @@ export async function getItemOverview(
                   AND p.excluded_at IS NULL`;
   const window = `${ofItem} AND s.captured_at >= now() - make_interval(days => $3)`;
 
-  // Without GROUP BY, the aggregates cover every listing the WHERE kept: one row.
-  const summary = await pool.query<FiguresRow & { days_seen: number }>(
-    `WITH l AS (${groupedListings('$3', ofItem)})
-     SELECT count(DISTINCT date_trunc('day', l.captured_at, $4)) FILTER (WHERE l.recent)::int AS days_seen,
-            ${FIGURES}
-     FROM l`,
-    [item.itemId, item.name, days, timeZone],
-  );
+  // The three queries don't depend on each other, so they run at once, each on its own
+  // connection from the pool: the card waits for the slowest, not for all three in turn.
+  const [summary, daily, sold] = await Promise.all([
+    // Without GROUP BY, the aggregates cover every listing the WHERE kept: one row.
+    pool.query<FiguresRow & { days_seen: number }>(
+      `WITH l AS (${groupedListings('$3', ofItem)})
+       SELECT count(DISTINCT date_trunc('day', l.captured_at, $4)) FILTER (WHERE l.recent)::int AS days_seen,
+              ${FIGURES}
+       FROM l`,
+      [item.itemId, item.name, days, timeZone],
+    ),
 
-  // percentile_cont(0.5) is the median: half the listings that day (or hour) were cheaper.
-  // Placeholders are left out, so one 8,888,888,888 doesn't stretch the chart's high.
-  const daily = await pool.query<{
-    day: Date;
-    low: number;
-    median: number;
-    high: number;
-    count: number;
-  }>(
-    `WITH l AS (${groupedListings('$3', ofItem)})
-     SELECT date_trunc($5, l.captured_at, $4)                        AS day,
-            min(l.unit)                                              AS low,
-            percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)      AS median,
-            max(l.unit)                                              AS high,
-            count(*)::int                                            AS count
-     FROM l
-     WHERE l.recent AND NOT l.sold_out AND NOT l.placeholder
-     GROUP BY 1 ORDER BY 1`,
-    [item.itemId, item.name, days, timeZone, bucket],
-  );
+    // percentile_cont(0.5) is the median: half the listings that day (or hour) were cheaper.
+    // Placeholders are left out, so one 8,888,888,888 doesn't stretch the chart's high.
+    pool.query<{
+      day: Date;
+      low: number;
+      median: number;
+      high: number;
+      count: number;
+    }>(
+      `WITH l AS (${groupedListings('$3', ofItem)})
+       SELECT date_trunc($5, l.captured_at, $4)                        AS day,
+              min(l.unit)                                              AS low,
+              percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)      AS median,
+              max(l.unit)                                              AS high,
+              count(*)::int                                            AS count
+       FROM l
+       WHERE l.recent AND NOT l.sold_out AND NOT l.placeholder
+       GROUP BY 1 ORDER BY 1`,
+      [item.itemId, item.name, days, timeZone, bucket],
+    ),
 
-  const sold = await pool.query<{ at: Date; price: number }>(
-    `SELECT s.captured_at AS at, ${UNIT} AS price
-     ${LISTINGS}
-     WHERE ${window} AND p.sold_out
-     ORDER BY s.captured_at`,
-    [item.itemId, item.name, days],
-  );
+    pool.query<{ at: Date; price: number }>(
+      `SELECT s.captured_at AS at, ${UNIT} AS price
+       ${LISTINGS}
+       WHERE ${window} AND p.sold_out
+       ORDER BY s.captured_at`,
+      [item.itemId, item.name, days],
+    ),
+  ]);
 
   const s = summary.rows[0];
   return {

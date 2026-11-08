@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { DataSummary, ItemRef, ItemSummary, UnidentifiedName } from '../shared/types';
+import { cardLoader, PREFETCH_DELAY_MS } from './card-data';
 import { formatAgo, formatMesosShort } from './format';
 import { countLabel, headline, sellerLabel, type Headline } from './headline';
 import { CloseIcon, SearchIcon, WarningIcon } from './icons';
@@ -38,6 +39,20 @@ export function PricesView({ initialItem, onScan }: Props) {
   const [watchedOnly, setWatchedOnly] = useState(false);
   const [hideLowData, setHideLowData] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  const prefetchTimer = useRef<number | undefined>(undefined);
+
+  // Resting the pointer on a row starts loading its card ahead of the preload, so the click
+  // finds it ready. A failed load is left for the click, which tries again and shows the error.
+  // useCallback with no dependencies keeps these the same functions on every render, so
+  // memo on ItemRow sees unchanged props (docs/learning/r13-use-memo-and-use-callback.md).
+  const prefetch = useCallback((item: ItemRef) => {
+    clearTimeout(prefetchTimer.current);
+    prefetchTimer.current = window.setTimeout(
+      () => cardLoader.load(item).catch(() => {}),
+      PREFETCH_DELAY_MS,
+    );
+  }, []);
+  const cancelPrefetch = useCallback(() => clearTimeout(prefetchTimer.current), []);
 
   const isWatched = (item: ItemRef) => item.itemId !== null && watched.has(item.itemId);
 
@@ -100,6 +115,8 @@ export function PricesView({ initialItem, onScan }: Props) {
           setItems(result);
           setUnidentified(names);
           setError(null);
+          // Every listed card loads now, top first, so a click doesn't wait for one.
+          void cardLoader.preload([...result, ...names]);
           // Keep the selection while it's still listed; otherwise show the first item.
           const listed = [...result, ...names];
           setSelected((prev) =>
@@ -216,29 +233,15 @@ export function PricesView({ initialItem, onScan }: Props) {
             ) : shownItems ? (
               <ul className="item-list">
                 {shownItems.map((item) => (
-                  <li key={itemKey(item)}>
-                    <button
-                      className="item-row"
-                      aria-current={
-                        selected && itemKey(item) === itemKey(selected) ? 'true' : undefined
-                      }
-                      onClick={() => setSelected(item)}
-                    >
-                      <span className="item-label">
-                        <ItemIcon itemId={item.itemId} />
-                        <span className="item-text">
-                          <span className="item-title-line">
-                            <span className="item-name" title={item.name}>
-                              {item.name}
-                            </span>
-                            {isWatched(item) ? <WatchedMark /> : null}
-                          </span>
-                          <span className="age">{formatAgo(item.lastSeen)}</span>
-                        </span>
-                      </span>
-                      <ListFigure lead={headline(item)} each={item.stacked} points={item.trend} />
-                    </button>
-                  </li>
+                  <ItemRow
+                    key={itemKey(item)}
+                    item={item}
+                    selected={selected !== null && itemKey(item) === itemKey(selected)}
+                    watched={isWatched(item)}
+                    onSelect={setSelected}
+                    onPrefetch={prefetch}
+                    onCancelPrefetch={cancelPrefetch}
+                  />
                 ))}
               </ul>
             ) : null}
@@ -306,6 +309,54 @@ export function PricesView({ initialItem, onScan }: Props) {
     </div>
   );
 }
+
+type ItemRowProps = {
+  item: ItemSummary;
+  selected: boolean;
+  watched: boolean;
+  onSelect: (item: ItemRef) => void;
+  onPrefetch: (item: ItemRef) => void;
+  onCancelPrefetch: () => void;
+};
+
+// One line of the list. memo: a click changes the selection, and only the two rows whose
+// `selected` changed draw again, instead of all 200. Every other prop stays the same
+// between clicks: the same item object, setSelected (React keeps it the same), and the
+// two useCallback functions.
+const ItemRow = memo(function ItemRow({
+  item,
+  selected,
+  watched,
+  onSelect,
+  onPrefetch,
+  onCancelPrefetch,
+}: ItemRowProps) {
+  return (
+    <li>
+      <button
+        className="item-row"
+        aria-current={selected ? 'true' : undefined}
+        onClick={() => onSelect(item)}
+        onPointerEnter={() => onPrefetch(item)}
+        onPointerLeave={onCancelPrefetch}
+      >
+        <span className="item-label">
+          <ItemIcon itemId={item.itemId} />
+          <span className="item-text">
+            <span className="item-title-line">
+              <span className="item-name" title={item.name}>
+                {item.name}
+              </span>
+              {watched ? <WatchedMark /> : null}
+            </span>
+            <span className="age">{formatAgo(item.lastSeen)}</span>
+          </span>
+        </span>
+        <ListFigure lead={headline(item)} each={item.stacked} points={item.trend} />
+      </button>
+    </li>
+  );
+});
 
 // Too little to trust, as the Low data mark says. An item not seen this week isn't low
 // data: it has no figure at all, and says so.

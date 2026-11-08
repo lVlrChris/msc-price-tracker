@@ -43,24 +43,24 @@ M1 → M2 → M3 → M4 → R9 → R8 → R10 → R12 → R13 → T5 → T4 → 
 
 ## React
 
-| ID  | Topic                                          | Status      | Needs   | In your code                           | Lesson                         |
-| --- | ---------------------------------------------- | ----------- | ------- | -------------------------------------- | ------------------------------ |
-| R1  | Components, JSX and conditional rendering      | done        |         | `src/SessionsPanel.tsx`                | Chat, 2026-10-25               |
-| R2  | useState: memory that redraws                  | done        | R1      | `src/Overlay.tsx`                      | Chat, 2026-10-25               |
-| R3  | Props: data down, events up                    | done        | R2      | `src/RegionSelector.tsx`               | Chat, Lesson 6                 |
-| R4  | Lifting state up                               | done        | R3      | `src/PricesView.tsx`                   | Chat, 2026-11-01               |
-| R5  | Controlled inputs                              | done        | R2      | `src/ItemCard.tsx`                     | Chat, 2026-10-26               |
-| R6  | useRef: values that survive a redraw           | done        | R2      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
-| R7  | Stale closures and functional updates          | done        | R6      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
-| R8  | Lists and keys                                 | done        | R1      | `src/Overlay.tsx`, `src/ScanPanel.tsx` | [Lesson](r8-lists-and-keys.md) |
-| R9  | useEffect: when it runs, dependencies, cleanup | done        | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx`  | [Lesson](r9-use-effect.md)     |
-| R10 | StrictMode: why effects run twice in dev       | not started | R9      | `src/main.tsx`                         |                                |
-| R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                    |                                |
-| R12 | Custom hooks                                   | not started | R9      | `src/PriceChart.tsx` (`useWidth`)      |                                |
-| R13 | useMemo and useCallback                        | not started | R9      | `src/PriceChart.tsx`, `src/App.tsx`    |                                |
-| R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                    |                                |
-| R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                    |                                |
-| R16 | useReducer                                     | not started | R2      | Not in the code yet                    |                                |
+| ID  | Topic                                          | Status      | Needs   | In your code                               | Lesson                                     |
+| --- | ---------------------------------------------- | ----------- | ------- | ------------------------------------------ | ------------------------------------------ |
+| R1  | Components, JSX and conditional rendering      | done        |         | `src/SessionsPanel.tsx`                    | Chat, 2026-10-25                           |
+| R2  | useState: memory that redraws                  | done        | R1      | `src/Overlay.tsx`                          | Chat, 2026-10-25                           |
+| R3  | Props: data down, events up                    | done        | R2      | `src/RegionSelector.tsx`                   | Chat, Lesson 6                             |
+| R4  | Lifting state up                               | done        | R3      | `src/PricesView.tsx`                       | Chat, 2026-11-01                           |
+| R5  | Controlled inputs                              | done        | R2      | `src/ItemCard.tsx`                         | Chat, 2026-10-26                           |
+| R6  | useRef: values that survive a redraw           | done        | R2      | `src/ScanPanel.tsx`                        | Chat, Lesson 12                            |
+| R7  | Stale closures and functional updates          | done        | R6      | `src/ScanPanel.tsx`                        | Chat, Lesson 12                            |
+| R8  | Lists and keys                                 | done        | R1      | `src/Overlay.tsx`, `src/ScanPanel.tsx`     | [Lesson](r8-lists-and-keys.md)             |
+| R9  | useEffect: when it runs, dependencies, cleanup | done        | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx`      | [Lesson](r9-use-effect.md)                 |
+| R10 | StrictMode: why effects run twice in dev       | not started | R9      | `src/main.tsx`                             |                                            |
+| R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                        |                                            |
+| R12 | Custom hooks                                   | not started | R9      | `src/PriceChart.tsx` (`useWidth`)          |                                            |
+| R13 | useMemo and useCallback                        | done        | R9      | `src/PricesView.tsx`, `src/PriceChart.tsx` | [Lesson](r13-use-memo-and-use-callback.md) |
+| R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                        |                                            |
+| R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                        |                                            |
+| R16 | useReducer                                     | not started | R2      | Not in the code yet                        |                                            |
 
 ## TypeScript
 

@@ -1,3 +1,7 @@
+// Made once and reused: making an Intl formatter is slow, using one is quick, and a card
+// formats a price for each of its hundreds of listings.
+// (`n.toLocaleString('en-US')` makes a new `Intl.NumberFormat('en-US')` on every call.)
+const whole = new Intl.NumberFormat('en-US');
 const compact = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumSignificantDigits: 3,
@@ -6,7 +10,7 @@ const compact = new Intl.NumberFormat('en-US', {
 // Short prices for lists, the way players write them: 12,999 -> "13k", 1,450,000 -> "1.45m".
 // Below 10,000 the exact number is short enough.
 export function formatMesosShort(mesos: number): string {
-  if (mesos < 10_000) return mesos.toLocaleString('en-US');
+  if (mesos < 10_000) return whole.format(mesos);
   return compact.format(mesos).toLowerCase();
 }
 
@@ -18,7 +22,7 @@ export function roundMesos(mesos: number): number {
 
 // Exact prices, as the game shows them: 1450000 -> "1,450,000".
 export function formatMesos(mesos: number): string {
-  return mesos.toLocaleString('en-US');
+  return whole.format(mesos);
 }
 
 // Where a shop stands, as far as it's known: "Free Market <7> · Ch. 18", or either half

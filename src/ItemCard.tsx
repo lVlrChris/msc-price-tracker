@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ChartRange, ItemListing, ItemOverview, ItemRef, ListingVisit } from '../shared/types';
+import { cardLoader, DAYS, type CardData } from './card-data';
 import {
   formatAgo,
   formatPlace,
@@ -20,8 +21,6 @@ import { SoldCoin } from './SoldCoin';
 import { TargetEditor } from './TargetEditor';
 import { WatchButton } from './WatchButton';
 
-// The card's window for figures and listings: a week.
-const DAYS = 7;
 // What getItemListings returns at most; at the cap, the table says so.
 const LISTINGS_CAP = 500;
 
@@ -38,12 +37,6 @@ type Props = {
   onOpenItem: (item: ItemRef) => void; // one of the items a name with no item could be
 };
 
-type Loaded = {
-  overview: ItemOverview;
-  listings: ItemListing[];
-  at: Date;
-};
-
 // The Prices answer card: everything about one item (docs/wireframes.md, Item detail) on
 // one screen beside the list: its figures, the chart, and every listing behind them. PricesView keys it by item, so another item starts it fresh.
 export function ItemCard({
@@ -55,7 +48,9 @@ export function ItemCard({
   onOpenItem,
 }: Props) {
   const { itemId, name } = item;
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  // The list preloads every card, so this is almost always here: the card draws in full on
+  // the click, with no placeholder in between. The load below then brings it up to date.
+  const [loaded, setLoaded] = useState<CardData | null>(() => cardLoader.peek(item));
   const [error, setError] = useState<string | null>(null);
   // The listing whose drawer is open (its row is selected in the table).
   const [open, setOpen] = useState<ItemListing | null>(null);
@@ -80,14 +75,15 @@ export function ItemCard({
   // watching and setting a price is one flow. Unwatching sets it back.
   const [askTarget, setAskTarget] = useState(false);
 
-  // Two questions at once: Promise.all waits for both, and fails if one does.
+  // A recent load is reused, and gives back the same data, so the card doesn't draw again.
+  // An older one is loaded again, and the new figures replace the shown ones.
   useEffect(() => {
     let current = true;
-    const ref = { itemId, name };
-    Promise.all([window.shellApi.getItemOverview(ref), window.shellApi.getItemListings(ref, DAYS)])
-      .then(([overview, listings]) => {
+    cardLoader
+      .load({ itemId, name })
+      .then((data) => {
         if (!current) return;
-        setLoaded({ overview, listings, at: new Date() });
+        setLoaded(data);
         // Keep the drawer on the same reading, now with its new values.
         setOpen((prev) => (prev ? (listings.find((l) => l.id === prev.id) ?? null) : null));
       })
@@ -178,7 +174,10 @@ export function ItemCard({
           leaving={!open}
           onLeft={() => setLeaving(null)}
           onClose={close}
-          onChanged={() => setVersion((v) => v + 1)}
+          onChanged={() => {
+            cardLoader.forget(item);
+            setVersion((v) => v + 1);
+          }}
         />
       ) : null}
     </article>
@@ -462,19 +461,27 @@ const NAME_SOURCES: Record<NonNullable<ItemListing['nameSource']>, string> = {
   manual: 'matched by you',
 };
 
+// Made once, like the price formats in format.ts: each listing row formats its time.
+const WHEN = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+const TIME = new Intl.DateTimeFormat('en-US', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 function formatWhen(date: Date): string {
-  return date.toLocaleString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
+  return WHEN.format(date);
 }
 
 function formatTime(date: Date): string {
-  return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return TIME.format(date);
 }
 
 type ListingDrawerProps = {
