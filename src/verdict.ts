@@ -17,11 +17,31 @@ export function median(sorted: number[]): number | null {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-// Compares a price per unit with the median of the item's for-sale listings. Says nothing
+// A price more than this many times the usual is a placeholder, not an offer. Sellers ask
+// 8,888,888,888 for a row they never want sold: their shop can't sell out, so it keeps its
+// spot. Placeholders still show and count as listings, but leave typical prices alone.
+// The same rule as PLACEHOLDER in electron/lookup.ts.
+export const PLACEHOLDER = 100;
+
+// `sorted` without placeholders. The usual price to compare with is the lower of the two
+// middle values: with [2,999, 8,888,888,888] the median is half the placeholder, but the
+// lower middle is 2,999. A price that's alone is its own usual, so it always counts.
+export function withoutPlaceholders(sorted: number[]): number[] {
+  if (sorted.length === 0) return sorted;
+  const usual = sorted[Math.ceil(sorted.length / 2) - 1];
+  return sorted.filter((price) => price <= usual * PLACEHOLDER);
+}
+
+// What an item typically goes for: the median of its prices, placeholders left out.
+export function typicalPrice(sorted: number[]): number | null {
+  return median(withoutPlaceholders(sorted));
+}
+
+// Compares a price per unit with the typical price of the item's for-sale listings. Says nothing
 // (null) on low data: better no word than a guess.
 export function verdict(unitPrice: number, context: PriceContext): Verdict | null {
   if (dataStrength(context.asking) !== 'enough') return null;
-  const usual = median(context.unitPrices);
+  const usual = typicalPrice(context.unitPrices);
   if (usual === null || usual <= 0) return null;
   const ratio = unitPrice / usual;
   if (ratio <= CHEAP) return 'cheap';

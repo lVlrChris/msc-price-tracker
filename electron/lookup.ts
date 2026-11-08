@@ -31,14 +31,24 @@ const ITEM_ID = `(CASE WHEN p.item_source = 'disputed' THEN NULL
 // that doesn't divide evenly keeps its fraction until it's shown.
 const UNIT = '(p.price::float8 / coalesce(p.bundle_size, 1))';
 
+// A price each more than this many times the usual is a placeholder, not an offer. Sellers
+// ask 8,888,888,888 for a row they never want sold: their shop can't sell out, so it keeps
+// its spot. Placeholders still count as listings, but leave medians and charts alone.
+// The same rule as PLACEHOLDER and withoutPlaceholders in src/verdict.ts.
+const PLACEHOLDER = 100;
+
 // Every priced listing with its group: the item, or the raw name when there's none.
 // `unit` is its price each, `stack` whether it came as more than one.
 // `recent` says whether it's in the window; `last_asking_at` and `last_sold_at` are when
 // its group was last seen for sale and sold (window functions: the latest over the whole
-// group, put on every row). `days` and `where` are SQL, so each query can pass its own
-// parameter numbers.
+// group, put on every row). `placeholder` says whether its price is PLACEHOLDER times the
+// usual: the lower middle price (percentile_disc(0.5)) of its group's for-sale or sold
+// listings in the window, so with [2,999, 8,888,888,888] the usual is 2,999. A price with
+// no usual to compare with, or that is alone, isn't one. `days` and `where` are SQL, so
+// each query can pass its own parameter numbers.
 function groupedListings(days: string, where = 'TRUE'): string {
   return `
+    WITH listing AS (
     SELECT ${ITEM_ID} AS item_id, coalesce(i.name, p.item_name_raw) AS name,
            p.item_name_raw, p.name_truncated, p.price, p.sold_out, s.captured_at, v.seller_name,
            ${UNIT} AS unit, coalesce(p.bundle_size, 1) > 1 AS stack,
@@ -48,11 +58,21 @@ function groupedListings(days: string, where = 'TRUE'): string {
     ${LISTINGS}
     LEFT JOIN items i ON i.id = ${ITEM_ID}
     WHERE p.price IS NOT NULL AND p.excluded_at IS NULL AND ${where}
-    WINDOW grp AS (PARTITION BY ${ITEM_ID}, coalesce(i.name, p.item_name_raw))`;
+    WINDOW grp AS (PARTITION BY ${ITEM_ID}, coalesce(i.name, p.item_name_raw))),
+    usual AS (
+      SELECT item_id, name, sold_out, percentile_disc(0.5) WITHIN GROUP (ORDER BY unit) AS price
+      FROM listing WHERE recent
+      GROUP BY item_id, name, sold_out)
+    SELECT listing.*, coalesce(listing.unit > usual.price * ${PLACEHOLDER}, false) AS placeholder
+    FROM listing
+    LEFT JOIN usual ON usual.item_id IS NOT DISTINCT FROM listing.item_id
+                   AND usual.name = listing.name AND usual.sold_out = listing.sold_out`;
 }
 
 // PriceFigures per group, as columns, in prices each. percentile_cont(0.5) is the median. "Last known"
 // takes the day before the group was last seen, so one odd listing doesn't decide it.
+// Medians leave placeholders out. The lowest price never is one: a placeholder is only ever
+// above the usual.
 const FIGURES = `
   count(*) FILTER (WHERE l.recent AND NOT l.sold_out)::int                       AS asking_count,
   count(DISTINCT l.seller_name) FILTER (WHERE l.recent AND NOT l.sold_out)::int  AS asking_sellers,
@@ -60,16 +80,17 @@ const FIGURES = `
   bool_or(l.stack)                                                               AS stacked,
   min(l.unit) FILTER (WHERE l.recent AND NOT l.sold_out)                        AS lowest_asking,
   percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)
-    FILTER (WHERE l.recent AND NOT l.sold_out)                                   AS median_asking,
+    FILTER (WHERE l.recent AND NOT l.sold_out AND NOT l.placeholder)             AS median_asking,
   count(*) FILTER (WHERE l.recent AND l.sold_out)::int                           AS sold_count,
   count(DISTINCT l.seller_name) FILTER (WHERE l.recent AND l.sold_out)::int      AS sold_sellers,
   max(l.last_sold_at)                                                            AS sold_last_seen,
   percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)
-    FILTER (WHERE l.recent AND l.sold_out)                                       AS median_sold,
+    FILTER (WHERE l.recent AND l.sold_out AND NOT l.placeholder)                 AS median_sold,
   min(l.unit)
     FILTER (WHERE NOT l.sold_out AND l.captured_at > l.last_asking_at - interval '1 day') AS last_asking_price,
   percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)
-    FILTER (WHERE l.sold_out AND l.captured_at > l.last_sold_at - interval '1 day')       AS last_sold_price`;
+    FILTER (WHERE l.sold_out AND NOT l.placeholder
+                    AND l.captured_at > l.last_sold_at - interval '1 day')                AS last_sold_price`;
 
 type FiguresRow = {
   asking_count: number;
@@ -180,18 +201,18 @@ async function listGroups(
 }
 
 // The typical for-sale price of each item on each of the last `days` calendar days, in the
-// user's time zone. Oldest first, null for a day with no listings.
+// user's time zone, placeholders left out. Oldest first, null for a day with no listings.
 async function getTrends(itemIds: number[], days: number): Promise<Map<number, (number | null)[]>> {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const { rows } = await getPool().query<{ item_id: number; days_ago: number; median: number }>(
-    `SELECT l.item_id, l.days_ago, percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit) AS median
-     FROM (SELECT ${ITEM_ID} AS item_id, ${UNIT} AS unit,
-                  (now() AT TIME ZONE $2)::date - (s.captured_at AT TIME ZONE $2)::date AS days_ago
-           ${LISTINGS}
-           WHERE ${ITEM_ID} = ANY($1::int[])
-             AND p.price IS NOT NULL AND p.excluded_at IS NULL AND NOT p.sold_out
-             AND s.captured_at >= now() - make_interval(days => $3)) l
-     WHERE l.days_ago < $3
+    `WITH l AS (${groupedListings('$3', `${ITEM_ID} = ANY($1::int[])`)}),
+     d AS (SELECT l.item_id, l.unit,
+                  (now() AT TIME ZONE $2)::date - (l.captured_at AT TIME ZONE $2)::date AS days_ago
+           FROM l
+           WHERE l.recent AND NOT l.sold_out AND NOT l.placeholder)
+     SELECT d.item_id, d.days_ago, percentile_cont(0.5) WITHIN GROUP (ORDER BY d.unit) AS median
+     FROM d
+     WHERE d.days_ago < $3
      GROUP BY 1, 2`,
     [itemIds, timeZone, days],
   );
@@ -231,6 +252,7 @@ export async function getItemOverview(
   );
 
   // percentile_cont(0.5) is the median: half the listings that day (or hour) were cheaper.
+  // Placeholders are left out, so one 8,888,888,888 doesn't stretch the chart's high.
   const daily = await pool.query<{
     day: Date;
     low: number;
@@ -238,13 +260,14 @@ export async function getItemOverview(
     high: number;
     count: number;
   }>(
-    `SELECT date_trunc($5, s.captured_at, $4)                        AS day,
-            min(${UNIT})                                             AS low,
-            percentile_cont(0.5) WITHIN GROUP (ORDER BY ${UNIT})     AS median,
-            max(${UNIT})                                             AS high,
+    `WITH l AS (${groupedListings('$3', ofItem)})
+     SELECT date_trunc($5, l.captured_at, $4)                        AS day,
+            min(l.unit)                                              AS low,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY l.unit)      AS median,
+            max(l.unit)                                              AS high,
             count(*)::int                                            AS count
-     ${LISTINGS}
-     WHERE ${window} AND NOT p.sold_out
+     FROM l
+     WHERE l.recent AND NOT l.sold_out AND NOT l.placeholder
      GROUP BY 1 ORDER BY 1`,
     [item.itemId, item.name, days, timeZone, bucket],
   );

@@ -32,7 +32,7 @@ import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './sc
 import { coveredRows, rememberRows, type SlotMemory } from './slot-memory';
 import { SoldCoin } from './SoldCoin';
 import { findShop, MATCH_THRESHOLD } from './template-match';
-import { median, verdict } from './verdict';
+import { typicalPrice, verdict } from './verdict';
 import { VerdictMark } from './VerdictMark';
 import { playWatchSound } from './watch-sound';
 
@@ -939,7 +939,7 @@ function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
   const each = row.price / (row.bundle ?? 1);
   const found = verdict(each, context);
   if (found === null || found === 'typical') return null;
-  const usual = median(context.unitPrices)!;
+  const usual = typicalPrice(context.unitPrices)!;
   const percent = Math.round(Math.abs(each / usual - 1) * 100);
   const what = found === 'cheap' ? `Cheap: ${percent}% below` : `Pricey: ${percent}% above`;
   const tip = `${what} the usual ${formatMesos(roundMesos(usual))}${row.bundle && row.bundle > 1 ? ' each' : ''} (${context.asking.count} listings this week)`;

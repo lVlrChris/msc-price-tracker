@@ -1,7 +1,7 @@
 import type { OwnedItem } from '../shared/types';
 import { dataStrength, type DataStrength } from './data-strength';
 import type { TargetPreset } from './target-presets';
-import { median } from './verdict';
+import { typicalPrice } from './verdict';
 
 // What you could sell and for how much. Pure, so it's unit-tested: the Inventory screen only
 // draws this. See "The Inventory screen" in docs/inventory-plan.md.
@@ -41,7 +41,7 @@ export function listingFor(unitPrice: number): { bundle: number; price: number }
 export type SellRow = OwnedItem & {
   quantity: number; // carrying and in storage together
   cheapest: number | null; // cheapest asking price each this week, null without listings
-  typical: number | null; // the median asking price each
+  typical: number | null; // the median asking price each, placeholders left out
   soldFor: number | null; // the median sold price each, null without sales
   suggested: number | null; // each
   bundle: number; // items per bundle in the suggestion
@@ -69,8 +69,8 @@ function toRow(item: OwnedItem): SellRow {
     ...item,
     quantity,
     cheapest,
-    typical: median(unitPrices),
-    soldFor: median(item.soldPrices),
+    typical: typicalPrice(unitPrices),
+    soldFor: typicalPrice(item.soldPrices),
     suggested,
     bundle,
     bundlePrice: listing?.price ?? null,
