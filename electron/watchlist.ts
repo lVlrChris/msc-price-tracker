@@ -12,8 +12,9 @@ import {
   watchlist,
 } from './schema.js';
 
-// The largest target price: target_price is a Postgres integer, which stops here.
-export const MAX_MESOS = 2_147_483_647;
+// The largest price: the game's price box takes ten digits. Prices are Postgres bigints,
+// which hold far more, so this is the game's limit and not the database's.
+export const MAX_MESOS = 9_999_999_999;
 
 // Watches an item, or updates the watch if it's already on the list. Returns the stored row.
 // Re-watching keeps the original addedAt, and any field not passed in `changes`.

@@ -151,7 +151,9 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
         raw_price_text: string;
         sold_out: boolean;
       }>(
-        `SELECT p.item_name_raw, p.bundle_size, p.price, p.raw_price_text, p.sold_out
+        // price::float8: node-postgres reads a bigint as a string, and pickNewRows compares
+        // it with the scan's number. float8 holds every whole number up to 2^53 exactly.
+        `SELECT p.item_name_raw, p.bundle_size, p.price::float8 AS price, p.raw_price_text, p.sold_out
          FROM price_records p JOIN shop_snapshots s ON s.id = p.snapshot_id
          WHERE s.visit_id = $1`,
         [visitId],

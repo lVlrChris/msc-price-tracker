@@ -53,8 +53,9 @@ export function formatDay(date: Date): string {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-// The most a typed price can be: prices are stored in Postgres integer columns.
-export const MAX_MESOS = 2_147_483_647;
+// The most a typed price can be: the game's price box takes ten digits. Sellers do ask
+// 8,888,888,888 for a row they never want sold, so it keeps their shop open.
+export const MAX_MESOS = 9_999_999_999;
 
 // A price as players type it: "1300000", "1,300,000", "1.3m", ".5m", "300k", "2b". Null when
 // it isn't one, or isn't a whole number of mesos from 1 to MAX_MESOS: prices are stored

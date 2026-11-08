@@ -94,10 +94,11 @@ describe('parseMesos', () => {
     expect(parseMesos(text)).toBeNull();
   });
 
-  it('accepts the largest storable price, and nothing above it', () => {
+  it('accepts the largest price a shop can ask, and nothing above it', () => {
     expect(parseMesos(MAX_MESOS.toLocaleString('en-US'))).toBe(MAX_MESOS);
     expect(parseMesos(String(MAX_MESOS + 1))).toBeNull();
-    expect(parseMesos('3b')).toBeNull();
+    expect(parseMesos('8888888888')).toBe(8_888_888_888);
+    expect(parseMesos('10b')).toBeNull();
   });
 });
 

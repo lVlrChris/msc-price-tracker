@@ -84,7 +84,9 @@ export const priceRecords = pgTable(
     itemNameRaw: text('item_name_raw').notNull(),
     nameTruncated: boolean('name_truncated').notNull(),
     bundleSize: integer('bundle_size'),
-    price: integer(), // mesos; null when OCR couldn't read the price line
+    // mesos; null when OCR couldn't read the price line. bigint: a seller who never wants to sell
+    // out (and lose the spot) asks 8,888,888,888, past integer's 2,147,483,647.
+    price: bigint({ mode: 'number' }),
     rawPriceText: text('raw_price_text').notNull(),
     ocrConfidence: smallint('ocr_confidence').notNull(),
     soldOut: boolean('sold_out').default(false).notNull(),
@@ -161,7 +163,7 @@ export const watchlist = pgTable('watchlist', {
   itemId: integer('item_id')
     .primaryKey()
     .references(() => items.id, { onDelete: 'cascade' }),
-  targetPrice: integer('target_price'),
+  targetPrice: bigint('target_price', { mode: 'number' }),
   note: text('note'),
   addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
 });

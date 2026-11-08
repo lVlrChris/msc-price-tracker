@@ -113,6 +113,13 @@
       "when": 1794093985128,
       "tag": "0015_listing_item_source",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794147670521,
+      "tag": "0016_price_bigint",
+      "breakpoints": true
     }
   ]
 }
