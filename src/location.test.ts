@@ -73,14 +73,17 @@ describe('placeWarning', () => {
   });
 
   it('asks for the channel', () => {
-    expect(placeWarning(withMap(NO_PLACE, room3))?.problem).toBe('Channel not known.');
+    expect(placeWarning(withMap(NO_PLACE, room3))).toEqual({
+      problem: 'Shops are saved without a channel',
+      fix: 'Open the channel list',
+    });
   });
 
   it('asks for the minimap', () => {
-    expect(placeWarning(withChannel(NO_PLACE, 18))?.problem).toBe('Map not known.');
+    expect(placeWarning(withChannel(NO_PLACE, 18))?.fix).toBe('Show the minimap');
   });
 
   it('asks for both', () => {
-    expect(placeWarning(NO_PLACE)?.problem).toBe('Location not known.');
+    expect(placeWarning(NO_PLACE)?.problem).toBe('Shops are saved without a location');
   });
 });

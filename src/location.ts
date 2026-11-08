@@ -43,12 +43,18 @@ export function withChannel(place: Place, channel: number): Place {
   return { ...place, channel };
 }
 
-// What's missing to know where shops are, and what to do about it; null when nothing is.
+// What a shop saved now would be missing, and what to do about it; null when nothing is.
+// Short, because the scan panel shows each on one line.
 export function placeWarning({ map, channel }: Place): { problem: string; fix: string } | null {
   if (map === null && channel === null) {
-    return { problem: 'Location not known.', fix: 'Show the minimap and open the channel list.' };
+    return {
+      problem: 'Shops are saved without a location',
+      fix: 'Show the minimap, open the channel list',
+    };
   }
-  if (map === null) return { problem: 'Map not known.', fix: 'Show the minimap.' };
-  if (channel === null) return { problem: 'Channel not known.', fix: 'Open the channel list.' };
+  if (map === null) return { problem: 'Shops are saved without a map', fix: 'Show the minimap' };
+  if (channel === null) {
+    return { problem: 'Shops are saved without a channel', fix: 'Open the channel list' };
+  }
   return null;
 }

@@ -725,12 +725,24 @@ export function ScanPanel() {
           <StopIcon size={14} /> End
         </button>
       </header>
-      {/* Always one line, so the shop below never moves when the place is read. */}
-      <PlaceLine place={place} settling={settling} scanning={phase === 'scanning'} />
-      <p className="scan-totals num">
-        {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
-        {totals.rows === 1 ? 'row' : 'rows'} saved
-      </p>
+      {/* One fixed-height block, so the shop below never moves: the place and the counts, or,
+          while a shop would be saved without its place, a warning band in their space. */}
+      <div className="scan-where">
+        {missing ? (
+          <PlaceWarning
+            missing={missing}
+            known={formatPlace(place.map?.name ?? null, place.channel)}
+          />
+        ) : (
+          <>
+            <PlaceLine place={place} settling={settling} scanning={phase === 'scanning'} />
+            <p className="scan-totals num">
+              {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
+              {totals.rows === 1 ? 'row' : 'rows'} saved
+            </p>
+          </>
+        )}
+      </div>
 
       {reading ? (
         <section
@@ -761,14 +773,6 @@ export function ScanPanel() {
         {problem && problem.kind !== 'no-shop' ? (
           <ProblemNote problem={problem} onClose={close} />
         ) : null}
-        {missing ? (
-          <div className="scan-note warn">
-            <WarningIcon size={18} />
-            <p>
-              <strong>{missing.problem}</strong> Shops are saved without it. {missing.fix}
-            </p>
-          </div>
-        ) : null}
         <ol className="scan-log" aria-label="Recent events" aria-live="polite">
           {log.map((entry) => (
             <li key={entry.id} className={entry.tone}>
@@ -797,6 +801,28 @@ function PlaceLine({
   const known = scanning ? formatPlace(map?.name ?? null, channel) : null;
   if (!known) return <p className="scan-place num settling">Map and channel not read yet</p>;
   return <p className={before ? 'scan-place num settling' : 'scan-place num'}>{known}</p>;
+}
+
+// At the top, where the eye lands from the game: a shop saved now won't say where it was.
+// Two lines that each end in an ellipsis on the narrowest panel, the whole text in the title.
+// The fix comes before the known half, so the ellipsis cuts the map name, not what to do.
+function PlaceWarning({
+  missing,
+  known,
+}: {
+  missing: { problem: string; fix: string };
+  known: string | null;
+}) {
+  const fix = known ? `${missing.fix} · ${known}` : missing.fix;
+  return (
+    <div className="place-warning" role="status" title={`${missing.problem}. ${fix}`}>
+      <WarningIcon size={18} />
+      <p>
+        <strong>{missing.problem}</strong>
+        <span>{fix}</span>
+      </p>
+    </div>
+  );
 }
 
 function ProblemNote({

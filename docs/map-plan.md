@@ -49,7 +49,7 @@ A shop visit takes the current map when it starts.
 The risk is a stale map: you hide the minimap, walk to another map and open a shop. A map
 change goes through a short **fade to black**, which is cheap to spot (the whole frame dark).
 On a fade, forget the current map. A visit that starts with no current map stores "map
-unknown", and the scan panel warns "Map not known" until the minimap is back.
+unknown", and the scan panel warns "Shops are saved without a map" until the minimap is back.
 
 ## The channel
 
@@ -65,7 +65,7 @@ rows of grey cells, wherever it was dragged, which is far cheaper than a templat
 
 What it read is remembered as the **current channel**, and a visit takes the current channel
 when it starts, like the map. With no current channel a visit stores "channel unknown", and
-the scan panel warns "Channel not known" until the list has been opened.
+the scan panel warns "Shops are saved without a channel" until the list has been opened.
 
 A map change and a channel change both fade to black, and you walk between rooms all the time,
 so a fade alone mustn't forget the channel. Compare the map on each side of the fade instead:

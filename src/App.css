@@ -1581,7 +1581,62 @@ td > button {
   padding: 0 0.9rem 0.75rem 2.15rem;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* The place and the counts, or the place warning in their space: the same height either way,
+   so the band coming or going never moves the shop. */
+.scan-where {
+  flex: none;
+  height: 3.6rem;
+  box-sizing: border-box;
   border-bottom: 1px solid var(--line);
+}
+
+/* Warning's one job, data not to trust yet, at the size this needs: shops saved now lose
+   where they were. A wash of Warning over the panel, Ink and Muted text on it. */
+.place-warning {
+  box-sizing: border-box;
+  height: calc(100% - 0.5rem);
+  margin: 0 0.75rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0 0.75rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--warn) 14%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--panel));
+}
+
+.place-warning svg {
+  flex: none;
+  color: var(--warn);
+}
+
+.place-warning p {
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.place-warning strong,
+.place-warning span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.place-warning strong {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.place-warning span {
+  color: var(--ink);
+  opacity: 0.82;
+  font-size: 0.85rem;
 }
 
 .scan-note {
@@ -1826,6 +1881,12 @@ td > button {
 /* At the panel's narrowest the name needs every pixel it can get, and the second line takes
    the price column's width too, unless a stack's count sits there. */
 @media (max-width: 380px) {
+  .place-warning {
+    margin: 0 0.5rem;
+    padding: 0 0.6rem;
+    gap: 0.5rem;
+  }
+
   .scan-row {
     column-gap: 0.5rem;
     grid-template-columns: 38px minmax(0, 1fr) minmax(7.25rem, auto);
