@@ -44,8 +44,8 @@ type Loaded = {
   at: Date;
 };
 
-// Lookup's answer card: everything about one item (docs/wireframes.md, Item detail) on
-// one screen beside the list: its figures, the chart, and every listing behind them. Lookup keys it by item, so another item starts it fresh.
+// The Prices answer card: everything about one item (docs/wireframes.md, Item detail) on
+// one screen beside the list: its figures, the chart, and every listing behind them. PricesView keys it by item, so another item starts it fresh.
 export function ItemCard({
   item,
   watched,

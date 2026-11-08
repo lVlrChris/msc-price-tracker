@@ -46,7 +46,7 @@ useEffect(() => {
 }, []);
 ```
 
-**[LookupView.tsx](../../src/LookupView.tsx)**, the full case: the search box.
+**[PricesView.tsx](../../src/PricesView.tsx)**, the full case: the search box.
 
 ```tsx
 useEffect(() => {
@@ -81,7 +81,7 @@ and its late answer is ignored. [ItemCard.tsx](../../src/ItemCard.tsx) uses the 
 | A library like TanStack Query | A new dependency that hides the mechanism. Worth reconsidering if the `current` pattern keeps multiplying.                                    |
 
 An event handler is for "the user did this". An effect is for "this should stay in step with that".
-`toggleWatch` in LookupView is a plain function because it should run once, because of a click.
+`toggleWatch` in PricesView is a plain function because it should run once, because of a click.
 
 Often the best choice is no effect at all. `searching` is calculated during the render:
 

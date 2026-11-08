@@ -9,7 +9,7 @@ export const ICON_SCHEME = 'item-icon';
 
 const iconUrl = (id: number) => `https://maplestory.io/api/MCW/1/item/${id}/icon`;
 
-// Opening the lookup can ask for 20 icons at once; don't hit maplestory.io with all of them.
+// Opening Prices can ask for 20 icons at once; don't hit maplestory.io with all of them.
 const MAX_DOWNLOADS = 4;
 
 // "item-icon://item/2000000" → 2000000. Anything else → null. The id is in the path, not

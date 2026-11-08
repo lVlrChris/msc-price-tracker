@@ -109,7 +109,7 @@ IPC (inter-process communication) is the messages between windows and the main p
 
 ## 4. One definition of a listing's item and price each (Worth exploring)
 
-- **Files:** `electron/item-group.ts`, `electron/lookup.ts` (`ITEM_ID`, `UNIT`),
+- **Files:** `electron/item-group.ts`, `electron/prices.ts` (`ITEM_ID`, `UNIT`),
   `price-context.ts`, `watchlist.ts`, `item-listings.ts`, and `rowItem` in `ScanPanel.tsx`.
 - **Problem:** the rule "disputed → none, else its own item, else the name match" is written in
   raw SQL, in Drizzle and in TypeScript, and the copies point at each other in comments.
@@ -162,7 +162,7 @@ IPC (inter-process communication) is the messages between windows and the main p
 
 ## Considered, rejected
 
-- **`ItemCard`, `InventoryView`, `LookupView`:** big but presentational. Their logic is already
+- **`ItemCard`, `InventoryView`, `PricesView`:** big but presentational. Their logic is already
   in pure, tested modules (`sell-list`, `shop-list`, `headline`, `verdict`).
 - **`TargetEditor`:** thin, but it saves two callers from repeating 10 labels. `PriceEditor`'s
   15-prop interface is wide; look again once that work settles.

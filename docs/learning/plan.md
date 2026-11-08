@@ -48,7 +48,7 @@ R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
 | R1  | Components, JSX and conditional rendering      | done        |         | `src/SessionsPanel.tsx`                | Chat, 2026-10-25               |
 | R2  | useState: memory that redraws                  | done        | R1      | `src/Overlay.tsx`                      | Chat, 2026-10-25               |
 | R3  | Props: data down, events up                    | done        | R2      | `src/RegionSelector.tsx`               | Chat, Lesson 6                 |
-| R4  | Lifting state up                               | done        | R3      | `src/LookupView.tsx`                   | Chat, 2026-11-01               |
+| R4  | Lifting state up                               | done        | R3      | `src/PricesView.tsx`                   | Chat, 2026-11-01               |
 | R5  | Controlled inputs                              | done        | R2      | `src/ItemCard.tsx`                     | Chat, 2026-10-26               |
 | R6  | useRef: values that survive a redraw           | done        | R2      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
 | R7  | Stale closures and functional updates          | done        | R6      | `src/ScanPanel.tsx`                    | Chat, Lesson 12                |
@@ -68,7 +68,7 @@ Advanced topics only, since the basics are already comfortable.
 
 | ID  | Topic                                        | Status      | Needs  | In your code                                        | Lesson                               |
 | --- | -------------------------------------------- | ----------- | ------ | --------------------------------------------------- | ------------------------------------ |
-| T1  | Narrowing                                    | done        |        | `src/LookupView.tsx`                                | Chat, 2026-11-01                     |
+| T1  | Narrowing                                    | done        |        | `src/PricesView.tsx`                                | Chat, 2026-11-01                     |
 | T2  | Type guards: `value is X`                    | done        | T1     | `electron/captures.ts`                              | Chat, Lesson 9                       |
 | T3  | Overriding TypeScript, and keeping it narrow | done        |        | `src/template-match.ts`                             | Chat, Lessons 5 and 7                |
 | T4  | Generics                                     | queued      |        | `electron/listings.ts` (`pickNewRows`)              |                                      |

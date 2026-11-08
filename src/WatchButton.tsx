@@ -16,7 +16,7 @@ export function WatchButton({ watched, onToggle }: Props) {
   );
 }
 
-// The mark after a watched item's name in Lookup's list.
+// The mark after a watched item's name in the Prices list.
 export function WatchedMark() {
   return (
     <span className="watched-mark" title="On your watchlist">

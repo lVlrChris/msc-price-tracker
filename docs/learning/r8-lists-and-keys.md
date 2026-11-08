@@ -38,7 +38,7 @@ when you scroll, so the same row component gets a different listing as props. Th
 [ItemIcon.tsx](../../src/ItemIcon.tsx) remembers _which_ id failed to load, not just that one did:
 a new item gets its own try even in a reused component.
 
-Keys also work outside lists. [App.tsx](../../src/App.tsx) puts one on a single `LookupView`:
+Keys also work outside lists. [App.tsx](../../src/App.tsx) puts one on a single `PricesView`:
 changing it means "this is a different thing now", so React starts fresh with its state reset.
 
 ## The choices

@@ -33,7 +33,7 @@ The data comes from the user's own scans of live player shops, not from a shared
 - Runs alongside the game on Windows. The user binds the app to the MapleStory window and starts a scan session; the app captures frames and keeps going until stopped.
 - **Read-only:** the app never sends clicks or keys to the game. The user opens shops and scrolls through them by hand; the app notices when the visible rows change, records new rows and skips rows it already saw in that shop visit.
 - The user plays MapleStory **windowed**. Layout:
-  - **Main window** (full size): lookup, item detail with trends, sessions, setup.
+  - **Main window** (full size): prices, item detail with trends, sessions, setup.
   - **Scan panel**: while setting up and scanning, the app becomes a narrow vertical panel placed beside the game window.
   - **Transparent overlay** on the game window that shows what was detected, so the user can verify that a scan read the items correctly. During calibration it also takes the user's drags, so boxes are drawn on the game itself rather than on a shrunken frame in the panel.
 - Wireframes for all screens: [docs/wireframes.md](docs/wireframes.md).
@@ -65,6 +65,6 @@ The data comes from the user's own scans of live player shops, not from a shared
 ## Product Principles
 
 1. **Trust before polish.** Show where a number came from and how confident it is. A wrong price that looks authoritative is worse than no price.
-2. **Lookup is the hot path.** "What does this item go for?" should take a few seconds from opening the app.
+2. **Prices is the hot path.** "What does this item go for?" should take a few seconds from opening the app.
 3. **Scanning runs in the background.** Once a session is started, it should need little attention, and failures (lost window, unreadable page) are surfaced explicitly instead of silently skipped.
 4. **Usable by a friend.** No reliance on the author's local paths, window titles or unexplained setup steps.

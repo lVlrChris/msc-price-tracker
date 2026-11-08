@@ -34,8 +34,8 @@ No hash means `screenFor` is undefined, and `<App />` renders.
 
 **Reaching another window.** The app uses two routes:
 
-- **Through the main process.** The scan panel's magnifier calls `openInLookup` in
-  [preload.cts](../../electron/preload.cts). Main receives `lookup:open-item` and forwards it with
+- **Through the main process.** The scan panel's magnifier calls `openInPrices` in
+  [preload.cts](../../electron/preload.cts). Main receives `prices:open-item` and forwards it with
   `webContents.send`. Windows never talk directly: main relays, because it knows every window.
 - **Through `localStorage`.** Setup in the main window writes the shop template, and the scan panel
   reads it when it starts ([scan-settings.ts](../../src/scan-settings.ts)). This is a shared
@@ -63,7 +63,7 @@ How a change reaches the other windows, using the theme setting as the example:
 The theme uses the third. The `storage` event turns the notebook into a message: when one window
 writes, the browser fires `storage` in the other windows on that origin. New windows read the
 notebook as they start, and open windows hear the event. Relaying through main stays right when main
-has to act, as `openInLookup` does when it brings the window forward.
+has to act, as `openInPrices` does when it brings the window forward.
 
 ## Exercise
 

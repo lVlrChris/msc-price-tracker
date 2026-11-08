@@ -97,7 +97,7 @@ backfilled. Their greyed rows still count as `sold-out` sales.
 
 ## Showing it
 
-Lookup and item detail read sales from the new table instead of `sold_out` rows.
+The Prices view and item detail read sales from the new table instead of `sold_out` rows.
 
 Open question: does one buyer taking 50 count as one sale or as 50? For "what does it sell
 for" one sale per event is fairer, because a single bulk buyer shouldn't outweigh everyone
@@ -113,4 +113,4 @@ else. Show the quantity next to it ("sold 50").
    hidden can read as a shorter number, which would invent a sale.
 3. `stockSale` with tests for every row of the rules table.
 4. The `sales` table, filled when records are saved.
-5. Lookup and item detail use it. Works together with [low-data-plan.md](low-data-plan.md).
+5. The Prices view and item detail use it. Works together with [low-data-plan.md](low-data-plan.md).

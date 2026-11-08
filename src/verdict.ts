@@ -20,7 +20,7 @@ export function median(sorted: number[]): number | null {
 // A price more than this many times the usual is a placeholder, not an offer. Sellers ask
 // 8,888,888,888 for a row they never want sold: their shop can't sell out, so it keeps its
 // spot. Placeholders still show and count as listings, but leave typical prices alone.
-// The same rule as PLACEHOLDER in electron/lookup.ts.
+// The same rule as PLACEHOLDER in electron/prices.ts.
 export const PLACEHOLDER = 100;
 
 // `sorted` without placeholders. The usual price to compare with is the lower of the two

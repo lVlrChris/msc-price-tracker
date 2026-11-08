@@ -192,7 +192,7 @@ export type ScanShopInput = {
 // A shop row with everything the scan settled about it (electron/shop-visit.ts).
 export type SettledRow = {
   row: ShopRow;
-  // The item it's a listing of, as Lookup groups them: the item its tooltip showed, else the
+  // The item it's a listing of, as the Prices view groups them: the item its tooltip showed, else the
   // one its icon settled, else its name's match, else its raw name.
   item: ItemRef;
   name: string; // to show: the tooltip's or the item's full name, or what OCR read
@@ -221,7 +221,7 @@ export type ScannedShop = {
   warnings: string[]; // extras that failed: the price comparison, the watchlist, a capture
 };
 
-// What Lookup groups listings by: an item, or a raw name for listings without one (a
+// What the Prices view groups listings by: an item, or a raw name for listings without one (a
 // cut-off name that fits several items and wasn't hovered yet). A listing's item is
 // the one its tooltip showed, else the one its name was matched to.
 export type ItemRef = {
@@ -283,7 +283,7 @@ export type PriceContext = ItemRef & {
 // The item screen's chart ranges: 24 hours by the hour, or 7 or 30 days by the day.
 export type ChartRange = '24h' | '7d' | '30d';
 
-// An item's price figures over the recent window (7 days). The Lookup list and the item
+// An item's price figures over the recent window (7 days). The Prices list and the item
 // card both get them, so both lead with the same number (headline() in src/headline.ts).
 // Prices are each: 100 Elixirs for 500,000 count as 5,000.
 export type PriceFigures = {
@@ -298,7 +298,7 @@ export type PriceFigures = {
   stacked: boolean; // some listing came as a stack, so the prices are each
 };
 
-// One line in the Lookup list: everything seen of one item (or one unmatched name).
+// One line in the Prices list: everything seen of one item (or one unmatched name).
 export type ItemSummary = ItemRef &
   PriceFigures & {
     lastSeen: Date;
@@ -308,7 +308,7 @@ export type ItemSummary = ItemRef &
     trend: (number | null)[];
   };
 
-// One line in Lookup's Unidentified section: a name with no item, and how many it could be.
+// One line in the Prices Unidentified section: a name with no item, and how many it could be.
 export type UnidentifiedName = ItemSummary & { candidates: number };
 
 // One item over a recent window, for the item card and its chart.
@@ -480,7 +480,7 @@ export interface ShellApi {
   listUnidentified: (search: string | null) => Promise<UnidentifiedName[]>;
   getItemCandidates: (name: string) => Promise<ItemRef[]>;
   getDataSummary: () => Promise<DataSummary>;
-  // range: the window, for the item screen's chart; the Lookup card's week by default.
+  // range: the window, for the item screen's chart; the Prices card's week by default.
   getItemOverview: (item: ItemRef, range?: ChartRange) => Promise<ItemOverview>;
   getItemListings: (item: ItemRef, days: number) => Promise<ItemListing[]>;
   getListingVisit: (visitId: number) => Promise<ListingVisit | null>;
@@ -504,8 +504,8 @@ export interface ShellApi {
   setGameFocus: (config: GameFocusConfig) => Promise<void>;
   // Main window only: called when the scan panel closes. Returns a function that stops listening.
   onMainShow: (listener: (view: MainView) => void) => () => void;
-  // From the scan panel: bring the main window forward with this item in Lookup.
-  openInLookup: (item: ItemRef) => Promise<void>;
+  // From the scan panel: bring the main window forward with this item in Prices.
+  openInPrices: (item: ItemRef) => Promise<void>;
   // Main window only: called when the scan panel asks to open an item.
   onOpenItem: (listener: (item: ItemRef) => void) => () => void;
   // Scan panel: what to mark on the game, or null to clear the overlay.

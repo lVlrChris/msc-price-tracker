@@ -20,7 +20,7 @@ let catalog: Catalog | null = null;
 // What each scanned name matched, null for nothing: every saved frame asks about every row,
 // and a fuzzy search compares a name with the whole list.
 const nameMatches = new Map<string, NameMatch | null>();
-// The items each name that matched nothing could be: Lookup asks on every search.
+// The items each name that matched nothing could be: the Prices view asks on every search.
 const nameCandidates = new Map<string, CatalogItem[]>();
 
 async function getCatalog(): Promise<Catalog | null> {

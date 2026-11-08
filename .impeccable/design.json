@@ -1334,7 +1334,7 @@
       "name": "Filter Buttons",
       "kind": "chip",
       "refersTo": "button-filter",
-      "description": "Lookup's All, Watched and Hide low data: small default buttons with the active toggle for on.",
+      "description": "the Prices All, Watched and Hide low data: small default buttons with the active toggle for on.",
       "html": "<div class=\"ds-filters\" role=\"group\" aria-label=\"Show\"><button class=\"ds-filter ds-on\" aria-pressed=\"true\">All</button><button class=\"ds-filter\" aria-pressed=\"false\">Watched</button><button class=\"ds-filter\" aria-pressed=\"false\">Hide low data</button></div>",
       "css": ".ds-filters{display:flex;gap:0.5rem;} .ds-filter{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;font-size:0.9rem;color:var(--ink, #eef5f1);background:var(--panel-hi, #26302c);border:1px solid var(--line-strong, #455a52);border-radius:6px;padding:0.35rem 0.8rem;cursor:pointer;transition:background-color 120ms ease-out;} .ds-filter:hover{background:var(--panel-hover, #2f3b36);} .ds-filter:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;} .ds-on,.ds-on:hover{border-color:var(--accent, #2fc7a8);background:var(--accent-tint, #1b3a34);}"
     },
@@ -1342,20 +1342,20 @@
       "name": "Top Bar Tabs",
       "kind": "nav",
       "refersTo": "tab",
-      "description": "Lookup, Watchlist, Sessions, Settings on the Panel bar; the current tab has Ink text and an Accent inset underline.",
-      "html": "<nav class=\"ds-topbar\"><strong class=\"ds-wordmark\">MapleStory Price Tracker</strong><button class=\"ds-tab\" aria-current=\"page\">Lookup</button><button class=\"ds-tab\">Watchlist</button><button class=\"ds-tab\">Sessions</button><button class=\"ds-tab\">Settings</button></nav>",
+      "description": "Prices, Watchlist, Sessions, Settings on the Panel bar; the current tab has Ink text and an Accent inset underline.",
+      "html": "<nav class=\"ds-topbar\"><strong class=\"ds-wordmark\">MapleStory Price Tracker</strong><button class=\"ds-tab\" aria-current=\"page\">Prices</button><button class=\"ds-tab\">Watchlist</button><button class=\"ds-tab\">Sessions</button><button class=\"ds-tab\">Settings</button></nav>",
       "css": ".ds-topbar{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.25rem;height:60px;padding:0 1.5rem;background:var(--panel, #1c2421);border-bottom:1px solid var(--line, #35443e);color:var(--ink, #eef5f1);} .ds-wordmark{font-size:1.05rem;font-weight:650;margin-right:2.25rem;} .ds-tab{font:inherit;background:transparent;border:0;color:var(--muted, #b2c6bc);padding:0.5rem 0.9rem;border-radius:6px;cursor:pointer;} .ds-tab:hover{color:var(--ink, #eef5f1);} .ds-tab[aria-current=page]{color:var(--ink, #eef5f1);box-shadow:inset 0 -2px 0 var(--accent, #2fc7a8);} .ds-tab:focus-visible{outline:2px solid var(--accent, #2fc7a8);outline-offset:2px;}"
     },
     {
       "name": "Search Field",
       "kind": "input",
       "refersTo": "input-search",
-      "description": "At the top of Lookup's list column: 46px tall, 8px radius; the whole field's border turns Accent on focus.",
+      "description": "At the top of the Prices list column: 46px tall, 8px radius; the whole field's border turns Accent on focus.",
       "html": "<label class=\"ds-search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"m13 13 4.5 4.5\"/></svg><input placeholder=\"Search an item…\" aria-label=\"Search an item\"></label>",
       "css": ".ds-search{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.45;display:flex;align-items:center;gap:0.75rem;height:46px;padding:0 0.9rem;border-radius:8px;background:var(--panel, #1c2421);border:1px solid var(--line, #35443e);color:var(--muted, #b2c6bc);} .ds-search:focus-within{border-color:var(--accent, #2fc7a8);} .ds-search input{flex:1;height:100%;border:0;background:transparent;padding:0;font:inherit;font-size:1.05rem;color:var(--ink, #eef5f1);outline:none;caret-color:var(--accent, #2fc7a8);} .ds-search input::placeholder{color:var(--muted, #b2c6bc);}"
     },
     {
-      "name": "Lookup List",
+      "name": "Prices List",
       "kind": "custom",
       "refersTo": "item-row",
       "description": "The list frame with its sticky head and rows: item with age under the name, drop and price, trend line, 7d change in Ink, evidence. Selected is Accent Tint with a 1px Accent ring; too few days draws no line.",

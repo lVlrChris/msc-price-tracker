@@ -132,7 +132,7 @@ function toFigures(r: FiguresRow): PriceFigures {
 // scores 0.69 against "Jr. Necki Skin", and at most 0.44 against any other item.
 export const MIN_SIMILARITY = 0.6;
 
-// Lookup's list: one line per item, recent ones when search is null, otherwise those whose
+// The Prices list: one line per item, recent ones when search is null, otherwise those whose
 // item name or scanned name contains it or comes close to it, closest first. `days` is the
 // window for the figures.
 export function listItems(search: string | null, limit = 200, days = 7): Promise<ItemSummary[]> {
@@ -299,7 +299,7 @@ export async function getItemOverview(
   };
 }
 
-// The numbers for the data bar at the bottom of the Lookup screen.
+// The numbers for the data bar at the bottom of the Prices screen.
 export async function getDataSummary(): Promise<DataSummary> {
   const { rows } = await getPool().query<{
     listings: number;

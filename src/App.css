@@ -160,17 +160,17 @@ input::placeholder {
   font-weight: 600;
 }
 
-/* ---------- Lookup ---------- */
+/* ---------- Prices ---------- */
 
 /* Exactly fills the window below the top bar. The list and the item panel scroll on their
    own, so reading the listings never takes the list or the search away. */
-.lookup-page {
+.prices-page {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.lookup {
+.prices {
   flex: 1;
   min-height: 0;
   display: grid;
@@ -180,7 +180,7 @@ input::placeholder {
   gap: 1rem;
 }
 
-.lookup-list {
+.prices-list {
   grid-area: list;
   min-width: 0;
   min-height: 0;
@@ -189,7 +189,7 @@ input::placeholder {
   gap: 0.6rem;
 }
 
-.lookup-card {
+.prices-card {
   grid-area: card;
   min-height: 0;
   overflow-y: auto;
@@ -659,7 +659,7 @@ input::placeholder {
 
 /* ---------- Watchlist ---------- */
 
-/* Lookup's rows, wider: the page has no card beside it. */
+/* The Prices rows, wider: the page has no card beside it. */
 .watchlist {
   max-width: 1120px;
 }
@@ -889,7 +889,7 @@ input::placeholder {
   margin: 0 0 0.5rem;
 }
 
-/* Like Lookup's list: in narrower windows the age shrinks to "3h". */
+/* Like the Prices list: in narrower windows the age shrinks to "3h". */
 @media (max-width: 1280px) {
   .watch-row {
     grid-template-columns: minmax(0, 1fr) 6.5rem 7rem 7rem minmax(0, 1fr) 2.25rem;
@@ -1774,7 +1774,7 @@ td > button {
   overflow-wrap: break-word;
 }
 
-/* The name opens the item in Lookup: plain text until you point at it. */
+/* The name opens the item in Prices: plain text until you point at it. */
 .row-name-link {
   display: block;
   max-width: 100%;
@@ -1864,7 +1864,7 @@ td > button {
   color: var(--warn);
 }
 
-/* Watched items: a bell after the name, like Lookup's list. Muted for a watched item, an
+/* Watched items: a bell after the name, like the Prices list. Muted for a watched item, an
    outline when a cut-off name only might be one, ink when it's at or below the target. */
 .row-bell {
   display: inline-flex;
@@ -2212,18 +2212,18 @@ td > button {
 
 /* Only below the window's 1100px minimum, e.g. when the window is snapped very narrow. */
 @media (max-width: 1000px) {
-  .lookup-page {
+  .prices-page {
     height: auto;
   }
 
-  .lookup {
+  .prices {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'list'
       'card';
   }
 
-  .lookup-card,
+  .prices-card,
   .list-scroll {
     overflow-y: visible;
   }
@@ -2548,7 +2548,7 @@ td.num-col {
   margin-top: 0.9rem;
 }
 
-/* A stack's price is each: a quiet "/ea" inside Lookup's price, in muted. (The Watchlist's
+/* A stack's price is each: a quiet "/ea" inside a price on the Prices list, in muted. (The Watchlist's
    .per-unit sits beside its price instead, with its own spacing above.) */
 .price .per-unit {
   margin-left: 0.1rem;
@@ -2557,7 +2557,7 @@ td.num-col {
 }
 /* ---------- Inventory ---------- */
 
-/* What you have, best earners first, and the shop you mean to set up from it. Lookup's shape:
+/* What you have, best earners first, and the shop you mean to set up from it. The Prices page's shape:
    the list and the shop panel fill the window and scroll on their own, so editing the shop never
    takes the list away. */
 .inventory-page {
@@ -2726,7 +2726,7 @@ td.num-col {
   image-rendering: pixelated;
 }
 
-/* The name is the way into Lookup, so it's a button that reads as the name. */
+/* The name is the way into Prices, so it's a button that reads as the name. */
 .inventory-name {
   justify-self: start;
   max-width: 100%;
@@ -2801,7 +2801,7 @@ td.num-col {
   padding: 0.35rem 0;
 }
 
-/* The shop you mean to set up: a panel beside the list, like Lookup's item panel. */
+/* The shop you mean to set up: a panel beside the list, like the Prices item panel. */
 .inventory-shop {
   min-height: 0;
   overflow-y: auto;

@@ -8,7 +8,7 @@ Item names, prices, sellers and shop titles below are **made-up sample data** fo
 
 The app has two shapes:
 
-- **Main window** (full size): lookup, item detail, session summary. Used when not scanning.
+- **Main window** (full size): prices, item detail, session summary. Used when not scanning.
 - **Scan panel** (~320px wide, as tall as the game window): used for setup _and_ scanning. It sits beside MapleStory, which runs windowed.
 
 Clicking **▶ Scan** in the main window turns it into the scan panel. **End** turns it back into the main window and opens the session summary.
@@ -181,13 +181,13 @@ Failures are shown, never silently skipped.
 
 ## Main window
 
-### Lookup (home)
+### Prices (home)
 
 The main path: "what does this item go for?" in a few seconds. The bottom bar shows how much data there is before the user searches. ⚠ marks thin data.
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│ MapleStory Price Tracker             Lookup   Sessions   [▶ Scan]  │
+│ MapleStory Price Tracker             Prices   Sessions   [▶ Scan]  │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │    🔍 [ Search an item…                                     ]      │

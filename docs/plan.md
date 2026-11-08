@@ -16,7 +16,7 @@ pagination and an overlay-only UI.
 | Scanning    | Read-only: the user scrolls, the app watches, looking at every new frame (no interval). One scan = one session, closed on End, on closing the panel, or at the next start after a crash                                                                                                      |
 | Shop visits | One visit per seller per session, so a title hidden by the seller's sprite can't split it (see [ocr-edge-cases.md](ocr-edge-cases.md))                                                                                                                                                       |
 | Item names  | Items table and name matching (exact, prefix, fuzzy), hover tooltips identify cut-off names per listing, item icons, a shop row's icon narrows its name ([inventory-plan.md](inventory-plan.md#shop-rows-by-icon-2026-11-08))                                                                |
-| Main window | Meso Drops design (DESIGN.md). Tabs Lookup, Sessions, Settings; gold **Scan** button. Lookup: search, item list (one line per item), item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table                                                              |
+| Main window | Meso Drops design (DESIGN.md). Tabs Prices, Sessions, Settings; gold **Scan** button. Prices: search, item list (one line per item), item card with lowest, median and a 7-day chart, data bar. Sessions: a plain history table                                                              |
 | Scan panel  | Its own window beside the game, starts by itself. Current shop's rows in shop order with ✓ / ⚠ / covered marks, full names (tooltip or item list, OCR corrections shown), sold rows, counts, event log. Problems: no shop, no shop for 2 min, game minimised, window lost (it keeps looking) |
 | Setup       | In the main window, only when something is missing: window picker (large previews), calibration on a full capture with a live test                                                                                                                                                           |
 | Settings    | Game window, calibration, Keep captures (shop PNG + reading JSON for test fixtures), developer checks                                                                                                                                                                                        |
@@ -28,10 +28,10 @@ pagination and an overlay-only UI.
 
 ### 1. Item detail (main window)
 
-The hot path: "what does this item go for?" Lookup (search, item list, item card with a 7-day
+The hot path: "what does this item go for?" Prices (search, item list, item card with a 7-day
 chart, data bar) is done, and the card now holds the whole item.
 
-- Done: everything about an item on Lookup's card, beside the list (`src/ItemCard.tsx`): the
+- Done: everything about an item on the Prices card, beside the list (`src/ItemCard.tsx`): the
   figures plus the 7-day range, the chart with 24h / 7d / 30d, and a listings table with
   For sale / Sold / Low confidence filters (`getItemListings`). Built first as a separate
   item screen; merged into the card because two screens for one item was too much.
@@ -41,7 +41,7 @@ chart, data bar) is done, and the card now holds the whole item.
   In real scans most low-scored readings are right (183 of 2,395 score under 70), and they
   count in the figures, so hiding them made "cheapest 4,900" point at a row you couldn't see.
   Deciding which readings to leave out of the figures belongs to "To fix" below.
-- Known gap: stacks. Lookup's figures and the chart use the whole listing price, the price
+- Known gap: stacks. The Prices figures and the chart use the whole listing price, the price
   check and the scan panel's arrows the price each, so "5 for 300,000" counts as 300,000 in
   one and 60,000 in the other. Per-unit figures everywhere is the "per-unit price" item in
   step 2.
@@ -51,7 +51,7 @@ chart, data bar) is done, and the card now holds the whole item.
   price line (with its confidence), the name OCR read and how it became the item, shop and
   seller, when (and the scan session), and the visit's row count. The wireframe's row crop
   and Edit / Exclude buttons come with step 2 (crops are only stored for flagged rows).
-- Done: Lookup groups listings by item (tooltip item, else the name's match), falling back to
+- Done: the Prices view groups listings by item (tooltip item, else the name's match), falling back to
   the raw name for listings with no item.
 - Shares its price comparison with [price-verdict-plan.md](price-verdict-plan.md).
 
@@ -93,7 +93,7 @@ crops wait until a misread needs one.
   open; setup and calibration live in the main window (and Settings).
 - Left: the To fix count, which needs step 2.
 - Dropped: a session summary after End (not wanted).
-- Done: a Look up button on each read row opens the item in the main window's Lookup.
+- Done: a Look up button on each read row opens the item in the main window's Prices tab.
 
 ### 5. Overlay
 
@@ -109,7 +109,7 @@ calibration through the overlay.
 
 ### 6. Finish
 
-- Design pass with the impeccable skill: done for Lookup, the scan panel, setup and Settings;
+- Design pass with the impeccable skill: done for Prices, the scan panel, setup and Settings;
   the Sessions table is still plain.
 - Log file for scan problems.
 - GitHub Actions running `npm test` on every push.

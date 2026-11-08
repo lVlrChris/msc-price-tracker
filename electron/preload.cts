@@ -19,7 +19,7 @@ const shellApi: ShellApi = {
     ipcRenderer.on('main:show', handler);
     return () => ipcRenderer.removeListener('main:show', handler);
   },
-  openInLookup: (item) => ipcRenderer.invoke('lookup:open-item', item),
+  openInPrices: (item) => ipcRenderer.invoke('prices:open-item', item),
   onOpenItem: (listener) => {
     const handler = (_event: IpcRendererEvent, item: ItemRef) => listener(item);
     ipcRenderer.on('main:open-item', handler);

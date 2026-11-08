@@ -55,7 +55,7 @@ The item has to be recognised from its icon alone.
    the OCR cache.
 2. **Fewer candidates per tab.** `items.category` already holds Equip, Use, Setup and Etc, the
    same split as the inventory tabs, so an Etc slot only compares with Etc icons.
-3. **All icons, once.** Matching needs its icons up front, not only the ones Lookup has shown:
+3. **All icons, once.** Matching needs its icons up front, not only the ones Prices has shown:
    all 7,361 items, cash included. Cash items appear in shops (White Casual Suit, Angel Halo), so
    one candidate list serves the inventory, storage and the shop-row bonus below. It costs about
    twice the time of non-cash icons alone, but only for slots that changed. Fetch once, slowly

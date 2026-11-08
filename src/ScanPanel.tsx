@@ -489,9 +489,9 @@ export function ScanPanel() {
     });
   };
 
-  const openInLookup = (item: ItemRef) =>
+  const openInPrices = (item: ItemRef) =>
     window.shellApi
-      .openInLookup(item)
+      .openInPrices(item)
       .catch((err) => addLog(`Couldn't open ${item.name}: ${errorText(err)}`, 'error'));
 
   // The elapsed time in the header.
@@ -635,7 +635,7 @@ export function ScanPanel() {
               </span>
             </p>
           </div>
-          <ShopRows reading={reading} onOpen={openInLookup} />
+          <ShopRows reading={reading} onOpen={openInPrices} />
         </section>
       ) : phase === 'scanning' && (!problem || problem.kind === 'no-shop') ? (
         <p className="scan-empty muted-text">Open a player shop and scroll through it.</p>
@@ -888,13 +888,13 @@ function RowLine({ settled, covered, onOpen }: RowLineProps) {
   return (
     <li className={classes}>
       <ItemIcon itemId={item.itemId} />
-      {/* The name is the way to Lookup: no button column, so long names keep the width. */}
+      {/* The name is the way to Prices: no button column, so long names keep the width. */}
       <span className="row-name">
         {item.name ? (
           <button
             className="row-name-link"
-            title={`${name}: look up in the main window`}
-            aria-label={`Look up ${name}${bell ? `, ${bell}` : ''}`}
+            title={`Open ${name} in Prices`}
+            aria-label={`Open ${name} in Prices${bell ? `, ${bell}` : ''}`}
             onClick={() => onOpen(item)}
           >
             <span className="name-text">
@@ -963,7 +963,7 @@ function unsureReason(row: ShopRow): string {
   return row.truncated ? 'Name cut off: hover it in the game' : 'Item not recognised';
 }
 
-// After a watched item's name: a bell, like Lookup's list. Filled in latte for a watched
+// After a watched item's name: a bell, like the Prices list. Filled in latte for a watched
 // item, in ink when it's at or below the target, an outline when the cut-off name only
 // might be one.
 function bellLabel(match: WatchMatch | undefined): string | null {

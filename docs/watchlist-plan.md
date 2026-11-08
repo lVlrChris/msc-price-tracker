@@ -21,7 +21,7 @@ names still count once they're matched.
 
 ## Adding and removing
 
-- A watch toggle on Item detail and in Lookup's results. Once watched, the card's heading also
+- A watch toggle on Item detail and in the Prices results. Once watched, the card's heading also
   sets the target (added 2026-11-07). Both use one panel: this week's prices as buttons
   (`src/target-presets.ts`), a box to type a price, and Clear.
 - From the scan panel: a row you see while scanning can be watched with one click.
@@ -62,7 +62,7 @@ The card has a Watch / Watching button; a watched list line has a small bell aft
 ## Steps
 
 1. The `watchlist` table and main-process functions to add, remove and list (Drizzle).
-2. Watch toggle on the item card and a mark on Lookup's list lines (done), and the Watchlist
+2. Watch toggle on the item card and a mark on the Prices list lines (done), and the Watchlist
    screen (done: at-or-below-target first, cheapest per unit with seller and shop, the target
    edited inline with players' shorthand like "1.5m").
 3. A pure function `watchMatch(row, item, watchlist)` → none, maybe, seen or below target, with

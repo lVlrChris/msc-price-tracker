@@ -85,7 +85,7 @@ export function createShopVisit(store: VisitStore): ShopVisit {
   let slots = new Map<number, ShopRow>();
 
   // The item a row is a listing of: its tooltip, else its icon, else its name's match. An
-  // icon that rules out the name's match leaves the raw name, as Lookup does.
+  // icon that rules out the name's match leaves the raw name, as the Prices view does.
   const itemOf = (row: ShopRow): ItemRef => {
     const tooltip = visit.hovered.get(listingKey(row));
     if (tooltip?.itemId != null) return { itemId: tooltip.itemId, name: tooltip.title };

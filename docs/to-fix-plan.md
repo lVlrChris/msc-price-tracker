@@ -34,7 +34,7 @@ Each step is one commit with its tests.
 
 ### 2. Per-unit prices for stacks (done)
 
-- Lookup's figures, the list, the chart and the card's listings use the price each
+- The Prices figures, the list, the chart and the card's listings use the price each
   (`price / bundle`), like the price check and the scan panel's arrows already do. Today
   "5 for 300,000" counts as 300,000 in one place and 60,000 in another.
 - Prices of stackable items read "each" where they show: "60,000 each".
@@ -76,7 +76,7 @@ Its readings would be mostly the listings step 4 fixes, so it waits with it.
 
 - Readings that need you: listings with no item, and any unparsed price left after step 1.
   Newest first, grouped by name, each opening the drawer's fixer.
-- The data bar on Lookup says "N to fix ▸" when there are any (the wireframe's Lookup).
+- The data bar on Prices says "N to fix ▸" when there are any (the wireframe's Prices).
 
 ### Later
 

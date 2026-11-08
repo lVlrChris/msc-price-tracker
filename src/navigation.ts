@@ -2,18 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
 import type { SetupPurpose, SetupStep } from './ScanSetup';
 
-export type Tab = 'lookup' | 'watchlist' | 'inventory' | 'sessions' | 'settings';
+export type Tab = 'prices' | 'watchlist' | 'inventory' | 'sessions' | 'settings';
 export type View = Tab | { setup: SetupStep; purpose: SetupPurpose };
 
 // One stop in the window's back/forward history.
 export type Place = {
   view: View;
   // An item the scan panel or the Watchlist asked to open. Each request gets a new number:
-  // as Lookup's key, it starts Lookup over on that item, even when it's the item already shown.
+  // as PricesView's key, it starts the view over on that item, even when it's the item already shown.
   opened: { item: ItemRef; request: number } | null;
 };
 
-const START: Place = { view: 'lookup', opened: null };
+const START: Place = { view: 'prices', opened: null };
 
 // What going from one place to another does to the history. Setup counts as one stop,
 // whichever step it's on, so leaving it never lands on an earlier step.

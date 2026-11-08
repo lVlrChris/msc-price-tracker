@@ -30,7 +30,7 @@ export function isItemRef(value: unknown): value is ItemRef {
 
 // For each item, its for-sale listings over the last `days` days, per unit, from every shop
 // visit except `excludeVisitId` (the shop being judged). With `sold`, its sold listings instead. An item comes back with zero
-// listings when there are none. Grouped like Lookup: by the item (tooltip first, then the
+// listings when there are none. Grouped like the Prices view: by the item (tooltip first, then the
 // name's match), or by raw name for listings with no item.
 export async function getPriceContext(
   refs: ItemRef[],

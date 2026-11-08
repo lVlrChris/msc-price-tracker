@@ -13,7 +13,7 @@ import { UnidentifiedList } from './UnidentifiedList';
 import { WatchedMark } from './WatchButton';
 
 const SEARCH_DELAY_MS = 200;
-const LIST_LIMIT = 200; // how many items listItems sends (electron/lookup.ts)
+const LIST_LIMIT = 200; // how many items listItems sends (electron/prices.ts)
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -25,7 +25,7 @@ type Props = {
   onScan: () => void;
 };
 
-export function LookupView({ initialItem, onScan }: Props) {
+export function PricesView({ initialItem, onScan }: Props) {
   const [search, setSearch] = useState(initialItem?.name ?? '');
   const [items, setItems] = useState<ItemSummary[] | null>(null);
   const [unidentified, setUnidentified] = useState<UnidentifiedName[]>([]);
@@ -132,9 +132,9 @@ export function LookupView({ initialItem, onScan }: Props) {
   );
 
   return (
-    <div className="lookup-page">
-      <div className="lookup">
-        <section className="lookup-list" aria-label="Items">
+    <div className="prices-page">
+      <div className="prices">
+        <section className="prices-list" aria-label="Items">
           <div className="search">
             <label className="search-field">
               <SearchIcon size={20} />
@@ -269,7 +269,7 @@ export function LookupView({ initialItem, onScan }: Props) {
           </div>
         </section>
 
-        <section className="lookup-card" aria-live="polite">
+        <section className="prices-card" aria-live="polite">
           {noDataYet ? (
             <FirstRun onScan={onScan} />
           ) : selected ? (

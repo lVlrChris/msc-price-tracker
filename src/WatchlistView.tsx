@@ -14,13 +14,13 @@ function errorText(error: unknown): string {
 }
 
 type Props = {
-  onOpen: (item: ItemRef) => void; // show the item in Lookup
-  onLookup: () => void; // go to Lookup, to find something to watch
+  onOpen: (item: ItemRef) => void; // show the item in Prices
+  onGoToPrices: () => void; // go to Prices, to find something to watch
 };
 
 // Everything you watch, with the cheapest price per unit this week and where it was.
 // Items you could buy at your target now come first, under their own heading.
-export function WatchlistView({ onOpen, onLookup }: Props) {
+export function WatchlistView({ onOpen, onGoToPrices }: Props) {
   const [entries, setEntries] = useState<WatchlistEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,11 +81,11 @@ export function WatchlistView({ onOpen, onLookup }: Props) {
         <div className="watchlist-empty">
           <p>Nothing on your watchlist yet.</p>
           <p className="muted-text">
-            Open an item in Lookup and press Watch on its card. It shows up here with the cheapest
+            Open an item in Prices and press Watch on its card. It shows up here with the cheapest
             price this week and where to find it.
           </p>
-          <button className="link" onClick={onLookup}>
-            Go to Lookup
+          <button className="link" onClick={onGoToPrices}>
+            Go to Prices
           </button>
         </div>
       ) : entries ? (
@@ -137,13 +137,13 @@ function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActio
   const { onOpen, onSetTarget, requestFocus, takeFocus } = actions;
   const { itemId, name, targetPrice, cheapest, asking } = entry;
   const place = cheapest ? formatPlace(cheapest.mapName, cheapest.channel) : null;
-  // The row isn't one big button (unlike Lookup's): the target gets its own control.
+  // The row isn't one big button (unlike a Prices row): the target gets its own control.
   return (
     <li className="watch-row">
       <button
         className="watch-open"
         onClick={() => onOpen({ itemId, name })}
-        title={`Open ${name} in Lookup`}
+        title={`Open ${name} in Prices`}
       >
         <ItemIcon itemId={itemId} />
         <span className="item-name">{name}</span>
@@ -197,7 +197,7 @@ function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActio
   );
 }
 
-// What the price rests on, like Lookup's list: the apricot mark when it's too little.
+// What the price rests on, like the Prices list: the apricot mark when it's too little.
 function Evidence({ asking }: { asking: WatchlistEntry['asking'] }) {
   const strength = dataStrength(asking);
   if (strength === 'none') return <span className="evidence">never seen</span>;

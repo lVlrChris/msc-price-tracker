@@ -4,7 +4,7 @@ const WIDTH = 96;
 const HEIGHT = 26;
 const PAD = 3; // room for the end dot
 
-// A trend line for Lookup's list. Decorative: the change is written beside it. Days with
+// A trend line for the Prices list. Decorative: the change is written beside it. Days with
 // no listings are skipped, so the line joins the days it knows about.
 export function Sparkline({ trend }: { trend: Trend }) {
   const known = trend.points.flatMap((price, day) => (price === null ? [] : [{ price, day }]));

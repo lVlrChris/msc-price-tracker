@@ -48,7 +48,7 @@ Measured on the five fixtures with a tooltip in `test/fixtures/shops/`:
    starts with a truncated name (without the `...`), or equals a full name.
 3. The title is matched to an item with the existing `matchName` (exact, or fuzzy for a
    misread). That item is stored on the visit's price records for that listing.
-4. The lookup uses a listing's own item first, then its name's match.
+4. The Prices view uses a listing's own item first, then its name's match.
 
 ## Steps
 
@@ -103,14 +103,14 @@ Each step is one commit with its tests.
 - Known gap: two listings with the same truncated name _and_ the same price in one shop
   count as one listing, so hovering one identifies both.
 
-### 4. Use it in the lookup (done)
+### 4. Use it in Prices (done)
 
-- The lookup groups by item: `coalesce(price_records.item_id, item_name_matches.item_id)`,
+- The Prices view groups by item: `coalesce(price_records.item_id, item_name_matches.item_id)`,
   falling back to the raw name for listings with no item. This is the "group listings
   by matched item" work already in plan.md, so do them together.
 - Ambiguous truncated names then split into the right items as you hover them, and any
   not hovered yet stay under their truncated name.
-- A Lookup line is an `ItemRef`: an item id with the item's name, or no id and the raw
+- A Prices list line is an `ItemRef`: an item id with the item's name, or no id and the raw
   name. The item card asks for the same `ItemRef`. Search finds a line by its item's
   name or by any raw name in it.
 - Checked on the real data (1,608 listings, 559 lines): every listing lands in exactly

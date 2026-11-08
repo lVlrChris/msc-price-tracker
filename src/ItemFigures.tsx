@@ -13,7 +13,7 @@ type Props = {
   chart?: ReactNode; // instead of the week's chart (the item screen's chart with ranges)
 };
 
-// Below an item's name, on the Lookup card and the item screen: what the figures rest on,
+// Below an item's name, on the Prices card and the item screen: what the figures rest on,
 // the figure the item leads with (the same one as its list row), the other figures
 // beside it, and the chart.
 export function ItemFigures({ overview, now, moreFacts, chart }: Props) {

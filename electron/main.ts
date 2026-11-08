@@ -28,7 +28,7 @@ import { forgetIconList, useIconCache } from './icon-presence.js';
 import { iconStrip } from './shop-icons.js';
 import { saveShopSnapshot } from './shop-snapshots.js';
 import { createShopVisit, isScanShopInput } from './shop-visit.js';
-import { getDataSummary, getItemOverview, listItems, listUnidentified } from './lookup.js';
+import { getDataSummary, getItemOverview, listItems, listUnidentified } from './prices.js';
 import {
   correctListing,
   getItemListings,
@@ -313,9 +313,9 @@ void app.whenReady().then(() => {
     getScanPanel()?.close();
   });
 
-  // From the panel: show an item in the main window's Lookup. Only the main process can
+  // From the panel: show an item in the main window's Prices tab. Only the main process can
   // bring a window forward, so the request comes through here.
-  ipcMain.handle('lookup:open-item', (_event, item: unknown) => {
+  ipcMain.handle('prices:open-item', (_event, item: unknown) => {
     if (!isItemRef(item)) throw new Error('item must be an item id (or null) and a name');
     if (!mainWindow) return;
     mainWindow.webContents.send('main:open-item', item);

@@ -36,7 +36,7 @@ A first guess, to tune on real data:
 | No data        | never seen                                                 |
 
 One shared, unit-tested function `dataStrength(counts)` decides this. It replaces the
-listings-only `THIN_DATA = 5` in `src/LookupView.tsx` and the "thin data" rule in
+listings-only `THIN_DATA = 5` in `src/PricesView.tsx` and the "thin data" rule in
 [price-verdict-plan.md](price-verdict-plan.md), so every screen agrees on what "low" means.
 
 ## Showing it
@@ -45,7 +45,7 @@ listings-only `THIN_DATA = 5` in `src/LookupView.tsx` and the "thin data" rule i
   "too few listings" note exists. **Low data** uses that mark, with the evidence in latte:
   "2 listings · 1 seller · 3 days".
 - The cheap/typical/pricey verdict stays silent on low data, as the verdict plan says.
-- Lookup's item list shows the mark per item, so you can see at a glance which prices to
+- The Prices item list shows the mark per item, so you can see at a glance which prices to
   trust.
 
 ## Steps
@@ -53,9 +53,9 @@ listings-only `THIN_DATA = 5` in `src/LookupView.tsx` and the "thin data" rule i
 1. Done: `dataStrength(counts)` in `src/data-strength.ts`, with tests. It returns `'enough'`,
    `'low'`, `'stale'` (nothing recent) or `'none'`. In `src/`, not `shared/`: the Electron
    build only compiles `electron/` (its `rootDir`), so `shared/` holds types only. Both
-   windows that need it (Lookup, and the scan panel for the verdict) are renderer code.
+   windows that need it (Prices, and the scan panel for the verdict) are renderer code.
 2. Done: `listItems` and `getItemOverview` return `asking` and `sales` as `DataCounts`
-   (count and distinct sellers in the window, last seen ever). `THIN_DATA` is gone: Lookup
+   (count and distinct sellers in the window, last seen ever). `THIN_DATA` is gone: Prices
    asks `dataStrength` about the asking figure, which leads everywhere until step 3. The
    list says "N listings", "N · too few", "none this week" or "only sold"; the card's note
    names listings and sellers. On the real data (559 lines): 51 enough, 428 low, 80 only

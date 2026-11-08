@@ -66,7 +66,7 @@ export async function listWatchlist(): Promise<WatchedItem[]> {
 
 // Every watched item with where it stands over the last `days` days: how many for-sale
 // listings and sellers (for Low data), and the cheapest listing per unit with its shop.
-// Listings belong to an item the way Lookup groups them (listingItemId).
+// Listings belong to an item the way the Prices view groups them (listingItemId).
 export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> {
   const watched = await listWatchlist();
   if (watched.length === 0) return [];
@@ -78,7 +78,7 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
   // For-sale listings of the watched items, ever: the window is applied per column below.
   const forSale = and(
     isNotNull(priceRecords.price),
-    isNull(priceRecords.excludedAt), // left out of the prices by you, like Lookup does
+    isNull(priceRecords.excludedAt), // left out of the prices by you, like the Prices view does
     eq(priceRecords.soldOut, false),
     inArray(listingItemId, ids),
   );

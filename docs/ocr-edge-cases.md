@@ -109,7 +109,7 @@ that in orange as its first line (`"Jungki's"`).
 
 ## Stray characters after a name
 
-Seen 2026-11-04 as `"Two-handed Blunt Weap... |"` in Lookup. **Fixed.**
+Seen 2026-11-04 as `"Two-handed Blunt Weap... |"` in Prices. **Fixed.**
 
 The name crop ran to x = 61, but `rowIsCovered` checks lines only up to x = 58. A tooltip's
 left edge or the cursor between the two left the row counted as uncovered, and got into

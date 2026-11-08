@@ -17,7 +17,7 @@ function errorText(error: unknown): string {
 const each = (mesos: number) =>
   mesos < 10 ? mesos.toFixed(2) : formatMesosShort(Math.round(mesos));
 
-type Props = { onOpen: (item: ItemRef) => void }; // show an item in Lookup
+type Props = { onOpen: (item: ItemRef) => void }; // show an item in Prices
 
 // What you have, best earners first, and the shop you mean to set up from it. You type the shop
 // into the game yourself: the app only watches the game. See docs/inventory-plan.md.
@@ -94,7 +94,7 @@ export function InventoryView({ onOpen }: Props) {
   }
 
   const all = sellRows(overview.items);
-  // Only the item rows: the shop panel and Needs a look stay as they are, as in Lookup.
+  // Only the item rows: the shop panel and Needs a look stay as they are, as in Prices.
   const rows = type === null ? all : all.filter((row) => row.category === type);
   const lines = shopLines(overview.shopList, all);
   const rowOf = new Map(all.map((row) => [row.itemId, row]));
@@ -271,7 +271,7 @@ function SellLine({ row, listed, full, showCaptured, onOpen, onAdd, onRemove }: 
         <button
           className="inventory-name"
           onClick={() => onOpen({ itemId, name })}
-          title={`Open ${name} in Lookup`}
+          title={`Open ${name} in Prices`}
         >
           {name}
         </button>
@@ -319,7 +319,7 @@ function SellLine({ row, listed, full, showCaptured, onOpen, onAdd, onRemove }: 
   );
 }
 
-// This week's prices each, as Lookup's item panel gives them: a seller wants all three.
+// This week's prices each, as the Prices item panel gives them: a seller wants all three.
 function Market({ row }: { row: SellRow }) {
   const figures = [
     { label: 'cheapest', value: row.cheapest },
@@ -339,7 +339,7 @@ function Market({ row }: { row: SellRow }) {
   );
 }
 
-// What the price rests on, as Lookup and the Watchlist say it.
+// What the price rests on, as the Prices view and the Watchlist say it.
 function Evidence({ row }: { row: SellRow }) {
   const { asking } = row.context;
   if (row.strength === 'none') return <span className="evidence">never seen</span>;

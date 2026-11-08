@@ -1,4 +1,4 @@
-// What Lookup's list says about how an item's price is moving, from its typical asking
+// What the Prices list says about how an item's price is moving, from its typical asking
 // price on each of the last days (ItemSummary.trend, oldest first, null for a day with no
 // listings).
 

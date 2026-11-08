@@ -173,7 +173,7 @@ ms_price_tracker > backups/<name>.dump` (`backups/` is git-ignored).
   `protocol.handle`; the CSP's `img-src` allows `item-icon:`.
 - The id goes in the URL path, not the host: Chromium reads an all-digit host as an IPv4
   address.
-- `src/ItemIcon.tsx` - the icon in a dark well beside the name in the lookup list (36px)
+- `src/ItemIcon.tsx` - the icon in a dark well beside the name in the Prices list (36px)
   and on the item card (2×, pixelated). Unmatched names keep an empty well.
 
 ## Run

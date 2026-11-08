@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeLike } from './lookup.js';
+import { escapeLike } from './prices.js';
 
 describe('escapeLike', () => {
   it('leaves normal item names alone', () => {

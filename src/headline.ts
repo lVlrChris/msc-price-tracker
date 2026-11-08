@@ -2,7 +2,7 @@ import type { DataCounts, PriceFigures } from '../shared/types';
 import { dataStrength, type DataStrength } from './data-strength';
 import { roundMesos } from './format';
 
-// The figure an item leads with, in the Lookup list and on its card (docs/low-data-plan.md):
+// The figure an item leads with, in the Prices list and on its card (docs/low-data-plan.md):
 // - sold: the median sold price, once there are enough sales to go by
 // - asking: otherwise the cheapest asking price. Unsold listings tend to be overpriced
 //   (that's why they're still there), so the cheapest is the honest "you could buy it for".

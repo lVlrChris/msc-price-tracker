@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
 import { sendGameFocus } from './game-focus';
 import { ScanIcon } from './icons';
-import { LookupView } from './LookupView';
+import { PricesView } from './PricesView';
 import { InventoryView } from './InventoryView';
 import { usePlace, type Tab, type View } from './navigation';
 import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
@@ -12,7 +12,7 @@ import { SettingsView } from './SettingsView';
 import { WatchlistView } from './WatchlistView';
 
 const TABS: { tab: Tab; label: string }[] = [
-  { tab: 'lookup', label: 'Lookup' },
+  { tab: 'prices', label: 'Prices' },
   { tab: 'watchlist', label: 'Watchlist' },
   { tab: 'inventory', label: 'Inventory' },
   { tab: 'sessions', label: 'Sessions' },
@@ -40,11 +40,11 @@ function App() {
     [show],
   );
 
-  // Shows an item in Lookup: asked for by the scan panel, or a click in the Watchlist.
+  // Shows an item in Prices: asked for by the scan panel, or a click in the Watchlist.
   const openItem = useCallback(
     (item: ItemRef) =>
       go((place) => ({
-        view: 'lookup',
+        view: 'prices',
         opened: { item, request: (place.opened?.request ?? 0) + 1 },
       })),
     [go],
@@ -103,11 +103,11 @@ function App() {
       </header>
 
       <main className="content">
-        {view === 'lookup' ? (
-          <LookupView key={opened?.request} initialItem={opened?.item ?? null} onScan={scan} />
+        {view === 'prices' ? (
+          <PricesView key={opened?.request} initialItem={opened?.item ?? null} onScan={scan} />
         ) : null}
         {view === 'watchlist' ? (
-          <WatchlistView onOpen={openItem} onLookup={() => show('lookup')} />
+          <WatchlistView onOpen={openItem} onGoToPrices={() => show('prices')} />
         ) : null}
         {view === 'inventory' ? <InventoryView onOpen={openItem} /> : null}
         {view === 'sessions' ? <SessionsPanel key={sessionsVersion} /> : null}
