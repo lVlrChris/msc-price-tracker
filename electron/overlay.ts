@@ -88,7 +88,8 @@ export function placeMarks(scene: OverlayScene, place: WindowPlace, scale: numbe
     });
 }
 
-function handleOf(window: BrowserWindow): string {
+// One of this app's windows as the handle (HWND) the window locator takes.
+export function handleOf(window: BrowserWindow): string {
   const buffer = window.getNativeWindowHandle();
   return (buffer.length >= 8 ? buffer.readBigUInt64LE() : BigInt(buffer.readUInt32LE())).toString();
 }

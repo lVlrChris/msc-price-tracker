@@ -8,12 +8,14 @@ import path from 'node:path';
 
 type Saved = { bounds: Rectangle; maximized: boolean };
 type WindowName = 'main' | 'scanPanel';
+// Also kept here: whether the scan panel is attached to the game window (panel-dock.ts).
+type Stored = Partial<Record<WindowName, Saved>> & { scanPanelDocked?: boolean };
 
 function file(): string {
   return path.join(app.getPath('userData'), 'window-bounds.json');
 }
 
-function readAll(): Partial<Record<WindowName, Saved>> {
+function readAll(): Stored {
   try {
     return JSON.parse(fs.readFileSync(file(), 'utf8'));
   } catch {
@@ -37,6 +39,16 @@ function onScreen(bounds: Rectangle): boolean {
 export function savedWindow(name: WindowName): Saved | null {
   const saved = readAll()[name];
   return saved && onScreen(saved.bounds) ? saved : null;
+}
+
+export function savedPanelDocked(): boolean {
+  return readAll().scanPanelDocked === true;
+}
+
+export function savePanelDocked(docked: boolean): void {
+  const all = readAll();
+  all.scanPanelDocked = docked;
+  fs.writeFileSync(file(), JSON.stringify(all));
 }
 
 export function rememberBounds(window: BrowserWindow, name: WindowName): void {

@@ -509,4 +509,11 @@ export interface ShellApi {
   showOverlay: (scene: OverlayScene | null) => Promise<void>;
   // Overlay window only: the marks in its own pixels. Returns a function that stops listening.
   onOverlayMarks: (listener: (marks: PlacedMark[]) => void) => () => void;
+  // Scan panel: the game window it's capturing, so the panel can attach to its side.
+  setScanGame: (sourceId: string | null) => Promise<void>;
+  // Scan panel: whether it sits against the game window's side and follows it when it moves.
+  isPanelDocked: () => Promise<boolean>;
+  setPanelDocked: (docked: boolean) => Promise<void>;
+  // Scan panel: dragging it away detached it. Returns a function that stops listening.
+  onPanelDocked: (listener: (docked: boolean) => void) => () => void;
 }

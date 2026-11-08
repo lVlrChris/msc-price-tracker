@@ -37,11 +37,12 @@ import {
 } from './item-listings.js';
 import { getPriceContext, isItemRef } from './price-context.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
-import { getScanPanel, openScanPanel, raiseScanPanel } from './scan-window.js';
+import { getScanPanel, openScanPanel, PANEL_MIN_HEIGHT, raiseScanPanel } from './scan-window.js';
+import { PanelDock } from './panel-dock.js';
 import { isOverlayScene, Overlay } from './overlay.js';
 import { GameFocus, isGameFocusConfig } from './game-focus.js';
 import { WindowLocator } from './window-locator.js';
-import { rememberBounds, savedWindow } from './window-bounds.js';
+import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from './window-bounds.js';
 import { capturesFolder, keepCapture } from './captures.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
 import type { MainView } from '../shared/types.js';
@@ -75,6 +76,15 @@ const gameFocus = new GameFocus({
   panelOpen: () => getScanPanel() !== null,
   raisePanel: raiseScanPanel,
   openPanel: () => showScanPanel({ inactive: true }),
+});
+// Keeps the scan panel against the side of the game window, when that's switched on.
+const panelDock = new PanelDock({
+  locator,
+  panel: getScanPanel,
+  minHeight: PANEL_MIN_HEIGHT,
+  load: savedPanelDocked,
+  save: savePanelDocked,
+  onDetached: () => getScanPanel()?.webContents.send('scan:docked', false),
 });
 // Why the panel closed, for the main window: End, or a problem that needs setup.
 let afterPanel: MainView = 'scan-ended';
@@ -163,6 +173,7 @@ function showScanPanel({ inactive = false } = {}) {
     preload,
     load: (panel) => loadRenderer(panel, 'scan'),
     onClosed: scanPanelClosed,
+    onCreated: (panel) => panelDock.watch(panel),
     inactive,
   });
 }
@@ -170,6 +181,7 @@ function showScanPanel({ inactive = false } = {}) {
 function scanPanelClosed() {
   overlay.stop();
   gameFocus.panelClosed();
+  panelDock.panelClosed();
   // Normally the panel ended its session before closing; this covers the ✕ and crashes.
   if (panelSessionId !== null) {
     endSession(panelSessionId).catch(() => {}); // already ended is fine
@@ -457,6 +469,21 @@ void app.whenReady().then(() => {
     if (scene !== null && !isOverlayScene(scene))
       throw new Error('scene must be an overlay scene or null');
     overlay.setScene(scene);
+  });
+
+  // From the scan panel: the game window it's reading, so it can attach to that window's side.
+  ipcMain.handle('scan:game-window', (event, sourceId: unknown) => {
+    if (event.sender !== getScanPanel()?.webContents) return;
+    if (sourceId !== null && (typeof sourceId !== 'string' || sourceId.length > 100)) {
+      throw new Error('sourceId must be a capture source id or null');
+    }
+    panelDock.setGame(sourceId);
+  });
+  ipcMain.handle('scan:is-docked', () => panelDock.isDocked());
+  ipcMain.handle('scan:set-docked', (event, docked: unknown) => {
+    if (event.sender !== getScanPanel()?.webContents) return;
+    if (typeof docked !== 'boolean') throw new Error('docked must be true or false');
+    panelDock.setDocked(docked);
   });
 
   handleDb('items:listing-visit', (_event, visitId: unknown) => {

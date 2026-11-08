@@ -112,6 +112,16 @@ export function RefreshIcon(props: IconProps) {
   );
 }
 
+// A window with a narrow one against its side: the scan panel attached to the game.
+export function AttachIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="2.5" y="4" width="10" height="12" rx="1.5" />
+      <rect x="14.5" y="4" width="3" height="12" rx="1" />
+    </Svg>
+  );
+}
+
 export function StopIcon(props: IconProps) {
   return (
     <Svg {...props}>

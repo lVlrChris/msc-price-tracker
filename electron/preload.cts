@@ -31,6 +31,14 @@ const shellApi: ShellApi = {
     ipcRenderer.on('overlay:marks', handler);
     return () => ipcRenderer.removeListener('overlay:marks', handler);
   },
+  setScanGame: (sourceId) => ipcRenderer.invoke('scan:game-window', sourceId),
+  isPanelDocked: () => ipcRenderer.invoke('scan:is-docked'),
+  setPanelDocked: (docked) => ipcRenderer.invoke('scan:set-docked', docked),
+  onPanelDocked: (listener) => {
+    const handler = (_event: IpcRendererEvent, docked: boolean) => listener(docked);
+    ipcRenderer.on('scan:docked', handler);
+    return () => ipcRenderer.removeListener('scan:docked', handler);
+  },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
   scanShop: (shopImage, layoutOrigin, input) =>
     ipcRenderer.invoke('shops:scan', shopImage, layoutOrigin, input),

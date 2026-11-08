@@ -15,7 +15,7 @@ import type {
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
 import { formatMesos, formatMesosShort, formatPlace, roundMesos } from './format';
-import { BellIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
+import { AttachIcon, BellIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { ItemIcon } from './ItemIcon';
 import { NO_PLACE, placeWarning, type Place } from './location';
@@ -286,6 +286,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         if (lost) ui.addLog('Found the game window again');
         lost = false;
         sourceId = source.id;
+        window.shellApi.setScanGame(source.id).catch(() => {}); // only for attaching the panel
         ui.setProblem(null);
 
         // One scan is one session: it opens with the first look at the game and closes
@@ -449,6 +450,8 @@ export function ScanPanel() {
   const [log, setLog] = useState<LogEntry[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [place, setPlace] = useState<Place>(NO_PLACE);
+  // Attached to the side of the game window (electron/panel-dock.ts). Main keeps the setting.
+  const [docked, setDocked] = useState(false);
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
@@ -464,6 +467,24 @@ export function ScanPanel() {
   useEffect(() => {
     document.title = 'Scanning · MapleStory Price Tracker';
   }, []);
+
+  // Main switches it off when you drag the panel away.
+  useEffect(() => {
+    window.shellApi
+      .isPanelDocked()
+      .then(setDocked)
+      .catch(() => {});
+    return window.shellApi.onPanelDocked(setDocked);
+  }, []);
+
+  const toggleDocked = () => {
+    const next = !docked;
+    setDocked(next);
+    window.shellApi.setPanelDocked(next).catch((err) => {
+      setDocked(!next);
+      addLog(`Couldn't attach the panel: ${errorText(err)}`, 'error');
+    });
+  };
 
   const openInLookup = (item: ItemRef) =>
     window.shellApi
@@ -558,6 +579,19 @@ export function ScanPanel() {
         {/* Takes the free width, so a longer status never moves the timer or End. */}
         <strong className="scan-status">{status}</strong>
         {session ? <span className="num muted-text">{elapsed(session.startedAt, now)}</span> : null}
+        <button
+          className="icon-button dock-toggle"
+          aria-pressed={docked}
+          aria-label="Attach to the game window"
+          title={
+            docked
+              ? 'Attached to the side of the game window. Drag the panel to detach it.'
+              : 'Attach to the side of the game window'
+          }
+          onClick={toggleDocked}
+        >
+          <AttachIcon />
+        </button>
         <button className="end" onClick={() => close('scan-ended')} disabled={phase === 'ending'}>
           <StopIcon size={14} /> End
         </button>
