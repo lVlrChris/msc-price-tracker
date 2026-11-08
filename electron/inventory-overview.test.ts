@@ -65,6 +65,10 @@ describe('isShopListEntry', () => {
     expect(isShopListEntry({ itemId: 1, quantity: 5000, bundle: 100, price: 44 })).toBe(true);
   });
 
+  it('takes a line whose price is not set yet', () => {
+    expect(isShopListEntry({ itemId: 1, quantity: 12, bundle: 1, price: null })).toBe(true);
+  });
+
   it.each([
     [{ itemId: 1, quantity: 0, bundle: 1, price: 159 }],
     [{ itemId: 1, quantity: 1.5, bundle: 1, price: 159 }],

@@ -129,7 +129,7 @@ export function isShopListEntry(value: unknown): value is ShopListEntry {
     isCount(quantity, 1_000_000) &&
     isCount(bundle, 10_000) &&
     (quantity as number) % (bundle as number) === 0 && // the game sells whole bundles
-    isCount(price, Number.MAX_SAFE_INTEGER)
+    (price === null || isCount(price, Number.MAX_SAFE_INTEGER)) // null: not set yet
   );
 }
 

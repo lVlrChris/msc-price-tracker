@@ -7,7 +7,14 @@ import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
 import { PriceEditor } from './PriceEditor';
 import { sellPresets, sellRows, TYPES, type SellRow } from './sell-list';
-import { newEntry, parseQuantity, SHOP_SIZE, shopLines, type ShopLine } from './shop-list';
+import {
+  newEntry,
+  parseQuantity,
+  SHOP_SIZE,
+  shopLines,
+  shopTotal,
+  type ShopLine,
+} from './shop-list';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -247,9 +254,9 @@ function SellLine({ row, listed, full, showCaptured, onOpen, onAdd, onRemove }: 
   const entry = newEntry(row);
   const why =
     entry === null
-      ? bundlePrice === null
-        ? 'No price yet: nobody listed it this week'
-        : `Fewer than one bundle of ${bundle}`
+      ? bundle > 1
+        ? `Fewer than one bundle of ${bundle}`
+        : 'How many you have isn’t known yet'
       : full && !listed
         ? `Your shop is full: it holds ${SHOP_SIZE} items`
         : undefined;
@@ -415,7 +422,7 @@ function ShopPanel({
   onSave: (line: ShopListItem) => void;
   onRemove: (itemId: number) => void;
 }) {
-  const total = lines.reduce((sum, line) => sum + line.earns, 0);
+  const { earns: total, unpriced } = shopTotal(lines);
   const toFetch = lines.filter((line) => line.status === 'fetch').length;
   return (
     <aside className="inventory-shop" aria-labelledby="shop-title">
@@ -428,7 +435,8 @@ function ShopPanel({
       {lines.length === 0 ? (
         <p className="muted-text">
           Tick what you want to sell. Each one comes in at the suggested price, with everything you
-          have, and you can change both here.
+          have, and you can change both here. Something nobody listed this week comes in without a
+          price, for you to set.
         </p>
       ) : (
         <>
@@ -454,6 +462,12 @@ function ShopPanel({
               <strong className="price num">{formatMesos(total)}</strong>
             </span>
           </div>
+          {unpriced > 0 ? (
+            <p className="muted-text small">
+              {unpriced === 1 ? '1 item' : `${unpriced} items`} without a price yet, left out of
+              this.
+            </p>
+          ) : null}
           {toFetch > 0 ? (
             <p className="muted-text small">
               {toFetch === 1 ? '1 item' : `${toFetch} items`} to fetch from storage first.

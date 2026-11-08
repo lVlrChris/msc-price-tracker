@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopListItem } from '../shared/types';
 import type { SellRow } from './sell-list';
-import { newEntry, parseQuantity, shopLines } from './shop-list';
+import { newEntry, parseQuantity, shopLines, shopTotal } from './shop-list';
 
 const row = (changes: Partial<SellRow> = {}): SellRow => ({
   itemId: 1,
@@ -50,6 +50,18 @@ describe('shopLines', () => {
     expect(line).toMatchObject({ bundles: 50, earns: 2200, status: 'ready' });
   });
 
+  it('earns nothing it can count until the line has a price', () => {
+    expect(shopLines([entry({ price: null })], [row()])[0].earns).toBeNull();
+  });
+
+  it('totals the priced lines and counts the others', () => {
+    const lines = shopLines(
+      [entry({ itemId: 1, price: 100 }), entry({ itemId: 2, price: null })],
+      [row({ itemId: 1 }), row({ itemId: 2 })],
+    );
+    expect(shopTotal(lines)).toEqual({ earns: 5000, unpriced: 1 });
+  });
+
   it('says when you no longer have the item', () => {
     expect(shopLines([entry()], [])[0].status).toBe('gone');
   });
@@ -80,9 +92,14 @@ describe('newEntry', () => {
     expect(newEntry(arrows)).toMatchObject({ quantity: 5000, bundle: 100, price: 44 });
   });
 
-  it('gives nothing without a price, or with less than one bundle', () => {
-    expect(newEntry(row({ bundlePrice: null }))).toBeNull();
+  it('comes in without a price when nobody listed it this week', () => {
+    const unlisted = row({ cheapest: null, suggested: null, bundlePrice: null, worth: null });
+    expect(newEntry(unlisted)).toEqual(entry({ quantity: 91, price: null }));
+  });
+
+  it('gives nothing with less than one bundle', () => {
     expect(newEntry(row({ quantity: 40, bundle: 100, bundlePrice: 44 }))).toBeNull();
+    expect(newEntry(row({ quantity: 0 }))).toBeNull();
   });
 });
 

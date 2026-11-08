@@ -73,6 +73,16 @@ describe('sellPresets', () => {
     ]);
   });
 
+  it('offers what an NPC pays when nobody listed it this week', () => {
+    const [row] = sellRows([owned('Pig Ribbon', 12, 0, [], 40)]);
+    expect(sellPresets(row, 1)).toEqual([{ label: 'What an NPC pays, the least', price: 40 }]);
+  });
+
+  it('offers nothing when nothing is known', () => {
+    const [row] = sellRows([owned('Pig Ribbon', 12, 0, [])]);
+    expect(sellPresets(row, 1)).toEqual([]);
+  });
+
   it('prices whole bundles in whole mesos', () => {
     const [row] = sellRows([owned('Arrows', 5000, 0, [0.452, 0.5, 0.5])]);
     expect(sellPresets(row, 100).map((p) => p.price)).toEqual([44, 45, 50]);

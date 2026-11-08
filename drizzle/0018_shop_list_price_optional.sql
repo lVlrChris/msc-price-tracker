@@ -1,0 +1,1 @@
+ALTER TABLE "shop_list" ALTER COLUMN "price" DROP NOT NULL;

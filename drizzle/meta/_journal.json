@@ -127,6 +127,13 @@
       "when": 1794148764188,
       "tag": "0017_item_npc_price",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794166160727,
+      "tag": "0018_shop_list_price_optional",
+      "breakpoints": true
     }
   ]
 }

@@ -450,7 +450,13 @@ export type NeedsLook = {
 
 export type TabRead = { owner: string; tab: string; readAt: Date };
 // As the game's To sell box asks: items in all, items per bundle, and the price of one bundle.
-export type ShopListEntry = { itemId: number; quantity: number; bundle: number; price: number };
+// The price is null until you set one, for an item with no price to start at.
+export type ShopListEntry = {
+  itemId: number;
+  quantity: number;
+  bundle: number;
+  price: number | null;
+};
 
 export type ShopListItem = ShopListEntry & { name: string };
 

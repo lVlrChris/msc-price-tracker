@@ -113,6 +113,8 @@ export function sellPresets(row: SellRow, bundle: number): TargetPreset[] {
   add('Cheapest now', row.cheapest);
   add('Typical asking', row.typical);
   add('Sold for', row.soldFor);
+  // With nothing listed this week, the one figure left is the floor: never sell for less.
+  if (row.suggested === null) add('What an NPC pays, the least', row.context.npcPrice);
   return presets;
 }
 

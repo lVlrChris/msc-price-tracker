@@ -7,7 +7,7 @@ export const SHOP_SIZE = 18; // a player shop's slots, as electron/inventory-ove
 
 export type ShopLine = ShopListItem & {
   bundles: number;
-  earns: number; // if every bundle sells
+  earns: number | null; // if every bundle sells; null until it has a price
   // What you have now: none left, too few for this quantity, or some still in storage.
   status: 'gone' | 'short' | 'fetch' | 'ready';
   have: number;
@@ -32,7 +32,7 @@ export function shopLines(list: ShopListItem[], rows: SellRow[]): ShopLine[] {
     return {
       ...entry,
       bundles,
-      earns: bundles * entry.price,
+      earns: entry.price === null ? null : bundles * entry.price,
       status,
       have,
       stored: row?.stored ?? 0,
@@ -40,10 +40,23 @@ export function shopLines(list: ShopListItem[], rows: SellRow[]): ShopLine[] {
   });
 }
 
+// What the whole shop brings in if everything sells, from the lines with a price, and how many
+// lines still wait for one.
+export function shopTotal(lines: ShopLine[]): { earns: number; unpriced: number } {
+  let earns = 0;
+  let unpriced = 0;
+  for (const line of lines) {
+    if (line.earns === null) unpriced++;
+    else earns += line.earns;
+  }
+  return { earns, unpriced };
+}
+
 // The entry a ticked row starts with: as many whole bundles as you have, at the suggested price.
-// Null when there's no price yet, or not even one bundle.
+// Without one (nobody listed it this week) it comes in with no price, for you to set: a made-up
+// price would be a guess, and what an NPC pays is never worth listing at. Null with not even
+// one bundle.
 export function newEntry(row: SellRow): ShopListItem | null {
-  if (row.bundlePrice === null) return null;
   const quantity = Math.floor(row.quantity / row.bundle) * row.bundle;
   if (quantity === 0) return null;
   return {
@@ -51,7 +64,7 @@ export function newEntry(row: SellRow): ShopListItem | null {
     name: row.name,
     quantity,
     bundle: row.bundle,
-    price: Math.round(row.bundlePrice),
+    price: row.bundlePrice === null ? null : Math.round(row.bundlePrice),
   };
 }
 
