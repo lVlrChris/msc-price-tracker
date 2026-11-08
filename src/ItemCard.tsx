@@ -17,6 +17,7 @@ import { NameCandidates } from './NameCandidates';
 import { PriceChart } from './PriceChart';
 import { LOW_CONFIDENCE } from './ocr-confidence';
 import { SoldCoin } from './SoldCoin';
+import { TargetEditor } from './TargetEditor';
 import { WatchButton } from './WatchButton';
 
 // The card's window for figures and listings: a week.
@@ -31,7 +32,9 @@ function errorText(error: unknown): string {
 type Props = {
   item: ItemRef;
   watched: boolean;
+  targetPrice: number | null; // the watch's target, each; null when unwatched or unset
   onToggleWatch: () => void;
+  onSetTarget: (itemId: number, targetPrice: number | null) => Promise<void>;
   onOpenItem: (item: ItemRef) => void; // one of the items a name with no item could be
 };
 
@@ -43,7 +46,14 @@ type Loaded = {
 
 // Lookup's answer card: everything about one item (docs/wireframes.md, Item detail) on
 // one screen beside the list: its figures, the chart, and every listing behind them. Lookup keys it by item, so another item starts it fresh.
-export function ItemCard({ item, watched, onToggleWatch, onOpenItem }: Props) {
+export function ItemCard({
+  item,
+  watched,
+  targetPrice,
+  onToggleWatch,
+  onSetTarget,
+  onOpenItem,
+}: Props) {
   const { itemId, name } = item;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +62,9 @@ export function ItemCard({ item, watched, onToggleWatch, onOpenItem }: Props) {
   // Bumped after you correct or exclude a reading, so the card loads again and every
   // figure, the chart and the table show the change.
   const [version, setVersion] = useState(0);
+  // True once you press Watch: the new watch's target panel then opens by itself, so
+  // watching and setting a price is one flow. Unwatching sets it back.
+  const [askTarget, setAskTarget] = useState(false);
 
   // Two questions at once: Promise.all waits for both, and fails if one does.
   useEffect(() => {
@@ -87,7 +100,31 @@ export function ItemCard({ item, watched, onToggleWatch, onOpenItem }: Props) {
       <div className="item-heading">
         {itemId !== null ? <ItemIcon itemId={itemId} large /> : null}
         <h2 className="item-title">{name}</h2>
-        {itemId !== null ? <WatchButton watched={watched} onToggle={onToggleWatch} /> : null}
+        {itemId !== null ? (
+          <div className="watch-controls">
+            {/* Only once watched: a target belongs to a watch, and unwatching drops it. */}
+            {watched ? (
+              <TargetEditor
+                name={name}
+                targetPrice={targetPrice}
+                prices={{
+                  lowest: loaded?.overview.lowestAsking ?? null,
+                  typical: loaded?.overview.medianAsking ?? null,
+                  sold: loaded?.overview.medianSold ?? null,
+                }}
+                onSave={(target) => onSetTarget(itemId, target)}
+                openOnMount={askTarget}
+              />
+            ) : null}
+            <WatchButton
+              watched={watched}
+              onToggle={() => {
+                setAskTarget(!watched);
+                onToggleWatch();
+              }}
+            />
+          </div>
+        ) : null}
       </div>
       {error ? <p className="error">{error}</p> : null}
       {loaded === null ? (

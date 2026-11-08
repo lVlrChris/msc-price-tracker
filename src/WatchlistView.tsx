@@ -1,18 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ItemRef, WatchlistEntry } from '../shared/types';
 import { dataStrength } from './data-strength';
-import {
-  formatAgo,
-  formatAgoShort,
-  formatMesos,
-  formatMesosShort,
-  formatPlace,
-  parseMesos,
-} from './format';
+import { formatAgo, formatAgoShort, formatMesosShort, formatPlace } from './format';
 import { countLabel } from './headline';
 import { WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
+import { TargetEditor } from './TargetEditor';
 import { atOrBelowTarget, orderWatchlist } from './watchlist-order';
 
 function errorText(error: unknown): string {
@@ -154,10 +148,10 @@ function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActio
         <ItemIcon itemId={itemId} />
         <span className="item-name">{name}</span>
       </button>
-      <TargetCell
+      <TargetEditor
         name={name}
         targetPrice={targetPrice}
-        lowest={cheapest?.unitPrice ?? null}
+        prices={{ lowest: cheapest?.unitPrice ?? null }}
         onSave={(target) => onSetTarget(itemId, target)}
         requestFocus={() => requestFocus(itemId)}
         takeFocus={() => takeFocus(itemId)}
@@ -230,127 +224,4 @@ function Age({ at }: { at: Date | null }) {
       <span className="age-short">{formatAgoShort(at)}</span>
     </span>
   );
-}
-
-// The target, edited in place: click it, type a price ("1.5m"), Enter saves, Esc cancels.
-// Clicking away saves a valid price and drops anything else. Empty clears the target.
-function TargetCell({
-  name,
-  targetPrice,
-  lowest,
-  onSave,
-  requestFocus,
-  takeFocus,
-}: {
-  name: string;
-  targetPrice: number | null;
-  lowest: number | null; // the cheapest price each this week, offered as a first target
-  onSave: (targetPrice: number | null) => Promise<void>;
-  requestFocus: () => void;
-  takeFocus: () => boolean;
-}) {
-  // null while not editing; otherwise what's in the input.
-  const [draft, setDraft] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  // A ref, not state: Enter and then the blur from clicking away can both arrive before a
-  // re-render, and the second must see that a save is already running.
-  const saving = useRef(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const hintId = useId();
-
-  // Back to the target button when an edit ended from the keyboard. Also runs when the row
-  // was just drawn anew in the other group.
-  useEffect(() => {
-    if (draft === null && takeFocus()) button.current?.focus();
-  }, [draft, takeFocus]);
-
-  // Ends editing. `keyboard`: it ended with Enter or Esc, so the focus comes back here.
-  // Not after a click elsewhere: that click put the focus where it wanted it.
-  const stop = (keyboard: boolean) => {
-    if (keyboard) requestFocus();
-    setDraft(null);
-    setProblem(null);
-  };
-
-  const save = async (fromBlur: boolean) => {
-    if (draft === null || saving.current) return;
-    const text = draft.trim();
-    const value = text === '' ? null : parseMesos(text);
-    if (text !== '' && value === null) {
-      if (fromBlur) stop(false);
-      else setProblem('Not a price: try 800 or 1.5m');
-      return;
-    }
-    if (value === targetPrice) return stop(!fromBlur);
-    saving.current = true;
-    try {
-      // Set before saving: the save re-sorts the list, which may draw this row anew.
-      if (!fromBlur) requestFocus();
-      await onSave(value);
-      stop(!fromBlur);
-    } catch (err) {
-      setProblem(errorText(err));
-    } finally {
-      saving.current = false;
-    }
-  };
-
-  if (draft === null) {
-    return (
-      <span className="watch-target">
-        <button
-          ref={button}
-          className="target-button"
-          onClick={() => setDraft(startingText(targetPrice, lowest))}
-          title={targetPrice === null ? 'Set a target price' : 'Change the target price'}
-        >
-          {targetPrice === null ? (
-            <span className="muted-text">no target</span>
-          ) : (
-            <>
-              <span className="muted-text">target </span>
-              <span className="num">{formatMesosShort(targetPrice)}</span>
-            </>
-          )}
-        </button>
-      </span>
-    );
-  }
-
-  return (
-    <span className="watch-target editing">
-      <input
-        className="target-input num"
-        value={draft}
-        autoFocus
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          setProblem(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') void save(false);
-          if (e.key === 'Escape') stop(true);
-        }}
-        onBlur={() => void save(true)}
-        placeholder="e.g. 1.5m"
-        aria-label={`Target price for ${name}, per unit`}
-        aria-invalid={problem !== null}
-        aria-describedby={hintId}
-      />
-      <span id={hintId} className={problem ? 'target-hint problem' : 'target-hint'} role="status">
-        {problem ?? 'Enter saves · Esc cancels'}
-      </span>
-    </span>
-  );
-}
-
-// What the input starts with: the target to change, or else this week's lowest price, so
-// "buy at today's price" is one Enter away. Exact, not "13.5k": the short form of 13,499
-// would save as 13,500. Rounded up to whole mesos, since targets are whole and a target
-// just above the lowest still counts it as at target.
-function startingText(targetPrice: number | null, lowest: number | null): string {
-  if (targetPrice !== null) return formatMesos(targetPrice);
-  if (lowest !== null) return formatMesos(Math.max(1, Math.ceil(lowest)));
-  return '';
 }

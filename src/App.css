@@ -623,9 +623,21 @@ input::placeholder {
 
 /* Watched: a bell, no colour of its own (every colour already has a job). Off is an
    outline in muted; on, the bell fills in ink. */
-.watch-button {
+/* The target sits just before Watching, so it reads as part of the watch. */
+.watch-controls {
   flex: none;
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.watch-controls .target-button {
+  margin-right: 0;
+}
+
+.watch-button {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -723,13 +735,9 @@ input::placeholder {
 
 /* The target is its own control, above the row's stretched name button. It reads as text
    until you point at it: then it lifts like a default button. */
-.target-button,
-.watch-target.editing {
+.target-button {
   position: relative;
   z-index: 1;
-}
-
-.target-button {
   padding: 0.2rem 0.45rem;
   margin-right: -0.45rem;
   border-color: transparent;
@@ -738,22 +746,91 @@ input::placeholder {
   font-size: inherit;
 }
 
-.target-button:hover:not(:disabled) {
+.target-button:hover:not(:disabled),
+.target-button:has(+ .target-panel:popover-open) {
   background: var(--panel-hi);
   border-color: var(--line-strong);
 }
 
-.watch-target.editing {
+/* The target's panel: a popover in the top layer, anchored under its button and lined up
+   with its right edge, or above it when there's no room below (the Watchlist's last
+   rows). Raised, since it floats over the page, with the tooltip float. */
+.target-panel {
+  inset: auto;
+  margin: 0.35rem 0 0;
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+  width: 16rem;
+  padding: 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel-hi);
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  text-align: left;
+  white-space: normal;
+  font-size: 0.9rem;
+}
+
+.target-panel-title {
+  margin: 0.15rem 0.5rem 0.3rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.target-presets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A price to pick: the name, the exact price at the right, and a tick on the current
+   target. Reads as a list row until pointed at. */
+.target-preset {
+  width: 100%;
   display: grid;
-  justify-items: end;
-  gap: 0.2rem;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.5rem;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: inherit;
+  text-align: left;
+}
+
+.target-preset:hover:not(:disabled) {
+  background: var(--panel-hover);
+  border-color: transparent;
+}
+
+.target-preset[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.target-preset-check {
+  display: inline-flex;
+}
+
+.target-typed {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.5rem 0.2rem;
+  border-top: 1px solid var(--line-strong);
+}
+
+/* Nothing to pick (an item never seen): the box follows the title with no rule. */
+.target-panel-title + .target-typed {
+  margin-top: 0;
+  border-top: 0;
 }
 
 .target-input {
   width: 100%;
-  padding: 0.25rem 0.5rem;
+  padding: 0.3rem 0.5rem;
   border-radius: 6px;
-  text-align: right;
 }
 
 .target-input:focus-visible {
@@ -768,10 +845,25 @@ input::placeholder {
 .target-hint {
   color: var(--muted);
   font-size: 0.75rem;
-  white-space: nowrap; /* wider than the column: it runs left, under the free space */
 }
 
 .target-hint.problem {
+  color: var(--ink);
+}
+
+.target-clear {
+  margin: 0.2rem 0 0;
+  padding: 0.3rem 0.5rem;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.target-clear:hover:not(:disabled) {
+  background: var(--panel-hover);
+  border-color: transparent;
   color: var(--ink);
 }
 

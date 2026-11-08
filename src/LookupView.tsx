@@ -32,27 +32,27 @@ export function LookupView({ initialItem, onScan }: Props) {
   const [selected, setSelected] = useState<ItemRef | null>(initialItem);
   const [summary, setSummary] = useState<DataSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The ids of watched items. Kept here, not in the card, so the list's marks and the
-  // card's button always agree.
-  const [watchedIds, setWatchedIds] = useState<Set<number>>(new Set());
+  // Watched items by id, with their target price (null: no target). Kept here, not in the
+  // card, so the list's marks and the card's button always agree.
+  const [watched, setWatched] = useState<Map<number, number | null>>(new Map());
   const [watchedOnly, setWatchedOnly] = useState(false);
   const [hideLowData, setHideLowData] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
 
-  const isWatched = (item: ItemRef) => item.itemId !== null && watchedIds.has(item.itemId);
+  const isWatched = (item: ItemRef) => item.itemId !== null && watched.has(item.itemId);
 
-  // Updates go through `prev`: a reply can arrive after another click changed the set.
+  // Updates go through `prev`: a reply can arrive after another click changed the map.
   const toggleWatch = (item: ItemRef) => {
     // A const, unlike item.itemId, stays narrowed to number inside the callbacks below.
     const { itemId } = item;
     if (itemId === null) return; // a cut-off name with no item can't be watched
-    if (watchedIds.has(itemId)) {
+    if (watched.has(itemId)) {
       window.shellApi
         .unwatchItem(itemId)
         // false means it was already gone; either way it isn't watched now.
         .then(() =>
-          setWatchedIds((prev) => {
-            const next = new Set(prev);
+          setWatched((prev) => {
+            const next = new Map(prev);
             next.delete(itemId);
             return next;
           }),
@@ -61,9 +61,16 @@ export function LookupView({ initialItem, onScan }: Props) {
     } else {
       window.shellApi
         .watchItem(itemId)
-        .then(() => setWatchedIds((prev) => new Set(prev).add(itemId)))
+        .then((watch) => setWatched((prev) => new Map(prev).set(itemId, watch.targetPrice)))
         .catch((err) => setError(errorText(err)));
     }
+  };
+
+  // Saves a watched item's target (null clears it). Errors go back to the editor, which
+  // shows them beside the input rather than over the whole list.
+  const setTarget = async (itemId: number, targetPrice: number | null) => {
+    const watch = await window.shellApi.watchItem(itemId, { targetPrice });
+    setWatched((prev) => new Map(prev).set(itemId, watch.targetPrice));
   };
 
   useEffect(() => {
@@ -76,7 +83,7 @@ export function LookupView({ initialItem, onScan }: Props) {
   useEffect(() => {
     window.shellApi
       .listWatchlist()
-      .then((watched) => setWatchedIds(new Set(watched.map((w) => w.itemId))))
+      .then((list) => setWatched(new Map(list.map((w) => [w.itemId, w.targetPrice]))))
       .catch((err) => setError(errorText(err)));
   }, []);
 
@@ -119,7 +126,7 @@ export function LookupView({ initialItem, onScan }: Props) {
   const noDataYet = summary !== null && summary.listings === 0;
   const filtering = watchedOnly || hideLowData;
   // The list holds the most recent items, so some watched ones may not be in it.
-  const watchedElsewhere = watchedIds.size - (items?.filter(isWatched).length ?? 0);
+  const watchedElsewhere = watched.size - (items?.filter(isWatched).length ?? 0);
   const shownItems = items?.filter(
     (item) => (!watchedOnly || isWatched(item)) && !(hideLowData && isLowData(item)),
   );
@@ -270,7 +277,9 @@ export function LookupView({ initialItem, onScan }: Props) {
               key={itemKey(selected)}
               item={selected}
               watched={isWatched(selected)}
+              targetPrice={selected.itemId !== null ? (watched.get(selected.itemId) ?? null) : null}
               onToggleWatch={() => toggleWatch(selected)}
+              onSetTarget={setTarget}
               onOpenItem={setSelected}
             />
           ) : null}
