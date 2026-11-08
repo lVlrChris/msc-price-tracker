@@ -35,12 +35,16 @@ type OpenOptions = {
 };
 
 // Shows the panel above the game but leaves the keyboard with the game. showInactive shows
-// (or un-minimises) a window without activating it; on its own, Windows may leave it
-// behind the window in front, so moveTop lifts it, also without activating it.
+// (or un-minimises) a window without activating it, but leaves it where it was in the
+// window order, often behind the game. moveTop can't fix that: from an app that isn't in
+// front, Windows reports success and leaves the window where it is (seen on the real game,
+// 2026-11-07). Making it always-on-top lifts it above everything, and switching that off
+// again leaves it at the top of the normal windows: above the game, still not active.
 export function raiseScanPanel(): void {
   if (!panel) return;
   panel.showInactive();
-  panel.moveTop();
+  panel.setAlwaysOnTop(true);
+  panel.setAlwaysOnTop(false);
 }
 
 export function openScanPanel({
