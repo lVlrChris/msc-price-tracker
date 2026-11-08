@@ -121,6 +121,20 @@ calibration through the overlay.
 - [watchlist-plan.md](watchlist-plan.md): items you're looking for, marked while scanning.
 - [map-plan.md](map-plan.md): the map each shop is in, read from the minimap.
 
+## Backlog
+
+Not ordered, not planned yet.
+
+- **NPC sell price per item** (added 2026-11-08): what an NPC shop pays for one of the item. Two
+  uses:
+  - **Below NPC price:** a scanned listing whose price each is under the NPC price is free money
+    (buy it, sell it to an NPC), so mark it while scanning, like the watchlist's marks.
+  - **Never sell below it:** the Inventory tab's suggested price (1% under the cheapest asking
+    price) stops at the NPC price, and the row says so, since an NPC would pay more.
+  - Source to check: maplestory.io's item details (`/api/MCW/1/item/{id}`) seem to carry it as
+    `metaInfo.price`; if so, import it into `items` alongside the names. Compare per unit, so
+    stacks and bundles are fair.
+
 ## Open questions
 
 - Sold-out rows: tag per listing, or their own "sold at" headline figure (start with tags).
