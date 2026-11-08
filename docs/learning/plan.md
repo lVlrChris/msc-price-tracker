@@ -66,19 +66,19 @@ R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
 
 Advanced topics only, since the basics are already comfortable.
 
-| ID  | Topic                                        | Status      | Needs  | In your code                                        | Lesson                |
-| --- | -------------------------------------------- | ----------- | ------ | --------------------------------------------------- | --------------------- |
-| T1  | Narrowing                                    | done        |        | `src/LookupView.tsx`                                | Chat, 2026-11-01      |
-| T2  | Type guards: `value is X`                    | done        | T1     | `electron/captures.ts`                              | Chat, Lesson 9        |
-| T3  | Overriding TypeScript, and keeping it narrow | done        |        | `src/template-match.ts`                             | Chat, Lessons 5 and 7 |
-| T4  | Generics                                     | queued      |        | `electron/listings.ts` (`pickNewRows`)              |                       |
-| T5  | Discriminated unions                         | queued      | T1     | `src/headline.ts`                                   |                       |
-| T6  | Utility types: Pick, Partial, Omit, Record   | not started | T4     | `electron/listings.ts`, `electron/window-bounds.ts` |                       |
-| T7  | `as const` and literal types                 | not started |        | `src/PriceChart.tsx`, `electron/main.ts`            |                       |
-| T8  | `satisfies`                                  | not started | T7     | `electron/main.ts`                                  |                       |
-| T9  | Types from values: typeof, keyof, Parameters | not started | T4     | `electron/main.ts` (`handleDb`), `src/opencv.ts`    |                       |
-| T10 | Typing React: events, refs, children         | not started | T4, R3 | `src/RegionSelector.tsx`                            |                       |
-| T11 | Declaration files and global types           | not started |        | `src/shell-api.d.ts`, `shared/types.d.ts`           |                       |
+| ID  | Topic                                        | Status      | Needs  | In your code                                        | Lesson                               |
+| --- | -------------------------------------------- | ----------- | ------ | --------------------------------------------------- | ------------------------------------ |
+| T1  | Narrowing                                    | done        |        | `src/LookupView.tsx`                                | Chat, 2026-11-01                     |
+| T2  | Type guards: `value is X`                    | done        | T1     | `electron/captures.ts`                              | Chat, Lesson 9                       |
+| T3  | Overriding TypeScript, and keeping it narrow | done        |        | `src/template-match.ts`                             | Chat, Lessons 5 and 7                |
+| T4  | Generics                                     | queued      |        | `electron/listings.ts` (`pickNewRows`)              |                                      |
+| T5  | Discriminated unions                         | done        | T1     | `electron/icon-matching.ts`, `src/headline.ts`      | [Lesson](t5-discriminated-unions.md) |
+| T6  | Utility types: Pick, Partial, Omit, Record   | not started | T4     | `electron/listings.ts`, `electron/window-bounds.ts` |                                      |
+| T7  | `as const` and literal types                 | not started |        | `src/PriceChart.tsx`, `electron/main.ts`            |                                      |
+| T8  | `satisfies`                                  | not started | T7     | `electron/main.ts`                                  |                                      |
+| T9  | Types from values: typeof, keyof, Parameters | not started | T4     | `electron/main.ts` (`handleDb`), `src/opencv.ts`    |                                      |
+| T10 | Typing React: events, refs, children         | not started | T4, R3 | `src/RegionSelector.tsx`                            |                                      |
+| T11 | Declaration files and global types           | not started |        | `src/shell-api.d.ts`, `shared/types.d.ts`           |                                      |
 
 ## Testing with Vitest
 

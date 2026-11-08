@@ -151,9 +151,16 @@ export async function readMapLines(image: NativeImage): Promise<MapLines> {
   return { street, name, check };
 }
 
+// The items each row's icon could be, by slot, or null when icons can't be read right now.
+export type RowIconReader = (slots: number[]) => Promise<Map<number, number[]> | null>;
+
 // `frame` is usually just the shop, cropped by the scan; `origin` is where the button
-// image sits in it.
-export async function readShop(frame: NativeImage, origin: Point): Promise<ShopReading> {
+// image sits in it. Without `readIcons` every row's iconIds is empty.
+export async function readShop(
+  frame: NativeImage,
+  origin: Point,
+  readIcons?: RowIconReader,
+): Promise<ShopReading> {
   const { width, height } = frame.getSize();
 
   const left = origin.x + Math.min(ROWS.textX, TITLE.x, SELLER.x);
@@ -194,9 +201,17 @@ export async function readShop(frame: NativeImage, origin: Point): Promise<ShopR
     price: ocr(cropAt(frame, origin, priceLine(slot))),
   }));
 
+  // On the icon worker's thread, at the same time as OCR. Icons only help: a failure leaves
+  // every row to its name, as before, and never stops the shop being read.
+  const iconsJob = (readIcons?.(visibleSlots) ?? Promise.resolve(null)).catch((err: unknown) => {
+    console.error('Reading shop icons failed:', err);
+    return null;
+  });
+
   const [title, seller, tooltipRead] = await Promise.all([titleJob, sellerJob, tooltipJob]);
   const tooltipName = tooltipRead ? cleanTooltipTitle(tooltipRead.text) : '';
 
+  const icons = await iconsJob;
   const rows: ShopRow[] = [];
   for (const { slot, name: nameJob, price: priceJob } of slotJobs) {
     const [name, priceLineText] = await Promise.all([nameJob, priceJob]);
@@ -215,6 +230,8 @@ export async function readShop(frame: NativeImage, origin: Point): Promise<ShopR
       rawPrice: priceLineText.text,
       confidence: Math.round(Math.min(name.confidence, priceLineText.confidence)),
       priceConfidence: Math.round(priceLineText.confidence),
+      iconIds: icons?.get(slot) ?? [],
+      byIcon: null, // needs the item list: main.ts adds it (item-matching.ts withIconVerdicts)
     });
   }
 

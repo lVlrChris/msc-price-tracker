@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
-import type { ResolvedName } from '../shared/types.js';
+import type { ResolvedName, ShopRow } from '../shared/types.js';
 import type { ItemOf, Listing } from './listings.js';
 import {
   buildCatalog,
@@ -11,6 +11,8 @@ import {
   type NameMatch,
 } from './name-matching.js';
 import { withoutEnhancement } from './parsing.js';
+import { hasIcon } from './icon-presence.js';
+import { identifyRow, type RowVerdict } from './row-identity.js';
 import { itemNameMatches, items, priceRecords, shopSnapshots } from './schema.js';
 
 // The item list, loaded once: 7,000+ names are matched against on every save.
@@ -54,6 +56,31 @@ export async function getItemOf(): Promise<ItemOf> {
   const current = await getCatalog();
   if (!current) return () => null; // not imported yet: names go by their text
   return (name) => matchOnce(name, false, current)?.itemId ?? null;
+}
+
+// What a new row's icon adds to its name, for saving it (row-identity.ts). Nothing while the
+// item list isn't imported.
+export async function getRowIdentifier(): Promise<
+  (row: Pick<ShopRow, 'name' | 'truncated' | 'iconIds'>) => RowVerdict
+> {
+  const current = await getCatalog();
+  if (!current) return () => ({ kind: 'name' });
+  return (row) => identifyRow(row, current, hasIcon);
+}
+
+// The rows with what each one's icon settled, for the scan panel to show the item as soon as
+// the shop is read. Unchanged while the item list isn't imported.
+export async function withIconVerdicts(rows: ShopRow[]): Promise<ShopRow[]> {
+  const current = await getCatalog();
+  if (!current) return rows;
+  return rows.map((row): ShopRow => {
+    const verdict = identifyRow(row, current, hasIcon);
+    if (verdict.kind === 'name') return { ...row, byIcon: null };
+    if (verdict.kind === 'disputed') return { ...row, byIcon: verdict };
+    // identifyRow gives the id the name's entry prefers, so that's its first item.
+    const { name } = current.byId.get(verdict.itemId)!.items[0];
+    return { ...row, byIcon: { kind: 'icon', itemId: verdict.itemId, name } };
+  });
 }
 
 // The items a name with no match could be. Empty while the item list isn't imported.
@@ -100,8 +127,9 @@ export async function matchNewNames(): Promise<number> {
 
 // A hover tooltip showed this listing's full name: store its item on the listing's
 // records in this visit (usually saved by an earlier capture, before you hovered).
-// Records that already have an item keep it. Returns the item, or null when the title
-// matches no item.
+// Records that already have an item from a tooltip keep it; one from the icon, or a
+// dispute, gives way, because a tooltip names the item outright. Returns the item, or
+// null when the title matches no item.
 export async function identifyListing(
   visitId: number,
   listing: Listing,
@@ -120,11 +148,11 @@ export async function identifyListing(
   // The same listing as listingKey() means: an unreadable price compares by its raw text.
   await db
     .update(priceRecords)
-    .set({ itemId: match.itemId })
+    .set({ itemId: match.itemId, itemSource: 'tooltip' })
     .where(
       and(
         inArray(priceRecords.snapshotId, visitSnapshots),
-        isNull(priceRecords.itemId),
+        or(isNull(priceRecords.itemSource), ne(priceRecords.itemSource, 'tooltip')),
         eq(priceRecords.itemNameRaw, listing.name),
         listing.bundle === null
           ? isNull(priceRecords.bundleSize)

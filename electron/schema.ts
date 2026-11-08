@@ -88,10 +88,15 @@ export const priceRecords = pgTable(
     rawPriceText: text('raw_price_text').notNull(),
     ocrConfidence: smallint('ocr_confidence').notNull(),
     soldOut: boolean('sold_out').default(false).notNull(),
-    // The item, when a hover tooltip showed this listing's full name. Beats the name's
-    // match in item_name_matches: a truncated name can fit several items, a tooltip
-    // can't. A function, because items is defined further down.
+    // The listing's own item, from its hover tooltip or its icon (item_source says which).
+    // Beats the name's match in item_name_matches: a truncated name can fit several items,
+    // a tooltip can't. A function, because items is defined further down.
     itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
+    // Where item_id came from. 'tooltip': its hover tooltip. 'icon': the row's icon narrowed a
+    // name that fit several items to one (row-identity.ts). 'disputed': the icon rules out the
+    // item the name matched, so the listing has no item at all, not even the name's, until a
+    // tooltip settles it. Null: no item of its own, so the name's match applies.
+    itemSource: text('item_source', { enum: ['tooltip', 'icon', 'disputed'] }),
     // 'manual' once you corrected the price or bundle by hand. What OCR read stays in
     // raw_price_text, so a correction is always told apart from the reading.
     priceSource: text('price_source', { enum: ['ocr', 'manual'] })

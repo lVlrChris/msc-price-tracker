@@ -1,0 +1,567 @@
+{
+ "clean-jjjj": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Dark Moon Shoes"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Red Jack Boots"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Dark Guiltian"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "White Casual Suit"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Buddy Overall Jeans (Blue)"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Crusader T-Shirt"
+  }
+ ],
+ "sold-out-and-empty-slot": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Earring DEX Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Squishy Shoes"
+  },
+  {
+   "slot": 2,
+   "kind": "unknown"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Slime Bubble"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Cherub's Bow"
+  }
+ ],
+ "clean-calbin": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Claw Attack Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "unknown"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Return Scroll to Sleepywood"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Red Bandana"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Red Hwarang Shirt"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Purple Jewelry Boots"
+  }
+ ],
+ "clean-shifted-1px": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "shared",
+   "includes": "Overall Armor DEX Scroll: Greater",
+   "size": 53
+  },
+  {
+   "slot": 2,
+   "kind": "shared",
+   "includes": "Gloves Accuracy Scroll: Greater",
+   "size": 53
+  },
+  {
+   "slot": 3,
+   "kind": "shared",
+   "includes": "One-Handed Sword Attack Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Metal Wand"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Jr. Necki Skin"
+  }
+ ],
+ "tooltip-bottom-row": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "shared",
+   "includes": "Overall Armor DEX Scroll: Greater",
+   "size": 53
+  },
+  {
+   "slot": 2,
+   "kind": "shared",
+   "includes": "Gloves Accuracy Scroll: Greater",
+   "size": 53
+  },
+  {
+   "slot": 3,
+   "kind": "shared",
+   "includes": "One-Handed Sword Attack Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Metal Wand"
+  }
+ ],
+ "tooltip-rows-3-6": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "shared",
+   "includes": "Overall Armor DEX Scroll: Greater",
+   "size": 53
+  }
+ ],
+ "tooltip-rows-2-5": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Jr. Necki Skin"
+  }
+ ],
+ "cursor-touches-row-6": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "shared",
+   "includes": "Overall Armor DEX Scroll: Greater",
+   "size": 53
+  },
+  {
+   "slot": 2,
+   "kind": "shared",
+   "includes": "Gloves Accuracy Scroll: Greater",
+   "size": 53
+  },
+  {
+   "slot": 3,
+   "kind": "shared",
+   "includes": "One-Handed Sword Attack Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Metal Wand"
+  }
+ ],
+ "selected-row-4": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Claw Attack Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "unknown"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Return Scroll to Sleepywood"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Red Bandana"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Red Hwarang Shirt"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Purple Jewelry Boots"
+  }
+ ],
+ "selected-row-with-tooltip": [
+  {
+   "slot": 0,
+   "kind": "shared",
+   "includes": "Claw Attack Scroll: Intermediate",
+   "size": 52
+  },
+  {
+   "slot": 1,
+   "kind": "unknown"
+  }
+ ],
+ "title-covered-meeker": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Slime Slippers"
+  },
+  {
+   "slot": 1,
+   "kind": "shared",
+   "includes": "Ink-and-Wash Thought Bubble Ring",
+   "size": 2
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Angel Halo"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Michael Wings"
+  },
+  {
+   "slot": 4,
+   "kind": "unknown"
+  },
+  {
+   "slot": 5,
+   "kind": "unknown"
+  }
+ ],
+ "title-covered-bageltoast": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Blue Axe"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Titan"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Black Jangoon Skirt"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Red Viper"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Red Viper"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Slime T-Shirt"
+  }
+ ],
+ "seller-xspring": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Blue Bandana"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Red Bandana"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Green Ghetto Beanie"
+  },
+  {
+   "slot": 3,
+   "kind": "unknown"
+  },
+  {
+   "slot": 4,
+   "kind": "unknown"
+  },
+  {
+   "slot": 5,
+   "kind": "shared",
+   "includes": "One-Handed Sword Attack Scroll: Intermediate",
+   "size": 52
+  }
+ ],
+ "seller-niri": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Halloween Mystery Fashion Crate"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Halloween Mystery Fashion Crate"
+  },
+  {
+   "slot": 2,
+   "kind": "unknown"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Founder's Mystery Fashion Crate"
+  },
+  {
+   "slot": 4,
+   "kind": "unknown"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Orange Baseball Jacket"
+  }
+ ],
+ "seller-souless": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Founder's Mystery Fashion Crate"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Sabretooth"
+  },
+  {
+   "slot": 2,
+   "kind": "unknown"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Garnet Ore"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Aquamarine Ore"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Emerald Ore"
+  }
+ ],
+ "seller-youknow69": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Fireman's Axe"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Brown Matty"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Iron Ore"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Iron Ore"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Bronze Ore"
+  },
+  {
+   "slot": 5,
+   "kind": "unknown"
+  }
+ ],
+ "enhanced-item-before-hover": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Cat's Eye"
+  },
+  {
+   "slot": 1,
+   "kind": "unknown"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Niam"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Niam"
+  },
+  {
+   "slot": 4,
+   "kind": "unknown"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Emerald Fitted Mail"
+  }
+ ],
+ "tooltip-sailor-hat": [
+  {
+   "slot": 0,
+   "kind": "unknown"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Black Enamel Shoes"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Sailor Hat"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Octopus Leg"
+  },
+  {
+   "slot": 4,
+   "kind": "item",
+   "name": "Brown Winter Hat"
+  },
+  {
+   "slot": 5,
+   "kind": "item",
+   "name": "Yellow Square"
+  }
+ ],
+ "tooltip-edge-over-sold-rows": [
+  {
+   "slot": 0,
+   "kind": "unknown"
+  },
+  {
+   "slot": 1,
+   "kind": "unknown"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Reggae Hat"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Yellow Rainbow Sneaks"
+  },
+  {
+   "slot": 4,
+   "kind": "unknown"
+  },
+  {
+   "slot": 5,
+   "kind": "unknown"
+  }
+ ],
+ "cursor-sprite-over-sold-row": [
+  {
+   "slot": 0,
+   "kind": "item",
+   "name": "Dragon Skin"
+  },
+  {
+   "slot": 1,
+   "kind": "item",
+   "name": "Dragon Skin"
+  },
+  {
+   "slot": 2,
+   "kind": "item",
+   "name": "Dragon Skin"
+  },
+  {
+   "slot": 3,
+   "kind": "item",
+   "name": "Dragon Skin"
+  },
+  {
+   "slot": 4,
+   "kind": "unknown"
+  },
+  {
+   "slot": 5,
+   "kind": "unknown"
+  }
+ ]
+}

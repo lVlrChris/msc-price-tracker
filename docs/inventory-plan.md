@@ -77,7 +77,7 @@ The item has to be recognised from its icon alone.
    pixels change. Slots you never hover stay "one of several".
 
 A bonus: the same matcher can recognise the icon on a **shop row**. That settles many truncated
-names without a tooltip.
+names without a tooltip. Built: see [Shop rows by icon](#shop-rows-by-icon-2026-11-08).
 
 ## Exactness test, 2026-11-03
 
@@ -140,6 +140,79 @@ brightness plus block colour decides. The second pass leaves out the top left co
   Equip. Those can only ever read as unknown.
 - **The window's title bar finds it,** even after dragging: it matched near exactly at every
   position.
+
+## Shop rows by icon, 2026-11-08
+
+Each shop row's icon is matched too, and the icon and the name narrow each other down
+(`electron/row-identity.ts`). Neither decides alone.
+
+- **Where:** the matcher's 31 × 20 window starts at (-133, 99) from the shop's origin, 40 px
+  further per row (`ICON` in `electron/shop-layout.ts`). The cell is 34 × 34 inside, wider than a
+  slot. Fitted on the 105 fixture rows: 1 px either way gives the same answers.
+- **On the fixtures, against every icon:** every row named by its icon alone was the right item,
+  including two the fixture's OCR misreads (Sahretooth, Aguamarine). Scrolls come back as their
+  strength's group of 52 or 53. Sold-out rows always come back unknown, because the greyed icon
+  fits nothing, so they go by their name as before.
+- **The rules:**
+  - The icon said nothing: the name's match stands.
+  - The name matched an item the icon could be (compared by name, since a few names exist under
+    several ids): the name's match stands.
+  - The name matched an item the icon rules out: **disputed**. No item at all, not even the name's,
+    until a hover tooltip settles it. Except when the matcher has no icon for that item: then the
+    icon can only have matched a look-alike, so the name stands. Seen live with Evil Skull, a cash
+    item maplestory.io has no icon for (`electron/icon-presence.ts` knows which have one).
+  - The name matched nothing: it's matched again, with the same rules, against only the icon's
+    items. One answer: that item.
+- **Close calls count.** For shop rows the icon's answer is every icon within 2× of the best score,
+  not only the best: in the first live scan, Emerald Staff lost to Sapphire Staff (the same shape,
+  another colour) and its exact name was disputed. The name picks among close calls.
+- **What it settles:** names cut off before a scroll's strength (`Overall Armor DEX Scroll...` is
+  Lesser, Intermediate, Greater or Chaos by name). On the fixtures, 8 of 105 rows, all scrolls; the
+  rest already matched by name. In the first live scan, 23 listings, all scrolls, several with OCR
+  misreads too (`Bottormwear DEF Scroll...`, `Crosshow Attack Scroll: |...`).
+- **Stored as** `price_records.item_id` with `item_source` `'icon'`, or `item_source`
+  `'disputed'` with no item. A tooltip replaces either. Tooltip items from before are marked
+  `'tooltip'` by migration 0015.
+- **Rows read while the icons load** (a few seconds after the app starts, or after new icons
+  arrive) go by their name alone, so a shop shows as soon as OCR has read it.
+- **The scan panel shows it** as soon as the shop is read: main adds each row's verdict
+  (`ShopRow.byIcon`), and the panel takes the tooltip's item, then the icon's, then the name's. A
+  settled row shows the full name with "Full name from its icon"; a disputed one is unsure, with
+  "Icon is another item: hover it in the game". Price verdicts and the watchlist use the same item.
+- **Not yet:** a row first saved without its icon (while icons loaded, or a sold-out row) isn't
+  looked at again later.
+
+### To explore: should this run in the background?
+
+Asked for 2026-11-08: icons shouldn't slow the scan down.
+
+`readShop` waits for the icons before it returns, and the scan doesn't look at the game while a read
+runs. Matching runs on the icon worker's thread, at the same time as OCR, but it's the slower of
+the two for new rows:
+
+| One shop, all rows new         | Time                                                                |
+| ------------------------------ | ------------------------------------------------------------------- |
+| OCR                            | about 0.3 s (`npm run test:ocr`: 28 shops in 8 s, warm-up included) |
+| Icons, against all 6,586 icons | about 280 ms a row on one thread, so about 1.7 s for 6 rows         |
+
+A row already seen costs nothing (cached by its pixels), and scrolling usually brings one or two
+new rows, so it's about 0.3 to 0.6 s per scroll step. That's still slower than the ~60 ms a look took
+before, and rows that scroll past during that time aren't seen.
+
+Options to measure before choosing:
+
+1. **Save first, settle the item afterwards.** Save the rows by name, then match the icons in the
+   background and update the saved records' `item_id` and `item_source`. The scan never waits. The
+   cost is tying the icon result back to the right records, and the scan panel learns the item a
+   moment later.
+2. **Fewer candidates per row.** When the name already narrows things down (a cut-off name's
+   prefix), score only those items' icons, plus their look-alikes by brightness. Much faster, but
+   a dispute needs the whole set to see that another item fits better.
+3. **A faster matcher.** Most of the time is the brightness pass over 6,586 icons × 16 positions.
+   Shop icons sit in a fixed place, so fewer positions may do. A cheaper first pass could also
+   drop most icons early.
+4. **More threads.** Split the candidates over two or three workers. The OCR workers already use
+   most of the free cores, and the game needs one.
 
 ## Tooltips on the inventory, 2026-11-04
 

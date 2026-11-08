@@ -111,7 +111,16 @@ export type ShopRow = {
   rawPrice: string; // exactly what OCR read, kept for checking mistakes
   confidence: number; // OCR's own 0-100 score, the lower of the two lines
   priceConfidence: number; // the price line's score alone
+  // The items the row's icon could be: one, or several sharing that art. Empty when the icon
+  // says nothing: sold out (greyed), covered, an item without an icon, or icons still loading.
+  iconIds: number[];
+  // What the icon settled when the row was read, for the scan panel (electron/row-identity.ts):
+  // the item, or that it rules out the name's match. Null: the name decides, as without icons.
+  // The save works this out again from iconIds rather than trust it.
+  byIcon: IconVerdict | null;
 };
+
+export type IconVerdict = { kind: 'icon'; itemId: number; name: string } | { kind: 'disputed' };
 
 export type ShopReading = {
   title: string;
@@ -196,9 +205,10 @@ export type ItemListing = {
   priceSource: 'ocr' | 'manual'; // 'manual': you corrected price or bundle; rawPrice is still OCR's
   excluded: boolean; // you left it out of the prices
   nameRaw: string; // exactly what OCR read as the name
-  // How that name became this item: its hover tooltip, or the name's match. Null for a
-  // raw name with no item.
-  nameSource: 'tooltip' | 'exact' | 'prefix' | 'fuzzy' | 'manual' | null;
+  // How that name became this item: its hover tooltip, its icon, or the name's match.
+  // 'disputed': its icon rules out the name's match, so it has no item. Null for a raw name
+  // with no item.
+  nameSource: 'tooltip' | 'icon' | 'disputed' | 'exact' | 'prefix' | 'fuzzy' | 'manual' | null;
   seenAt: Date;
   seller: string;
   shopTitle: string;

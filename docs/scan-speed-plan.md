@@ -40,6 +40,11 @@ Not needed for now: the pipeline (step 5), Web Workers (step 6) and a "reading b
 indicator (step 7). Reading no longer holds the scan up. Measure again if the inventory
 or minimap detection makes a look much slower.
 
+**2026-11-08: shop-row icons slow reading down again.** Matching a new row's icon takes about
+280 ms, and `readShop` waits for it. Whether it should move to the background is an open
+question, with the numbers and options in
+[inventory-plan.md](inventory-plan.md#to-explore-should-this-run-in-the-background).
+
 The rest of this file is the plan as written before building.
 
 ## The goal

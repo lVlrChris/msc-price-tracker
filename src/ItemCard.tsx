@@ -432,6 +432,8 @@ function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
 // How the scanned name became this item, in words.
 const NAME_SOURCES: Record<NonNullable<ItemListing['nameSource']>, string> = {
   tooltip: 'from the hover tooltip',
+  icon: 'a cut-off or misread name, settled by its icon',
+  disputed: 'its icon is a different item, so it waits for a hover',
   exact: 'matched exactly',
   prefix: 'a cut-off name, completed from the item list',
   fuzzy: 'a misread name, corrected',

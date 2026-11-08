@@ -123,10 +123,13 @@ type Names = {
 };
 
 // The item a row is a listing of, as Lookup groups them: the item its tooltip showed,
-// else its name's match, else its raw name.
+// else the item its icon settled, else its name's match, else its raw name. An icon that
+// rules out the name's match leaves the raw name, as Lookup does.
 function rowItem(row: ShopRow, names: Names): ItemRef {
   const tooltip = names.hovered[listingKey(row)];
   if (tooltip?.itemId != null) return { itemId: tooltip.itemId, name: tooltip.title };
+  if (row.byIcon?.kind === 'icon') return { itemId: row.byIcon.itemId, name: row.byIcon.name };
+  if (row.byIcon?.kind === 'disputed') return { itemId: null, name: row.name };
   const match = names.matched[row.name];
   if (match) return { itemId: match.itemId, name: match.itemName };
   return { itemId: null, name: row.name };
@@ -946,6 +949,12 @@ function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
 function shownName(row: ShopRow, names: Names): { name: string; note: string | null } {
   const tooltip = names.hovered[listingKey(row)]?.title;
   if (tooltip) return { name: tooltip, note: row.truncated ? 'Full name from the tooltip' : null };
+  // A disputed row shows as unsure instead (rowIsUnsure: it has no item).
+  if (row.byIcon?.kind === 'icon') {
+    const note = row.truncated ? 'Full name from its icon' : `OCR read “${row.name}”`;
+    return { name: row.byIcon.name, note };
+  }
+  if (row.byIcon?.kind === 'disputed') return { name: row.name, note: null };
   const match = names.matched[row.name];
   if (!match || match.itemName === row.name) return { name: row.name, note: null };
   // A cut-off name completed from the item list needs no note: only one item fits it.

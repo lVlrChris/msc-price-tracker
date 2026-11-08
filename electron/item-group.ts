@@ -5,11 +5,11 @@ import { itemNameMatches, priceRecords } from './schema.js';
 // Which listings belong to an item, the way Lookup groups them, for Drizzle queries that
 // join price_records with a left join on item_name_matches.
 
-// A listing's item: the one its tooltip showed first, else its name's match. Null when
-// neither exists, e.g. a cut-off name that fits several items and wasn't hovered yet.
-export const listingItemId = sql<
-  number | null
->`coalesce(${priceRecords.itemId}, ${itemNameMatches.itemId})`;
+// A listing's item: its own (from its tooltip or its icon) first, else its name's match.
+// Null when neither exists, e.g. a cut-off name that fits several items and wasn't hovered
+// yet, or when its icon disputes the name's match. The same rule as ITEM_ID in lookup.ts.
+export const listingItemId = sql<number | null>`(case when ${priceRecords.itemSource} = 'disputed'
+  then null else coalesce(${priceRecords.itemId}, ${itemNameMatches.itemId}) end)`;
 
 // The raw name, only for listings without an item: those group by it.
 export const listingRawName = sql<

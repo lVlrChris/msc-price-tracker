@@ -12,6 +12,8 @@ const row = (slot: number, name: string, price: number | null = 1000): ShopRow =
   rawPrice: price === null ? '1,0?0' : String(price),
   confidence: 90,
   priceConfidence: 90,
+  iconIds: [],
+  byIcon: null,
 });
 
 const reading = (rows: ShopRow[], coveredSlots: number[] = [], seller = 'Bob'): ShopReading => ({

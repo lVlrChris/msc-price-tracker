@@ -154,6 +154,24 @@ describe('matchSlot', () => {
     });
   });
 
+  it('keeps close calls as candidates when asked, and only the best one otherwise', () => {
+    const recolours = buildCandidates([
+      { item: item(1, 'Ruby Staff'), image: plainImage(40, 40, [206, 0, 0, 255]) },
+      { item: item(2, 'Garnet Staff'), image: plainImage(40, 40, [196, 0, 0, 255]) },
+      { item: item(3, 'Green Staff'), image: plainImage(40, 40, [0, 102, 0, 255]) },
+    ]);
+    const slot = plainImage(40, 40, [200, 0, 0, 255]);
+    expect(matchSlot(slot, 0, 0, recolours)).toMatchObject({
+      kind: 'item',
+      item: { name: 'Garnet Staff' },
+    });
+    const close = matchSlot(slot, 0, 0, recolours, 2);
+    expect(close.kind === 'shared' && close.items.map((i) => i.name)).toEqual([
+      'Garnet Staff',
+      'Ruby Staff',
+    ]);
+  });
+
   it('answers unknown with no candidates at all', () => {
     expect(matchSlot(plainImage(40, 40, [255, 0, 255, 255]), 0, 0, [])).toEqual({
       kind: 'unknown',

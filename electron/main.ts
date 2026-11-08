@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { checkDbHealth, whenMigrated } from './db.js';
 import { importItemsIfEmpty } from './item-import.js';
-import { getCandidatesOf, identifyListing, matchNewNames, resolveNames } from './item-matching.js';
+import {
+  getCandidatesOf,
+  identifyListing,
+  matchNewNames,
+  resolveNames,
+  withIconVerdicts,
+} from './item-matching.js';
 import {
   getInventoryOverview,
   isShopListEntry,
@@ -18,6 +24,8 @@ import { listWindows } from './capture.js';
 import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
 import { mapFromLines } from './map-matching.js';
 import { readMapLines, readShop } from './ocr.js';
+import { forgetIconList, useIconCache } from './icon-presence.js';
+import { iconStrip } from './shop-icons.js';
 import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
 import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
 import type { SavedShop } from '../shared/types.js';
@@ -216,6 +224,7 @@ void app.whenReady().then(() => {
   // Icons are cached in the app's own data folder (%APPDATA%/ms-price-tracker/item-icons).
   const iconCache = path.join(app.getPath('userData'), 'item-icons');
   const icons = createIconStore(iconCache);
+  useIconCache(iconCache);
   protocol.handle(ICON_SCHEME, async (request) => {
     const id = iconIdFromUrl(request.url);
     const icon = id === null ? null : await icons.getIcon(id).catch(() => null);
@@ -308,7 +317,10 @@ void app.whenReady().then(() => {
     return listWindows(own);
   });
 
-  ipcMain.handle('ocr:read-shop', (_event, shopImage: unknown, origin: unknown) => {
+  // One icon worker serves the inventory, storage and shop rows.
+  const { readGrid, readShopIcons, reloadIcons } = createInventoryReader(iconCache);
+
+  ipcMain.handle('ocr:read-shop', async (_event, shopImage: unknown, origin: unknown) => {
     if (!isRgbaImage(shopImage)) throw new Error('shopImage must be RGBA pixels with their size');
     if (
       typeof origin !== 'object' ||
@@ -320,7 +332,20 @@ void app.whenReady().then(() => {
     ) {
       throw new Error('origin must be { x, y } integers');
     }
-    return readShop(toNativeImage(shopImage), { x: origin.x as number, y: origin.y as number });
+    const at = { x: origin.x as number, y: origin.y as number };
+    const strip = iconStrip(shopImage, at);
+    const reading = await readShop(
+      toNativeImage(shopImage),
+      at,
+      strip ? (slots) => readShopIcons(strip, slots) : undefined,
+    );
+    // Extra, like the icons themselves: without the database the rows go by their names.
+    try {
+      return { ...reading, rows: await withIconVerdicts(reading.rows) };
+    } catch (err) {
+      console.error('Settling shop rows by their icons failed:', err);
+      return reading;
+    }
   });
 
   handleDb('ocr:read-map', async (_event, nameImage: unknown) => {
@@ -329,7 +354,6 @@ void app.whenReady().then(() => {
     return mapFromLines(lines, await getMapCatalog());
   });
 
-  const { readGrid, reloadIcons } = createInventoryReader(iconCache);
   // A fresh install has no icons, and reading slots needs them all. Fetched in the background.
   void whenMigrated()
     .then(iconItemIds)
@@ -338,6 +362,7 @@ void app.whenReady().then(() => {
       if (fetched === 0) return;
       console.log(`Fetched ${fetched} item icons`);
       reloadIcons();
+      forgetIconList();
     })
     .catch((err: unknown) => console.error('Fetching item icons failed:', err));
   handleDb('inventory:read', (_event, read: unknown) => {

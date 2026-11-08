@@ -15,15 +15,17 @@ export function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-// Every listing with its item: the one a tooltip identified (price_records.item_id)
+// Every listing with its item: its own (price_records.item_id, from a tooltip or its icon)
 // first, else its name's match. Null when neither exists, e.g. a cut-off name that fits
-// several items and wasn't hovered yet.
+// several items and wasn't hovered yet, or when its icon disputes the name's match.
+// The same rule as listingItemId in item-group.ts.
 const LISTINGS = `
   FROM price_records p
   JOIN shop_snapshots s ON s.id = p.snapshot_id
   JOIN shop_visits v ON v.id = s.visit_id
   LEFT JOIN item_name_matches m ON m.name_raw = p.item_name_raw`;
-const ITEM_ID = 'coalesce(p.item_id, m.item_id)';
+const ITEM_ID = `(CASE WHEN p.item_source = 'disputed' THEN NULL
+  ELSE coalesce(p.item_id, m.item_id) END)`;
 
 // What one of a listing costs: 100 Elixirs for 500,000 is 5,000 each. float8, so a price
 // that doesn't divide evenly keeps its fraction until it's shown.

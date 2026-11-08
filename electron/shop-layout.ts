@@ -18,6 +18,12 @@ export const ROWS = {
   count: 6, // visible rows; you scroll for more
 };
 
+// Where the icon matcher's window starts in a row's icon cell (icon-matching.ts matchSlot).
+// The cell's inside is 34 by 34 px from (-134, 98); an inventory slot's is 31 wide, so the
+// window sits 1 px in. Fitted on the shop fixtures: 1 px either way gives the same answers.
+// The next row's is ROWS.pitch below.
+export const ICON = { x: -133, y: 99 };
+
 export const TITLE: Region = { x: -124, y: -52, width: 480, height: 16 };
 // Inside the seller's name label, clear of its light border.
 export const SELLER: Region = { x: -125, y: 76, width: 81, height: 13 };

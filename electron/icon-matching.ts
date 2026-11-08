@@ -13,6 +13,8 @@ export const SLOT = { pitchX: 36, pitchY: 34 }; // from one slot to the next, in
 
 const WIDTH = 31; // the slot's inside
 const ROWS = 20; // only the rows above the quantity digits are compared
+// What matchSlot reads, from the corner it's given: nothing outside this changes its answer.
+export const MATCHED_AREA = { width: WIDTH, height: ROWS };
 const ICON_BOTTOM = 31; // most icons end this far below the slot's top...
 const BOTTOM_OFFSETS = [-2, -1, 0, 1]; // ...and a few sit a little off
 const CENTRE_OFFSETS = [-1, 0, 1, 2];
@@ -29,8 +31,8 @@ const CORNER = 12;
 
 export type IconItem = { id: number; name: string; category: string };
 
-// `shared`: several differently named items have exactly this icon, so the slot alone can't
-// say which one it is. `unknown`: nothing fits, which is a cursor, a selected slot or an item
+// `shared`: several differently named items have exactly this icon (or, with a closeCall, icons
+// too close to tell apart), so the slot alone can't say which one it is. `unknown`: nothing fits, which is a cursor, a selected slot or an item
 // without an icon. Never a guess: a believable wrong item is worse than none.
 export type SlotMatch =
   | { kind: 'empty' }
@@ -226,31 +228,40 @@ function closest(slot: Planes, candidates: Candidate[], mask: Mask) {
   });
   ranked.sort((a, b) => a.difference - b.difference);
 
-  let best: { candidate: Candidate; score: number } | null = null;
-  for (const { candidate, placement, difference } of ranked.slice(0, SHORTLIST)) {
-    const drawn = draw(candidate.image, placement.left, placement.top);
-    const score = difference + colourDifference(slot, drawn, mask);
-    if (!best || score < best.score) best = { candidate, score };
-  }
-  return best;
+  // The shortlist by score, closest first.
+  return ranked
+    .slice(0, SHORTLIST)
+    .map(({ candidate, placement, difference }) => {
+      const drawn = draw(candidate.image, placement.left, placement.top);
+      return { candidate, score: difference + colourDifference(slot, drawn, mask) };
+    })
+    .sort((a, b) => a.score - b.score);
 }
 
 // What's in the slot whose top-left inside corner is at (slotX, slotY). A slot that doesn't
 // fit gets a second look without its top left corner, in case a mark covers it. Only as a
 // second look: leaving the corner out raises every score, and the cut-off relies on the gap.
+//
+// `closeCall`: icons scoring within this many times the best one count as the answer too, so
+// it can come back shared with them. 1, the default, is the best icon alone. More is for a
+// caller with other evidence to pick with, as a shop row has its name: recolours (Emerald and
+// Sapphire Staff) have the same shape, and the stream shifts colour enough to swap them.
 export function matchSlot(
   frame: RgbaImage,
   slotX: number,
   slotY: number,
   candidates: Candidate[],
+  closeCall = 1,
 ): SlotMatch {
   const slot = readSlot(frame, slotX, slotY);
   if (isEmpty(slot)) return { kind: 'empty' };
 
   for (const mask of [WHOLE, WITHOUT_CORNER]) {
-    const best = closest(slot, candidates, mask);
+    const [best, ...rest] = closest(slot, candidates, mask);
     if (!best || best.score > CUT_OFF) continue;
-    const { items } = best.candidate;
+    const limit = Math.min(CUT_OFF, best.score * closeCall);
+    const close = rest.filter(({ score }) => score <= limit);
+    const items = [best, ...close].flatMap(({ candidate }) => candidate.items);
     const names = new Set(items.map((item) => item.name));
     return names.size > 1
       ? { kind: 'shared', items, score: best.score }

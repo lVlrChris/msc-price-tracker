@@ -12,6 +12,8 @@ const row = (name: number, price: number, parsed = 1000 as number | null): ShopR
   rawPrice: '1 for 1,000 mesos',
   confidence: Math.min(name, price),
   priceConfidence: price,
+  iconIds: [],
+  byIcon: null,
 });
 
 describe('isUnsure', () => {

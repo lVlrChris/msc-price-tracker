@@ -5,19 +5,29 @@ import { PNG } from 'pngjs';
 import type { RgbaImage } from '../shared/types.js';
 import { readGridSlots, slotPicture, type ReadingCache } from './grid-reading.js';
 import { buildCandidates, forCategory, type Candidate, type IconItem } from './icon-matching.js';
+import { readShopIcons, type ShopIconCache } from './shop-icons.js';
 
-// Reads grids on its own thread: decoding every icon takes seconds, and matching a whole grid can
-// too, which would freeze the app's windows if it ran in the main process.
+// Reads grids and shop rows on its own thread: decoding every icon takes seconds, and matching a
+// whole grid can too, which would freeze the app's windows if it ran in the main process.
 
 export type IconWorkerData = { cacheDir: string; items: IconItem[] };
 
+// Posted once the icons are loaded. Jobs sent before then wait in the message queue. A type, not a
+// constant: importing a value from this file would run the worker's code in the importer.
+export type Ready = 'ready';
+
 export type GridJob = {
+  kind?: 'grid'; // the default, so a grid job needs no kind
   id: number;
   image: RgbaImage;
   slots: number[];
   storageNumbers: boolean;
   category: string | null; // null: any item, for storage's one tab
 };
+
+// A shop's icon column (shop-icons.ts iconStrip), matched against every item.
+export type ShopIconsJob = { kind: 'shopIcons'; id: number; strip: RgbaImage; slots: number[] };
+export type ShopIconsResult = [slot: number, ids: number[]][];
 
 const END_OF_PNG = Buffer.from('IEND');
 
@@ -43,6 +53,9 @@ const candidates = buildCandidates(
 );
 const byCategory = new Map<string, Candidate[]>();
 const cache: ReadingCache = new Map();
+const shopCache: ShopIconCache = new Map();
+const ready: Ready = 'ready';
+parentPort!.postMessage(ready);
 
 function poolFor(category: string | null): Candidate[] {
   if (category === null) return candidates;
@@ -54,7 +67,24 @@ function poolFor(category: string | null): Candidate[] {
   return pool;
 }
 
-parentPort!.on('message', ({ id, image, slots, storageNumbers, category }: GridJob) => {
+function readShop({ id, strip, slots }: ShopIconsJob) {
+  const results: ShopIconsResult = [...readShopIcons(strip, slots, candidates, shopCache)];
+  parentPort!.postMessage({ id, results });
+}
+
+parentPort!.on('message', (job: GridJob | ShopIconsJob) => {
+  if (job.kind === 'shopIcons') {
+    try {
+      readShop(job);
+    } catch (err) {
+      parentPort!.postMessage({
+        id: job.id,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+    return;
+  }
+  const { id, image, slots, storageNumbers, category } = job;
   try {
     const readings = readGridSlots(
       {

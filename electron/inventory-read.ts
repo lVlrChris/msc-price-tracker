@@ -2,7 +2,13 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Worker } from 'node:worker_threads';
 import type { GridRead, GridResult, RgbaImage } from '../shared/types.js';
 import { getDb } from './db.js';
-import type { IconWorkerData, GridJob } from './icon-worker.js';
+import type {
+  IconWorkerData,
+  GridJob,
+  Ready,
+  ShopIconsJob,
+  ShopIconsResult,
+} from './icon-worker.js';
 import type { IconItem } from './icon-matching.js';
 import {
   nextSlot,
@@ -44,17 +50,17 @@ export function isGridRead(value: unknown): value is GridRead {
 }
 
 type JobResult = { slot: number; reading: SlotReading; picture: RgbaImage }[];
-type Reply = { id: number; results?: JobResult; error?: string };
+type Reply = { id: number; results?: unknown; error?: string };
+type Job = Omit<GridJob, 'id'> | Omit<ShopIconsJob, 'id'>;
 
 // One worker for the app's whole run, started by the first read. It takes a few seconds to load
-// the icons; reads wait for that in its message queue.
+// the icons; grid reads wait for that in its message queue, shop rows don't (see shopIcons).
 function createIconWorker(cacheDir: string) {
   let worker: Worker | null = null;
+  let starting: Promise<Worker> | null = null;
+  let ready = false; // the worker has loaded its icons
   let nextId = 0;
-  const waiting = new Map<
-    number,
-    { resolve: (r: JobResult) => void; reject: (e: Error) => void }
-  >();
+  const waiting = new Map<number, { resolve: (r: unknown) => void; reject: (e: Error) => void }>();
 
   // New icons arrived: the next read starts a worker that loads them, once nothing is waiting.
   let stale = false;
@@ -63,6 +69,7 @@ function createIconWorker(cacheDir: string) {
     for (const { reject } of waiting.values()) reject(error);
     waiting.clear();
     worker = null; // the next read starts a new one
+    ready = false;
   };
 
   async function start(): Promise<Worker> {
@@ -71,7 +78,12 @@ function createIconWorker(cacheDir: string) {
       .from(items);
     const workerData: IconWorkerData = { cacheDir, items: known };
     const started = new Worker(new URL('./icon-worker.js', import.meta.url), { workerData });
-    started.on('message', ({ id, results, error }: Reply) => {
+    started.on('message', (reply: Reply | Ready) => {
+      if (reply === 'ready') {
+        if (started === worker) ready = true;
+        return;
+      }
+      const { id, results, error } = reply;
       const job = waiting.get(id);
       waiting.delete(id);
       if (results) job?.resolve(results);
@@ -81,22 +93,56 @@ function createIconWorker(cacheDir: string) {
     return started;
   }
 
-  async function read(job: Omit<GridJob, 'id'>): Promise<JobResult> {
+  // The running worker, starting one if needed. Two reads at once share one start.
+  function running(): Promise<Worker> {
     if (stale && worker && waiting.size === 0) {
       void worker.terminate();
       worker = null;
+      ready = false;
       stale = false;
     }
-    worker ??= await start();
+    if (worker) return Promise.resolve(worker);
+    starting ??= start().then(
+      (started) => {
+        worker = started;
+        starting = null;
+        return started;
+      },
+      (error: unknown) => {
+        starting = null;
+        throw error;
+      },
+    );
+    return starting;
+  }
+
+  async function post<T>(job: Job): Promise<T> {
+    const target = await running();
     const id = nextId++;
-    const running = worker;
-    return new Promise((resolve, reject) => {
-      waiting.set(id, { resolve, reject });
-      running.postMessage({ ...job, id });
+    return new Promise<T>((resolve, reject) => {
+      waiting.set(id, { resolve: (r) => resolve(r as T), reject });
+      target.postMessage({ ...job, id });
     });
   }
 
-  return { read, reload: () => (stale = true) };
+  const read = (job: Omit<GridJob, 'id'>) => post<JobResult>(job);
+
+  // Null while the icons are still loading, instead of waiting: the scan shows a shop as soon
+  // as OCR has read it, and those seconds would hold up every row. Rows read meanwhile go by
+  // their name alone, as they did before icons were used.
+  async function shopIcons(
+    strip: RgbaImage,
+    slots: number[],
+  ): Promise<Map<number, number[]> | null> {
+    if (!ready || stale) {
+      running().catch((err: unknown) => console.error('Starting the icon worker failed:', err));
+      return null;
+    }
+    const results = await post<ShopIconsResult>({ kind: 'shopIcons', strip, slots });
+    return new Map(results);
+  }
+
+  return { read, shopIcons, reload: () => (stale = true) };
 }
 
 // Every item, cheapest to fetch first: cash items are only for shop rows and storage.
@@ -209,5 +255,5 @@ export function createInventoryReader(cacheDir: string) {
     return { changed, named: hovered?.name ?? null };
   }
 
-  return { readGrid, reloadIcons: icons.reload };
+  return { readGrid, readShopIcons: icons.shopIcons, reloadIcons: icons.reload };
 }

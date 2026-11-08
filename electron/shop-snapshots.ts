@@ -1,11 +1,14 @@
 import type { SavedShop, SaveShopInput, ShopRow } from '../shared/types.js';
 import { getPool } from './db.js';
-import { getItemOf } from './item-matching.js';
+import { getItemOf, getRowIdentifier } from './item-matching.js';
 import { pickNewRows, shopMoved, stillSameShop, type Listing } from './listings.js';
 
 // Coming back to a shop within this time continues its visit, even after browsing
 // other shops, so only what changed gets recorded. Shops don't change often.
 const VISIT_GAP_MS = 2 * 60 * 60 * 1000;
+
+// The most items one icon is shared by is about 52 (a strength of scroll); this leaves room.
+const MAX_ICON_IDS = 200;
 
 // The renderer is untrusted, so check every field before it reaches SQL.
 // A function returning `value is ShopRow` is a type guard: after it returns true,
@@ -22,14 +25,21 @@ export function isShopRow(value: unknown): value is ShopRow {
     intOrNull(row.bundle) &&
     intOrNull(row.price) &&
     typeof row.rawPrice === 'string' &&
-    typeof row.confidence === 'number'
+    typeof row.confidence === 'number' &&
+    Array.isArray(row.iconIds) &&
+    row.iconIds.length <= MAX_ICON_IDS &&
+    row.iconIds.every((id) => Number.isInteger(id)) &&
+    // Only for showing: the save works it out again from iconIds.
+    (row.byIcon === null || (typeof row.byIcon === 'object' && 'kind' in row.byIcon))
   );
 }
 
 // The hovered listing is worked out afterwards, in main.ts.
 export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<SavedShop, 'hovered'>> {
   const { imageHash } = input;
-  const itemOf = await getItemOf(); // before the transaction, which holds a connection
+  // Before the transaction, which holds a connection.
+  const itemOf = await getItemOf();
+  const identify = await getRowIdentifier();
 
   // One transaction: the visit, snapshot and rows are saved together, or not at all.
   const client = await getPool().connect();
@@ -169,10 +179,14 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
       snapshotId = snapshot.rows[0].id;
     }
     for (const row of newRows) {
+      // The union becomes the two flat columns here, as a slot's match does in fromMatch.
+      const verdict = identify(row);
+      const itemId = verdict.kind === 'icon' ? verdict.itemId : null;
+      const itemSource = verdict.kind === 'name' ? null : verdict.kind;
       await client.query(
         `INSERT INTO price_records
-           (snapshot_id, slot, item_name_raw, name_truncated, sold_out, bundle_size, price, raw_price_text, ocr_confidence)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+           (snapshot_id, slot, item_name_raw, name_truncated, sold_out, bundle_size, price, raw_price_text, ocr_confidence, item_id, item_source)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [
           snapshotId,
           row.slot,
@@ -183,6 +197,8 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<Saved
           row.price,
           row.rawPrice,
           Math.round(row.confidence),
+          itemId,
+          itemSource,
         ],
       );
     }

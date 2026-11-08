@@ -9,7 +9,7 @@ export type NameMatch = {
 
 // One distinct name and every item carrying it, preferred item first.
 type Entry = { key: string; items: CatalogItem[] };
-export type Catalog = { entries: Entry[]; byKey: Map<string, Entry> };
+export type Catalog = { entries: Entry[]; byKey: Map<string, Entry>; byId: Map<number, Entry> };
 
 // The shop cuts long names off with "..." (sometimes OCR'd as fewer dots or "…").
 export const TRUNCATION = /(\.{2,}|…)$/;
@@ -46,8 +46,12 @@ export function buildCatalog(items: CatalogItem[]): Catalog {
     else byKey.set(key, { key, items: [item] });
   }
   const entries = [...byKey.values()];
-  for (const entry of entries) entry.items.sort(preferred);
-  return { entries, byKey };
+  const byId = new Map<number, Entry>();
+  for (const entry of entries) {
+    entry.items.sort(preferred);
+    for (const item of entry.items) byId.set(item.id, entry);
+  }
+  return { entries, byKey, byId };
 }
 
 export function matchName(raw: string, truncated: boolean, catalog: Catalog): NameMatch | null {

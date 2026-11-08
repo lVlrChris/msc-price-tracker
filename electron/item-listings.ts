@@ -23,9 +23,12 @@ export async function getItemListings(
       priceSource: priceRecords.priceSource,
       excluded: sql<boolean>`${priceRecords.excludedAt} is not null`,
       nameRaw: priceRecords.itemNameRaw,
-      // How the name became the item: a tooltip on this listing beats the name's match.
-      nameSource: sql<ItemListing['nameSource']>`case when ${priceRecords.itemId} is not null
-        then 'tooltip' else ${itemNameMatches.method} end`,
+      // How the name became the item: the listing's own tooltip or icon beats the name's match,
+      // and a dispute leaves it with none (it's listed under its raw name).
+      nameSource: sql<ItemListing['nameSource']>`case
+        when ${priceRecords.itemSource} = 'disputed' then 'disputed'
+        when ${priceRecords.itemId} is not null then ${priceRecords.itemSource}
+        else ${itemNameMatches.method} end`,
       seenAt: shopSnapshots.capturedAt,
       seller: shopVisits.sellerName,
       shopTitle: shopVisits.shopTitle,
