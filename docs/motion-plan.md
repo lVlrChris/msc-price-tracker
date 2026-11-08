@@ -1,7 +1,8 @@
 # Plan: motion in the scan panel and main window
 
-Written 2026-11-08. Steps 1 (the place warning) and 2 (the drawer closing) are built and checked
-offscreen, not yet seen in the app; steps 3 to 5 are waiting. The lessons behind it are M1 to M5 in
+Written 2026-11-08. Steps 1 (the place warning), 2 (the drawer closing) and 4 (the watch bell)
+are built and checked offscreen, not yet seen in the app; step 3 was dropped, and step 5 is
+waiting. The lessons behind it are M1 to M5 in
 [learning/plan.md](learning/plan.md#frontend-motion).
 
 ## The idea
@@ -82,23 +83,32 @@ slides out over 120ms ease-in.
 - **Known:** reopening the same listing mid-close restarts the slide-in from the start, a
   keyframe animation's limit (M1). At 120ms nobody sees it.
 
-### 3. Problem notes at the scan panel's foot
+### 3. Problem notes at the scan panel's foot (dropped 2026-11-08)
 
-`src/ScanPanel.tsx` (`ProblemNote`), `src/App.css` (`.scan-note`).
+"Paused", "Waiting for the game", "No shop found for 2 minutes" would have faded in and out, a
+quieter version of step 1. The user didn't want it: they keep popping in and out.
 
-"Paused", "Waiting for the game", "No shop found for 2 minutes". A quieter version of step 1: a
-fade in and out, no drop, no wash. They sit at the foot, so the rows stay put; check that the log
-under them doesn't jump when one comes or goes (it may need the same stacked-cell trick or a
-reserved height).
+### 4. A watched item at its target (built 2026-11-08)
 
-### 4. A watched item at its target
+`src/ScanPanel.tsx` (`ringBells`, `WatchBell`), `src/App.css` (`.row-bell.ring`).
 
-`src/ScanPanel.tsx` (`WatchBell`), `src/App.css` (`.row-bell`).
+The one moment the panel truly needs you, so the bell swings with the alert sound: from the top
+of its handle, 22°, −16°, 10°, −4° and still, over 650ms, once.
 
-The one moment the panel truly needs you, with the alert sound. The bell swings twice (rotate
-about its top, about 500ms), once, when the row first shows the match. Reduced motion: no swing,
-the bell just fills. Must only play for a new match, not every redraw: tie it to the row's key and
-the match appearing, not to the component rendering.
+- **When:** only when the scan announces a listing at its target (the `watch` event, once per
+  listing per visit), the moment the sound plays. Not whenever a row shows at its target: rows are
+  keyed by slot, and scrolling moves a listing from slot to slot, so a class-triggered swing would
+  ring on every scroll step.
+- **How:** `ringBells` puts the announced slots and a count in state; the bells in those slots get
+  a `ring` class and are keyed by the count, so a second swing in the same slot plays again (the
+  M1 key trick). A timer clears it after 1s, so a row scrolling into the slot later doesn't
+  swing. Only a bell at its target swings.
+- **Reduced motion:** no swing; the bell fades up from 0.2 over 600ms once.
+- **Checked** on a copy of the ring state and the bell, with the real bell icon and stylesheet,
+  by pausing the animation and seeking it: the swing's angles over time, nothing after it,
+  nothing on a scroll, a fresh swing for a second ring in a slot, and none for a watched bell that
+  isn't at its target. 16° at first read too faintly at 14px, so it swings 22°. Not yet seen in a
+  live scan.
 
 ### 5. Rows saved this visit
 

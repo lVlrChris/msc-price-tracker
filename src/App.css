@@ -2013,6 +2013,44 @@ td > button {
   color: var(--ink);
 }
 
+/* At your target, with the alert sound: the bell swings from the top of its handle, two swings
+   that die away, once. Only a transform, so the name beside it never moves. */
+.row-bell svg {
+  transform-origin: 50% 15%;
+}
+
+.row-bell.ring svg {
+  animation: bell-ring 650ms ease-in-out;
+}
+
+@keyframes bell-ring {
+  15% {
+    transform: rotate(22deg);
+  }
+  35% {
+    transform: rotate(-16deg);
+  }
+  55% {
+    transform: rotate(10deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* Reduced motion: no swing. The bell fades up from faint once instead, a change of light. */
+@media (prefers-reduced-motion: reduce) {
+  .row-bell.ring svg {
+    animation: bell-blink 600ms ease-out;
+  }
+}
+
+@keyframes bell-blink {
+  from {
+    opacity: 0.2;
+  }
+}
+
 .name-tail {
   white-space: nowrap;
 }

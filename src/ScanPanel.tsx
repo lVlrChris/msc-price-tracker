@@ -54,6 +54,8 @@ const FRAME_WAIT_MS = 500;
 // tooltip can open past the shop window's edge.
 const TOOLTIP_MARGIN = 100;
 const LOG_LENGTH = 4;
+// How long a row's bell counts as swinging: the swing (App.css, bell-ring) plus a margin.
+const RING_MS = 1000;
 // After a scan starts or a fade, how long before the panel warns about a missing place: a
 // map is read about a second after you arrive, and walking shouldn't flash a warning.
 const SETTLE_MS = 3000;
@@ -188,6 +190,7 @@ type ScanUi = {
   addLog: (text: string, tone?: LogEntry['tone']) => void;
   recordSave: (saved: SavedShop, shop: ScannedShop) => void;
   setPlace: (place: Place) => void;
+  ringBells: (slots: number[]) => void; // rows that just reached their target, by slot
 };
 
 // One scan, from finding the game window to ending the session. It lives outside the
@@ -387,6 +390,13 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
             stillOpen = true;
             ui.setReading(scanned);
             if (scanned.saved) ui.recordSave(scanned.saved, scanned);
+            // The bell swings with the alert sound: for the rows this reading announces as at
+            // their target, which is once per listing per visit. Not for a row that's
+            // merely shown at its target, since scrolling moves it from slot to slot.
+            const ringing = scanned.events.flatMap((event) =>
+              event.kind === 'watch' && event.match.kind === 'below' ? [event.row.slot] : [],
+            );
+            if (ringing.length > 0) ui.ringBells(ringing);
             for (const event of scanned.events) {
               if (event.kind === 'visit') {
                 ui.addLog(
@@ -467,6 +477,17 @@ export function ScanPanel() {
       [{ id: ++logId.current, at: new Date(), text, tone }, ...entries].slice(0, LOG_LENGTH),
     );
 
+  // The slots whose bell is swinging now, and a count that keys the swing, so a second one
+  // in the same slot plays again. Cleared once it's over, or a row scrolling into the slot
+  // later would swing too.
+  const [ring, setRing] = useState<{ slots: number[]; n: number } | null>(null);
+  const ringId = useRef(0);
+  const ringBells = (slots: number[]) => {
+    const n = ++ringId.current;
+    setRing({ slots, n });
+    setTimeout(() => setRing((current) => (current?.n === n ? null : current)), RING_MS);
+  };
+
   useEffect(() => {
     document.title = 'Scanning · MapleStory Price Tracker';
   }, []);
@@ -529,6 +550,7 @@ export function ScanPanel() {
         addLog,
         recordSave,
         setPlace,
+        ringBells,
       });
     }, 0);
     return () => {
@@ -628,7 +650,7 @@ export function ScanPanel() {
               </span>
             </p>
           </div>
-          <ShopRows reading={reading} onOpen={openInPrices} />
+          <ShopRows reading={reading} ring={ring} onOpen={openInPrices} />
         </section>
       ) : phase === 'scanning' && (!problem || problem.kind === 'no-shop') ? (
         <p className="scan-empty muted-text">Open a player shop and scroll through it.</p>
@@ -826,10 +848,11 @@ function shopLines(reading: ScannedShop): Line[] {
 
 type ShopRowsProps = {
   reading: ScannedShop;
+  ring: { slots: number[]; n: number } | null; // bells swinging now
   onOpen: (item: ItemRef) => void;
 };
 
-function ShopRows({ reading, onOpen }: ShopRowsProps) {
+function ShopRows({ reading, ring, onOpen }: ShopRowsProps) {
   const lines = shopLines(reading);
   if (lines.length === 0) return <p className="scan-empty muted-text">This shop is empty.</p>;
 
@@ -838,7 +861,13 @@ function ShopRows({ reading, onOpen }: ShopRowsProps) {
       {lines.map((line) => {
         if (line.row)
           return (
-            <RowLine key={line.slot} settled={line.row} covered={line.covered} onOpen={onOpen} />
+            <RowLine
+              key={line.slot}
+              settled={line.row}
+              covered={line.covered}
+              ring={ring?.slots.includes(line.slot) ? ring.n : null}
+              onOpen={onOpen}
+            />
           );
         return (
           <li key={line.slot} className="scan-row covered">
@@ -897,10 +926,11 @@ function VerdictArrow({ settled }: { settled: SettledRow }) {
 type RowLineProps = {
   settled: SettledRow;
   covered: boolean; // under a tooltip: this is the row's last reading
+  ring: number | null; // its bell is swinging: the swing's key
   onOpen: (item: ItemRef) => void;
 };
 
-function RowLine({ settled, covered, onOpen }: RowLineProps) {
+function RowLine({ settled, covered, ring, onOpen }: RowLineProps) {
   const { row, item, name, nameNote: note, watch } = settled;
   const unsure = rowIsUnsure(settled);
   const stack = row.bundle !== null && row.bundle > 1;
@@ -936,12 +966,12 @@ function RowLine({ settled, covered, onOpen }: RowLineProps) {
             onClick={() => onOpen(item)}
           >
             <span className="name-text">
-              <NameWithBell name={name} match={watch} />
+              <NameWithBell name={name} match={watch} ring={ring} />
             </span>
           </button>
         ) : (
           <span className="name-text">
-            <NameWithBell name="Unnamed item" match={watch} />
+            <NameWithBell name="Unnamed item" match={watch} ring={ring} />
           </span>
         )}
       </span>
@@ -1011,7 +1041,15 @@ function bellLabel(match: WatchMatch | undefined): string | null {
 
 // The name with the bell glued to its last word, so a wrapped name never leaves the bell
 // behind on a line of its own.
-function NameWithBell({ name, match }: { name: string; match: WatchMatch | undefined }) {
+function NameWithBell({
+  name,
+  match,
+  ring,
+}: {
+  name: string;
+  match: WatchMatch | undefined;
+  ring: number | null;
+}) {
   if (!bellLabel(match)) return <>{name}</>;
   const cut = name.lastIndexOf(' ') + 1;
   return (
@@ -1019,17 +1057,21 @@ function NameWithBell({ name, match }: { name: string; match: WatchMatch | undef
       {name.slice(0, cut)}
       <span className="name-tail">
         {name.slice(cut)}
-        <WatchBell match={match} />
+        {/* A new swing is a new bell: the key replaces it, and its animation plays again. */}
+        <WatchBell key={ring ?? 'still'} match={match} ringing={ring !== null} />
       </span>
     </>
   );
 }
 
-function WatchBell({ match }: { match: WatchMatch | undefined }) {
+// The bell swings, once, when the alert sound plays for this row (`ringing`), and only for
+// a row at its target: that's the one moment the panel needs you.
+function WatchBell({ match, ringing }: { match: WatchMatch | undefined; ringing: boolean }) {
   const label = bellLabel(match);
   if (!label) return null;
+  const ring = ringing && match!.kind === 'below';
   return (
-    <span className={`row-bell ${match!.kind}`} title={label}>
+    <span className={`row-bell ${match!.kind}${ring ? ' ring' : ''}`} title={label}>
       <BellIcon size={14} filled={match!.kind !== 'maybe'} />
       <span className="sr-only">{label}</span>
     </span>
