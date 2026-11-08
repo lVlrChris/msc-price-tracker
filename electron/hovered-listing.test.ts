@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopRow } from '../shared/types.js';
-import { hoveredListing, isShopTooltip, nameFitsTitle, rememberRows } from './hovered-listing.js';
+import { hoveredListing, nameFitsTitle, rememberRows } from './hovered-listing.js';
 
 function row(slot: number, name: string, price = 50000): ShopRow {
   return {
@@ -69,29 +69,20 @@ describe('hoveredListing', () => {
 
 describe('rememberRows', () => {
   it('keeps slots hidden in this frame from earlier frames', () => {
-    let memory = rememberRows(null, 7, [row(0, 'A Scroll'), row(1, 'B Scroll')]);
-    memory = rememberRows(memory, 7, [row(0, 'A Scroll')]); // slot 1 covered by a tooltip
-    expect(memory.rows.get(1)?.name).toBe('B Scroll');
+    let memory = rememberRows(new Map(), [row(0, 'A Scroll'), row(1, 'B Scroll')]);
+    memory = rememberRows(memory, [row(0, 'A Scroll')]); // slot 1 covered by a tooltip
+    expect(memory.get(1)?.name).toBe('B Scroll');
   });
 
   it('forgets everything after a scroll', () => {
-    let memory = rememberRows(null, 7, [row(0, 'A Scroll'), row(1, 'B Scroll')]);
-    memory = rememberRows(memory, 7, [row(0, 'B Scroll')]); // B moved up to slot 0
-    expect([...memory.rows.keys()]).toEqual([0]);
+    let memory = rememberRows(new Map(), [row(0, 'A Scroll'), row(1, 'B Scroll')]);
+    memory = rememberRows(memory, [row(0, 'B Scroll')]); // B moved up to slot 0
+    expect([...memory.keys()]).toEqual([0]);
   });
 
-  it('starts empty in a new visit', () => {
-    let memory = rememberRows(null, 7, [row(0, 'A Scroll'), row(1, 'B Scroll')]);
-    memory = rememberRows(memory, 8, [row(0, 'A Scroll')]);
-    expect([...memory.rows.keys()]).toEqual([0]);
-  });
-});
-
-describe('isShopTooltip', () => {
-  it('accepts a title with slots and nothing else', () => {
-    expect(isShopTooltip({ title: 'Metal Wand', slots: [1, 2] })).toBe(true);
-    expect(isShopTooltip({ title: 'Metal Wand', slots: [1.5] })).toBe(false);
-    expect(isShopTooltip({ title: 3, slots: [] })).toBe(false);
-    expect(isShopTooltip(null)).toBe(false);
+  it('forgets everything when a row sells out', () => {
+    let memory = rememberRows(new Map(), [row(0, 'A Scroll'), row(1, 'B Scroll')]);
+    memory = rememberRows(memory, [{ ...row(0, 'A Scroll'), soldOut: true }]);
+    expect([...memory.keys()]).toEqual([0]);
   });
 });

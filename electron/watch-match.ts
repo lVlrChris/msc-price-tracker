@@ -1,11 +1,10 @@
 import type { ItemRef, WatchedItem, WatchMatch, WatchMatchInput } from '../shared/types.js';
 import { nameFitsTitle } from './hovered-listing.js';
-import { isItemRef } from './price-context.js';
 import { TRUNCATION } from './name-matching.js';
 
 // What a scanned row means for the watchlist (the kinds are described at WatchMatch in
-// shared/types.d.ts). `item` is the row's item as the scan panel resolved it (tooltip first, then the name's
-// match); its itemId is null when neither knows. Prices compare per unit, like the target.
+// shared/types.d.ts). `item` is the row's item as the open shop visit settled it
+// (shop-visit.ts); its itemId is null when nothing knows. Prices compare per unit, like the target.
 export function watchMatch(
   row: WatchMatchInput['row'],
   item: ItemRef,
@@ -32,27 +31,4 @@ export function watchMatch(
     if (watches.length > 0) return { kind: 'maybe', watches };
   }
   return { kind: 'none' };
-}
-
-// Is `value` a list of rows to match, as the scan panel sends it? Checked before use.
-export function isWatchMatchInputList(value: unknown, maxRows = 50): value is WatchMatchInput[] {
-  const whole = (v: unknown, min: number) => Number.isInteger(v) && (v as number) >= min;
-  return (
-    Array.isArray(value) &&
-    value.length <= maxRows &&
-    value.every((entry) => {
-      if (typeof entry !== 'object' || entry === null) return false;
-      const { row, item } = entry as Record<string, unknown>;
-      if (typeof row !== 'object' || row === null || !isItemRef(item)) return false;
-      const { name, truncated, soldOut, bundle, price } = row as Record<string, unknown>;
-      return (
-        typeof name === 'string' &&
-        name.length <= 200 &&
-        typeof truncated === 'boolean' &&
-        typeof soldOut === 'boolean' &&
-        (bundle === null || whole(bundle, 1)) &&
-        (price === null || whole(price, 0))
-      );
-    })
-  );
 }

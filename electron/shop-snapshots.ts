@@ -1,4 +1,4 @@
-import type { SavedShop, SaveShopInput, ShopRow } from '../shared/types.js';
+import type { SavedShop, SaveShopInput } from '../shared/types.js';
 import { getPool } from './db.js';
 import { getItemOf, getRowIdentifier } from './item-matching.js';
 import { pickNewRows, shopMoved, stillSameShop, type Listing } from './listings.js';
@@ -7,35 +7,9 @@ import { pickNewRows, shopMoved, stillSameShop, type Listing } from './listings.
 // other shops, so only what changed gets recorded. Shops don't change often.
 const VISIT_GAP_MS = 2 * 60 * 60 * 1000;
 
-// The most items one icon is shared by is about 52 (a strength of scroll); this leaves room.
-const MAX_ICON_IDS = 200;
-
-// The renderer is untrusted, so check every field before it reaches SQL.
-// A function returning `value is ShopRow` is a type guard: after it returns true,
-// TypeScript treats the value as a ShopRow.
-export function isShopRow(value: unknown): value is ShopRow {
-  if (typeof value !== 'object' || value === null) return false;
-  const row = value as Record<string, unknown>;
-  const intOrNull = (v: unknown) => v === null || Number.isInteger(v);
-  return (
-    Number.isInteger(row.slot) &&
-    typeof row.name === 'string' &&
-    typeof row.truncated === 'boolean' &&
-    typeof row.soldOut === 'boolean' &&
-    intOrNull(row.bundle) &&
-    intOrNull(row.price) &&
-    typeof row.rawPrice === 'string' &&
-    typeof row.confidence === 'number' &&
-    Array.isArray(row.iconIds) &&
-    row.iconIds.length <= MAX_ICON_IDS &&
-    row.iconIds.every((id) => Number.isInteger(id)) &&
-    // Only for showing: the save works it out again from iconIds.
-    (row.byIcon === null || (typeof row.byIcon === 'object' && 'kind' in row.byIcon))
-  );
-}
-
-// The hovered listing is worked out afterwards, in main.ts.
-export async function saveShopSnapshot(input: SaveShopInput): Promise<Omit<SavedShop, 'hovered'>> {
+// The rows come from the main process's own OCR (shops:scan), not from the renderer.
+// The hovered listing is worked out afterwards, in shop-visit.ts.
+export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop> {
   const { imageHash } = input;
   // Before the transaction, which holds a connection.
   const itemOf = await getItemOf();

@@ -32,10 +32,9 @@ const shellApi: ShellApi = {
     return () => ipcRenderer.removeListener('overlay:marks', handler);
   },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
-  readShop: (frameImage, layoutOrigin) =>
-    ipcRenderer.invoke('ocr:read-shop', frameImage, layoutOrigin),
+  scanShop: (shopImage, layoutOrigin, input) =>
+    ipcRenderer.invoke('shops:scan', shopImage, layoutOrigin, input),
   readMap: (nameImage) => ipcRenderer.invoke('ocr:read-map', nameImage),
-  saveShop: (input) => ipcRenderer.invoke('shops:save', input),
   listItems: (search) => ipcRenderer.invoke('items:list', search),
   listUnidentified: (search) => ipcRenderer.invoke('items:unidentified', search),
   getItemCandidates: (name) => ipcRenderer.invoke('items:candidates', name),
@@ -45,20 +44,15 @@ const shellApi: ShellApi = {
   getListingVisit: (visitId) => ipcRenderer.invoke('items:listing-visit', visitId),
   correctListing: (id, price, bundle) => ipcRenderer.invoke('listings:correct', id, price, bundle),
   setListingExcluded: (id, excluded) => ipcRenderer.invoke('listings:exclude', id, excluded),
-  resolveNames: (names) => ipcRenderer.invoke('items:resolve-names', names),
-  getPriceContext: (items, excludeVisitId) =>
-    ipcRenderer.invoke('items:price-context', items, excludeVisitId),
   readGrid: (read) => ipcRenderer.invoke('inventory:read', read),
   getInventoryOverview: () => ipcRenderer.invoke('inventory:overview'),
   setShopListEntry: (entry) => ipcRenderer.invoke('shop-list:set', entry),
   removeShopListEntry: (itemId) => ipcRenderer.invoke('shop-list:remove', itemId),
-  keepCapture: (input) => ipcRenderer.invoke('captures:keep', input),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
   watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),
   unwatchItem: (itemId) => ipcRenderer.invoke('watchlist:unwatch', itemId),
   listWatchlist: () => ipcRenderer.invoke('watchlist:list'),
   getWatchlistOverview: () => ipcRenderer.invoke('watchlist:overview'),
-  matchWatches: (rows) => ipcRenderer.invoke('watchlist:match', rows),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

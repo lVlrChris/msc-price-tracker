@@ -172,9 +172,53 @@ export type SavedShop = {
   snapshotId: number | null; // null when every row was already recorded: nothing saved
   savedRows: number; // rows not seen before in this visit
   skippedRows: number; // rows already recorded in this visit
-  // The listing whose tooltip this capture showed, if it could be told apart, and the
-  // item its title matched (null if none). Its records that had no item now have it.
-  hovered: { slot: number; name: string; title: string; itemId: number | null } | null;
+};
+
+// One look at the open shop, as the scan panel sends it with the shop's pixels (scanShop).
+export type ScanShopInput = {
+  sessionId: number; // the running scan's own session
+  capturedAt: Date;
+  imageHash: string; // SHA-256 of the shop crop's pixels, as hex
+  // The shop's window has stayed open since the scan's last look: then it's still the same
+  // shop, whatever OCR reads this time (a sprite over the seller's name).
+  stillOpen: boolean;
+  // Where you are; null for what isn't known right now.
+  mapId: number | null;
+  mapNameRaw: string | null;
+  channel: number | null;
+  keepCapture: boolean; // Settings → Keep captures: save this look as a test fixture
+};
+
+// A shop row with everything the scan settled about it (electron/shop-visit.ts).
+export type SettledRow = {
+  row: ShopRow;
+  // The item it's a listing of, as Lookup groups them: the item its tooltip showed, else the
+  // one its icon settled, else its name's match, else its raw name.
+  item: ItemRef;
+  name: string; // to show: the tooltip's or the item's full name, or what OCR read
+  nameNote: string | null; // where `name` came from, when it isn't what OCR read
+  itemUnknown: boolean; // the name was looked up and no item fits it (or the icon disputes it)
+  context: PriceContext | null; // what its price is compared with; null when not compared
+  watch: WatchMatch;
+};
+
+// What happened in this look that the panel tells you about.
+export type ShopEvent =
+  | { kind: 'visit'; newVisit: boolean; title: string } // into a shop: new, or back at one
+  | { kind: 'hovered'; slot: number; title: string } // a tooltip named a row
+  | { kind: 'watch'; match: Exclude<WatchMatch, { kind: 'none' }>; row: ShopRow }; // once a visit
+
+// The shop as one look saw it, every row settled.
+export type ScannedShop = {
+  title: string;
+  seller: string;
+  rows: SettledRow[];
+  coveredSlots: number[]; // rows hidden by a tooltip or the cursor; not read this time
+  coveredRows: SettledRow[]; // what earlier looks read in those slots, where known
+  saved: SavedShop | null; // null: nothing to save (no rows read), or the save failed
+  saveError: string | null; // why the save failed
+  events: ShopEvent[];
+  warnings: string[]; // extras that failed: the price comparison, the watchlist, a capture
 };
 
 // What Lookup groups listings by: an item, or a raw name for listings without one (a
@@ -324,7 +368,7 @@ export type WatchMatch =
   | { kind: 'seen'; watch: WatchedItem; unitPrice: number | null }
   | { kind: 'below'; watch: WatchedItem; unitPrice: number };
 
-// A scanned row as watchMatch needs it, with the item the scan panel resolved for it.
+// A scanned row as watchMatch needs it, with the item the open shop visit settled for it.
 export type WatchMatchInput = {
   row: Pick<ShopRow, 'name' | 'truncated' | 'soldOut' | 'bundle' | 'price'>;
   item: ItemRef;
@@ -417,14 +461,18 @@ export type InventoryOverview = {
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
-  readShop: (shopImage: RgbaImage, layoutOrigin: Point) => Promise<ShopReading>;
+  // One look at the open shop: read it, save what's new and settle each row.
+  scanShop: (
+    shopImage: RgbaImage,
+    layoutOrigin: Point,
+    input: ScanShopInput,
+  ) => Promise<ScannedShop>;
   // The map named in a crop of the minimap's two lines; null when they don't read as one.
   readMap: (nameImage: RgbaImage) => Promise<MapReading | null>;
   readGrid: (read: GridRead) => Promise<GridResult>;
   getInventoryOverview: () => Promise<InventoryOverview>;
   setShopListEntry: (entry: ShopListEntry) => Promise<void>;
   removeShopListEntry: (itemId: number) => Promise<void>;
-  saveShop: (input: SaveShopInput) => Promise<SavedShop>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;
   listUnidentified: (search: string | null) => Promise<UnidentifiedName[]>;
   getItemCandidates: (name: string) => Promise<ItemRef[]>;
@@ -436,16 +484,11 @@ export interface ShellApi {
   // Your fixes to one reading. Both return false when the reading no longer exists.
   correctListing: (id: number, price: number, bundle: number) => Promise<boolean>;
   setListingExcluded: (id: number, excluded: boolean) => Promise<boolean>;
-  resolveNames: (names: string[]) => Promise<ResolvedName[]>;
-  // Leaves out the visit's own listings, so a row isn't compared with itself.
-  getPriceContext: (items: ItemRef[], excludeVisitId: number | null) => Promise<PriceContext[]>;
-  keepCapture: (input: KeepCaptureInput) => Promise<void>;
   openCapturesFolder: () => Promise<void>;
   watchItem: (itemId: number, changes?: WatchChanges) => Promise<Watch>;
   unwatchItem: (itemId: number) => Promise<boolean>; // false when it wasn't watched
   listWatchlist: () => Promise<WatchedItem[]>;
   getWatchlistOverview: () => Promise<WatchlistEntry[]>;
-  matchWatches: (rows: WatchMatchInput[]) => Promise<WatchMatch[]>; // one answer per row
   getShellInfo: () => Promise<ShellInfo>;
   checkDbHealth: () => Promise<DbHealthResult>;
   getUptime: () => Promise<number>;

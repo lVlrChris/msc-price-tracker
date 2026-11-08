@@ -2,7 +2,7 @@ import { app } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { KeepCaptureInput } from '../shared/types.js';
-import { isRgbaImage, toNativeImage } from './rgba-image.js';
+import { toNativeImage } from './rgba-image.js';
 
 // Shop captures kept for test fixtures (Settings → Keep captures): each one a PNG of the
 // shop as the scan saw it, and a JSON file with what OCR read from it, to check by hand.
@@ -10,23 +10,6 @@ import { isRgbaImage, toNativeImage } from './rgba-image.js';
 
 export function capturesFolder(): string {
   return path.join(app.getPath('userData'), 'captures');
-}
-
-export function isKeepCaptureInput(value: unknown): value is KeepCaptureInput {
-  if (typeof value !== 'object' || value === null) return false;
-  const input = value as Record<string, unknown>;
-  const origin = input.layoutOrigin as Record<string, unknown> | null;
-  return (
-    Number.isInteger(input.sessionId) &&
-    input.capturedAt instanceof Date &&
-    isRgbaImage(input.shopImage) &&
-    typeof origin === 'object' &&
-    origin !== null &&
-    Number.isInteger(origin.x) &&
-    Number.isInteger(origin.y) &&
-    typeof input.reading === 'object' &&
-    input.reading !== null
-  );
 }
 
 export async function keepCapture(input: KeepCaptureInput): Promise<void> {

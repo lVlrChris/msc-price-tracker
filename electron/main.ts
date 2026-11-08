@@ -26,9 +26,8 @@ import { mapFromLines } from './map-matching.js';
 import { readMapLines, readShop } from './ocr.js';
 import { forgetIconList, useIconCache } from './icon-presence.js';
 import { iconStrip } from './shop-icons.js';
-import { isShopRow, saveShopSnapshot } from './shop-snapshots.js';
-import { hoveredListing, isShopTooltip, rememberRows, type SlotMemory } from './hovered-listing.js';
-import type { SavedShop } from '../shared/types.js';
+import { saveShopSnapshot } from './shop-snapshots.js';
+import { createShopVisit, isScanShopInput } from './shop-visit.js';
 import { getDataSummary, getItemOverview, listItems, listUnidentified } from './lookup.js';
 import {
   correctListing,
@@ -36,15 +35,14 @@ import {
   getListingVisit,
   setListingExcluded,
 } from './item-listings.js';
-import { getPriceContext, isItemRef, isItemRefList } from './price-context.js';
-import { isWatchMatchInputList, watchMatch } from './watch-match.js';
+import { getPriceContext, isItemRef } from './price-context.js';
 import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
 import { getScanPanel, openScanPanel, raiseScanPanel } from './scan-window.js';
 import { isOverlayScene, Overlay } from './overlay.js';
 import { GameFocus, isGameFocusConfig } from './game-focus.js';
 import { WindowLocator } from './window-locator.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
-import { capturesFolder, isKeepCaptureInput, keepCapture } from './captures.js';
+import { capturesFolder, keepCapture } from './captures.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
 import type { MainView } from '../shared/types.js';
 import {
@@ -80,9 +78,18 @@ const gameFocus = new GameFocus({
 });
 // Why the panel closed, for the main window: End, or a problem that needs setup.
 let afterPanel: MainView = 'scan-ended';
-// The last reading of each slot in the current shop visit, to tell which listing a
-// tooltip belongs to (hovered-listing.ts). Scans save one capture at a time.
-let slotMemory: SlotMemory | null = null;
+// What the scan has settled about the shop it's looking at (shop-visit.ts). One scan runs at a
+// time, and it looks at one capture at a time.
+const shopVisit = createShopVisit({
+  save: async (input) => {
+    await whenMigrated(); // shops:scan isn't behind handleDb, so wait here
+    return saveShopSnapshot(input);
+  },
+  identifyListing,
+  resolveNames,
+  priceContext: (items, excludeVisitId) => getPriceContext(items, excludeVisitId),
+  watchlist: listWatchlist,
+});
 
 dotenv.config();
 
@@ -298,12 +305,6 @@ void app.whenReady().then(() => {
     mainWindow.focus();
   });
 
-  ipcMain.handle('captures:keep', (_event, input: unknown) => {
-    if (!isKeepCaptureInput(input))
-      throw new Error('input must be a shop capture with its reading');
-    return keepCapture(input);
-  });
-
   ipcMain.handle('captures:open-folder', async () => {
     await fs.mkdir(capturesFolder(), { recursive: true });
     const error = await shell.openPath(capturesFolder()); // '' when it worked
@@ -320,8 +321,10 @@ void app.whenReady().then(() => {
   // One icon worker serves the inventory, storage and shop rows.
   const { readGrid, readShopIcons, reloadIcons } = createInventoryReader(iconCache);
 
-  ipcMain.handle('ocr:read-shop', async (_event, shopImage: unknown, origin: unknown) => {
-    if (!isRgbaImage(shopImage)) throw new Error('shopImage must be RGBA pixels with their size');
+  // One look at the open shop: read it, save what's new and settle each row (shop-visit.ts).
+  // Not behind handleDb: with the database down the shop is still read and shown.
+  ipcMain.handle('shops:scan', async (_event, image: unknown, origin: unknown, input: unknown) => {
+    if (!isRgbaImage(image)) throw new Error('image must be RGBA pixels with their size');
     if (
       typeof origin !== 'object' ||
       origin === null ||
@@ -332,20 +335,39 @@ void app.whenReady().then(() => {
     ) {
       throw new Error('origin must be { x, y } integers');
     }
+    if (!isScanShopInput(input)) {
+      throw new Error('input must be a session, a time, an image hash, the place and flags');
+    }
     const at = { x: origin.x as number, y: origin.y as number };
-    const strip = iconStrip(shopImage, at);
-    const reading = await readShop(
-      toNativeImage(shopImage),
+    const strip = iconStrip(image, at);
+    let reading = await readShop(
+      toNativeImage(image),
       at,
       strip ? (slots) => readShopIcons(strip, slots) : undefined,
     );
     // Extra, like the icons themselves: without the database the rows go by their names.
     try {
-      return { ...reading, rows: await withIconVerdicts(reading.rows) };
+      reading = { ...reading, rows: await withIconVerdicts(reading.rows) };
     } catch (err) {
       console.error('Settling shop rows by their icons failed:', err);
-      return reading;
     }
+    const { keepCapture: keep, ...look } = input;
+    // Test data is extra: a failed write mustn't stop the scan.
+    const kept = keep
+      ? keepCapture({
+          sessionId: look.sessionId,
+          capturedAt: look.capturedAt,
+          shopImage: image,
+          layoutOrigin: at,
+          reading,
+        }).then(
+          () => null,
+          (err: unknown) => `Capture not kept: ${err instanceof Error ? err.message : String(err)}`,
+        )
+      : null;
+    const scanned = await shopVisit.record(look, reading);
+    const notKept = await kept;
+    return notKept ? { ...scanned, warnings: [...scanned.warnings, notKept] } : scanned;
   });
 
   handleDb('ocr:read-map', async (_event, nameImage: unknown) => {
@@ -403,27 +425,6 @@ void app.whenReady().then(() => {
   });
 
   handleDb('items:summary', () => getDataSummary());
-
-  handleDb('items:resolve-names', (_event, names: unknown) => {
-    if (
-      !Array.isArray(names) ||
-      names.length > 50 ||
-      !names.every((name) => typeof name === 'string' && name.length <= 200)
-    ) {
-      throw new Error('names must be a list of at most 50 strings');
-    }
-    return resolveNames(names as string[]);
-  });
-
-  handleDb('items:price-context', (_event, items: unknown, excludeVisitId: unknown) => {
-    if (!isItemRefList(items)) {
-      throw new Error('items must be a list of at most 50 { itemId, name } objects');
-    }
-    if (excludeVisitId !== null && !Number.isInteger(excludeVisitId)) {
-      throw new Error('excludeVisitId must be null or an integer');
-    }
-    return getPriceContext(items, excludeVisitId as number | null);
-  });
 
   handleDb('items:listings', (_event, item: unknown, days: unknown) => {
     if (!isItemRef(item)) throw new Error('item must be an item id (or null) and a name');
@@ -520,89 +521,6 @@ void app.whenReady().then(() => {
   handleDb('watchlist:list', () => listWatchlist());
 
   handleDb('watchlist:overview', () => getWatchlistOverview());
-
-  // The scan panel asks which of a shop's rows are watched items, as it reads them.
-  handleDb('watchlist:match', async (_event, rows: unknown) => {
-    if (!isWatchMatchInputList(rows)) {
-      throw new Error('rows must be a list of at most 50 scanned rows, each with its item');
-    }
-    const watchlist = await listWatchlist();
-    return rows.map(({ row, item }) => watchMatch(row, item, watchlist));
-  });
-
-  handleDb('shops:save', async (_event, input: unknown) => {
-    if (typeof input !== 'object' || input === null) throw new Error('input must be an object');
-    const {
-      sessionId,
-      capturedAt,
-      shopTitle,
-      sellerName,
-      openVisitId,
-      imageHash,
-      rows,
-      tooltip,
-      mapId,
-      mapNameRaw,
-      channel,
-    } = input as Record<string, unknown>;
-    if (typeof sessionId !== 'number' || !Number.isInteger(sessionId)) {
-      throw new Error('sessionId must be an integer');
-    }
-    if (!(capturedAt instanceof Date) || Number.isNaN(capturedAt.getTime())) {
-      throw new Error('capturedAt must be a valid Date');
-    }
-    if (typeof shopTitle !== 'string' || typeof sellerName !== 'string') {
-      throw new Error('shopTitle and sellerName must be strings');
-    }
-    if (openVisitId !== null && !Number.isInteger(openVisitId)) {
-      throw new Error('openVisitId must be null or an integer');
-    }
-    if (typeof imageHash !== 'string' || !/^[0-9a-f]{64}$/.test(imageHash)) {
-      throw new Error('imageHash must be a SHA-256 in hex');
-    }
-    if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isShopRow)) {
-      throw new Error('rows must be a non-empty list of shop rows');
-    }
-    if (tooltip !== null && !isShopTooltip(tooltip))
-      throw new Error('tooltip must be null or a shop tooltip');
-    if (mapId !== null && !Number.isInteger(mapId)) throw new Error('mapId must be an integer');
-    if (mapNameRaw !== null && typeof mapNameRaw !== 'string') {
-      throw new Error('mapNameRaw must be a string');
-    }
-    if (channel !== null && !Number.isInteger(channel)) {
-      throw new Error('channel must be an integer');
-    }
-    const saved = await saveShopSnapshot({
-      sessionId,
-      capturedAt,
-      shopTitle,
-      sellerName,
-      openVisitId: openVisitId as number | null,
-      imageHash,
-      rows,
-      tooltip,
-      mapId: mapId as number | null,
-      mapNameRaw,
-      channel: channel as number | null,
-    });
-    // Match new names right away, without holding up the save or failing it.
-    matchNewNames().catch((error) => console.error(error));
-
-    // The hovered row is hidden in this frame, so look it up among earlier readings.
-    slotMemory = rememberRows(slotMemory, saved.visitId, rows);
-    const hovered = tooltip ? hoveredListing(tooltip, slotMemory.rows) : null;
-    if (!hovered || !tooltip) return { ...saved, hovered: null } satisfies SavedShop;
-
-    // Storing the item is extra: if it fails, the save still counts.
-    const itemId = await identifyListing(saved.visitId, hovered, tooltip.title).catch((error) => {
-      console.error(error);
-      return null;
-    });
-    return {
-      ...saved,
-      hovered: { slot: hovered.slot, name: hovered.name, title: tooltip.title, itemId },
-    } satisfies SavedShop;
-  });
 
   createWindow();
 

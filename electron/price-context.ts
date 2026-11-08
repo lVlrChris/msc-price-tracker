@@ -16,11 +16,6 @@ export function isItemRef(value: unknown): value is ItemRef {
   );
 }
 
-// Is `value` a list of ItemRefs? Checked before querying.
-export function isItemRefList(value: unknown, maxItems = 50): value is ItemRef[] {
-  return Array.isArray(value) && value.length <= maxItems && value.every(isItemRef);
-}
-
 // For each item, its for-sale listings over the last `days` days, per unit, from every shop
 // visit except `excludeVisitId` (the shop being judged). With `sold`, its sold listings instead. An item comes back with zero
 // listings when there are none. Grouped like Lookup: by the item (tooltip first, then the

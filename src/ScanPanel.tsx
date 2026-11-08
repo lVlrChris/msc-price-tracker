@@ -6,21 +6,18 @@ import type {
   ItemRef,
   MainView,
   Point,
-  PriceContext,
-  ResolvedName,
   SavedShop,
+  ScannedShop,
   ScanSession,
-  ShopReading,
+  SettledRow,
   ShopRow,
   WatchMatch,
-  WatchMatchInput,
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
 import { formatMesos, formatMesosShort, formatPlace, roundMesos } from './format';
 import { BellIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
 import { ItemIcon } from './ItemIcon';
-import { itemKey } from './item-ref';
 import { NO_PLACE, placeWarning, type Place } from './location';
 import { MesoGlyph } from './MesoGlyph';
 import { isUnsure, LOW_CONFIDENCE } from './ocr-confidence';
@@ -29,7 +26,6 @@ import { createPlaceWatcher } from './place-watcher';
 import { createGridReader } from './grid-reader';
 import { createGridWatcher, windowChanges } from './grid-watcher';
 import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
-import { coveredRows, rememberRows, type SlotMemory } from './slot-memory';
 import { SoldCoin } from './SoldCoin';
 import { findShop, MATCH_THRESHOLD } from './template-match';
 import { typicalPrice, verdict } from './verdict';
@@ -108,54 +104,26 @@ const STALE: Problem['kind'][] = ['no-shop', 'no-match', 'frozen', 'window-lost'
 
 type Visit = { id: number; title: string; seller: string; newRows: number };
 
-// A reading as the panel shows it: with the rows a tooltip hides, from earlier readings.
-type ShownReading = ShopReading & { coveredRows: ShopRow[] };
+// The rows come settled from the main process (electron/shop-visit.ts): their item, the name to
+// show, what their price is compared with and whether they're watched. The panel draws them.
 
-// What the scan knows about the names it read: the item each name was matched to, the
-// full name (and its item) hover tooltips showed for listings in the current shop, and,
-// per item, what this shop's prices are compared with (keyed by itemKey).
-type Names = {
-  matched: Record<string, ResolvedName>;
-  asked: Set<string>; // names already looked up, found or not
-  hovered: Record<string, { title: string; itemId: number | null }>;
-  contexts: Record<string, PriceContext>;
-  watches: Record<string, WatchMatch>; // per listing (listingKey), in the current shop visit
-};
-
-// The item a row is a listing of, as Lookup groups them: the item its tooltip showed,
-// else the item its icon settled, else its name's match, else its raw name. An icon that
-// rules out the name's match leaves the raw name, as Lookup does.
-function rowItem(row: ShopRow, names: Names): ItemRef {
-  const tooltip = names.hovered[listingKey(row)];
-  if (tooltip?.itemId != null) return { itemId: tooltip.itemId, name: tooltip.title };
-  if (row.byIcon?.kind === 'icon') return { itemId: row.byIcon.itemId, name: row.byIcon.name };
-  if (row.byIcon?.kind === 'disputed') return { itemId: null, name: row.name };
-  const match = names.matched[row.name];
-  if (match) return { itemId: match.itemId, name: match.itemName };
-  return { itemId: null, name: row.name };
-}
-
-// A row is drawn before its name is looked up, and a name not asked about yet isn't unknown.
-function rowIsUnsure(row: ShopRow, names: Names): boolean {
-  return isUnsure(row, names.asked.has(row.name) && rowItem(row, names).itemId === null);
+function rowIsUnsure({ row, itemUnknown }: SettledRow): boolean {
+  return isUnsure(row, itemUnknown);
 }
 
 // What the overlay marks on each read row (docs/overlay-plan.md): only what needs a look.
 // An unsure reading, a cheap price, a watched item (at or below its target, or not). Rows
-// read fine get nothing; covered rows aren't in `reading.rows`, so they get nothing either.
-function overlayRows(reading: ShopReading, names: Names): OverlayScene['rows'] {
-  return reading.rows.flatMap((row) => {
+// read fine get nothing; covered rows aren't in `shop.rows`, so they get nothing either.
+function overlayRows(shop: ScannedShop): OverlayScene['rows'] {
+  return shop.rows.flatMap((settled) => {
+    const { row, context, watch } = settled;
     const marks: OverlayMarkKind[] = [];
-    if (rowIsUnsure(row, names)) marks.push('unsure');
-    else if (!row.soldOut && row.price !== null) {
-      const context = names.contexts[itemKey(rowItem(row, names))];
-      if (context && verdict(row.price / (row.bundle ?? 1), context) === 'cheap') {
-        marks.push('cheap');
-      }
+    if (rowIsUnsure(settled)) marks.push('unsure');
+    else if (context && row.price !== null) {
+      if (verdict(row.price / (row.bundle ?? 1), context) === 'cheap') marks.push('cheap');
     }
-    const watch = names.watches[listingKey(row)];
-    if (watch?.kind === 'below') marks.push('target');
-    else if (watch?.kind === 'seen') marks.push('watched');
+    if (watch.kind === 'below') marks.push('target');
+    else if (watch.kind === 'seen') marks.push('watched');
     return marks.length > 0 ? [{ slot: row.slot, marks }] : [];
   });
 }
@@ -165,10 +133,6 @@ function showOverlay(scene: OverlayScene | null) {
   window.shellApi.showOverlay(scene).catch(() => {});
 }
 
-// One listing, the same way the main process tells listings apart.
-function listingKey(row: ShopRow): string {
-  return `${row.name}|${row.bundle}|${row.price ?? row.rawPrice}`;
-}
 type LogEntry = { id: number; at: Date; text: string; tone?: 'warn' | 'error' };
 
 // A price each, as the log says it: "899", or "5,000 each" for a stack.
@@ -184,7 +148,7 @@ function priceEach(unitPrice: number | null, row: ShopRow): string {
 function announceWatch(
   match: WatchMatch,
   row: ShopRow,
-  reading: ShopReading,
+  reading: { title: string; seller: string },
   where: string | null,
   ui: ScanUi,
 ) {
@@ -214,13 +178,12 @@ type Phase = 'starting' | 'scanning' | 'stopped' | 'ending';
 // What the scan loop reports to the panel (all React state setters, in the end).
 type ScanUi = {
   setProblem: (problem: Problem | null) => void;
-  setReading: (reading: ShownReading) => void;
+  setReading: (shop: ScannedShop) => void;
   setSession: (session: ScanSession) => void;
   setNow: (now: Date) => void;
   setPhase: Dispatch<SetStateAction<Phase>>;
   addLog: (text: string, tone?: LogEntry['tone']) => void;
-  recordSave: (saved: SavedShop, reading: ShopReading) => void;
-  setNames: (names: Names) => void;
+  recordSave: (saved: SavedShop, shop: ScannedShop) => void;
   setPlace: (place: Place) => void;
 };
 
@@ -242,24 +205,10 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let previousShop: ImageData | null = null; // the shop's pixels when it was last read
   let lastAnchor: Point | null = null; // where the shop was last found; kept while it's closed
   let lastMatchAt = Date.now();
-  let currentVisit: number | null = null;
-  // The visit last saved to, while its shop stays open: what OCR reads in it can vary
-  // (a sprite over the seller's name), but the shop can't change without closing.
-  let openVisit: number | null = null;
-  const matched: Names['matched'] = {};
-  const asked = new Set<string>(); // names already looked up (matched or not)
-  let hovered: Names['hovered'] = {};
-  // Per shop visit: the visit's own listings are left out of its comparisons.
-  let contexts: Names['contexts'] = {};
-  // The last reading of each slot in this shop: the hovered row is hidden by its own
-  // tooltip, so its listing comes from an earlier capture.
-  let slotMemory: SlotMemory | null = null;
+  // The shop's window has stayed open since the last look was sent: what OCR reads in it
+  // can vary (a sprite over the seller's name), but the shop can't change without closing.
+  let stillOpen = false;
   let seenShop = false;
-  // Per shop visit: which listings are watched items, the item each was last asked with
-  // (asked again when a tooltip settles it), and what the log already said about them.
-  let watches: Names['watches'] = {};
-  let watchAskedFor = new Map<string, string>();
-  let announced = new Set<string>();
 
   // The game window's capture source, for the overlay to find the window on screen.
   let sourceId: string | null = null;
@@ -308,7 +257,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     stream?.close();
     stream = null;
     previousShop = null;
-    openVisit = null;
+    stillOpen = false;
     showOverlay(null);
     ui.setProblem({ kind: 'window-lost' });
     if (!lost) ui.addLog('Lost the game window', 'warn');
@@ -389,7 +338,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
           if (seenShop) ui.addLog('Shop closed');
           seenShop = false;
-          openVisit = null;
+          stillOpen = false;
           showOverlay(null);
           wait = GLANCE_MS;
         } else {
@@ -418,145 +367,41 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
               x: match.layoutOrigin.x - readRegion.x,
               y: match.layoutOrigin.y - readRegion.y,
             };
-            const newReading = await window.shellApi.readShop(readImage, origin);
-            slotMemory = rememberRows(slotMemory, newReading);
-            ui.setReading({ ...newReading, coveredRows: coveredRows(newReading, slotMemory) });
-            if (keepCaptures) {
-              // Test data is extra: a failed write mustn't stop the scan.
-              window.shellApi
-                .keepCapture({
-                  sessionId,
-                  capturedAt: frame.capturedAt,
-                  shopImage: readImage,
-                  layoutOrigin: origin,
-                  reading: newReading,
-                })
-                .catch((err) => ui.addLog(`Capture not kept: ${errorText(err)}`, 'warn'));
-            }
-            if (newReading.rows.length > 0) {
-              // Duplicates within a shop visit are skipped in the main process.
-              const { map, channel } = watcher.current();
-              const saved = await window.shellApi.saveShop({
-                sessionId,
-                capturedAt: frame.capturedAt,
-                shopTitle: newReading.title,
-                sellerName: newReading.seller,
-                openVisitId: openVisit,
-                imageHash: await hashPixels(shop),
-                rows: newReading.rows,
-                tooltip: newReading.tooltip,
-                mapId: map?.mapId ?? null,
-                mapNameRaw: map?.rawName ?? null,
-                channel,
-              });
-              openVisit = saved.visitId;
-              if (saved.visitId !== currentVisit) {
-                currentVisit = saved.visitId;
-                hovered = {};
-                contexts = {};
-                watches = {};
-                watchAskedFor = new Map();
-                announced = new Set();
+            // One request: the main process reads the shop, saves what's new and settles each
+            // row (electron/shop-visit.ts). Duplicates within a shop visit are skipped there.
+            const { map, channel } = watcher.current();
+            const scanned = await window.shellApi.scanShop(readImage, origin, {
+              sessionId,
+              capturedAt: frame.capturedAt,
+              imageHash: await hashPixels(shop),
+              stillOpen,
+              mapId: map?.mapId ?? null,
+              mapNameRaw: map?.rawName ?? null,
+              channel,
+              keepCapture: keepCaptures,
+            });
+            stillOpen = true;
+            ui.setReading(scanned);
+            if (scanned.saved) ui.recordSave(scanned.saved, scanned);
+            for (const event of scanned.events) {
+              if (event.kind === 'visit') {
                 ui.addLog(
-                  `${saved.newVisit ? 'New shop' : 'Back at'}: ${newReading.title || 'untitled shop'}`,
+                  `${event.newVisit ? 'New shop' : 'Back at'}: ${event.title || 'untitled shop'}`,
                 );
+              } else if (event.kind === 'hovered') {
+                ui.addLog(`Row ${event.slot + 1} is ${event.title}`);
+              } else {
+                const where = formatPlace(map?.name ?? null, channel);
+                announceWatch(event.match, event.row, scanned, where, ui);
               }
-              ui.recordSave(saved, newReading);
-
-              // A tooltip named the hidden row's listing.
-              const hoveredRow = saved.hovered
-                ? slotMemory.rows.get(saved.hovered.slot)
-                : undefined;
-              if (
-                saved.hovered &&
-                hoveredRow &&
-                hovered[listingKey(hoveredRow)]?.title !== saved.hovered.title
-              ) {
-                hovered = {
-                  ...hovered,
-                  [listingKey(hoveredRow)]: {
-                    title: saved.hovered.title,
-                    itemId: saved.hovered.itemId,
-                  },
-                };
-                ui.addLog(`Row ${saved.hovered.slot + 1} is ${saved.hovered.title}`);
-              }
-
-              // Look up each name once per scan: its full name, or the misread corrected.
-              const fresh = [...new Set(newReading.rows.map((row) => row.name))].filter(
-                (name) => !asked.has(name),
-              );
-              for (const name of fresh) asked.add(name);
-              if (fresh.length > 0) {
-                for (const found of await window.shellApi.resolveNames(fresh))
-                  matched[found.nameRaw] = found;
-              }
-
-              // What each for-sale row's price is compared with, asked once per item per shop.
-              const names: Names = {
-                matched: { ...matched },
-                asked: new Set(asked),
-                hovered,
-                contexts,
-                watches,
-              };
-              const wanted = new Map<string, ItemRef>();
-              for (const row of newReading.rows) {
-                if (row.price === null || row.soldOut) continue;
-                const item = rowItem(row, names);
-                if (!(itemKey(item) in contexts)) wanted.set(itemKey(item), item);
-              }
-              if (wanted.size > 0) {
-                try {
-                  const found = await window.shellApi.getPriceContext(
-                    [...wanted.values()].slice(0, 50),
-                    currentVisit,
-                  );
-                  contexts = { ...contexts };
-                  for (const context of found) contexts[itemKey(context)] = context;
-                } catch (err) {
-                  // Without it the rows just show no verdict; the scan goes on.
-                  ui.addLog(`Couldn't compare prices: ${errorText(err)}`, 'warn');
-                }
-              }
-
-              // Which rows are watched items. Asked for rows not asked yet, or whose item
-              // changed since (a tooltip settled a cut-off name).
-              const toAsk: { key: string; asked: string; input: WatchMatchInput; row: ShopRow }[] =
-                [];
-              for (const row of newReading.rows) {
-                const key = listingKey(row);
-                const item = rowItem(row, names);
-                if (watchAskedFor.get(key) === itemKey(item)) continue;
-                toAsk.push({ key, asked: itemKey(item), input: { row, item }, row });
-              }
-              if (toAsk.length > 0) {
-                try {
-                  const found = await window.shellApi.matchWatches(
-                    toAsk.slice(0, 50).map((ask) => ask.input),
-                  );
-                  watches = { ...watches };
-                  found.forEach((match, i) => {
-                    const { key, asked, row } = toAsk[i];
-                    watchAskedFor.set(key, asked);
-                    watches[key] = match;
-                    // Once per listing per visit, and again only when it says something new.
-                    const said = `${key}|${match.kind}`;
-                    if (match.kind === 'none' || announced.has(said)) return;
-                    announced.add(said);
-                    announceWatch(
-                      match,
-                      row,
-                      newReading,
-                      formatPlace(map?.name ?? null, channel),
-                      ui,
-                    );
-                  });
-                } catch (err) {
-                  ui.addLog(`Couldn't check the watchlist: ${errorText(err)}`, 'warn');
-                }
-              }
-              ui.setNames({ ...names, contexts, watches });
+            }
+            // Without these the rows just show less; the scan goes on.
+            for (const warning of scanned.warnings) ui.addLog(warning, 'warn');
+            if (scanned.saveError) {
+              // The rows still show, as far as they're known without the database.
+              ui.setProblem({ kind: 'error', message: scanned.saveError });
+              ui.addLog(`Not saved: ${scanned.saveError}`, 'error');
+              wait = ERROR_WAIT_MS;
             }
             // Mark this reading's rows on the game (an empty shop clears the marks).
             if (sourceId) {
@@ -565,7 +410,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
                 captureWidth: pixels.width,
                 captureHeight: pixels.height,
                 layoutOrigin: match.layoutOrigin,
-                rows: overlayRows(newReading, { matched, asked, hovered, contexts, watches }),
+                rows: overlayRows(scanned),
               });
             }
           }
@@ -598,19 +443,12 @@ export function ScanPanel() {
   const [phase, setPhase] = useState<Phase>('starting');
   const [session, setSession] = useState<ScanSession | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [reading, setReading] = useState<ShownReading | null>(null);
+  const [reading, setReading] = useState<ScannedShop | null>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
   const [totals, setTotals] = useState({ shops: 0, rows: 0 });
   const [log, setLog] = useState<LogEntry[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [place, setPlace] = useState<Place>(NO_PLACE);
-  const [names, setNames] = useState<Names>({
-    matched: {},
-    asked: new Set(),
-    hovered: {},
-    contexts: {},
-    watches: {},
-  });
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
@@ -639,11 +477,11 @@ export function ScanPanel() {
     return () => clearInterval(timer);
   }, [phase]);
 
-  const recordSave = (saved: SavedShop, newReading: ShopReading) => {
+  const recordSave = (saved: SavedShop, shop: ScannedShop) => {
     setVisit((v) => ({
       id: saved.visitId,
-      title: newReading.title,
-      seller: newReading.seller,
+      title: shop.title,
+      seller: shop.seller,
       newRows: (v?.id === saved.visitId ? v.newRows : 0) + saved.savedRows,
     }));
     setTotals((t) => ({
@@ -666,7 +504,6 @@ export function ScanPanel() {
         setPhase,
         addLog,
         recordSave,
-        setNames,
         setPlace,
       });
     }, 0);
@@ -761,7 +598,7 @@ export function ScanPanel() {
               </span>
             </p>
           </div>
-          <ShopRows reading={reading} names={names} onOpen={openInLookup} />
+          <ShopRows reading={reading} onOpen={openInLookup} />
         </section>
       ) : phase === 'scanning' && (!problem || problem.kind === 'no-shop') ? (
         <p className="scan-empty muted-text">Open a player shop and scroll through it.</p>
@@ -898,27 +735,26 @@ function ProblemNote({
 
 // A row, read now or remembered from before a tooltip covered it, or a covered row nothing
 // is known about.
-type Line = { slot: number; row: ShopRow; covered: boolean } | { slot: number; row: null };
+type Line = { slot: number; row: SettledRow; covered: boolean } | { slot: number; row: null };
 
 // The visible rows in shop order, covered ones included, one line per row like the game, so
 // a tooltip moving over the shop never changes how many lines there are.
-function shopLines(reading: ShownReading): Line[] {
-  const known = new Set(reading.coveredRows.map((row) => row.slot));
+function shopLines(reading: ScannedShop): Line[] {
+  const known = new Set(reading.coveredRows.map(({ row }) => row.slot));
   const lines: Line[] = [
-    ...reading.rows.map((row) => ({ slot: row.slot, row, covered: false })),
-    ...reading.coveredRows.map((row) => ({ slot: row.slot, row, covered: true })),
+    ...reading.rows.map((row) => ({ slot: row.row.slot, row, covered: false })),
+    ...reading.coveredRows.map((row) => ({ slot: row.row.slot, row, covered: true })),
     ...reading.coveredSlots.filter((slot) => !known.has(slot)).map((slot) => ({ slot, row: null })),
   ];
   return lines.sort((a, b) => a.slot - b.slot);
 }
 
 type ShopRowsProps = {
-  reading: ShownReading;
-  names: Names;
+  reading: ScannedShop;
   onOpen: (item: ItemRef) => void;
 };
 
-function ShopRows({ reading, names, onOpen }: ShopRowsProps) {
+function ShopRows({ reading, onOpen }: ShopRowsProps) {
   const lines = shopLines(reading);
   if (lines.length === 0) return <p className="scan-empty muted-text">This shop is empty.</p>;
 
@@ -927,13 +763,7 @@ function ShopRows({ reading, names, onOpen }: ShopRowsProps) {
       {lines.map((line) => {
         if (line.row)
           return (
-            <RowLine
-              key={line.slot}
-              row={line.row}
-              covered={line.covered}
-              names={names}
-              onOpen={onOpen}
-            />
+            <RowLine key={line.slot} settled={line.row} covered={line.covered} onOpen={onOpen} />
           );
         return (
           <li key={line.slot} className="scan-row covered">
@@ -958,10 +788,8 @@ function ShopRows({ reading, names, onOpen }: ShopRowsProps) {
 
 // Cheap or pricey: an arrow after the price, down or up, drawn like the other line icons.
 // Typical gets nothing, so the panel stays quiet and the arrows stand out.
-function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
-  if (row.price === null || row.soldOut) return null;
-  const context = names.contexts[itemKey(rowItem(row, names))];
-  if (!context) return null;
+function VerdictArrow({ settled: { row, context } }: { settled: SettledRow }) {
+  if (row.price === null || row.soldOut || !context) return null;
   const each = row.price / (row.bundle ?? 1);
   const found = verdict(each, context);
   if (found === null || found === 'typical') return null;
@@ -972,35 +800,16 @@ function VerdictArrow({ row, names }: { row: ShopRow; names: Names }) {
   return <VerdictMark verdict={found} label={tip} />;
 }
 
-// The name to show, and where it came from when it isn't exactly what OCR read.
-function shownName(row: ShopRow, names: Names): { name: string; note: string | null } {
-  const tooltip = names.hovered[listingKey(row)]?.title;
-  if (tooltip) return { name: tooltip, note: row.truncated ? 'Full name from the tooltip' : null };
-  // A disputed row shows as unsure instead (rowIsUnsure: it has no item).
-  if (row.byIcon?.kind === 'icon') {
-    const note = row.truncated ? 'Full name from its icon' : `OCR read “${row.name}”`;
-    return { name: row.byIcon.name, note };
-  }
-  if (row.byIcon?.kind === 'disputed') return { name: row.name, note: null };
-  const match = names.matched[row.name];
-  if (!match || match.itemName === row.name) return { name: row.name, note: null };
-  // A cut-off name completed from the item list needs no note: only one item fits it.
-  return { name: match.itemName, note: match.method === 'fuzzy' ? `OCR read “${row.name}”` : null };
-}
-
 type RowLineProps = {
-  row: ShopRow;
+  settled: SettledRow;
   covered: boolean; // under a tooltip: this is the row's last reading
-  names: Names;
   onOpen: (item: ItemRef) => void;
 };
 
-function RowLine({ row, covered, names, onOpen }: RowLineProps) {
-  const { name, note } = shownName(row, names);
-  const item = rowItem(row, names);
-  const unsure = rowIsUnsure(row, names);
+function RowLine({ settled, covered, onOpen }: RowLineProps) {
+  const { row, item, name, nameNote: note, watch } = settled;
+  const unsure = rowIsUnsure(settled);
   const stack = row.bundle !== null && row.bundle > 1;
-  const watch = names.watches[listingKey(row)];
   const classes = [
     'scan-row',
     unsure ? 'unsure' : '',
@@ -1057,7 +866,7 @@ function RowLine({ row, covered, names, onOpen }: RowLineProps) {
               <span className="sr-only">Under the tooltip: shown from an earlier reading</span>
             </span>
           ) : (
-            <VerdictArrow row={row} names={names} />
+            <VerdictArrow settled={settled} />
           )}
         </span>
         <span className="sr-only">, OCR confidence {Math.round(row.confidence)}</span>
