@@ -55,8 +55,18 @@ const FRAME_WAIT_MS = 500;
 // tooltip can open past the shop window's edge.
 const TOOLTIP_MARGIN = 100;
 const LOG_LENGTH = 4;
-// How long a row's bell counts as swinging: the swing (App.css, bell-ring) plus a margin.
-const RING_MS = 1000;
+// How long a row's mark lasts: a bell swinging or a saved row's wash (App.css, bell-ring and
+// row-fresh), plus a margin.
+const PULSE_MS = 1000;
+
+// Rows marked for a moment, by slot, and a count that keys the mark, so a second one in the
+// same slot plays again. Cleared once it's over: rows are keyed by slot, so a listing that
+// scrolls into the slot later would play it too.
+type Pulse = { slots: number[]; n: number } | null;
+
+function pulseKey(pulse: Pulse, slot: number): number | null {
+  return pulse?.slots.includes(slot) ? pulse.n : null;
+}
 // After a scan starts or a fade, how long before the panel warns about a missing place: a
 // map is read about a second after you arrive, and walking shouldn't flash a warning.
 const SETTLE_MS = 3000;
@@ -194,6 +204,7 @@ type ScanUi = {
   recordSave: (saved: SavedShop, shop: ScannedShop) => void;
   setPlace: (place: Place) => void;
   ringBells: (slots: number[]) => void; // rows that just reached their target, by slot
+  markSaved: (slots: number[]) => void; // rows this look saved, by slot
 };
 
 // One scan, from finding the game window to ending the session. It lives outside the
@@ -392,7 +403,12 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
             });
             stillOpen = true;
             ui.setReading(scanned);
-            if (scanned.saved) ui.recordSave(scanned.saved, scanned);
+            if (scanned.saved) {
+              ui.recordSave(scanned.saved, scanned);
+              // A faint wash on the rows just saved, so you see the tracker caught them. Rows it
+              // already had in this visit get none, however often they scroll past.
+              if (scanned.saved.savedSlots.length > 0) ui.markSaved(scanned.saved.savedSlots);
+            }
             // The bell swings with the alert sound: for the rows this reading announces as at
             // their target, which is once per listing per visit. Not for a row that's
             // merely shown at its target, since scrolling moves it from slot to slot.
@@ -480,16 +496,17 @@ export function ScanPanel() {
       [{ id: ++logId.current, at: new Date(), text, tone }, ...entries].slice(0, LOG_LENGTH),
     );
 
-  // The slots whose bell is swinging now, and a count that keys the swing, so a second one
-  // in the same slot plays again. Cleared once it's over, or a row scrolling into the slot
-  // later would swing too.
-  const [ring, setRing] = useState<{ slots: number[]; n: number } | null>(null);
-  const ringId = useRef(0);
-  const ringBells = (slots: number[]) => {
-    const n = ++ringId.current;
-    setRing({ slots, n });
-    setTimeout(() => setRing((current) => (current?.n === n ? null : current)), RING_MS);
+  // Rows marked for a moment (see Pulse): bells swinging, and rows just saved.
+  const [ring, setRing] = useState<Pulse>(null);
+  const [fresh, setFresh] = useState<Pulse>(null);
+  const pulseId = useRef(0);
+  const pulse = (setPulse: Dispatch<SetStateAction<Pulse>>, slots: number[]) => {
+    const n = ++pulseId.current;
+    setPulse({ slots, n });
+    setTimeout(() => setPulse((current) => (current?.n === n ? null : current)), PULSE_MS);
   };
+  const ringBells = (slots: number[]) => pulse(setRing, slots);
+  const markSaved = (slots: number[]) => pulse(setFresh, slots);
 
   useEffect(() => {
     document.title = 'Scanning · MapleStory Price Tracker';
@@ -554,6 +571,7 @@ export function ScanPanel() {
         recordSave,
         setPlace,
         ringBells,
+        markSaved,
       });
     }, 0);
     return () => {
@@ -653,7 +671,7 @@ export function ScanPanel() {
               </span>
             </p>
           </div>
-          <ShopRows reading={reading} ring={ring} onOpen={openInPrices} />
+          <ShopRows reading={reading} ring={ring} fresh={fresh} onOpen={openInPrices} />
         </section>
       ) : phase === 'scanning' && (!problem || problem.kind === 'no-shop') ? (
         <p className="scan-empty muted-text">Open a player shop and scroll through it.</p>
@@ -851,11 +869,12 @@ function shopLines(reading: ScannedShop): Line[] {
 
 type ShopRowsProps = {
   reading: ScannedShop;
-  ring: { slots: number[]; n: number } | null; // bells swinging now
+  ring: Pulse; // bells swinging now
+  fresh: Pulse; // rows just saved
   onOpen: (item: ItemRef) => void;
 };
 
-function ShopRows({ reading, ring, onOpen }: ShopRowsProps) {
+function ShopRows({ reading, ring, fresh, onOpen }: ShopRowsProps) {
   const lines = shopLines(reading);
   if (lines.length === 0) return <p className="scan-empty muted-text">This shop is empty.</p>;
 
@@ -868,7 +887,8 @@ function ShopRows({ reading, ring, onOpen }: ShopRowsProps) {
               key={line.slot}
               settled={line.row}
               covered={line.covered}
-              ring={ring?.slots.includes(line.slot) ? ring.n : null}
+              ring={pulseKey(ring, line.slot)}
+              fresh={pulseKey(fresh, line.slot)}
               onOpen={onOpen}
             />
           );
@@ -934,10 +954,11 @@ type RowLineProps = {
   settled: SettledRow;
   covered: boolean; // under a tooltip: this is the row's last reading
   ring: number | null; // its bell is swinging: the swing's key
+  fresh: number | null; // just saved: the wash's key
   onOpen: (item: ItemRef) => void;
 };
 
-function RowLine({ settled, covered, ring, onOpen }: RowLineProps) {
+function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
   const { row, item, name, nameNote: note, watch } = settled;
   const unsure = rowIsUnsure(settled);
   // More than one item for the price: a star stack is one, so it gets no "638 × 862".
@@ -963,6 +984,9 @@ function RowLine({ settled, covered, ring, onOpen }: RowLineProps) {
   const details = [target, npcSay, doubt, maybe, row.soldOut ? 'sold' : null, note].filter(Boolean);
   return (
     <li className={classes}>
+      {/* Its own layer, keyed like the bell, so it plays when it appears and the row itself
+          is never replaced (rows are keyed by slot). */}
+      {fresh !== null ? <span className="row-fresh" key={fresh} aria-hidden="true" /> : null}
       <ItemIcon itemId={item.itemId} />
       {/* The name is the way to Prices: no button column, so long names keep the width. */}
       <span className="row-name">

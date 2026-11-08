@@ -171,6 +171,7 @@ export type SavedShop = {
   newVisit: boolean; // false = this capture continued the visit you were already in
   snapshotId: number | null; // null when every row was already recorded: nothing saved
   savedRows: number; // rows not seen before in this visit
+  savedSlots: number[]; // where those rows are in the shop window, for the panel to mark them
   skippedRows: number; // rows already recorded in this visit
 };
 
