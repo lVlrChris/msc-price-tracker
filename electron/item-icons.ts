@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { mapleFetch } from './maplestory-api.js';
 
 // The renderer shows an icon with <img src="item-icon://item/2000000">. The main process
 // answers that request from a disk cache, downloading the icon from maplestory.io the
@@ -64,7 +65,7 @@ async function isKnown(cacheDir: string, id: number): Promise<boolean> {
   );
 }
 
-export function createIconStore(cacheDir: string, fetchIcon: typeof fetch = fetch): IconStore {
+export function createIconStore(cacheDir: string, fetchIcon: typeof fetch = mapleFetch): IconStore {
   // One promise per icon being fetched, so two requests for it share one download.
   const pending = new Map<number, Promise<Buffer | null>>();
   // Icons maplestory.io doesn't have (404): not asked for again, this run or the next.

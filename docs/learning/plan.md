@@ -82,16 +82,16 @@ Advanced topics only, since the basics are already comfortable.
 
 ## Testing with Vitest
 
-| ID  | Topic                                         | Status      | Needs  | In your code                               | Lesson                                          |
-| --- | --------------------------------------------- | ----------- | ------ | ------------------------------------------ | ----------------------------------------------- |
-| V1  | Test anatomy: describe, it, expect            | done        |        | `electron/listings.test.ts`                | Chat, Lesson 15                                 |
-| V2  | One test, many inputs: `it.each`              | done        | V1     | `electron/pixels.test.ts`                  | Chat, Lesson 16                                 |
-| V3  | Fixtures                                      | done        | V1     | `test/fixtures/`                           | Chat, Lesson 16                                 |
-| V4  | Unit tests and integration tests              | done        | V1     | `test/ocr-check.mjs`                       | Chat, Lesson 17                                 |
-| V5  | What to test: keeping logic out of components | done        | V1, R1 | `src/verdict.ts`, `electron/shop-visit.ts` | [Lesson](v5-keeping-logic-out-of-components.md) |
-| V6  | Writing the test first                        | not started | V1     | `electron/watch-match.test.ts`             |                                                 |
-| V7  | Fakes and mocks: `vi.fn`, `vi.mock`           | queued      | V1     | `electron/item-icons.test.ts`              |                                                 |
-| V8  | Testing React components                      | not started | V5, R9 | Not in the code yet                        |                                                 |
+| ID  | Topic                                         | Status      | Needs  | In your code                                                     | Lesson                                          |
+| --- | --------------------------------------------- | ----------- | ------ | ---------------------------------------------------------------- | ----------------------------------------------- |
+| V1  | Test anatomy: describe, it, expect            | done        |        | `electron/listings.test.ts`                                      | Chat, Lesson 15                                 |
+| V2  | One test, many inputs: `it.each`              | done        | V1     | `electron/pixels.test.ts`                                        | Chat, Lesson 16                                 |
+| V3  | Fixtures                                      | done        | V1     | `test/fixtures/`                                                 | Chat, Lesson 16                                 |
+| V4  | Unit tests and integration tests              | done        | V1     | `test/ocr-check.mjs`                                             | Chat, Lesson 17                                 |
+| V5  | What to test: keeping logic out of components | done        | V1, R1 | `src/verdict.ts`, `electron/shop-visit.ts`                       | [Lesson](v5-keeping-logic-out-of-components.md) |
+| V6  | Writing the test first                        | not started | V1     | `electron/watch-match.test.ts`                                   |                                                 |
+| V7  | Fakes and mocks: `vi.fn`, `vi.mock`           | done        | V1     | `electron/item-icons.test.ts`, `electron/maplestory-api.test.ts` | [Lesson](v7-fakes-and-mocks.md)                 |
+| V8  | Testing React components                      | not started | V5, R9 | Not in the code yet                                              |                                                 |
 
 ## Vite and build tooling
 

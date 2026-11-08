@@ -1,6 +1,7 @@
 import { count, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
 import { MAP_LIST_URL, parseMapList } from './map-catalog.js';
+import { mapleFetch } from './maplestory-api.js';
 import { buildMapCatalog, type MapCatalog } from './map-matching.js';
 import { maps } from './schema.js';
 
@@ -8,8 +9,7 @@ import { maps } from './schema.js';
 // already exists gets its fields refreshed. One INSERT: the 350 or so maps stay far below
 // Postgres's limit, which is also why, unlike the items, there are no batches.
 export async function importMaps(): Promise<number> {
-  const response = await fetch(MAP_LIST_URL, {
-    headers: { 'User-Agent': 'ms-price-tracker (personal price tracker)' },
+  const response = await mapleFetch(MAP_LIST_URL, {
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) throw new Error(`Map list download failed: HTTP ${response.status}`);

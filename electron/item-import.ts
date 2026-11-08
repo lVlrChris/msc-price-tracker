@@ -2,9 +2,8 @@ import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.js';
 import { ITEM_LIST_URL, itemDetailsUrl, parseItemList, parseNpcPrice } from './item-catalog.js';
 import { forgetCatalog } from './item-matching.js';
+import { mapleFetch, SlowDown } from './maplestory-api.js';
 import { items } from './schema.js';
-
-const HEADERS = { 'User-Agent': 'ms-price-tracker (personal price tracker)' };
 
 // Rows per INSERT. Postgres allows 65,535 values per query; 1,000 rows × 4 columns stays far below.
 const BATCH_SIZE = 1000;
@@ -12,8 +11,7 @@ const BATCH_SIZE = 1000;
 // Downloads the whole item list (one ~2.6 MB request) and saves every item.
 // Running it again is safe: an item that already exists gets its fields refreshed.
 export async function importItems(): Promise<number> {
-  const response = await fetch(ITEM_LIST_URL, {
-    headers: HEADERS,
+  const response = await mapleFetch(ITEM_LIST_URL, {
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) throw new Error(`Item list download failed: HTTP ${response.status}`);
@@ -50,16 +48,16 @@ export async function importItemsIfEmpty(): Promise<number | null> {
   return importItems();
 }
 
-// NPC prices come one item at a time, from each item's details: 2,655 requests, a few minutes
-// at 4 at once. So they're fetched in the background, and only for items that don't have one
-// yet: after the first run, a start asks for nothing (only for items the list newly added).
-const DETAIL_DOWNLOADS = 4;
+// NPC prices come one item at a time, from each item's details: 2,655 requests, about 9 minutes
+// at the pace mapleFetch allows (maplestory-api.ts). So they're fetched in the background, and
+// only for items that don't have one yet: after the first run, a start asks for nothing (only
+// for items the list newly added). Two at a time, so the icons get their share of the pace.
+const DETAIL_DOWNLOADS = 2;
 // This many failures in a row means maplestory.io (or the network) is down: stop, try next start.
 const GIVE_UP_AFTER = 20;
 
 async function fetchNpcPrice(id: number): Promise<number | null> {
-  const response = await fetch(itemDetailsUrl(id), {
-    headers: HEADERS,
+  const response = await mapleFetch(itemDetailsUrl(id), {
     signal: AbortSignal.timeout(15_000),
   });
   // No details at all (skins, mostly): nothing to sell, so an NPC pays nothing.
@@ -90,7 +88,8 @@ export async function fetchMissingNpcPrices(): Promise<number> {
           await db.update(items).set({ npcPrice: price }).where(eq(items.id, id));
           saved++;
         } catch (error) {
-          if (++failuresInARow < GIVE_UP_AFTER) continue;
+          // The site said to slow down: stop at once rather than knock again.
+          if (!(error instanceof SlowDown) && ++failuresInARow < GIVE_UP_AFTER) continue;
           queue.length = 0; // the other downloads stop too
           throw new Error(`Fetching NPC prices stopped after ${saved}`, { cause: error });
         }
