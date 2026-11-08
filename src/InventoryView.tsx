@@ -80,16 +80,20 @@ export function InventoryView({ onOpen }: Props) {
     }
   };
 
-  const removeLine = async (itemId: number) => {
+  // Takes lines out at once, one call each: a shop holds 18, so there's no need for a batch.
+  const removeLines = async (itemIds: number[]) => {
+    const gone = new Set(itemIds);
     setOverview(
-      (prev) => prev && { ...prev, shopList: prev.shopList.filter((e) => e.itemId !== itemId) },
+      (prev) => prev && { ...prev, shopList: prev.shopList.filter((e) => !gone.has(e.itemId)) },
     );
     try {
-      await window.shellApi.removeShopListEntry(itemId);
+      setError(null);
+      await Promise.all(itemIds.map((itemId) => window.shellApi.removeShopListEntry(itemId)));
     } catch (err) {
       setError(errorText(err));
     }
   };
+  const removeLine = (itemId: number) => removeLines([itemId]);
 
   if (!overview) {
     return (
@@ -195,6 +199,7 @@ export function InventoryView({ onOpen }: Props) {
             rowOf={rowOf}
             onSave={(line) => void saveLine(line)}
             onRemove={(itemId) => void removeLine(itemId)}
+            onRemoveAll={(itemIds) => void removeLines(itemIds)}
           />
         </div>
       )}
@@ -416,14 +421,17 @@ function ShopPanel({
   rowOf,
   onSave,
   onRemove,
+  onRemoveAll,
 }: {
   lines: ShopLine[];
   rowOf: Map<number, SellRow>;
   onSave: (line: ShopListItem) => void;
   onRemove: (itemId: number) => void;
+  onRemoveAll: (itemIds: number[]) => void;
 }) {
   const { earns: total, unpriced } = shopTotal(lines);
   const toFetch = lines.filter((line) => line.status === 'fetch').length;
+  const gone = lines.filter((line) => line.status === 'gone').map((line) => line.itemId);
   return (
     <aside className="inventory-shop" aria-labelledby="shop-title">
       <header className="inventory-shop-heading">
@@ -444,6 +452,18 @@ function ShopPanel({
             Type each line into the game's To sell box: the number of items, the price and the items
             per bundle.
           </p>
+          {gone.length > 0 ? (
+            <p className="inventory-gone small">
+              <WarningIcon size={14} />
+              <span>
+                {gone.length === 1 ? '1 item is' : `${gone.length} items are`} no longer in your
+                inventory.{' '}
+                <button className="link" onClick={() => onRemoveAll(gone)}>
+                  {gone.length === 1 ? 'Take it out' : 'Take them out'}
+                </button>
+              </span>
+            </p>
+          ) : null}
           <ul className="item-list">
             {lines.map((line) => (
               <ShopLineRow

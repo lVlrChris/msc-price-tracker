@@ -2940,7 +2940,19 @@ td.num-col {
   font-size: 0.85rem;
 }
 
+/* Above the shop's lines: the ones you no longer have, and the button that takes them out. */
+.inventory-gone {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.inventory-gone svg {
+  align-self: center;
+}
+
 .inventory-odd svg,
+.inventory-gone svg,
 .inventory-status svg {
   flex: none;
   color: var(--warn);
