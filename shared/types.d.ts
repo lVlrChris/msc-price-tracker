@@ -112,7 +112,8 @@ export type ShopRow = {
   confidence: number; // OCR's own 0-100 score, the lower of the two lines
   priceConfidence: number; // the price line's score alone
   // The items the row's icon could be: one, or several sharing that art. Empty when the icon
-  // says nothing: sold out (greyed), covered, an item without an icon, or icons still loading.
+  // says nothing: covered, an item without an icon, or icons still loading. A sold-out row's
+  // faded icon is read too, with the fade undone (electron/shop-icons.ts).
   iconIds: number[];
   // What the icon settled when the row was read, for the scan panel (electron/row-identity.ts):
   // the item, or that it rules out the name's match. Null: the name decides, as without icons.

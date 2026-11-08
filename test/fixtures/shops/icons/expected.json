@@ -45,7 +45,8 @@
   },
   {
    "slot": 2,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Yellow Square"
   },
   {
    "slot": 3,
@@ -67,7 +68,9 @@
   },
   {
    "slot": 1,
-   "kind": "unknown"
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Greater",
+   "size": 53
   },
   {
    "slot": 2,
@@ -224,7 +227,9 @@
   },
   {
    "slot": 1,
-   "kind": "unknown"
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Greater",
+   "size": 53
   },
   {
    "slot": 2,
@@ -256,7 +261,9 @@
   },
   {
    "slot": 1,
-   "kind": "unknown"
+   "kind": "shared",
+   "includes": "Hat Accuracy Scroll: Greater",
+   "size": 53
   }
  ],
  "title-covered-meeker": [
@@ -283,11 +290,14 @@
   },
   {
    "slot": 4,
-   "kind": "unknown"
+   "kind": "shared",
+   "includes": "Pet Equip Speed Scroll: Lesser",
+   "size": 52
   },
   {
    "slot": 5,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Wooden Top"
   }
  ],
  "title-covered-bageltoast": [
@@ -340,11 +350,15 @@
   },
   {
    "slot": 3,
-   "kind": "unknown"
+   "kind": "shared",
+   "includes": "Hardwood Wand",
+   "size": 3
   },
   {
    "slot": 4,
-   "kind": "unknown"
+   "kind": "shared",
+   "includes": "Pet Equip Jump Scroll: Intermediate",
+   "size": 52
   },
   {
    "slot": 5,
@@ -366,7 +380,8 @@
   },
   {
    "slot": 2,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Halloween Mystery Fashion Crate"
   },
   {
    "slot": 3,
@@ -375,7 +390,8 @@
   },
   {
    "slot": 4,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Cat Hat"
   },
   {
    "slot": 5,
@@ -396,7 +412,8 @@
   },
   {
    "slot": 2,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Brown Legolia"
   },
   {
    "slot": 3,
@@ -442,7 +459,8 @@
   },
   {
    "slot": 5,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Leather"
   }
  ],
  "enhanced-item-before-hover": [
@@ -453,7 +471,8 @@
   },
   {
    "slot": 1,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Arc Staff"
   },
   {
    "slot": 2,
@@ -467,7 +486,8 @@
   },
   {
    "slot": 4,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Bazlud"
   },
   {
    "slot": 5,
@@ -478,7 +498,8 @@
  "tooltip-sailor-hat": [
   {
    "slot": 0,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Purple Dorothy Dress"
   },
   {
    "slot": 1,
@@ -509,11 +530,13 @@
  "tooltip-edge-over-sold-rows": [
   {
    "slot": 0,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Blue Bucket Hat"
   },
   {
    "slot": 1,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Blue Bucket Hat"
   },
   {
    "slot": 2,
@@ -527,11 +550,13 @@
   },
   {
    "slot": 4,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Beetle Long Sleeve"
   },
   {
    "slot": 5,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Purple Dorothy Dress"
   }
  ],
  "cursor-sprite-over-sold-row": [
@@ -557,11 +582,13 @@
   },
   {
    "slot": 4,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Yellow Icarus Cape"
   },
   {
    "slot": 5,
-   "kind": "unknown"
+   "kind": "item",
+   "name": "Adamantium Knuckle"
   }
  ]
 }

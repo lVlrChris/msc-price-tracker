@@ -151,8 +151,15 @@ Each shop row's icon is matched too, and the icon and the name narrow each other
   slot. Fitted on the 105 fixture rows: 1 px either way gives the same answers.
 - **On the fixtures, against every icon:** every row named by its icon alone was the right item,
   including two the fixture's OCR misreads (Sahretooth, Aguamarine). Scrolls come back as their
-  strength's group of 52 or 53. Sold-out rows always come back unknown, because the greyed icon
-  fits nothing, so they go by their name as before.
+  strength's group of 52 or 53.
+- **Sold-out rows are faded, and that's undone.** A sold row draws its icon blended towards
+  white: each channel is about 0.26 × itself + 188 (per channel 0.257/0.258/0.254 and
+  187.9/188.6/187.5), the same on all 17 sold fixture rows with a known item, to within 0.6 to 3
+  levels. A cell is taken as faded when more of it is the faded background (about 245, 246, 241)
+  than the plain one. Undone, all 21 sold fixture rows match their item or a group holding it,
+  scoring 3.0 to 7.3, so the usual cut-off holds; none of the 84 unsold rows was taken as faded.
+  Before this, every sold row came back unknown, so a sold `Overall Armor DEF Scroll...` seen
+  live (2026-11-08) had no strength.
 - **The rules:**
   - The icon said nothing: the name's match stands.
   - The name matched an item the icon could be (compared by name, since a few names exist under
@@ -179,8 +186,8 @@ Each shop row's icon is matched too, and the icon and the name narrow each other
   (`ShopRow.byIcon`), and the panel takes the tooltip's item, then the icon's, then the name's. A
   settled row shows the full name with "Full name from its icon"; a disputed one is unsure, with
   "Icon is another item: hover it in the game". Price verdicts and the watchlist use the same item.
-- **Not yet:** a row first saved without its icon (while icons loaded, or a sold-out row) isn't
-  looked at again later.
+- **Not yet:** a row first saved without its icon (while icons loaded, or before sold rows were
+  read) isn't looked at again later.
 
 ### To explore: should this run in the background?
 

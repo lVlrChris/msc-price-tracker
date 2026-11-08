@@ -1,15 +1,5 @@
 [
  {
-  "id": 12000,
-  "name": "Light Skin",
-  "category": "Equip"
- },
- {
-  "id": 12003,
-  "name": "Pale Skin",
-  "category": "Equip"
- },
- {
   "id": 20032,
   "name": "Confused Look",
   "category": "Equip"
@@ -215,11 +205,6 @@
   "category": "Equip"
  },
  {
-  "id": 30754,
-  "name": "Buddha Fire",
-  "category": "Equip"
- },
- {
   "id": 30755,
   "name": "Buddha Fire",
   "category": "Equip"
@@ -285,43 +270,8 @@
   "category": "Equip"
  },
  {
-  "id": 32020,
-  "name": "Frieren Hair (Sleep)",
-  "category": "Equip"
- },
- {
-  "id": 32021,
-  "name": "Frieren Hair (Sleep)",
-  "category": "Equip"
- },
- {
-  "id": 32022,
-  "name": "Frieren Hair (Sleep)",
-  "category": "Equip"
- },
- {
-  "id": 32023,
-  "name": "Frieren Hair (Sleep)",
-  "category": "Equip"
- },
- {
-  "id": 32024,
-  "name": "Frieren Hair (Sleep)",
-  "category": "Equip"
- },
- {
-  "id": 32025,
-  "name": "Frieren Hair (Sleep)",
-  "category": "Equip"
- },
- {
-  "id": 32026,
-  "name": "Frieren Hair (Sleep)",
-  "category": "Equip"
- },
- {
-  "id": 32027,
-  "name": "Frieren Hair (Sleep)",
+  "id": 31593,
+  "name": "Ballroom Classic",
   "category": "Equip"
  },
  {
@@ -420,8 +370,28 @@
   "category": "Equip"
  },
  {
+  "id": 1007003,
+  "name": "Cat Hat",
+  "category": "Equip"
+ },
+ {
   "id": 1007035,
   "name": "Fashionable Hat",
+  "category": "Equip"
+ },
+ {
+  "id": 1007058,
+  "name": "Blue Pajama Hat",
+  "category": "Equip"
+ },
+ {
+  "id": 1007060,
+  "name": "Brown Bucket Hat",
+  "category": "Equip"
+ },
+ {
+  "id": 1007061,
+  "name": "Blue Bucket Hat",
   "category": "Equip"
  },
  {
@@ -445,6 +415,11 @@
   "category": "Equip"
  },
  {
+  "id": 1007271,
+  "name": "Yellow Kitty Beanie",
+  "category": "Equip"
+ },
+ {
   "id": 1007293,
   "name": "Green Goya Beret",
   "category": "Equip"
@@ -460,6 +435,11 @@
   "category": "Equip"
  },
  {
+  "id": 1007424,
+  "name": "Pink Kitty Hat",
+  "category": "Equip"
+ },
+ {
   "id": 1007723,
   "name": "Succubus Hat",
   "category": "Equip"
@@ -472,6 +452,11 @@
  {
   "id": 1032010,
   "name": "Cat's Eye",
+  "category": "Equip"
+ },
+ {
+  "id": 1040002,
+  "name": "Grey T-Shirt",
   "category": "Equip"
  },
  {
@@ -515,6 +500,26 @@
   "category": "Equip"
  },
  {
+  "id": 1041060,
+  "name": "Green Legolia",
+  "category": "Equip"
+ },
+ {
+  "id": 1041061,
+  "name": "Brown Legolia",
+  "category": "Equip"
+ },
+ {
+  "id": 1041062,
+  "name": "Red Legolia",
+  "category": "Equip"
+ },
+ {
+  "id": 1041064,
+  "name": "Dark Legolia",
+  "category": "Equip"
+ },
+ {
   "id": 1047017,
   "name": "Red Shirt with Heart",
   "category": "Equip"
@@ -522,6 +527,16 @@
  {
   "id": 1047025,
   "name": "Slime T-Shirt",
+  "category": "Equip"
+ },
+ {
+  "id": 1047026,
+  "name": "Orange Mushroom T-Shirt",
+  "category": "Equip"
+ },
+ {
+  "id": 1047027,
+  "name": "Beetle Long Sleeve",
   "category": "Equip"
  },
  {
@@ -560,6 +575,21 @@
   "category": "Equip"
  },
  {
+  "id": 1047200,
+  "name": "Aqua Green Star",
+  "category": "Equip"
+ },
+ {
+  "id": 1047204,
+  "name": "Red Legolesse for Transformation",
+  "category": "Equip"
+ },
+ {
+  "id": 1047245,
+  "name": "Puffy Raglan Tee",
+  "category": "Equip"
+ },
+ {
   "id": 1051009,
   "name": "Blood Fitted Mail",
   "category": "Equip"
@@ -590,8 +620,18 @@
   "category": "Equip"
  },
  {
+  "id": 1057097,
+  "name": "Purple Dorothy Dress",
+  "category": "Equip"
+ },
+ {
   "id": 1057162,
   "name": "Women's Ninja Uniform",
+  "category": "Equip"
+ },
+ {
+  "id": 1057173,
+  "name": "Purple Ring One Piece",
   "category": "Equip"
  },
  {
@@ -637,6 +677,16 @@
  {
   "id": 1061062,
   "name": "Black Jangoon Skirt",
+  "category": "Equip"
+ },
+ {
+  "id": 1067146,
+  "name": "Jewel Chain Jeans",
+  "category": "Equip"
+ },
+ {
+  "id": 1067165,
+  "name": "Plaid Roll-Up Jeans",
   "category": "Equip"
  },
  {
@@ -770,6 +820,26 @@
   "category": "Equip"
  },
  {
+  "id": 1082028,
+  "name": "Bronze Missel",
+  "category": "Equip"
+ },
+ {
+  "id": 1082029,
+  "name": "Steel Missel",
+  "category": "Equip"
+ },
+ {
+  "id": 1082052,
+  "name": "Iron Knuckle",
+  "category": "Equip"
+ },
+ {
+  "id": 1082053,
+  "name": "Adamantium Knuckle",
+  "category": "Equip"
+ },
+ {
   "id": 1082073,
   "name": "Red Moon Gloves",
   "category": "Equip"
@@ -785,6 +855,11 @@
   "category": "Equip"
  },
  {
+  "id": 1087045,
+  "name": "Tania Gloves",
+  "category": "Equip"
+ },
+ {
   "id": 1087046,
   "name": "Mercury Gloves",
   "category": "Equip"
@@ -795,13 +870,28 @@
   "category": "Equip"
  },
  {
+  "id": 1102000,
+  "name": "Old Raggedy Cape",
+  "category": "Equip"
+ },
+ {
+  "id": 1102001,
+  "name": "Green Icarus Cape",
+  "category": "Equip"
+ },
+ {
+  "id": 1102002,
+  "name": "Yellow Icarus Cape",
+  "category": "Equip"
+ },
+ {
   "id": 1107007,
   "name": "Michael Wings",
   "category": "Equip"
  },
  {
-  "id": 1107010,
-  "name": "Silent Sea of Clouds",
+  "id": 1107064,
+  "name": "Mercury Cloak",
   "category": "Equip"
  },
  {
@@ -840,8 +930,43 @@
   "category": "Equip"
  },
  {
+  "id": 1322000,
+  "name": "Wooden Club",
+  "category": "Equip"
+ },
+ {
+  "id": 1322003,
+  "name": "Mace",
+  "category": "Equip"
+ },
+ {
+  "id": 1322007,
+  "name": "Hard Briefcase",
+  "category": "Equip"
+ },
+ {
   "id": 1322015,
   "name": "Heavy Hammer",
+  "category": "Equip"
+ },
+ {
+  "id": 1322999,
+  "name": "Wizet Secret Agent Suitcase",
+  "category": "Equip"
+ },
+ {
+  "id": 1332014,
+  "name": "Bazlud",
+  "category": "Equip"
+ },
+ {
+  "id": 1372000,
+  "name": "Wooden Wand",
+  "category": "Equip"
+ },
+ {
+  "id": 1372001,
+  "name": "Hardwood Wand",
   "category": "Equip"
  },
  {
@@ -857,6 +982,31 @@
  {
   "id": 1372004,
   "name": "Mithril Wand",
+  "category": "Equip"
+ },
+ {
+  "id": 1372008,
+  "name": "Beginner's Wooden Wand",
+  "category": "Equip"
+ },
+ {
+  "id": 1382001,
+  "name": "Sapphire Staff",
+  "category": "Equip"
+ },
+ {
+  "id": 1382002,
+  "name": "Emerald Staff",
+  "category": "Equip"
+ },
+ {
+  "id": 1382004,
+  "name": "Wizard Staff",
+  "category": "Equip"
+ },
+ {
+  "id": 1382005,
+  "name": "Arc Staff",
   "category": "Equip"
  },
  {
@@ -2015,6 +2165,41 @@
   "category": "Use"
  },
  {
+  "id": 2070009,
+  "name": "Wooden Top",
+  "category": "Use"
+ },
+ {
+  "id": 2430009,
+  "name": "MapleStory Fest 2026 Gift Box (Bronze)",
+  "category": "Use"
+ },
+ {
+  "id": 2430010,
+  "name": "MapleStory Fest 2026 Gift Box (Silver)",
+  "category": "Use"
+ },
+ {
+  "id": 2430011,
+  "name": "MapleStory Fest 2026 Gift Box (Gold)",
+  "category": "Use"
+ },
+ {
+  "id": 2430014,
+  "name": "MapleStory Fest 2026 Special Hat Exchange Box (Bronze)",
+  "category": "Use"
+ },
+ {
+  "id": 2430015,
+  "name": "MapleStory Fest 2026 Special Hat Exchange Box (Silver)",
+  "category": "Use"
+ },
+ {
+  "id": 2430016,
+  "name": "MapleStory Fest 2026 Special Hat Exchange Box (Gold)",
+  "category": "Use"
+ },
+ {
   "id": 2430047,
   "name": "Adventurer's Journal",
   "category": "Use"
@@ -2022,6 +2207,21 @@
  {
   "id": 3990021,
   "name": "Red \" - \"",
+  "category": "Setup"
+ },
+ {
+  "id": 3992013,
+  "name": "Red Miniature Bulb",
+  "category": "Setup"
+ },
+ {
+  "id": 3992014,
+  "name": "Blue Miniature Bulb",
+  "category": "Setup"
+ },
+ {
+  "id": 3992015,
+  "name": "Yellow Miniature Bulb",
   "category": "Setup"
  },
  {
@@ -2047,6 +2247,11 @@
  {
   "id": 4000046,
   "name": "Tauromacis Horn",
+  "category": "Etc"
+ },
+ {
+  "id": 4000049,
+  "name": "Leather",
   "category": "Etc"
  },
  {

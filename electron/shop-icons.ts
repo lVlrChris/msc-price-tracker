@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { Point, RgbaImage } from '../shared/types.js';
-import { MATCHED_AREA, matchSlot, type Candidate, type SlotMatch } from './icon-matching.js';
+import {
+  BACKGROUND,
+  MATCHED_AREA,
+  matchSlot,
+  type Candidate,
+  type SlotMatch,
+} from './icon-matching.js';
 import { ICON, ROWS } from './shop-layout.js';
 
 // Reads the icons on a shop's rows. Pure, so it's tested on the fixtures, and it runs in
@@ -32,8 +38,45 @@ export function iconStrip(frame: RgbaImage, origin: Point): RgbaImage | null {
   return { width: STRIP.width, height: STRIP.height, data };
 }
 
-// The items an icon could be. Empty for an empty or unknown cell: a sold-out row's greyed icon,
-// a cursor, or an item without an icon.
+// A sold-out row draws its icon faded towards white: each channel becomes about 0.26 × itself
+// + 188, the same on every sold row. Fitted on the 17 sold fixture rows with a known item, to
+// within 0.6 to 3 levels a channel. Undone, every one of them matched its item (scores 3.0 to
+// 7.3), so the usual cut-off holds.
+const FADE = { scale: [0.257, 0.258, 0.254], offset: [187.9, 188.6, 187.5] };
+const FADED_BACKGROUND = BACKGROUND.map((value, c) => value * FADE.scale[c] + FADE.offset[c]);
+const NEAR = 6; // the stream shifts flat colours a little
+
+// Whether more of the cell is the faded background (about 245, 246, 241) than the plain one.
+// Every icon leaves some background showing, and a sold row's cell is all faded.
+function isFaded(cell: RgbaImage): boolean {
+  const near = (i: number, colour: number[]) =>
+    colour.every((value, c) => Math.abs(cell.data[i + c] - value) <= NEAR);
+  let faded = 0;
+  let plain = 0;
+  for (let i = 0; i < cell.data.length; i += 4) {
+    if (near(i, FADED_BACKGROUND)) faded++;
+    else if (near(i, BACKGROUND)) plain++;
+  }
+  return faded > plain;
+}
+
+// One row's cell as the matcher should see it: as drawn, or with a sold row's fade undone.
+export function cellToMatch(strip: RgbaImage, top: number): RgbaImage {
+  const { width, height } = MATCHED_AREA;
+  const start = top * strip.width * 4;
+  const cell = { width, height, data: strip.data.slice(start, start + width * height * 4) };
+  if (!isFaded(cell)) return cell;
+  for (let i = 0; i < cell.data.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const value = (cell.data[i + c] - FADE.offset[c]) / FADE.scale[c];
+      cell.data[i + c] = Math.max(0, Math.min(255, Math.round(value)));
+    }
+  }
+  return cell;
+}
+
+// The items an icon could be. Empty for an empty or unknown cell: a cursor, a tooltip's edge,
+// or an item without an icon.
 export function iconIds(match: SlotMatch): number[] {
   if (match.kind === 'item') return [match.item.id];
   if (match.kind === 'shared') return match.items.map((item) => item.id);
@@ -72,7 +115,7 @@ export function readShopIcons(
     const key = cellKey(strip, top);
     let ids = cache.get(key);
     if (!ids) {
-      ids = iconIds(matchSlot(strip, 0, top, candidates, CLOSE_CALL));
+      ids = iconIds(matchSlot(cellToMatch(strip, top), 0, 0, candidates, CLOSE_CALL));
       if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
       cache.set(key, ids);
     }

@@ -18,7 +18,7 @@ export const MATCHED_AREA = { width: WIDTH, height: ROWS };
 const ICON_BOTTOM = 31; // most icons end this far below the slot's top...
 const BOTTOM_OFFSETS = [-2, -1, 0, 1]; // ...and a few sit a little off
 const CENTRE_OFFSETS = [-1, 0, 1, 2];
-const BACKGROUND = [224, 223, 212];
+export const BACKGROUND = [224, 223, 212]; // an empty slot's, and a shop row's icon cell
 const BACKGROUND_TOLERANCE = 4; // the stream shifts flat colours a little
 const EMPTY_SHARE = 0.97; // of the pixels: the rest can be a cursor's edge
 
