@@ -9,6 +9,8 @@ const row = (changes: Partial<SellRow> = {}): SellRow => ({
   carrying: 91,
   stored: 0,
   picture: '',
+  category: 'Use',
+  soldPrices: [],
   context: {
     itemId: 1,
     name: 'Lemon',
@@ -17,6 +19,8 @@ const row = (changes: Partial<SellRow> = {}): SellRow => ({
   },
   quantity: 91,
   cheapest: 160,
+  typical: 160,
+  soldFor: null,
   suggested: 159,
   bundle: 1,
   bundlePrice: 159,

@@ -9,6 +9,7 @@ const slot = (changes: Partial<Parameters<typeof groupSlots>[0][number]>) => ({
   state: 'item',
   itemId: 1,
   name: 'Lemon',
+  category: 'Use',
   sharedIds: [],
   quantity: 5,
   picture: 'data:image/png;base64,x',
@@ -24,7 +25,14 @@ describe('groupSlots', () => {
       slot({ owner: 'storage', tab: 'All', quantity: 20 }),
     ]);
     expect(owned).toEqual([
-      { itemId: 1, name: 'Lemon', carrying: 100, stored: 20, picture: 'data:image/png;base64,x' },
+      {
+        itemId: 1,
+        name: 'Lemon',
+        carrying: 100,
+        stored: 20,
+        picture: 'data:image/png;base64,x',
+        category: 'Use',
+      },
     ]);
   });
 

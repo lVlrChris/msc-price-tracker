@@ -286,7 +286,10 @@ A new top-bar tab, in two columns. Built after the slot reading, so it's designe
   beside the game and type the prices into the game's To sell box yourself.
 - **Needs a look:** shared-icon and unknown slots, kept apart, with no price. Hovering a scroll in
   the game moves it to Can sell.
-- **Checking a match:** a row's drawer shows the captured picture next to the matched icon.
+- **Checking a match:** Show captured puts each slot's picture next to its matched icon.
+- **Type filter and this week's prices** (asked for 2026-11-08): filter buttons by type (Equip, Use,
+  Set Up, Etc), and cheapest, typical asking and sold for beside each suggestion. A shop line's price
+  is picked like a watch target, from those prices, with the same control (`src/PriceEditor.tsx`).
 - **Items that can't be traded** aren't filtered out: you just don't tick them.
 - **Trust:** the Low data mark stays, and a suggestion still shows. If the cheapest listing stands
   alone, under 60% of the next one, the row says so and the suggestion goes by the next one, because

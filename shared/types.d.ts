@@ -383,7 +383,9 @@ export type OwnedItem = {
   carrying: number;
   stored: number;
   picture: string; // one of its slots as captured, to check the match by eye
-  context: PriceContext;
+  category: string; // Equip, Use, Setup, Etc or Cash, as the item list says
+  context: PriceContext; // its for-sale listings this week
+  soldPrices: number[]; // its sold listings this week, each, cheapest first
 };
 
 // A slot that can't go on the sell list yet. `possible`: how many items share its icon.

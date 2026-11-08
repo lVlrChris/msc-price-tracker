@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnedItem } from '../shared/types';
-import { listingFor, sellRows, suggestedPrice } from './sell-list';
+import { listingFor, sellPresets, sellRows, suggestedPrice } from './sell-list';
 
 function owned(name: string, carrying: number, stored: number, unitPrices: number[]): OwnedItem {
   const count = unitPrices.length;
@@ -10,6 +10,8 @@ function owned(name: string, carrying: number, stored: number, unitPrices: numbe
     carrying,
     stored,
     picture: '',
+    category: 'Use',
+    soldPrices: [],
     context: {
       itemId: name.length,
       name,
@@ -48,6 +50,30 @@ describe('suggestedPrice', () => {
 
   it('handles a price per unit with a fraction', () => {
     expect(suggestedPrice(5000.01)).toBe(4950);
+  });
+});
+
+describe('sellPresets', () => {
+  it("offers the suggestion and this week's prices, each per bundle", () => {
+    const [row] = sellRows([
+      { ...owned('Lemon', 91, 0, [160, 170, 175, 180, 199]), soldPrices: [150, 170] },
+    ]);
+    expect(sellPresets(row, 1)).toEqual([
+      { label: 'Suggested, just under', price: 159 },
+      { label: 'Cheapest now', price: 160 },
+      { label: 'Typical asking', price: 175 },
+      { label: 'Sold for', price: 160 },
+    ]);
+  });
+
+  it('prices whole bundles in whole mesos', () => {
+    const [row] = sellRows([owned('Arrows', 5000, 0, [0.452, 0.5, 0.5])]);
+    expect(sellPresets(row, 100).map((p) => p.price)).toEqual([44, 45, 50]);
+  });
+
+  it('says when the suggestion goes by the next listing', () => {
+    const [row] = sellRows([owned('Omok Set', 1, 0, [200, 999, 999])]);
+    expect(sellPresets(row, 1)[0]).toEqual({ label: 'Suggested, under the next one', price: 990 });
   });
 });
 

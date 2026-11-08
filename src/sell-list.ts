@@ -1,5 +1,7 @@
 import type { OwnedItem } from '../shared/types';
 import { dataStrength, type DataStrength } from './data-strength';
+import type { TargetPreset } from './target-presets';
+import { median } from './verdict';
 
 // What you could sell and for how much. Pure, so it's unit-tested: the Inventory screen only
 // draws this. See "The Inventory screen" in docs/inventory-plan.md.
@@ -39,6 +41,8 @@ export function listingFor(unitPrice: number): { bundle: number; price: number }
 export type SellRow = OwnedItem & {
   quantity: number; // carrying and in storage together
   cheapest: number | null; // cheapest asking price each this week, null without listings
+  typical: number | null; // the median asking price each
+  soldFor: number | null; // the median sold price each, null without sales
   suggested: number | null; // each
   bundle: number; // items per bundle in the suggestion
   bundlePrice: number | null; // the suggested price of one bundle, in whole mesos
@@ -65,6 +69,8 @@ function toRow(item: OwnedItem): SellRow {
     ...item,
     quantity,
     cheapest,
+    typical: median(unitPrices),
+    soldFor: median(item.soldPrices),
     suggested,
     bundle,
     bundlePrice: listing?.price ?? null,
@@ -72,6 +78,28 @@ function toRow(item: OwnedItem): SellRow {
     strength,
     oddlyCheap,
   };
+}
+
+// The inventory's tabs, and the item list's name for what each holds.
+export const TYPES: { label: string; category: string }[] = [
+  { label: 'Equip', category: 'Equip' },
+  { label: 'Use', category: 'Use' },
+  { label: 'Set Up', category: 'Setup' },
+  { label: 'Etc', category: 'Etc' },
+];
+
+// The buttons for a shop line's price, each per bundle: this week's prices as a seller wants them.
+// Whole mesos, at least 1, as the game takes them.
+export function sellPresets(row: SellRow, bundle: number): TargetPreset[] {
+  const presets: TargetPreset[] = [];
+  const add = (label: string, each: number | null) => {
+    if (each !== null) presets.push({ label, price: Math.max(1, Math.round(each * bundle)) });
+  };
+  add(row.oddlyCheap ? 'Suggested, under the next one' : 'Suggested, just under', row.suggested);
+  add('Cheapest now', row.cheapest);
+  add('Typical asking', row.typical);
+  add('Sold for', row.soldFor);
+  return presets;
 }
 
 // Best earners first; what has no price yet comes last, by name.

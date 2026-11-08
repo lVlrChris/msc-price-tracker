@@ -1,19 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { InventoryOverview, ItemRef, NeedsLook, ShopListItem, TabRead } from '../shared/types';
-import { formatAgo, formatAgoShort, formatMesos, formatMesosShort, parseMesos } from './format';
+import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
 import { countLabel } from './headline';
 import { CloseIcon, WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
-import { sellRows, type SellRow } from './sell-list';
+import { PriceEditor } from './PriceEditor';
+import { sellPresets, sellRows, TYPES, type SellRow } from './sell-list';
 import { newEntry, parseQuantity, SHOP_SIZE, shopLines, type ShopLine } from './shop-list';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// A price each: two decimals below 10 mesos, as the rest of the app writes them.
-const each = (mesos: number) => (mesos < 10 ? mesos.toFixed(2) : formatMesosShort(mesos));
+// A price each: two decimals below 10 mesos, whole mesos above, as the rest of the app writes them.
+const each = (mesos: number) =>
+  mesos < 10 ? mesos.toFixed(2) : formatMesosShort(Math.round(mesos));
 
 type Props = { onOpen: (item: ItemRef) => void }; // show an item in Lookup
 
@@ -23,6 +25,7 @@ export function InventoryView({ onOpen }: Props) {
   const [overview, setOverview] = useState<InventoryOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showCaptured, setShowCaptured] = useState(false);
+  const [type, setType] = useState<string | null>(null); // an item category, or all
 
   // Loads again whenever the window comes back to the front: a scan may have read more meanwhile.
   useEffect(() => {
@@ -90,15 +93,18 @@ export function InventoryView({ onOpen }: Props) {
     );
   }
 
-  const rows = sellRows(overview.items);
-  const lines = shopLines(overview.shopList, rows);
+  const all = sellRows(overview.items);
+  // Only the item rows: the shop panel and Needs a look stay as they are, as in Lookup.
+  const rows = type === null ? all : all.filter((row) => row.category === type);
+  const lines = shopLines(overview.shopList, all);
+  const rowOf = new Map(all.map((row) => [row.itemId, row]));
   const listed = new Set(lines.map((line) => line.itemId));
   const full = lines.length >= SHOP_SIZE;
   const nothingRead = overview.tabs.length === 0;
 
   return (
     <section className="inventory-page" aria-labelledby="inventory-title">
-      <InventoryHeading count={rows.length} tabs={overview.tabs} />
+      <InventoryHeading count={all.length} tabs={overview.tabs} />
       {error ? <p className="error">{error}</p> : null}
       {nothingRead ? (
         <div className="inventory-empty">
@@ -112,21 +118,43 @@ export function InventoryView({ onOpen }: Props) {
       ) : (
         <div className="inventory">
           <div className="inventory-list">
-            <div className="filters" role="group" aria-label="Show">
-              <button
-                className={showCaptured ? 'active' : undefined}
-                aria-pressed={showCaptured}
-                onClick={() => setShowCaptured((on) => !on)}
-                title="Each item's slot as the scan saw it, beside the icon it was matched to"
-              >
-                Show captured
-              </button>
+            <div className="inventory-filters">
+              <div className="filters" role="group" aria-label="Type">
+                <button
+                  className={type === null ? 'active' : undefined}
+                  aria-pressed={type === null}
+                  onClick={() => setType(null)}
+                >
+                  All
+                </button>
+                {TYPES.map(({ label, category }) => (
+                  <button
+                    key={category}
+                    className={type === category ? 'active' : undefined}
+                    aria-pressed={type === category}
+                    onClick={() => setType(type === category ? null : category)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="filters" role="group" aria-label="Show">
+                <button
+                  className={showCaptured ? 'active' : undefined}
+                  aria-pressed={showCaptured}
+                  onClick={() => setShowCaptured((on) => !on)}
+                  title="Each item's slot as the scan saw it, beside the icon it was matched to"
+                >
+                  Show captured
+                </button>
+              </div>
             </div>
             <div className={showCaptured ? 'list-scroll captured' : 'list-scroll'}>
               <div className="inventory-head" role="presentation">
                 <span aria-hidden="true" />
                 <h3>Can sell</h3>
                 <span className="num-head">Have</span>
+                <span className="num-head">This week</span>
                 <span className="num-head">Suggested</span>
                 <span className="num-head">Earns</span>
                 <span className="num-head">Evidence</span>
@@ -146,13 +174,18 @@ export function InventoryView({ onOpen }: Props) {
                 ))}
               </ul>
               {rows.length === 0 ? (
-                <p className="muted-text empty-line">No items recognised yet.</p>
+                <p className="muted-text empty-line">
+                  {all.length === 0
+                    ? 'No items recognised yet.'
+                    : 'None of your items are this type.'}
+                </p>
               ) : null}
               <NeedsALook slots={overview.needsLook} />
             </div>
           </div>
           <ShopPanel
             lines={lines}
+            rowOf={rowOf}
             onSave={(line) => void saveLine(line)}
             onRemove={(itemId) => void removeLine(itemId)}
           />
@@ -257,6 +290,7 @@ function SellLine({ row, listed, full, showCaptured, onOpen, onAdd, onRemove }: 
         ) : null}
       </span>
       <span className="num inventory-have">{quantity.toLocaleString('en-GB')}</span>
+      <Market row={row} />
       {suggested !== null && bundlePrice !== null ? (
         <span className="inventory-price">
           <span className="price-cell">
@@ -276,6 +310,26 @@ function SellLine({ row, listed, full, showCaptured, onOpen, onAdd, onRemove }: 
       <span className="num inventory-earns">{worth !== null ? formatMesosShort(worth) : ''}</span>
       <Evidence row={row} />
     </li>
+  );
+}
+
+// This week's prices each, as Lookup's item panel gives them: a seller wants all three.
+function Market({ row }: { row: SellRow }) {
+  const figures = [
+    { label: 'cheapest', value: row.cheapest },
+    { label: 'typical', value: row.typical },
+    { label: 'sold', value: row.soldFor },
+  ].filter((figure) => figure.value !== null);
+  if (figures.length === 0) return <span className="inventory-market" />;
+  return (
+    <span className="inventory-market">
+      {figures.map(({ label, value }) => (
+        <span key={label}>
+          <span className="muted-text">{label} </span>
+          <span className="num">{each(value!)}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -346,10 +400,12 @@ function NeedsALook({ slots }: { slots: NeedsLook[] }) {
 
 function ShopPanel({
   lines,
+  rowOf,
   onSave,
   onRemove,
 }: {
   lines: ShopLine[];
+  rowOf: Map<number, SellRow>;
   onSave: (line: ShopListItem) => void;
   onRemove: (itemId: number) => void;
 }) {
@@ -376,7 +432,13 @@ function ShopPanel({
           </p>
           <ul className="item-list">
             {lines.map((line) => (
-              <ShopLineRow key={line.itemId} line={line} onSave={onSave} onRemove={onRemove} />
+              <ShopLineRow
+                key={line.itemId}
+                line={line}
+                row={rowOf.get(line.itemId) ?? null}
+                onSave={onSave}
+                onRemove={onRemove}
+              />
             ))}
           </ul>
           <div className="inventory-total">
@@ -406,10 +468,12 @@ const STATUS_TEXT: Record<ShopLine['status'], ((line: ShopLine) => string) | nul
 
 function ShopLineRow({
   line,
+  row,
   onSave,
   onRemove,
 }: {
   line: ShopLine;
+  row: SellRow | null; // what you have of it now, with this week's prices; null when it's gone
   onSave: (line: ShopListItem) => void;
   onRemove: (itemId: number) => void;
 }) {
@@ -435,14 +499,23 @@ function ShopLineRow({
           refusal={line.bundle > 1 ? `Whole bundles of ${line.bundle}` : 'A whole number'}
           onSave={(quantity) => onSave({ ...line, quantity })}
         />
-        <Field
-          key={`price ${line.price}`}
-          label={line.bundle > 1 ? `Price per ${line.bundle}` : 'Price each'}
-          value={formatMesos(line.price)}
-          parse={parseMesos}
-          refusal="Not a price: try 800 or 1.5m"
-          onSave={(price) => onSave({ ...line, price })}
-        />
+        <span className="inventory-field">
+          <span className="muted-text">
+            {line.bundle > 1 ? `Price per ${line.bundle}` : 'Price each'}
+          </span>
+          <PriceEditor
+            className="inventory-price-editor"
+            value={line.price}
+            empty="set a price"
+            buttonTitle="Change the price"
+            panelTitle={line.bundle > 1 ? `Price per ${line.bundle}` : 'Price, each'}
+            ariaLabel={`Price for ${line.name}`}
+            presets={row ? sellPresets(row, line.bundle) : []}
+            onSave={async (price) => {
+              if (price !== null) onSave({ ...line, price });
+            }}
+          />
+        </span>
       </span>
       <button
         className="icon-button"

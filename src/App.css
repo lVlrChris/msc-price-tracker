@@ -2570,12 +2570,12 @@ td.num-col {
   gap: 0.6rem;
 }
 
-/* Checkbox, pictures, name, have, suggested, earns, evidence. With the captured pictures shown,
-   their column widens for every row at once, so the rows stay lined up. */
+/* Checkbox, pictures, name, have, this week, suggested, earns, evidence. With the captured
+   pictures shown, their column widens for every row at once, so the rows stay lined up. */
 .inventory-head,
 .inventory-row {
   display: grid;
-  grid-template-columns: 1.25rem 38px minmax(0, 1fr) 4.5rem 8.5rem 5rem 6.75rem;
+  grid-template-columns: 1.25rem 38px minmax(0, 1fr) 4.5rem 7rem 8.5rem 5rem 6.75rem;
   align-items: center;
   gap: 0.8rem;
   padding: 0.35rem 0.8rem;
@@ -2585,7 +2585,25 @@ td.num-col {
 .captured .inventory-row {
   grid-template-columns:
     1.25rem calc(76px + 0.3rem) minmax(0, 1fr)
-    4.5rem 8.5rem 5rem 6.75rem;
+    4.5rem 7rem 8.5rem 5rem 6.75rem;
+}
+
+/* The type filter, and Show captured apart from it: one filters, the other changes the view. */
+.inventory-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+/* This week's prices each, small: the figures a seller weighs the suggestion against. */
+.inventory-market {
+  display: grid;
+  justify-items: end;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .inventory-head {
@@ -2788,7 +2806,7 @@ td.num-col {
   font-size: 0.75rem;
 }
 
-.inventory-field input {
+.inventory-field > input {
   width: 6.5rem;
   padding: 0.3rem 0.5rem;
   font-size: 0.95rem;
@@ -2796,13 +2814,30 @@ td.num-col {
 }
 
 /* A value it can't read: the warning border of a refused input, and the reason in words. */
-.inventory-field input[aria-invalid='true'] {
+.inventory-field > input[aria-invalid='true'] {
   border-color: var(--warn);
 }
 
 .inventory-refusal {
   color: var(--ink);
   font-size: 0.75rem;
+}
+
+/* The price is picked like a watch target, from this week's prices. Here it's a field, so its
+   button always looks like one. */
+.inventory-price-editor .target-button {
+  width: 6.5rem;
+  margin-right: 0;
+  padding: 0.3rem 0.5rem;
+  text-align: right;
+  font-size: 0.95rem;
+  background: var(--ground-deep);
+  border-color: var(--line-strong);
+}
+
+.inventory-price-editor .target-button:hover:not(:disabled),
+.inventory-price-editor .target-button:has(+ .target-panel:popover-open) {
+  background: var(--panel-hi);
 }
 
 .inventory-total {
@@ -2819,11 +2854,16 @@ td.num-col {
 }
 
 @media (max-width: 1280px) {
+  /* Names need the room: the shop panel and the number columns give some up. */
+  .inventory {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 520px);
+  }
+
   .inventory-head,
   .inventory-row {
     grid-template-columns:
       1.25rem 38px minmax(0, 1fr)
-      3.75rem 7.5rem 4.5rem 6rem;
+      3.5rem 5.5rem 6.5rem 4rem 5.25rem;
     gap: 0.6rem;
   }
 
@@ -2831,14 +2871,15 @@ td.num-col {
   .captured .inventory-row {
     grid-template-columns:
       1.25rem calc(76px + 0.3rem) minmax(0, 1fr)
-      3.75rem 7.5rem 4.5rem 6rem;
+      3.5rem 5.5rem 6.5rem 4rem 5.25rem;
   }
 
   .inventory-look {
     grid-template-columns: 38px minmax(0, 1fr) 6.5rem 3rem;
   }
 
-  .inventory-field input {
+  .inventory-field > input,
+  .inventory-price-editor .target-button {
     width: 5.5rem;
   }
 }

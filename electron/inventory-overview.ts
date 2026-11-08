@@ -22,6 +22,7 @@ type SlotRow = {
   state: string;
   itemId: number | null;
   name: string | null;
+  category: string | null;
   sharedIds: number[];
   quantity: number | null;
   picture: string;
@@ -30,11 +31,10 @@ type SlotRow = {
 
 // Slots into items you have, added up per item, and the slots that need a look. Pure: tested
 // without a database.
-export function groupSlots(rows: SlotRow[]): {
-  owned: Omit<OwnedItem, 'context'>[];
-  needsLook: NeedsLook[];
-} {
-  const owned = new Map<number, Omit<OwnedItem, 'context'>>();
+type Owned = Omit<OwnedItem, 'context' | 'soldPrices'>;
+
+export function groupSlots(rows: SlotRow[]): { owned: Owned[]; needsLook: NeedsLook[] } {
+  const owned = new Map<number, Owned>();
   const needsLook: NeedsLook[] = [];
   for (const row of rows) {
     if (row.state !== 'item' || row.itemId === null || row.name === null) {
@@ -56,6 +56,7 @@ export function groupSlots(rows: SlotRow[]): {
       carrying: 0,
       stored: 0,
       picture: row.picture,
+      category: row.category ?? '',
     };
     if (row.owner === 'storage') entry.stored += row.quantity ?? 0;
     else entry.carrying += row.quantity ?? 0;
@@ -74,6 +75,7 @@ export async function getInventoryOverview(): Promise<InventoryOverview> {
       state: inventorySlots.state,
       itemId: inventorySlots.itemId,
       name: items.name,
+      category: items.category,
       sharedIds: inventorySlots.sharedIds,
       quantity: inventorySlots.quantity,
       picture: inventorySlots.picture,
@@ -84,11 +86,13 @@ export async function getInventoryOverview(): Promise<InventoryOverview> {
     .orderBy(asc(inventorySlots.owner), asc(inventorySlots.tab), asc(inventorySlots.slot));
 
   const { owned, needsLook } = groupSlots(rows);
-  const contexts = await getPriceContext(
-    owned.map(({ itemId, name }) => ({ itemId, name })),
-    null,
-  );
+  const refs = owned.map(({ itemId, name }) => ({ itemId, name }));
+  const [contexts, sold] = await Promise.all([
+    getPriceContext(refs, null),
+    getPriceContext(refs, null, 7, true),
+  ]);
   const contextOf = new Map(contexts.map((context) => [context.itemId, context]));
+  const soldOf = new Map(sold.map((context) => [context.itemId, context.unitPrices]));
 
   const tabs: TabRead[] = await db.select().from(inventoryTabs);
   const list: ShopListItem[] = await db
@@ -106,7 +110,7 @@ export async function getInventoryOverview(): Promise<InventoryOverview> {
   return {
     items: owned.flatMap((item) => {
       const context = contextOf.get(item.itemId);
-      return context ? [{ ...item, context }] : [];
+      return context ? [{ ...item, context, soldPrices: soldOf.get(item.itemId) ?? [] }] : [];
     }),
     needsLook,
     tabs,
