@@ -1104,9 +1104,27 @@ input::placeholder {
   animation: draw-line 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* The stretch across days with no scan: same colour, dotted and fainter. It fades in as the
+   solid line finishes drawing, since a dashed stroke can't use the dash trick to draw in. */
+.chart-plot .median-gap {
+  fill: none;
+  stroke: var(--price-chart);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1 6;
+  opacity: 0;
+  animation: gap-in 300ms 450ms ease-out forwards;
+}
+
 @keyframes draw-line {
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes gap-in {
+  to {
+    opacity: 0.7;
   }
 }
 
@@ -1114,6 +1132,11 @@ input::placeholder {
   .chart-plot .median-line {
     animation: none;
     stroke-dashoffset: 0;
+  }
+
+  .chart-plot .median-gap {
+    animation: none;
+    opacity: 0.7;
   }
 }
 

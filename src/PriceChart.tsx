@@ -134,17 +134,27 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
   const y = (v: number) => PAD.top + PLOT_H - ((v - lo) / (hi - lo)) * PLOT_H;
   const bottom = PAD.top + PLOT_H;
 
-  // The median line breaks where a day has no scan, so missing data never looks flat.
+  // The median line is solid between scanned days next to each other. Across days with no
+  // scan it carries on as a dashed bridge, so the trend reads as one line without the
+  // guessed stretch looking like data.
   const runs: { x: number; y: number }[][] = [];
+  const bridges: string[] = [];
+  let previous: { i: number; x: number; y: number } | null = null;
   days.forEach((d, i) => {
     if (!d.data) return;
-    const point = { x: x(i), y: y(d.data.median) };
-    if (i > 0 && days[i - 1].data) runs[runs.length - 1].push(point);
-    else runs.push([point]);
+    const point = { i, x: x(i), y: y(d.data.median) };
+    if (previous && previous.i === i - 1) runs[runs.length - 1].push(point);
+    else {
+      if (previous) bridges.push(`M${previous.x} ${previous.y}L${point.x} ${point.y}`);
+      runs.push([point]);
+    }
+    previous = point;
   });
   const toPath = (run: { x: number; y: number }[]) =>
     run.map((p, j) => `${j ? 'L' : 'M'}${p.x} ${p.y}`).join('');
   const line = runs.map(toPath).join('');
+  const bridge = bridges.join('');
+  const scannedDays = days.filter((d) => d.data).length;
 
   const lastScanned = days.findLastIndex((d) => d.data !== null || d.sold.length > 0);
 
@@ -234,12 +244,15 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
             ) : null,
           )}
 
+          {bridge ? (
+            <path key={`gap${overview.name}`} className="median-gap" d={bridge} />
+          ) : null}
           <path key={overview.name} className="median-line" d={line} pathLength={1} />
 
           {days.map((d, i) => {
             if (!d.data) return null;
-            // A day with no scanned neighbour has no line through it, so its dot carries it alone.
-            const alone = !days[i - 1]?.data && !days[i + 1]?.data;
+            // With one scanned day there is no line at all, so its dot carries it alone.
+            const alone = scannedDays === 1;
             return (
               <circle
                 key={`m${i}`}
