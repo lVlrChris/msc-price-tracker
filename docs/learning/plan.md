@@ -23,7 +23,7 @@ so the lesson waits until something does, or until you ask for it.
 
 Mostly the next lessons that pay off in the code you're working on now:
 
-R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
+M1 → M2 → M3 → M4 → R9 → R8 → R10 → R12 → R13 → T5 → T4 → E7 → E8 → B2 → B3
 
 ## Electron
 
@@ -104,6 +104,19 @@ Advanced topics only, since the basics are already comfortable.
 | B5  | Vite-only features: `import.meta.glob`, lazy imports     | not started | B2      | `src/watch-sound.ts`, `src/opencv.ts`     |                  |
 | B6  | The production build: `dist`, `electron-dist`, `file://` | not started | B2      | `vite.config.ts`, `package.json`          |                  |
 | B7  | Why there are several tsconfig files                     | not started |         | `tsconfig.json`, `tsconfig.electron.json` |                  |
+
+## Frontend motion
+
+Animations in CSS and React, added 2026-11-08. The work using them is in
+[docs/motion-plan.md](../motion-plan.md).
+
+| ID  | Topic                                                  | Status      | Needs  | In your code                                         | Lesson                                    |
+| --- | ------------------------------------------------------ | ----------- | ------ | ---------------------------------------------------- | ----------------------------------------- |
+| M1  | Transitions and keyframes, timing and easing           | done        |        | `src/App.css` (buttons, `drawer-in`, `live`)         | [Lesson](m1-transitions-and-keyframes.md) |
+| M2  | Entering and leaving in React: why exits are hard      | queued      | M1, R1 | `src/ItemCard.tsx` (the drawer), `src/ScanPanel.tsx` |                                           |
+| M3  | What's cheap to animate: transform, opacity and layout | queued      | M1     | `src/App.css` (`.scan-where`)                        |                                           |
+| M4  | Reduced motion                                         | queued      | M1     | `src/App.css` (`prefers-reduced-motion`)             |                                           |
+| M5  | Motion from script: the Web Animations API             | not started | M2     | Not in the code yet                                  |                                           |
 
 ## Not on this plan
 

@@ -1,0 +1,121 @@
+# Plan: motion in the scan panel and main window
+
+Written 2026-11-08. Steps 1 (the place warning) and 2 (the drawer closing) are built and checked
+offscreen, not yet seen in the app; steps 3 to 5 are waiting. The lessons behind it are M1 to M5 in
+[learning/plan.md](learning/plan.md#frontend-motion).
+
+## The idea
+
+Motion here has three jobs: catch your eye when the panel needs you, show that something changed,
+and let things leave as smoothly as they arrive. Nothing loops except the live dot. The scan panel
+sits beside the game for hours, and movement at the edge of your vision pulls your eye over, so
+the panel only moves when it means it.
+
+## Rules every step follows
+
+- **Animate how a thing looks, not where the rest sits.** `transform`, `opacity` and colour only.
+  No `height`, `margin` or `top`: that is the bouncing the layout work removed (see the stability
+  decision in `.impeccable/surfaces/src-scanpanel-tsx.md`).
+- **Timing:** feedback 100–150ms, a state change 150–300ms, a one-off attention cue up to about
+  700ms. Leaving is faster than arriving.
+- **Easing:** the app's one curve, `cubic-bezier(0.16, 1, 0.3, 1)` (fast start, gentle settle),
+  for arrivals; `ease-in` for exits. No bounce or elastic curves.
+- **Once, not forever.** Attention cues play one time per appearance.
+- **Reduced motion** (`prefers-reduced-motion: reduce`, the Windows "animation effects" setting):
+  no movement; fades and colour changes that carry meaning stay, shorter.
+- **No new dependency.** CSS transitions, keyframes and `@starting-style` cover all of this, since
+  Electron is Chromium.
+- DESIGN.md records each step's motion once it ships.
+
+## Steps
+
+### 1. The place warning (built 2026-11-08)
+
+Built as below, with three changes:
+
+- The band keeps the last text it showed while it fades out (`ScanWhere` holds it in state), and
+  `@starting-style` gives its very first appearance a "before" to fade in from.
+- The wash flare was too faint to notice ("I don't see the animations"). It is now a flash layer
+  over the band (34% Warning, a full Warning edge) that pulses twice in 1.2s, opacity only.
+- It replays each time a shop visit is saved while the band shows, so you're told again with
+  every shop that loses its place. The layer is keyed by the visit id, and a new key makes React
+  replace it, which replays its keyframe animation (the M1 exercise). The Web Animations API
+  (M5) could replay it from an effect instead, but that is more code for the same result.
+
+`src/ScanPanel.tsx` (`PlaceWarning`, the `.scan-where` block), `src/App.css`.
+
+- **Arrives:** fades in over 160ms and drops 4px into place. Its Warning wash starts strong and
+  settles to its usual 14% over about 700ms, once.
+- **Leaves:** when the channel is read, it fades out over 120ms and the place line fades in.
+- **How:** both the band and the place-and-counts lines stay mounted in the same grid cell
+  (`grid-area: 1 / 1`), and a class says which one shows. The hidden one is `visibility: hidden`
+  after its fade, so it can't be read out or hovered. The block is a fixed 3.6rem, so nothing
+  below moves. The existing 3-second hold after a fade keeps it from flashing while you walk.
+- **Reduced motion:** no drop; the fade and the wash settling stay, shorter.
+- **Rejected:** shaking the icon (too playful for Market Graphite), pulsing while it shows (noise
+  you learn to ignore), the View Transitions API (too much for one block).
+
+### 2. The listing drawer closing (built 2026-11-08)
+
+`src/ItemCard.tsx` (`ListingDrawer`), `src/App.css` (`.listing-drawer`).
+
+It used to slide in over 180ms and vanish on close, because React removed it at once. Now it
+slides out over 120ms ease-in.
+
+- **How:** a leaving phase. `ItemCard` keeps the closed listing in a `leaving` state, so the same
+  drawer (same key, what it loaded intact) renders on with a `leaving` class and `inert`. Its
+  `onAnimationEnd` takes it off the page, but only for the drawer's own animation, since
+  animationend bubbles up from anything animating inside it. Opening a listing clears
+  `leaving`, so two drawers never stack.
+- **Rejected:** keeping it mounted and switching a class, as the warning does. A hidden drawer
+  would hold a stale listing, have to be kept from focus and clicks, and keep its data loaded for
+  nothing. Motion's `AnimatePresence` does the leaving phase for you, but it's a dependency for one
+  drawer.
+- **Reduced motion:** a 120ms fade in and out. The close must always animate, or animationend
+  never comes and the drawer stays. It also needs its own keyframes name: a reversed
+  `drawer-fade` jumped to its end with no animationend, because an animation only restarts when
+  its name changes.
+- **Checked** on a copy of the state and the drawer element on the real stylesheet, in Chromium:
+  close button, Escape, and opening another or the same listing mid-close, both with and without
+  reduced motion. The real card couldn't load then (another session's unfinished line in
+  `ItemCard.tsx`), so it isn't seen in the app yet.
+- **Known:** reopening the same listing mid-close restarts the slide-in from the start, a
+  keyframe animation's limit (M1). At 120ms nobody sees it.
+
+### 3. Problem notes at the scan panel's foot
+
+`src/ScanPanel.tsx` (`ProblemNote`), `src/App.css` (`.scan-note`).
+
+"Paused", "Waiting for the game", "No shop found for 2 minutes". A quieter version of step 1: a
+fade in and out, no drop, no wash. They sit at the foot, so the rows stay put; check that the log
+under them doesn't jump when one comes or goes (it may need the same stacked-cell trick or a
+reserved height).
+
+### 4. A watched item at its target
+
+`src/ScanPanel.tsx` (`WatchBell`), `src/App.css` (`.row-bell`).
+
+The one moment the panel truly needs you, with the alert sound. The bell swings twice (rotate
+about its top, about 500ms), once, when the row first shows the match. Reduced motion: no swing,
+the bell just fills. Must only play for a new match, not every redraw: tie it to the row's key and
+the match appearing, not to the component rendering.
+
+### 5. Rows saved this visit
+
+`src/ScanPanel.tsx` (`ShopRows`), `src/App.css`.
+
+A faint Accent wash on a newly saved row that fades out over about 600ms, so you see the tracker
+caught it. A keyframe that runs on mount; it relies on rows keeping a stable `key`
+([R8](learning/r8-lists-and-keys.md)) so rows that were already there don't flash again. Check it
+on a scripted session: scrolling a shop shouldn't make the whole list flicker.
+
+## Not animated, on purpose
+
+Row hover beyond today's 120ms, prices updating, rows sliding in, tab switches, list selection,
+and anything else that loops. In a tool used beside something else, instant usually feels best.
+
+## Checking
+
+Each step is checked on the offscreen scan panel with the fake game feed, never real data: the
+layout-shift recorder (no shift from any animation), both themes, 440 and 320px, and once with
+reduced motion forced on.

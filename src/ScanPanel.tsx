@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import type {
   OverlayMarkKind,
   OverlayScene,
@@ -599,24 +599,17 @@ export function ScanPanel() {
           <StopIcon size={14} /> End
         </button>
       </header>
-      {/* One fixed-height block, so the shop below never moves: the place and the counts, or,
-          while a shop would be saved without its place, a warning band in their space. */}
-      <div className="scan-where">
-        {missing ? (
-          <PlaceWarning
-            missing={missing}
-            known={formatPlace(place.map?.name ?? null, place.channel)}
-          />
-        ) : (
-          <>
-            <PlaceLine place={place} settling={settling} scanning={phase === 'scanning'} />
-            <p className="scan-totals num">
-              {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
-              {totals.rows === 1 ? 'row' : 'rows'} saved
-            </p>
-          </>
-        )}
-      </div>
+      <ScanWhere
+        missing={missing}
+        known={formatPlace(place.map?.name ?? null, place.channel)}
+        cue={visit?.id ?? null}
+      >
+        <PlaceLine place={place} settling={settling} scanning={phase === 'scanning'} />
+        <p className="scan-totals num">
+          {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
+          {totals.rows === 1 ? 'row' : 'rows'} saved
+        </p>
+      </ScanWhere>
 
       {reading ? (
         <section
@@ -677,23 +670,68 @@ function PlaceLine({
   return <p className={before ? 'scan-place num settling' : 'scan-place num'}>{known}</p>;
 }
 
-// At the top, where the eye lands from the game: a shop saved now won't say where it was.
-// Two lines that each end in an ellipsis on the narrowest panel, the whole text in the title.
-// The fix comes before the known half, so the ellipsis cuts the map name, not what to do.
-function PlaceWarning({
+type Band = { problem: string; fix: string };
+
+// One fixed-height block, so the shop below never moves: the place and the counts, or, while a
+// shop would be saved without its place, a warning band in their space. Both layers stay
+// mounted in the same grid cell and a class says which one shows, so the band can fade out as
+// well as in (React removing it would cut it off), and a band that goes and comes back
+// mid-fade turns around instead of jumping.
+function ScanWhere({
   missing,
   known,
+  cue,
+  children,
 }: {
-  missing: { problem: string; fix: string };
+  missing: { problem: string; fix: string } | null;
   known: string | null;
+  /** Changes when the band should flash again: the shop visit being saved. */
+  cue: number | null;
+  children: ReactNode;
 }) {
-  const fix = known ? `${missing.fix} · ${known}` : missing.fix;
+  // The fix comes before the known half, so the ellipsis cuts the map name, not what to do.
+  const band: Band | null = missing
+    ? { problem: missing.problem, fix: known ? `${missing.fix} · ${known}` : missing.fix }
+    : null;
+  // While the band fades out its text must stay what it said, not go blank or read the place
+  // that just settled it. So the last band shown is kept, and updated during render when the
+  // text changes (React's pattern for state that follows a prop; compared as strings, since
+  // `missing` is a new object every render).
+  const [last, setLast] = useState<Band | null>(band);
+  if (band && (band.problem !== last?.problem || band.fix !== last?.fix)) setLast(band);
+  const shown = band ?? last;
+  const warning = band !== null;
+
   return (
-    <div className="place-warning" role="status" title={`${missing.problem}. ${fix}`}>
+    <div className="scan-where">
+      <div className={warning ? 'where-place out' : 'where-place'} aria-hidden={warning}>
+        {children}
+      </div>
+      {shown ? <PlaceWarning band={shown} on={warning} cue={cue} /> : null}
+    </div>
+  );
+}
+
+// At the top, where the eye lands from the game: a shop saved now won't say where it was.
+// Two lines that each end in an ellipsis on the narrowest panel, the whole text in the title.
+// Hidden (after its fade) while "on" is false, so it can't be hovered or read out.
+//
+// The flash is a layer of its own, keyed by the cue: a new key makes React replace the layer,
+// and a keyframe animation runs whenever an element appears, so each shop saved without its
+// place flashes the band again without the band itself fading out and in.
+function PlaceWarning({ band, on, cue }: { band: Band; on: boolean; cue: number | null }) {
+  return (
+    <div
+      className={on ? 'place-warning on' : 'place-warning'}
+      role="status"
+      aria-hidden={!on}
+      title={`${band.problem}. ${band.fix}`}
+    >
+      <span className="place-flash" key={cue ?? 'none'} aria-hidden="true" />
       <WarningIcon size={18} />
       <p>
-        <strong>{missing.problem}</strong>
-        <span>{fix}</span>
+        <strong>{band.problem}</strong>
+        <span>{band.fix}</span>
       </p>
     </div>
   );

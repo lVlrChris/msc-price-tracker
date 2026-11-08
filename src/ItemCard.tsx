@@ -59,6 +59,20 @@ export function ItemCard({
   const [error, setError] = useState<string | null>(null);
   // The listing whose drawer is open (its row is selected in the table).
   const [open, setOpen] = useState<ItemListing | null>(null);
+  // The drawer you just closed, kept on the page while it slides out: React would otherwise
+  // remove it at once, and a removed element can't play anything. It goes when its animation
+  // says it has finished.
+  const [leaving, setLeaving] = useState<ItemListing | null>(null);
+  const close = () => {
+    setLeaving(open);
+    setOpen(null);
+  };
+  // Opening a listing cuts a leaving drawer short, so two drawers never stack.
+  const show = (listing: ItemListing) => {
+    setLeaving(null);
+    setOpen(listing);
+  };
+  const drawer = open ?? leaving;
   // Bumped after you correct or exclude a reading, so the card loads again and every
   // figure, the chart and the table show the change.
   const [version, setVersion] = useState(0);
@@ -89,7 +103,10 @@ export function ItemCard({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(null);
+      if (event.key !== 'Escape') return;
+      // close(), inline: it only reads `open`, which this effect already depends on.
+      setLeaving(open);
+      setOpen(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -148,14 +165,19 @@ export function ItemCard({
               }
             />
           )}
-          <ListingsTable listings={loaded.listings} open={open} onOpen={setOpen} />
+          <ListingsTable listings={loaded.listings} open={open} onOpen={show} />
         </>
       )}
-      {open ? (
+      {/* The same key while open and while leaving, so closing keeps the same drawer (and what
+          it loaded) and only switches it to leaving. Another listing's key is a new drawer,
+          which slides in again. */}
+      {drawer ? (
         <ListingDrawer
-          key={open.id}
-          listing={open}
-          onClose={() => setOpen(null)}
+          key={drawer.id}
+          listing={drawer}
+          leaving={!open}
+          onLeft={() => setLeaving(null)}
+          onClose={close}
           onChanged={() => setVersion((v) => v + 1)}
         />
       ) : null}
@@ -457,6 +479,8 @@ function formatTime(date: Date): string {
 
 type ListingDrawerProps = {
   listing: ItemListing;
+  leaving: boolean; // closed, sliding out
+  onLeft: () => void; // the slide-out finished: take it off the page
   onClose: () => void;
   onChanged: () => void; // after a correction or exclusion was saved
 };
@@ -464,7 +488,7 @@ type ListingDrawerProps = {
 // Where one listing came from (docs/wireframes.md, Listing provenance): what OCR read, how
 // the name became the item, the shop, the scan and the visit. And the two fixes for a bad
 // reading: correct its price, or leave it out of the prices.
-function ListingDrawer({ listing: l, onClose, onChanged }: ListingDrawerProps) {
+function ListingDrawer({ listing: l, leaving, onLeft, onClose, onChanged }: ListingDrawerProps) {
   const [visit, setVisit] = useState<ListingVisit | null | 'loading'>('loading');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -504,7 +528,18 @@ function ListingDrawer({ listing: l, onClose, onChanged }: ListingDrawerProps) {
   }, [l.visitId]);
 
   return (
-    <aside className="listing-drawer" role="dialog" aria-labelledby="listing-drawer-title">
+    // While leaving it is inert: no clicks, no focus, gone from screen readers. Only the
+    // drawer's own slide-out ends it; the slide-in, and any animation inside it, also send
+    // animationend, which bubbles up to here.
+    <aside
+      className={leaving ? 'listing-drawer leaving' : 'listing-drawer'}
+      role="dialog"
+      aria-labelledby="listing-drawer-title"
+      inert={leaving}
+      onAnimationEnd={(event) => {
+        if (leaving && event.target === event.currentTarget) onLeft();
+      }}
+    >
       <div className="drawer-head">
         <h3 id="listing-drawer-title">Listing</h3>
         <button className="icon-button" title="Close (Esc)" onClick={onClose} autoFocus>
