@@ -11,6 +11,7 @@ import type {
   ScanSession,
   SettledRow,
   ShopRow,
+  WatchedItem,
   WatchMatch,
 } from '../shared/types';
 import { openCapture, type CaptureStream } from './capture';
@@ -977,11 +978,23 @@ function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
     .join(' ');
   const doubt = unsure ? unsureReason(row) : null;
   const bell = bellLabel(watch);
-  const target =
-    watch?.kind === 'below' ? `At your target (${formatMesos(watch.watch.targetPrice!)})` : null;
+  // The watch's target, each like the target itself: said in Ink when the row reaches it, and
+  // in Muted on a watched row above it, so you see how far off it is without opening Prices.
+  const goal = watch?.kind === 'below' || watch?.kind === 'seen' ? targetText(watch.watch, row) : null;
+  const target = watch?.kind === 'below' ? `At your target (${goal})` : null;
+  const aboveTarget = watch?.kind === 'seen' && goal !== null ? `Target ${goal}` : null;
   const maybe = watch?.kind === 'maybe' ? 'Maybe watched: hover it to check' : null;
   const npcSay = npc !== null ? npcLine(settled, npc) : null;
-  const details = [target, npcSay, doubt, maybe, row.soldOut ? 'sold' : null, note].filter(Boolean);
+  // In order of what needs you most, since the line is cut off when it runs long.
+  const details = [
+    target,
+    npcSay,
+    doubt,
+    maybe,
+    row.soldOut ? 'sold' : null,
+    aboveTarget,
+    note,
+  ].filter(Boolean);
   return (
     <li className={classes}>
       {/* Its own layer, keyed like the bell, so it plays when it appears and the row itself
@@ -1043,6 +1056,7 @@ function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
         ) : null}
         {maybe ? <span>{maybe}</span> : null}
         {row.soldOut ? <span className="sold-tag">sold</span> : null}
+        {aboveTarget ? <span>{aboveTarget}</span> : null}
         {note ? <span>{note}</span> : null}
       </span>
       {stack && row.price !== null ? (
@@ -1052,6 +1066,15 @@ function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
       ) : null}
     </li>
   );
+}
+
+// A watched row's target as the detail line says it: per item, so "each" on a stack, whose
+// column shows the bundle's price. Null when the watch has no target.
+function targetText(watch: WatchedItem, row: ShopRow): string | null {
+  const { targetPrice, itemId } = watch;
+  if (targetPrice === null) return null;
+  const price = formatMesos(roundMesos(targetPrice));
+  return pricedBundle(row.bundle, itemId) > 1 ? `${price} each` : price;
 }
 
 // Why a row is unsure, in the words the second line uses.
