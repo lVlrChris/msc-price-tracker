@@ -693,10 +693,10 @@ input::placeholder {
 .watch-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem 7.5rem 7.5rem minmax(0, 1fr) 4.5rem;
+  grid-template-columns: minmax(0, 1fr) 7rem 7.5rem 7.5rem minmax(0, 1fr) 4.5rem 36px;
   align-items: center;
   gap: 0.9rem;
-  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+  padding: 0.4rem;
   border-radius: 6px;
   transition: background-color 120ms ease-out;
 }
@@ -873,6 +873,41 @@ input::placeholder {
   font-size: 0.85rem;
 }
 
+/* Stop watching: My shop's close icon button, above the row's stretched name button. The
+   row's own padding replaces the age column's right inset, since the button has its own. */
+.watch-remove {
+  position: relative;
+  z-index: 1;
+}
+
+/* After a remove, "Stopped watching Elixir · Undo" in the heading's spare width, lined up
+   over the remove buttons, so nothing below it moves. A long name ellipsises; Undo stays. */
+.watch-removed {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.watch-removed-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watch-removed-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.watch-removed .link {
+  flex: none;
+}
+
 .watch-where {
   color: var(--muted);
   font-size: 0.9rem;
@@ -892,7 +927,7 @@ input::placeholder {
 /* Like the Prices list: in narrower windows the age shrinks to "3h". */
 @media (max-width: 1280px) {
   .watch-row {
-    grid-template-columns: minmax(0, 1fr) 6.5rem 7rem 7rem minmax(0, 1fr) 2.25rem;
+    grid-template-columns: minmax(0, 1fr) 6.5rem 7rem 7rem minmax(0, 1fr) 2.25rem 36px;
   }
 }
 

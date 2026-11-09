@@ -3,7 +3,7 @@ import type { ItemRef, WatchlistEntry } from '../shared/types';
 import { dataStrength } from './data-strength';
 import { formatAgo, formatAgoShort, formatMesosShort, formatPlace } from './format';
 import { countLabel } from './headline';
-import { WarningIcon } from './icons';
+import { CloseIcon, WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
 import { TargetEditor } from './TargetEditor';
@@ -44,15 +44,68 @@ export function WatchlistView({ onOpen, onGoToPrices }: Props) {
   // here, not in the row: saving can move a row to the other group, where React draws it
   // anew, and the new row picks the focus up from this.
   const refocus = useRef<number | null>(null);
+
+  // The watch you last took off, kept so Undo can put it back with its target. One at a
+  // time: taking off another replaces it. It lasts until you leave the page, not on a timer,
+  // so looking at the game for a minute doesn't cost you the undo.
+  const [removed, setRemoved] = useState<WatchlistEntry | null>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  // Whose remove button gets the focus once Undo brings its row back.
+  const refocusRemove = useRef<number | null>(null);
+
+  const remove = async (entry: WatchlistEntry) => {
+    try {
+      await window.shellApi.unwatchItem(entry.itemId); // false: already gone, which is fine
+    } catch (err) {
+      setError(errorText(err));
+      return;
+    }
+    setEntries((prev) => prev && prev.filter((e) => e.itemId !== entry.itemId));
+    setRemoved(entry);
+  };
+
+  // The button you pressed is gone with its row, so the focus moves to Undo rather than
+  // falling back to the top of the page.
+  useEffect(() => {
+    if (removed) undoButton.current?.focus();
+  }, [removed]);
+
+  // Watches it again with the same target and note. The row keeps the prices it had, which
+  // are still this week's: nothing about the listings changed.
+  const undo = async () => {
+    if (!removed) return;
+    const entry = removed;
+    try {
+      await window.shellApi.watchItem(entry.itemId, {
+        targetPrice: entry.targetPrice,
+        note: entry.note,
+      });
+    } catch (err) {
+      setError(errorText(err));
+      return;
+    }
+    refocusRemove.current = entry.itemId;
+    setRemoved(null);
+    setEntries(
+      (prev) => prev && orderWatchlist([...prev.filter((e) => e.itemId !== entry.itemId), entry]),
+    );
+  };
+
   const actions: RowActions = {
     onOpen,
     onSetTarget: setTarget,
+    onRemove: (entry) => void remove(entry),
     requestFocus: (itemId) => {
       refocus.current = itemId;
     },
     takeFocus: (itemId) => {
       if (refocus.current !== itemId) return false;
       refocus.current = null;
+      return true;
+    },
+    takeRemoveFocus: (itemId) => {
+      if (refocusRemove.current !== itemId) return false;
+      refocusRemove.current = null;
       return true;
     },
   };
@@ -69,6 +122,20 @@ export function WatchlistView({ onOpen, onGoToPrices }: Props) {
             {entries.length} {entries.length === 1 ? 'item' : 'items'}
           </span>
         ) : null}
+        {/* Always there, even empty, so screen readers announce what goes into it. It sits
+            in the heading's spare width, so it never pushes the rows down. */}
+        <p className="watch-removed" role="status">
+          {removed ? (
+            <>
+              <span className="watch-removed-text">
+                Stopped watching <span className="watch-removed-name">{removed.name}</span>
+              </span>
+              <button ref={undoButton} className="link" onClick={() => void undo()}>
+                Undo
+              </button>
+            </>
+          ) : null}
+        </p>
       </header>
       {error ? <p className="error">{error}</p> : null}
       {entries === null && !error ? (
@@ -107,8 +174,10 @@ export function WatchlistView({ onOpen, onGoToPrices }: Props) {
 type RowActions = {
   onOpen: (item: ItemRef) => void;
   onSetTarget: (itemId: number, targetPrice: number | null) => Promise<void>;
+  onRemove: (entry: WatchlistEntry) => void; // take it off the watchlist
   requestFocus: (itemId: number) => void; // this row's target gets the focus next
   takeFocus: (itemId: number) => boolean; // true once, if this row's target should take it
+  takeRemoveFocus: (itemId: number) => boolean; // true once, after Undo brought this row back
 };
 
 function WatchGroup({
@@ -134,7 +203,7 @@ function WatchGroup({
 }
 
 function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActions }) {
-  const { onOpen, onSetTarget, requestFocus, takeFocus } = actions;
+  const { onOpen, onSetTarget, onRemove, requestFocus, takeFocus, takeRemoveFocus } = actions;
   const { itemId, name, targetPrice, cheapest, asking } = entry;
   const place = cheapest ? formatPlace(cheapest.mapName, cheapest.channel) : null;
   // The row isn't one big button (unlike a Prices row): the target gets its own control.
@@ -193,6 +262,19 @@ function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActio
         ) : null}
       </span>
       <Age at={cheapest?.at ?? asking.lastSeen} />
+      <button
+        // A ref callback runs when the button is drawn: a row Undo just brought back takes
+        // the focus here, where you left it.
+        ref={(button) => {
+          if (button && takeRemoveFocus(itemId)) button.focus();
+        }}
+        className="icon-button watch-remove"
+        aria-label={`Stop watching ${name}`}
+        title="Stop watching"
+        onClick={() => onRemove(entry)}
+      >
+        <CloseIcon size={16} />
+      </button>
     </li>
   );
 }
