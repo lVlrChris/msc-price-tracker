@@ -28,9 +28,10 @@ function fromMatch(match: SlotMatch, quantity: number | null, pixelsKey: string)
 
 // What the slot holds after this reading, or null for empty. Only a slot really seen empty clears
 // what it held. Unknown means something is in the way (a cursor, a selected slot, a tooltip), so
-// the old reading stays. Identical pixels change nothing, which keeps a tooltip's name: that name
-// is only known until the slot looks different. A new unknown only counts once it has looked the
-// same twice (`seenBefore`): the cursor moves on, an item without an icon doesn't.
+// the old reading stays. Identical pixels change nothing. A new unknown only counts once it has
+// looked the same twice (`seenBefore`): the cursor moves on, an item without an icon doesn't.
+// A name from a tooltip stays while the slot's icon still fits it. The cursor that showed the
+// tooltip changes the pixels as it leaves, so dropping the name then would undo it straight away.
 export function nextSlot(
   previous: StoredSlot | null,
   reading: SlotReading,
@@ -43,6 +44,13 @@ export function nextSlot(
   if (previous?.pixelsKey === pixelsKey) return previous;
 
   const next = fromMatch(match, quantity, pixelsKey);
+  if (
+    previous?.state === 'item' &&
+    previous.itemId !== null &&
+    next.sharedIds.includes(previous.itemId)
+  ) {
+    return { ...previous, quantity: quantity ?? previous.quantity, pixelsKey };
+  }
   if (match.kind === 'unknown' || quantity !== null) return next;
   // Every item shows a number, so without one something is in the way: the cursor over an empty
   // slot matches an item with a nearly blank icon. So it can't bring in a new item. The same item

@@ -79,9 +79,20 @@ describe('nextSlot', () => {
     expect(nextSlot(named, { match: shared, quantity: 5, pixelsKey: 's' }, false)).toBe(named);
   });
 
-  it('forgets a name from a tooltip once the slot looks different', () => {
+  it('keeps a name from a tooltip once the cursor has left and the slot looks different', () => {
     const named = stored({ itemId: scrolls[0].id, pixelsKey: 's' });
     const next = nextSlot(named, { match: shared, quantity: 4, pixelsKey: 't' }, false);
+    expect(next).toEqual(stored({ itemId: scrolls[0].id, quantity: 4, pixelsKey: 't' }));
+  });
+
+  it('keeps the quantity of a name from a tooltip when the number was hidden', () => {
+    const named = stored({ itemId: scrolls[0].id, pixelsKey: 's' });
+    const next = nextSlot(named, { match: shared, quantity: null, pixelsKey: 't' }, false);
+    expect(next).toMatchObject({ state: 'item', itemId: scrolls[0].id, quantity: 5 });
+  });
+
+  it('forgets an item whose icon the slot no longer shows', () => {
+    const next = nextSlot(stored(), { match: shared, quantity: 4, pixelsKey: 't' }, false);
     expect(next).toMatchObject({ state: 'shared', itemId: null, sharedIds: [10, 11] });
   });
 });
