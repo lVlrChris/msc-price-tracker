@@ -27,19 +27,19 @@ M1 → M2 → M3 → M4 → R9 → R8 → R10 → R12 → R13 → T5 → T4 → 
 
 ## Electron
 
-| ID  | Topic                                                | Status      | Needs  | In your code                                     | Lesson                          |
-| --- | ---------------------------------------------------- | ----------- | ------ | ------------------------------------------------ | ------------------------------- |
-| E1  | Main, renderer and preload                           | done        |        | `electron/main.ts`, `electron/preload.cts`       | Chat, Lesson 1                  |
-| E2  | IPC requests: invoke and handle                      | done        | E1     | `electron/preload.cts`, `electron/main.ts`       | Chat, Lesson 1                  |
-| E3  | Checking what arrives over IPC                       | done        | E2, T2 | `electron/captures.ts`                           | Chat, Lessons 4 and 9           |
-| E4  | Messages from main to a window: send and subscribe   | done        | E2     | `electron/overlay.ts`, `electron/preload.cts`    | Chat, 2026-11-01                |
-| E5  | Capturing the screen with desktopCapturer            | done        | E1     | `electron/capture.ts`                            | Chat, Lesson 5                  |
-| E6  | App lifecycle: starting, a single instance, quitting | not started | E1     | `electron/main.ts`                               |                                 |
-| E7  | Several windows from one app                         | done        | E1     | `electron/scan-window.ts`, `src/main.tsx`        | [Lesson](e7-several-windows.md) |
-| E8  | Overlay windows: transparent, click-through, on top  | queued      | E7     | `electron/overlay.ts`, `electron/scan-window.ts` |                                 |
-| E9  | Custom protocols: how item icons are served          | not started | E1     | `electron/main.ts`                               |                                 |
-| E10 | Content-Security-Policy                              | not started | E1     | `index.html`                                     |                                 |
-| E11 | Packaging a Windows installer                        | not started | B6     | Not in the code yet (step 6 of `docs/plan.md`)   |                                 |
+| ID  | Topic                                                | Status      | Needs  | In your code                                     | Lesson                                  |
+| --- | ---------------------------------------------------- | ----------- | ------ | ------------------------------------------------ | --------------------------------------- |
+| E1  | Main, renderer and preload                           | done        |        | `electron/main.ts`, `electron/preload.cts`       | Chat, Lesson 1                          |
+| E2  | IPC requests: invoke and handle                      | done        | E1     | `electron/preload.cts`, `electron/main.ts`       | Chat, Lesson 1                          |
+| E3  | Checking what arrives over IPC                       | done        | E2, T2 | `electron/captures.ts`                           | Chat, Lessons 4 and 9                   |
+| E4  | Messages from main to a window: send and subscribe   | done        | E2     | `electron/overlay.ts`, `electron/preload.cts`    | Chat, 2026-11-01                        |
+| E5  | Capturing the screen with desktopCapturer            | done        | E1     | `electron/capture.ts`                            | Chat, Lesson 5                          |
+| E6  | App lifecycle: starting, a single instance, quitting | not started | E1     | `electron/main.ts`                               |                                         |
+| E7  | Several windows from one app                         | done        | E1     | `electron/scan-window.ts`, `src/main.tsx`        | [Lesson](e7-several-windows.md)         |
+| E8  | Overlay windows: transparent, click-through, on top  | queued      | E7     | `electron/overlay.ts`, `electron/scan-window.ts` |                                         |
+| E9  | Custom protocols: how item icons are served          | not started | E1     | `electron/main.ts`                               |                                         |
+| E10 | Content-Security-Policy                              | not started | E1     | `index.html`                                     |                                         |
+| E11 | Packaging a Windows installer                        | done        | B6     | `electron-builder.yml`, `electron/main.ts`       | [Lesson](e11-packaging-an-installer.md) |
 
 ## React
 
@@ -95,15 +95,15 @@ Advanced topics only, since the basics are already comfortable.
 
 ## Vite and build tooling
 
-| ID  | Topic                                                    | Status      | Needs   | In your code                              | Lesson           |
-| --- | -------------------------------------------------------- | ----------- | ------- | ----------------------------------------- | ---------------- |
-| B1  | ES modules and CommonJS: why preload is `.cts`           | done        |         | `electron/preload.cts`                    | Chat, 2026-10-25 |
-| B2  | What Vite does: dev server and build                     | not started |         | `vite.config.ts`, `package.json`          |                  |
-| B3  | What happens when you save: hot reload and restarts      | not started | B2      | `package.json` (the `dev` script)         |                  |
-| B4  | Vite config and plugins                                  | not started | B2, E10 | `vite.config.ts` (`devCsp`)               |                  |
-| B5  | Vite-only features: `import.meta.glob`, lazy imports     | not started | B2      | `src/watch-sound.ts`, `src/opencv.ts`     |                  |
-| B6  | The production build: `dist`, `electron-dist`, `file://` | not started | B2      | `vite.config.ts`, `package.json`          |                  |
-| B7  | Why there are several tsconfig files                     | not started |         | `tsconfig.json`, `tsconfig.electron.json` |                  |
+| ID  | Topic                                                    | Status      | Needs   | In your code                                         | Lesson                           |
+| --- | -------------------------------------------------------- | ----------- | ------- | ---------------------------------------------------- | -------------------------------- |
+| B1  | ES modules and CommonJS: why preload is `.cts`           | done        |         | `electron/preload.cts`                               | Chat, 2026-10-25                 |
+| B2  | What Vite does: dev server and build                     | done        |         | `vite.config.ts`, `package.json`, `electron/main.ts` | [Lesson](b2-what-vite-does.md)   |
+| B3  | What happens when you save: hot reload and restarts      | not started | B2      | `package.json` (the `dev` script)                    |                                  |
+| B4  | Vite config and plugins                                  | not started | B2, E10 | `vite.config.ts` (`devCsp`)                          |                                  |
+| B5  | Vite-only features: `import.meta.glob`, lazy imports     | not started | B2      | `src/watch-sound.ts`, `src/opencv.ts`                |                                  |
+| B6  | The production build: `dist`, `electron-dist`, `file://` | done        | B2      | `vite.config.ts`, `package.json`, `electron/main.ts` | [Lesson](b6-production-build.md) |
+| B7  | Why there are several tsconfig files                     | not started |         | `tsconfig.json`, `tsconfig.electron.json`            |                                  |
 
 ## Frontend motion
 
