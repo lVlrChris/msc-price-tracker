@@ -12,22 +12,41 @@ type Line = { y: number; colors: Rgb[] }; // a clean line is entirely one of the
 // Lines that look the same in every clean row, relative to the button image. A tooltip
 // or the game's cursor over a row changes some of their pixels. Checked from 3 px
 // inside both ends, where the lines have their own corner colours.
+// Each line's colour is listed twice where they differ: as the capture helper sees it (the
+// game's own colours), then as the old video stream did. The stream blurred colour on thin
+// lines, so a 1 px blue line came out greyer; the fixtures cut from stream frames still have that.
 const LINE_X_FROM = -93;
 const LINE_X_TO = 58;
 const LINE_TOLERANCE = 10;
-export const LIST_TOP: Line = { y: 93, colors: [[122, 123, 118]] };
-export const LIST_BOTTOM: Line = { y: 339, colors: [[104, 121, 137]] };
+export const LIST_TOP: Line = {
+  y: 93,
+  colors: [
+    [122, 123, 123],
+    [122, 123, 118],
+  ],
+};
+export const LIST_BOTTOM: Line = {
+  y: 339,
+  colors: [
+    [91, 123, 158],
+    [104, 121, 137],
+  ],
+};
 // White normally; orange when you've clicked (selected) the row.
 const underline = (slot: number): Line => ({
   y: 114 + slot * ROWS.pitch,
   colors: [
+    [255, 255, 255],
     [249, 255, 255],
     [228, 155, 45],
   ],
 });
 const separatorBelow = (slot: number): Line => ({
   y: 134 + slot * ROWS.pitch,
-  colors: [[157, 166, 173]],
+  colors: [
+    [147, 167, 189],
+    [157, 166, 173],
+  ],
 });
 
 // Normal item names are black (darkest pixel ~1); sold-out names are grey (~187).
@@ -149,7 +168,9 @@ export function findTooltip(bitmap: Bitmap, origin: Point): TooltipBox | null {
 
   for (let y = firstY; y <= lastY && y < bitmap.height; y++) {
     const start = blueRunStart(bitmap, y, fromX, maxStart);
-    if (start === null) continue;
+    // The line below too: the box is dozens of px tall, and the list's 1 px bottom line is just
+    // as blue in the game's own colours (91, 123, 158).
+    if (start === null || blueRunStart(bitmap, y + 1, fromX, maxStart) === null) continue;
 
     // Narrowest over a few lines: one of them can run into a dark line outside the box.
     let left = -Infinity;

@@ -1027,6 +1027,56 @@
           "soldOut": true
         }
       ]
+    },
+    "exact-pixels-glove-nd-equip": {
+      "title": "glove nd equip",
+      "seller": "ZI9CHOI",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Cutlus",
+          "bundle": 1,
+          "price": 12500,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Blue Hawkeye",
+          "bundle": 1,
+          "price": 2999,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Black Sneak Pants",
+          "bundle": 1,
+          "price": 3499,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Mace",
+          "bundle": 1,
+          "price": 3500,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Dark Wolfskin",
+          "bundle": 1,
+          "price": 7500,
+          "soldOut": true
+        },
+        {
+          "slot": 5,
+          "name": "Dark Wolfskin",
+          "bundle": 1,
+          "price": 7500,
+          "soldOut": true
+        }
+      ]
     }
   }
 }
