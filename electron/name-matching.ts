@@ -25,6 +25,11 @@ export const CHARS_PER_EDIT = 7;
 export const CHARS_PER_EDIT_ALONE = 3;
 export const CLEAR_MARGIN = 2;
 
+// Looser still, 1 per 2 characters, among the few items a shop row's icon showed: the icon
+// already agrees, so the name only has to pick within them, not find one item in 7,000. Seen
+// live: "Meba" read as "hMeha" every time, 2 edits in 5 letters (row-identity.ts).
+export const CHARS_PER_EDIT_AMONG_ICON = 2;
+
 // Too short a prefix fits too many items to mean anything.
 const MIN_PREFIX = 3;
 
@@ -54,7 +59,13 @@ export function buildCatalog(items: CatalogItem[]): Catalog {
   return { entries, byKey, byId };
 }
 
-export function matchName(raw: string, truncated: boolean, catalog: Catalog): NameMatch | null {
+// `charsPerEditAlone`: how loose the alone limit is, for a catalog that's already narrowed.
+export function matchName(
+  raw: string,
+  truncated: boolean,
+  catalog: Catalog,
+  charsPerEditAlone = CHARS_PER_EDIT_ALONE,
+): NameMatch | null {
   const key = normalize(raw);
 
   if (truncated || TRUNCATION.test(key)) {
@@ -65,12 +76,12 @@ export function matchName(raw: string, truncated: boolean, catalog: Catalog): Na
     if (hits.length === 1) return pick(hits[0], 'prefix');
     // No name starts with it, so the visible part probably has a misread in it:
     // compare it with the same number of characters at the start of each name.
-    return fuzzy(prefix, (entry) => entry.key.slice(0, prefix.length), catalog);
+    return fuzzy(prefix, (entry) => entry.key.slice(0, prefix.length), catalog, charsPerEditAlone);
   }
 
   const exact = catalog.byKey.get(key);
   if (exact) return pick(exact, 'exact');
-  return fuzzy(key, (entry) => entry.key, catalog);
+  return fuzzy(key, (entry) => entry.key, catalog, charsPerEditAlone);
 }
 
 // Several items can share one name (different ids, same item to a player): the preferred one wins.
@@ -86,10 +97,11 @@ function fuzzy(
   target: string,
   keyOf: (entry: Entry) => string,
   catalog: Catalog,
+  charsPerEditAlone: number,
 ): NameMatch | null {
   const allowed = Math.floor(target.length / CHARS_PER_EDIT);
-  const allowedAlone = Math.floor(target.length / CHARS_PER_EDIT_ALONE);
-  const near = nearEntries(target, keyOf, catalog);
+  const allowedAlone = Math.floor(target.length / charsPerEditAlone);
+  const near = nearEntries(target, keyOf, catalog, charsPerEditAlone);
   if (near.length === 0) return null;
 
   const [closest, runnerUp] = near;
@@ -107,8 +119,9 @@ function nearEntries(
   target: string,
   keyOf: (entry: Entry) => string,
   catalog: Catalog,
+  charsPerEditAlone = CHARS_PER_EDIT_ALONE,
 ): { entry: Entry; distance: number }[] {
-  const allowedAlone = Math.floor(target.length / CHARS_PER_EDIT_ALONE);
+  const allowedAlone = Math.floor(target.length / charsPerEditAlone);
   if (allowedAlone === 0) return [];
 
   const near: { entry: Entry; distance: number }[] = [];

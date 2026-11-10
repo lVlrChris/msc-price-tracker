@@ -1,5 +1,10 @@
 import type { ShopRow } from '../shared/types.js';
-import { buildCatalog, matchName, type Catalog } from './name-matching.js';
+import {
+  buildCatalog,
+  CHARS_PER_EDIT_AMONG_ICON,
+  matchName,
+  type Catalog,
+} from './name-matching.js';
 
 // Which item a shop row is, from its name and its icon together. Pure, so it's unit-tested.
 //
@@ -38,8 +43,14 @@ export function identifyRow(
     return { kind: 'disputed' };
   }
 
-  // The same rules as matching against every item, only against the icon's few.
-  const narrowed = matchName(row.name, row.truncated, buildCatalog(iconItems));
+  // The same rules as matching against every item, only against the icon's few, and a little
+  // looser where one of them stands alone: the icon is evidence too.
+  const narrowed = matchName(
+    row.name,
+    row.truncated,
+    buildCatalog(iconItems),
+    CHARS_PER_EDIT_AMONG_ICON,
+  );
   if (!narrowed) return { kind: 'name' };
   // The id the whole catalog prefers for that name, so these listings group with the name's own.
   return { kind: 'icon', itemId: catalog.byId.get(narrowed.itemId)!.items[0].id };

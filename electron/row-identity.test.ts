@@ -19,6 +19,8 @@ const catalog = buildCatalog([
   item(41, 'White Casual Suit', true), // the same name under a second id
   item(42, 'White Casual Pants'),
   item(50, 'Evil Skull', true), // maplestory.io has no icon for it
+  item(60, 'Meba'),
+  item(61, 'Mesa'), // not a real item: a look-alike name for a shared icon
 ]);
 
 const NO_ICON = new Set([50]);
@@ -98,5 +100,20 @@ describe('identifyRow', () => {
 
   it('ignores icon ids the catalog no longer has', () => {
     expect(identify(row('Blue Bandana', [999]))).toEqual({ kind: 'name' });
+  });
+
+  it('names a short name misread by two letters when its icon is that item', () => {
+    // Seen live, every time: "Meba" read as "hMeha". Too far off for the whole catalog.
+    expect(identify(row('hMeha', []))).toEqual({ kind: 'name' });
+    expect(identify(row('hMeha', [60]))).toEqual({ kind: 'icon', itemId: 60 });
+  });
+
+  it('gives no item for a reading too far from what the icon shows', () => {
+    expect(identify(row('hMxyz', [60]))).toEqual({ kind: 'name' });
+  });
+
+  it("doesn't pick between icon items a misread is about as close to", () => {
+    // "hmeha" is 2 edits from both "meba" and "mesa".
+    expect(identify(row('hMeha', [60, 61]))).toEqual({ kind: 'name' });
   });
 });
