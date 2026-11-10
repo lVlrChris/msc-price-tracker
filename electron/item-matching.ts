@@ -171,7 +171,7 @@ export async function identifyListing(
 export async function resolveNames(names: string[]): Promise<ResolvedName[]> {
   await matchNewNames();
   if (names.length === 0) return [];
-  return getDb()
+  const stored = await getDb()
     .select({
       nameRaw: itemNameMatches.nameRaw,
       itemId: items.id,
@@ -181,4 +181,19 @@ export async function resolveNames(names: string[]): Promise<ResolvedName[]> {
     .from(itemNameMatches)
     .innerJoin(items, eq(items.id, itemNameMatches.itemId))
     .where(inArray(itemNameMatches.nameRaw, names));
+
+  // A misread of a listing the visit already has ("hMeba" for "Meba") isn't saved: saving
+  // matched it to the same item, so it's no new row (shop-snapshots.ts). With no record, it
+  // has no row in item_name_matches either, so match it the way saving did.
+  const current = await getCatalog();
+  if (!current) return stored;
+  const found = new Set(stored.map((row) => row.nameRaw));
+  const unsaved = names.flatMap((name): ResolvedName[] => {
+    if (found.has(name)) return [];
+    const match = matchOnce(name, false, current);
+    if (!match) return [];
+    const { name: itemName } = current.byId.get(match.itemId)!.items[0];
+    return [{ nameRaw: name, itemId: match.itemId, itemName, method: match.method }];
+  });
+  return [...stored, ...unsaved];
 }
