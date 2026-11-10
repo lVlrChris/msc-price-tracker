@@ -52,6 +52,9 @@ const ERROR_WAIT_MS = 1000;
 // The longest to wait for the game's next frame. A minimised game sends none; the
 // frozen check notices that.
 const FRAME_WAIT_MS = 500;
+// Frames a second while another window is in front: each one costs explorer.exe memory
+// (src/capture.ts), and nothing in the game changes much while you're elsewhere.
+const AWAY_FPS = 1;
 // What OCR gets is the shop plus this much to its right and below: a hovered row's
 // tooltip can open past the shop window's edge.
 const TOOLTIP_MARGIN = 100;
@@ -233,6 +236,14 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
 
   // The game window's capture source, for the overlay to find the window on screen.
   let sourceId: string | null = null;
+
+  // Main says when the game comes to the front or leaves it, and again for each new capture
+  // (after setScanGame below). Until it has, full speed.
+  let gameInFront = true;
+  const stopFrontWatch = window.shellApi.onGameInFront((inFront) => {
+    gameInFront = inFront;
+    stream?.setMaxFrameRate(gameInFront ? null : AWAY_FPS).catch(() => {}); // closed meanwhile
+  });
 
   let lastShopSearch = 0;
   let saidChannel: number | null = null;
@@ -464,6 +475,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     ui.setProblem({ kind: 'error', message: `Can't start a session: ${errorText(err)}` });
   } finally {
     // Runs however the loop ended, so the session never stays open behind a stopped scan.
+    stopFrontWatch();
     (stream as CaptureStream | null)?.close();
     showOverlay(null);
     if (started) await window.shellApi.endSession(started.id).catch(() => {}); // main ends it on close too

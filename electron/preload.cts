@@ -39,6 +39,11 @@ const shellApi: ShellApi = {
     ipcRenderer.on('scan:docked', handler);
     return () => ipcRenderer.removeListener('scan:docked', handler);
   },
+  onGameInFront: (listener) => {
+    const handler = (_event: IpcRendererEvent, inFront: boolean) => listener(inFront);
+    ipcRenderer.on('scan:game-in-front', handler);
+    return () => ipcRenderer.removeListener('scan:game-in-front', handler);
+  },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
   scanShop: (shopImage, layoutOrigin, input) =>
     ipcRenderer.invoke('shops:scan', shopImage, layoutOrigin, input),

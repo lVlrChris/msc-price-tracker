@@ -529,4 +529,7 @@ export interface ShellApi {
   setPanelDocked: (docked: boolean) => Promise<void>;
   // Scan panel: dragging it away detached it. Returns a function that stops listening.
   onPanelDocked: (listener: (docked: boolean) => void) => () => void;
+  // Scan panel: the game it's capturing came to the front (true) or left it (false), and once
+  // for each new capture of it. Returns a function that stops listening.
+  onGameInFront: (listener: (inFront: boolean) => void) => () => void;
 }

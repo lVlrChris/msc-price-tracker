@@ -41,6 +41,7 @@ import { getScanPanel, openScanPanel, PANEL_MIN_HEIGHT, raiseScanPanel } from '.
 import { PanelDock } from './panel-dock.js';
 import { isOverlayScene, Overlay } from './overlay.js';
 import { GameFocus, isGameFocusConfig } from './game-focus.js';
+import { GameFront } from './game-front.js';
 import { WindowLocator } from './window-locator.js';
 import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from './window-bounds.js';
 import { capturesFolder, keepCapture } from './captures.js';
@@ -85,6 +86,11 @@ const panelDock = new PanelDock({
   load: savedPanelDocked,
   save: savePanelDocked,
   onDetached: () => getScanPanel()?.webContents.send('scan:docked', false),
+});
+// Tells the scan panel when the game comes to the front or leaves it: it captures slowly when not.
+const gameFront = new GameFront({
+  foreground: () => locator.foreground(),
+  onChange: (inFront) => getScanPanel()?.webContents.send('scan:game-in-front', inFront),
 });
 // Why the panel closed, for the main window: End, or a problem that needs setup.
 let afterPanel: MainView = 'scan-ended';
@@ -147,6 +153,7 @@ function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null;
     gameFocus.stop();
+    gameFront.setGame(null);
     locator.stop();
     getScanPanel()?.close();
   });
@@ -182,6 +189,7 @@ function scanPanelClosed() {
   overlay.stop();
   gameFocus.panelClosed();
   panelDock.panelClosed();
+  gameFront.setGame(null);
   // Normally the panel ended its session before closing; this covers the ✕ and crashes.
   if (panelSessionId !== null) {
     endSession(panelSessionId).catch(() => {}); // already ended is fine
@@ -477,13 +485,15 @@ void app.whenReady().then(() => {
     overlay.setScene(scene);
   });
 
-  // From the scan panel: the game window it's reading, so it can attach to that window's side.
+  // From the scan panel: the game window it's reading, so it can attach to that window's side,
+  // and hear when that window comes to the front or leaves it.
   ipcMain.handle('scan:game-window', (event, sourceId: unknown) => {
     if (event.sender !== getScanPanel()?.webContents) return;
     if (sourceId !== null && (typeof sourceId !== 'string' || sourceId.length > 100)) {
       throw new Error('sourceId must be a capture source id or null');
     }
     panelDock.setGame(sourceId);
+    gameFront.setGame(sourceId);
   });
   ipcMain.handle('scan:is-docked', () => panelDock.isDocked());
   ipcMain.handle('scan:set-docked', (event, docked: unknown) => {

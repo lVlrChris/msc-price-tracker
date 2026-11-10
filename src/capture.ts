@@ -22,8 +22,18 @@ export type CaptureStream = {
   nextFrame: () => Promise<void>;
   // When the window last sent a new frame. A minimised window stops sending them.
   lastFrameAt: () => number;
+  // Fewer frames a second (null: back to full speed), without reopening the stream.
+  setMaxFrameRate: (fps: number | null) => Promise<void>;
   close: () => void;
 };
+
+// Each frame Windows captures costs explorer.exe about 3 KB that it never gives back, whether or
+// not the page reads it (measured 2026-11-09). A few hours at full speed leaves explorer so large
+// that ordinary window changes set its shell thread spinning: the Start menu and taskbar stop
+// answering. Capturing slowly while the game isn't in front keeps most of that away.
+// Chromium's own limit for desktop capture, which is what "full speed" means here. Clearing the
+// constraints doesn't bring it back after a lower cap; asking for this does.
+const FULL_SPEED_FPS = 30;
 
 // A window that hasn't shown a single frame by now (e.g. minimised at the start) won't.
 const FIRST_FRAME_TIMEOUT_MS = 5000;
@@ -91,6 +101,7 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
     nextFrame: () =>
       new Promise<void>((resolve) => video.requestVideoFrameCallback(() => resolve())),
     lastFrameAt: () => lastFrameAt,
+    setMaxFrameRate: (fps) => track.applyConstraints({ frameRate: { max: fps ?? FULL_SPEED_FPS } }),
     close() {
       closed = true;
       // Stopping the tracks ends the capture; otherwise Windows keeps recording the window.
