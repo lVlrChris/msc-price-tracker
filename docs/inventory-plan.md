@@ -339,8 +339,8 @@ position then.
 ## Steps
 
 1. Fixtures: done, in `test/fixtures/inventory`. Take more with **Settings → Collect test
-   frames**, which keeps frames as the scan gets them from the capture helper. Screenshots won't
-   do: they differ from the scan's frames in small ways.
+   frames**, which keeps frames as the scan gets them from the capture helper, then
+   `npm run fixture`. Screenshots won't do: they differ from the scan's frames in small ways.
 2. The exactness test from step 1 of matching. Done, see above.
 3. Detect the inventory and storage windows in the scan loop next to the shop, and which tab is
    open. Done: `src/grid-watcher.ts` and `src/inventory-window.ts`. It finds the inventory by its

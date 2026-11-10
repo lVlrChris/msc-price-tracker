@@ -1077,6 +1077,63 @@
           "soldOut": true
         }
       ]
+    },
+    "yoleur-shop-new": {
+      "from": "session-125/2026-11-10T21-34-07-243Z-shop-new",
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "title": "Ss",
+      "titleOnScreen": "ss",
+      "seller": "Yoleur",
+      "sellerOnScreen": "Voleur",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Earring STR Scroll: Inter...",
+          "bundle": 1,
+          "price": 100000,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Hat Accuracy Scroll: Lesser",
+          "bundle": 1,
+          "price": 15000,
+          "soldOut": true
+        },
+        {
+          "slot": 2,
+          "name": "Hat Accuracy Scroll: Lesser",
+          "bundle": 1,
+          "price": 15000,
+          "soldOut": true
+        },
+        {
+          "slot": 3,
+          "name": "Hat Accuracy Scroll: Lesser",
+          "bundle": 1,
+          "price": 15000,
+          "soldOut": true
+        },
+        {
+          "slot": 4,
+          "name": "Hat Accuracy Scroll: Lesser",
+          "bundle": 1,
+          "price": 15000,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Pet Equip Jump Scroll: Le...",
+          "bundle": 1,
+          "price": 5000,
+          "soldOut": true
+        }
+      ]
     }
   }
 }

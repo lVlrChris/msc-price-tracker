@@ -3,7 +3,7 @@
 Cases seen in the game that the fixtures in `test/fixtures/shops/` don't cover yet.
 When one turns up during a scan with **Settings → Collect test frames** on, note the time and
 seller; kept frames are in `%APPDATA%\ms-price-tracker\captures\session-N\`, but only now and
-then, so the one you saw may not be there.
+then, so the one you saw may not be there. `npm run fixture` turns kept frames into fixtures.
 
 ## Shop title hidden by the seller's equipment
 

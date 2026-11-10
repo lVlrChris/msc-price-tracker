@@ -11,20 +11,13 @@ const load = (name: string): PNG =>
 
 const ORIGIN = { x: 0, y: 0 };
 
+// Each crop's window and open tab (test/fixtures/inventory/expected.json).
+const { windows }: { windows: Record<string, { kind: WindowKind; tab: Tab }> } = JSON.parse(
+  fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'),
+);
+
 describe('openTab', () => {
-  it.each<[string, WindowKind, Tab]>([
-    ['inventory-equip', 'inventory', 'Equip'],
-    ['inventory-use', 'inventory', 'Use'],
-    ['inventory-setup', 'inventory', 'Set Up'],
-    ['inventory-etc', 'inventory', 'Etc'],
-    ['inventory-etc-sorted', 'inventory', 'Etc'],
-    ['inventory-equip-tooltip', 'inventory', 'Equip'],
-    ['inventory-use-pale-tab', 'inventory', 'Use'],
-    ['storage-equip', 'storage', 'Equip'],
-    ['storage-use-selected', 'storage', 'Use'],
-    ['storage-etc', 'storage', 'Etc'],
-    ['storage-etc-2', 'storage', 'Etc'],
-  ])('reads the open tab of %s', (name, kind, tab) => {
+  it.each(Object.entries(windows))('reads the open tab of %s', (name, { kind, tab }) => {
     expect(openTab(load(name), kind, ORIGIN)).toBe(tab);
   });
 

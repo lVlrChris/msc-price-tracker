@@ -265,6 +265,12 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let channelList: ChannelList | null = null; // as the last look read it
   let lastTooltip: string | null = null; // the shop tooltip's title as last read
   let keptMap: string | null = null; // the map last named, as read
+  // Each grid as last read, by its id. Its moment waits for that read: a frame kept as a window
+  // opens would come without what's in its slots.
+  const gridsRead = new Map<string, FrameReadings['grids'][number]>();
+  const gridsToKeep = new Set<'inventory' | 'storage'>(); // opened or switched tab, not read yet
+  let jobRead = new Set<'inventory' | 'storage'>(); // what the grid read under way has read so far
+  let jobNamed: string | null = null;
   // The moments the frame being looked at shows, kept together once it has been looked at.
   let moments: FrameMoment[] = [];
   let beforeFade: { pixels: ImageData; capturedAt: Date } | null = null; // the last clear frame
@@ -281,6 +287,12 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     if (!keeper || seen.length === 0 || !started) return;
     const sessionId = started.id;
     const { map, channel } = watcher.current();
+    const windows = grids.current();
+    // Only the tabs open now: a tab read earlier is still remembered.
+    const showing = [...gridsRead.values()].filter(({ kind, owner, tab }) => {
+      const open = windows[kind];
+      return open !== null && (owner === 'storage' || tab === open.tab);
+    });
     keeper
       .offer(pixels, seen, () => ({
         sessionId,
@@ -288,8 +300,10 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         readings: {
           shop: shopRead,
           place: { map, channel },
+          minimap: watcher.minimap(),
           channelList,
-          windows: grids.current(),
+          windows,
+          grids: showing,
           slotTooltip,
         },
       }))
@@ -322,7 +336,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     for (const line of windowChanges(before, windows)) ui.addLog(line);
     for (const kind of ['inventory', 'storage'] as const) {
       const open = windows[kind];
-      if (open && (!before[kind] || before[kind].tab !== open.tab)) moments.push(kind);
+      if (open && (!before[kind] || before[kind].tab !== open.tab)) gridsToKeep.add(kind);
     }
   });
   // Where you are and what's open are extra: failing to read them mustn't stop the scan.
@@ -331,14 +345,25 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   const gridFailed = (err: unknown) => {
     if (!gridsFailed) ui.addLog(`Couldn't read the inventory: ${errorText(err)}`, 'warn');
     gridsFailed = true;
+    jobRead = new Set(); // a read that failed partway leaves nothing to keep
+    jobNamed = null;
   };
-  const gridReader = createGridReader((grid, { changed, named }, frame) => {
+  const gridReader = createGridReader((grid, { changed, named, slots }, frame, last) => {
     gridsFailed = false;
     if (changed > 0) ui.addLog(`${grid.tab}: ${changed} ${changed === 1 ? 'slot' : 'slots'} read`);
-    if (named) {
-      ui.addLog(`Tooltip: ${named}`);
-      offerFrame(frame, capturedAt.get(frame) ?? new Date(), ['slot-tooltip'], named);
+    if (named) ui.addLog(`Tooltip: ${named}`);
+    const { kind, owner, tab, at } = grid;
+    if (slots.length > 0) {
+      gridsRead.set(grid.id, { kind, owner, tab, at, slots });
+      jobRead.add(kind);
     }
+    jobNamed ??= named;
+    if (!last) return; // storage's two grids are read one after the other: keep both
+    const seen: FrameMoment[] = [...jobRead].filter((read) => gridsToKeep.delete(read));
+    if (jobNamed) seen.push('slot-tooltip');
+    offerFrame(frame, capturedAt.get(frame) ?? new Date(), seen, jobNamed);
+    jobRead = new Set();
+    jobNamed = null;
   }, gridFailed);
   const lookAround = async (pixels: ImageData, shopOpen: boolean) => {
     try {

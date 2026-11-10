@@ -195,8 +195,19 @@ export type FrameReadings = {
     rows: Pick<ShopRow, 'slot' | 'name' | 'bundle' | 'price' | 'soldOut' | 'confidence'>[];
   } | null;
   place: { map: MapReading | null; channel: number | null };
-  channelList: { yours: number | null; selected: number | null } | null;
+  // Where the minimap's title label and the map's name were last found.
+  minimap: { title: Point; name: Region } | null;
+  // `at`: the list's top-left cell.
+  channelList: { yours: number | null; selected: number | null; at: Point } | null;
   windows: Record<'inventory' | 'storage', { at: Point; tab: string | null } | null>;
+  // The open windows' grids as last read; `at` is the first slot.
+  grids: {
+    kind: 'inventory' | 'storage';
+    owner: 'character' | 'storage';
+    tab: string;
+    at: Point;
+    slots: SlotRead[];
+  }[];
   slotTooltip: string | null; // the item a slot's tooltip named
 };
 
@@ -469,7 +480,19 @@ export type GridRead = {
   tooltip: { title: RgbaImage; slots: number[] } | null;
 };
 
-export type GridResult = { changed: number; named: string | null };
+// One occupied slot as a grid read saw it: its item by name (null when unknown, or when several
+// items share its icon), and its number. `items`: the item, or those sharing its icon, so a
+// fixture's test can be given their icons.
+export type SlotRead = {
+  slot: number;
+  item: string | null;
+  shared: boolean;
+  quantity: number | null;
+  items: { id: number; name: string; category: string }[];
+};
+
+// `slots`: every slot this read looked at that isn't empty.
+export type GridResult = { changed: number; named: string | null; slots: SlotRead[] };
 
 // An item you have, and its for-sale listings this week.
 export type OwnedItem = {

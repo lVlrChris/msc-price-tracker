@@ -1,8 +1,54 @@
 {
-  "note": "Item and quantity per occupied slot, from the matcher and the digit reader, checked by eye. item null: the matcher should answer unknown, or, with sharedIcon, one of several items with this exact icon. quantity null: no number can be read. x and y: the first slot, inside the crop.",
+  "note": "Item and quantity per occupied slot, from the matcher and the digit reader, checked by eye. item null: the matcher should answer unknown, or, with sharedIcon, one of several items with this exact icon. quantity null: no number can be read. x and y: the first slot, inside the crop. windows: each crop starts at the window's top-left corner; kind and its open tab, and tooltip, the item a slot's tooltip names, when one is open. from: the kept frame a fixture was cut from (Settings → Collect test frames).",
   "slot": {
     "pitchX": 36,
     "pitchY": 34
+  },
+  "windows": {
+    "inventory-equip": {
+      "kind": "inventory",
+      "tab": "Equip"
+    },
+    "inventory-use": {
+      "kind": "inventory",
+      "tab": "Use"
+    },
+    "inventory-setup": {
+      "kind": "inventory",
+      "tab": "Set Up"
+    },
+    "inventory-etc": {
+      "kind": "inventory",
+      "tab": "Etc"
+    },
+    "inventory-etc-sorted": {
+      "kind": "inventory",
+      "tab": "Etc"
+    },
+    "inventory-equip-tooltip": {
+      "kind": "inventory",
+      "tab": "Equip"
+    },
+    "inventory-use-pale-tab": {
+      "kind": "inventory",
+      "tab": "Use"
+    },
+    "storage-equip": {
+      "kind": "storage",
+      "tab": "Equip"
+    },
+    "storage-use-selected": {
+      "kind": "storage",
+      "tab": "Use"
+    },
+    "storage-etc": {
+      "kind": "storage",
+      "tab": "Etc"
+    },
+    "storage-etc-2": {
+      "kind": "storage",
+      "tab": "Etc"
+    }
   },
   "fixtures": {
     "inventory-etc": {

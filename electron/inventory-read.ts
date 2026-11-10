@@ -252,7 +252,21 @@ export function createInventoryReader(cacheDir: string) {
         .set({ state: 'item', itemId: hovered.itemId, sharedIds: [] })
         .where(and(inThisTab, eq(inventorySlots.slot, hovered.slot)));
     }
-    return { changed, named: hovered?.name ?? null };
+    const slots = results.flatMap(({ slot, reading: { match, quantity } }) =>
+      match.kind === 'empty'
+        ? []
+        : [
+            {
+              slot,
+              item: match.kind === 'item' ? match.item.name : null,
+              shared: match.kind === 'shared',
+              quantity,
+              items:
+                match.kind === 'item' ? [match.item] : match.kind === 'shared' ? match.items : [],
+            },
+          ],
+    );
+    return { changed, named: hovered?.name ?? null, slots };
   }
 
   return { readGrid, readShopIcons: icons.shopIcons, reloadIcons: icons.reload };

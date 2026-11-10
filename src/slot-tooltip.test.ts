@@ -17,7 +17,20 @@ const STORAGE_LEFT = { x: 6, y: 126 };
 const STORAGE_RIGHT = { x: 214, y: 125 };
 const INVENTORY_GRID = { x: 7, y: 50 };
 
+// Each crop's window, and the item its tooltip names (test/fixtures/inventory/expected.json).
+const { windows }: { windows: Record<string, { kind: string; tooltip?: string }> } = JSON.parse(
+  fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'),
+);
+
 describe('findSlotTooltip', () => {
+  it('finds the tooltip in each fixture that shows one', () => {
+    for (const [name, { kind, tooltip }] of Object.entries(windows)) {
+      if (!tooltip) continue;
+      const found = findSlotTooltip(load(name), kind === 'storage' ? STORAGE : INVENTORY);
+      expect(found, name).not.toBeNull();
+    }
+  });
+
   it.each(['inventory-use', 'inventory-etc', 'inventory-setup'])('finds none in %s', (name) => {
     expect(findSlotTooltip(load(name), INVENTORY)).toBeNull();
   });

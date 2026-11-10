@@ -86,8 +86,8 @@ function findCellRow(frame: Pixels): Point | null {
 }
 
 // What the list shows: the channel you're in, and the one selected to change to. Either
-// can be null when this frame doesn't settle it.
-export type ChannelList = { yours: number | null; selected: number | null };
+// can be null when this frame doesn't settle it. `at`: the top-left cell, in the frame.
+export type ChannelList = { yours: number | null; selected: number | null; at: Point };
 
 // Null when the list isn't open or can't be trusted this frame. Your channel is the dark
 // cell. There's none right after opening the list: then your channel is the selected one,
@@ -119,8 +119,9 @@ export function readChannelList(frame: Pixels): ChannelList | null {
   }
   if (unclear > MAX_UNCLEAR_CELLS || yours.length > 1) return null;
   const picked = selected.length === 1 ? selected[0] : null;
-  if (yours.length === 1) return { yours: yours[0], selected: picked };
-  return { yours: unclear === 0 ? picked : null, selected: picked };
+  const at = { x: left, y: top };
+  if (yours.length === 1) return { yours: yours[0], selected: picked, at };
+  return { yours: unclear === 0 ? picked : null, selected: picked, at };
 }
 
 // Changing map or channel fades the whole window to black. Spread-out samples are enough:

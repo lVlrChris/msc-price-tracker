@@ -10,8 +10,10 @@ describe('isKeptFrame', () => {
     readings: {
       shop: null,
       place: { map: null, channel: 18 },
-      channelList: { yours: 18, selected: 19 },
+      minimap: null,
+      channelList: { yours: 18, selected: 19, at: { x: 300, y: 72 } },
       windows: { inventory: null, storage: null },
+      grids: [],
       slotTooltip: null,
     },
   };

@@ -10,6 +10,15 @@ const FIXTURES = path.join(import.meta.dirname, '..', 'test', 'fixtures', 'locat
 const load = (name: string): PNG =>
   PNG.sync.read(fs.readFileSync(path.join(FIXTURES, `${name}.png`)));
 
+// What each fixture shows (test/fixtures/location/expected.json).
+type Expected = {
+  minimaps: Record<string, { title: { x: number; y: number }; nameWidth: number }>;
+  channelLists: Record<string, { yours: number; selected: number }>;
+};
+const expected: Expected = JSON.parse(
+  fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'),
+);
+
 // A flat image, for what the fixtures can't show.
 function flat(width: number, height: number, value: number): Pixels {
   const data = new Uint8Array(width * height * 4).fill(value);
@@ -26,14 +35,12 @@ function paint(image: PNG, x: number, y: number, width: number, height: number, 
 }
 
 describe('readChannelList', () => {
-  it.each([
-    ['channel-18-just-opened', 18],
-    ['channel-18-selected-19', 19],
-    ['channel-18-selected-20', 20],
-    ['channel-18-selected-20-a', 20],
-  ])('finds your channel and the selected one in %s', (name, selected) => {
-    expect(readChannelList(load(name))).toEqual({ yours: 18, selected });
-  });
+  it.each(Object.entries(expected.channelLists))(
+    'finds your channel and the selected one in %s',
+    (name, { yours, selected }) => {
+      expect(readChannelList(load(name))).toMatchObject({ yours, selected });
+    },
+  );
 
   it('finds nothing without a channel list', () => {
     expect(readChannelList(load('minimap-room-3'))).toBeNull();
@@ -42,7 +49,7 @@ describe('readChannelList', () => {
   it("doesn't call the blue cell yours when a hidden cell could be the dark one", () => {
     const list = load('channel-18-just-opened');
     paint(list, 300, 72, 66, 18, 40);
-    expect(readChannelList(list)).toEqual({ yours: null, selected: 18 });
+    expect(readChannelList(list)).toMatchObject({ yours: null, selected: 18 });
   });
 });
 
@@ -67,14 +74,17 @@ describe('isFade', () => {
 describe('minimapNameRegion', () => {
   const title = { x: 6, y: 7 }; // where the title label sits in the crops
 
-  it.each([
-    ['minimap-entrance', 129],
-    ['minimap-room-3', 98],
-    ['minimap-room-10', 105],
-    ['minimap-stream-kerning', 179],
-  ])('follows the panel to its right edge in %s', (name, width) => {
-    expect(minimapNameRegion(load(name), title)).toEqual({ x: 49, y: 28, width, height: 29 });
-  });
+  it.each(Object.entries(expected.minimaps))(
+    'follows the panel to its right edge in %s',
+    (name, { title, nameWidth }) => {
+      expect(minimapNameRegion(load(name), title)).toEqual({
+        x: title.x + 43,
+        y: title.y + 21,
+        width: nameWidth,
+        height: 29,
+      });
+    },
+  );
 
   it('gives nothing where there is no panel', () => {
     expect(minimapNameRegion(flat(320, 180, 90), title)).toBeNull();

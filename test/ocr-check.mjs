@@ -4,7 +4,7 @@
 //
 // expected.json holds what OCR reads, checked by eye. Where that differs from the screen
 // (a seller "Niri" read as "Miri"), the reading stays as it is, and the screen's text is
-// noted in `sellerOnScreen` or a row's `nameOnScreen`. A consistent misread is harmless:
+// noted in `titleOnScreen`, `sellerOnScreen` or a row's `nameOnScreen`. A consistent misread is harmless:
 // visits and seller counts only need the same seller read the same way every time. So
 // these readings also catch an OCR change that would rename sellers already stored.
 import { app, nativeImage } from 'electron';
@@ -79,24 +79,27 @@ const HOVER_SEQUENCES = [
   [['tooltip-sailor-hat', 'Sailor Hat']],
 ];
 
-// Minimap crops, with the width of the panel's name in each. Both reads of the name have
-// to come out right: a second read that differs leaves the room number out. The stream
-// fixture is what the scan really sees; the others are screenshots.
-const MINIMAPS = [
-  ['minimap-entrance', 129, 'Hidden Street', 'Free Market Entrance'],
-  ['minimap-room-3', 98, 'Hidden Street', 'Free Market <3>'],
-  ['minimap-room-10', 105, 'Hidden Street', 'Free Market <10>'],
-  ['minimap-stream-kerning', 179, 'Victoria Road', 'Kerning City Construction Site'],
-];
-const MINIMAP_NAME = { x: 49, y: 28, height: 29 };
+// Minimap crops (test/fixtures/location/expected.json), with where the title label is and the
+// width of the panel's name in each. Both reads of the name have to come out right: a second
+// read that differs leaves the room number out. A street of null isn't checked.
+const locations = path.join(import.meta.dirname, 'fixtures', 'location');
+const { minimaps } = JSON.parse(fs.readFileSync(path.join(locations, 'expected.json'), 'utf8'));
+const NAME_FROM_TITLE = { x: 43, y: 21, height: 29 }; // src/place-reading.ts MINIMAP
 
 async function checkMinimaps() {
   let failures = 0;
-  for (const [name, width, wantStreet, want] of MINIMAPS) {
-    const image = nativeImage.createFromPath(path.join(fixtures, '..', 'location', `${name}.png`));
-    const crop = image.crop({ ...MINIMAP_NAME, width });
+  for (const [name, { title, nameWidth, street: wantStreet, name: want }] of Object.entries(
+    minimaps,
+  )) {
+    const image = nativeImage.createFromPath(path.join(locations, `${name}.png`));
+    const crop = image.crop({
+      x: title.x + NAME_FROM_TITLE.x,
+      y: title.y + NAME_FROM_TITLE.y,
+      width: nameWidth,
+      height: NAME_FROM_TITLE.height,
+    });
     const { street, name: line, check } = await readMapLines(toNativeImage(asRgba(crop)));
-    const got = [street.text, line.text, check.text];
+    const got = [wantStreet === null ? null : street.text, line.text, check.text];
     if (isDeepStrictEqual(got, [wantStreet, want, want])) {
       console.log(`  ok    ${name}: ${want} (${Math.round(line.confidence)})`);
     } else {

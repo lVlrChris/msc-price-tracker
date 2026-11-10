@@ -1,0 +1,84 @@
+{
+  "note": "What each fixture shows, checked by eye. minimaps: where the title label is in the crop, the width of the map's name on its panel (src/place-reading.ts minimapNameRegion), and both lines of the name; street null: not checked. channelLists: your channel and the selected one. from: the kept frame a fixture was cut from (Settings → Collect test frames).",
+  "minimaps": {
+    "minimap-entrance": {
+      "title": {
+        "x": 6,
+        "y": 7
+      },
+      "nameWidth": 129,
+      "street": "Hidden Street",
+      "name": "Free Market Entrance"
+    },
+    "minimap-room-3": {
+      "title": {
+        "x": 6,
+        "y": 7
+      },
+      "nameWidth": 98,
+      "street": "Hidden Street",
+      "name": "Free Market <3>"
+    },
+    "minimap-room-10": {
+      "title": {
+        "x": 6,
+        "y": 7
+      },
+      "nameWidth": 105,
+      "street": "Hidden Street",
+      "name": "Free Market <10>"
+    },
+    "minimap-stream-kerning": {
+      "title": {
+        "x": 6,
+        "y": 7
+      },
+      "nameWidth": 179,
+      "street": "Victoria Road",
+      "name": "Kerning City Construction Site"
+    },
+    "minimap-kerning-city-construction-site": {
+      "from": "session-125/2026-11-10T21-33-46-256Z-map",
+      "title": {
+        "x": 5,
+        "y": 6
+      },
+      "nameWidth": 179,
+      "street": null,
+      "name": "Kerning City Construction Site"
+    },
+    "minimap-kerning-city-construction-site-2": {
+      "from": "session-125/2026-11-10T21-34-07-243Z-shop-new",
+      "title": {
+        "x": 5,
+        "y": 6
+      },
+      "nameWidth": 179,
+      "street": null,
+      "name": "Kerning City Construction Site"
+    }
+  },
+  "channelLists": {
+    "channel-18-just-opened": {
+      "yours": 18,
+      "selected": 18
+    },
+    "channel-18-selected-19": {
+      "yours": 18,
+      "selected": 19
+    },
+    "channel-18-selected-20": {
+      "yours": 18,
+      "selected": 20
+    },
+    "channel-18-selected-20-a": {
+      "yours": 18,
+      "selected": 20
+    },
+    "channel-5-selected-5": {
+      "from": "session-125/2026-11-10T21-33-48-403Z-channel-list",
+      "yours": 5,
+      "selected": 5
+    }
+  }
+}

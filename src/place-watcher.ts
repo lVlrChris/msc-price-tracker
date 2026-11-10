@@ -1,4 +1,4 @@
-import type { MapReading, Point, RgbaImage } from '../shared/types';
+import type { MapReading, Point, Region, RgbaImage } from '../shared/types';
 import { cropPixels, samePixels, toRgbaImage } from './image';
 import { afterFade, NO_PLACE, withChannel, withMap, type Place } from './location';
 import { minimapNameRegion, readChannelList, type ChannelList } from './place-reading';
@@ -28,6 +28,8 @@ const GAME: PlaceWatcherIo = {
 
 export type PlaceWatcher = {
   current: () => Place;
+  // Where the minimap's title label and the map's name were found by the last look at it.
+  minimap: () => { title: Point; name: Region } | null;
   fade: () => void;
   // Resolves with the channel list this look read, if it read one.
   look: (pixels: ImageData, shopOpen: boolean) => Promise<ChannelList | null>;
@@ -45,6 +47,7 @@ export function createPlaceWatcher(
   let lastSearch = 0;
   let lastName: ImageData | null = null; // the name as the last look saw it
   let readName: ImageData | null = null; // the name as it was last read
+  let seen: { title: Point; name: Region } | null = null; // the minimap, as the last look found it
   let list: { selected: number | null; at: number } | null = null; // the list when last seen
 
   const update = (next: Place) => {
@@ -71,9 +74,11 @@ export function createPlaceWatcher(
     const region = found && minimapNameRegion(pixels, found);
     if (!found || !region) {
       lastName = null;
+      seen = null;
       return;
     }
     title = found;
+    seen = { title: found, name: region };
 
     // Only a name that stays put is read: while the game fades back in it's dim, and could
     // pass for another map. Reading is the slow part, so each new name is read once.
@@ -88,6 +93,7 @@ export function createPlaceWatcher(
 
   return {
     current: () => place,
+    minimap: () => seen,
 
     fade() {
       // The same name after a fade has to be read again: that's how a channel change shows.

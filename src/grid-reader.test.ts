@@ -105,7 +105,7 @@ describe('storageAtTop', () => {
 });
 
 describe('createGridReader', () => {
-  const answer: GridResult = { changed: 3, named: null };
+  const answer: GridResult = { changed: 3, named: null, slots: [] };
 
   function reader(respond: (read: GridRead) => Promise<GridResult> = async () => answer) {
     const results: GridResult[] = [];

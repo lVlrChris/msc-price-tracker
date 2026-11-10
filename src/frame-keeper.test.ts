@@ -17,8 +17,10 @@ const details = (): Omit<KeptFrame, 'moments'> => ({
   readings: {
     shop: null,
     place: { map: null, channel: null },
+    minimap: null,
     channelList: null,
     windows: { inventory: null, storage: null },
+    grids: [],
     slotTooltip: null,
   },
 });
