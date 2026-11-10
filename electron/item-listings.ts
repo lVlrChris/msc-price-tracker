@@ -2,7 +2,7 @@ import { and, count, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import type { ItemListing, ItemRef, ListingVisit } from '../shared/types.js';
 import { getDb } from './db.js';
 import { ofItems, pricedBundle } from './item-group.js';
-import { itemNameMatches, maps, priceRecords, shopSnapshots, shopVisits } from './schema.js';
+import { maps, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Every listing of one item over the last `days` days, newest first, with where it was
 // seen: for the item screen's listings table. Excluded ones too, so they can count again. Capped, so a common item can't send
@@ -24,12 +24,9 @@ export async function getItemListings(
       priceSource: priceRecords.priceSource,
       excluded: sql<boolean>`${priceRecords.excludedAt} is not null`,
       nameRaw: priceRecords.itemNameRaw,
-      // How the name became the item: the listing's own tooltip or icon beats the name's match,
-      // and a dispute leaves it with none (it's listed under its raw name).
-      nameSource: sql<ItemListing['nameSource']>`case
-        when ${priceRecords.itemSource} = 'disputed' then 'disputed'
-        when ${priceRecords.itemId} is not null then ${priceRecords.itemSource}
-        else ${itemNameMatches.method} end`,
+      // How the name became the item, or 'disputed' when its icon left it with none (it's
+      // listed under its raw name).
+      nameSource: priceRecords.itemSource,
       seenAt: shopSnapshots.capturedAt,
       seller: shopVisits.sellerName,
       shopTitle: shopVisits.shopTitle,
@@ -41,7 +38,6 @@ export async function getItemListings(
     .from(priceRecords)
     .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
     .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
-    .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
     .leftJoin(maps, eq(maps.id, shopVisits.mapId))
     .where(
       and(

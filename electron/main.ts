@@ -8,7 +8,7 @@ import { fetchMissingNpcPrices, importItemsIfEmpty } from './item-import.js';
 import {
   getCandidatesOf,
   identifyListing,
-  matchNewNames,
+  rematchNames,
   resolveNames,
   withIconVerdicts,
 } from './item-matching.js';
@@ -242,8 +242,10 @@ async function prepareDatabase() {
       if (saved > 0) console.log(`Fetched ${saved} NPC prices from maplestory.io`);
     })
     .catch((error: unknown) => console.error('Fetching NPC prices failed:', error));
-  const matched = await matchNewNames();
-  if (matched > 0) console.log(`Matched ${matched} scanned names to items`);
+  // The item list or the matching rules may have changed since: listings whose item came from
+  // their name follow them.
+  const rematched = await rematchNames();
+  if (rematched > 0) console.log(`Matched ${rematched} saved listings to items again`);
   // Without the map list shops still save, with the map names as read: it tries again next start.
   const importedMaps = await importMapsIfEmpty().catch((error) => console.error(error));
   if (importedMaps) console.log(`Imported ${importedMaps} maps from maplestory.io`);

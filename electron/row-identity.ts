@@ -4,6 +4,7 @@ import {
   CHARS_PER_EDIT_AMONG_ICON,
   matchName,
   type Catalog,
+  type NameMatch,
 } from './name-matching.js';
 
 // Which item a shop row is, from its name and its icon together. Pure, so it's unit-tested.
@@ -54,4 +55,18 @@ export function identifyRow(
   if (!narrowed) return { kind: 'name' };
   // The id the whole catalog prefers for that name, so these listings group with the name's own.
   return { kind: 'icon', itemId: catalog.byId.get(narrowed.itemId)!.items[0].id };
+}
+
+// Where a listing's item came from, as price_records.item_source stores it (schema.ts).
+export type ItemSource = 'exact' | 'prefix' | 'fuzzy' | 'tooltip' | 'icon' | 'disputed';
+export type ListingItem = { itemId: number | null; itemSource: ItemSource | null };
+
+// The item a listing is saved with: the icon's, when it narrowed the name; none, when it rules
+// out the name's match; else the name's match, and how it was made. Null for no match at all.
+export function listingItem(verdict: RowVerdict, byName: NameMatch | null): ListingItem {
+  if (verdict.kind === 'icon') return { itemId: verdict.itemId, itemSource: 'icon' };
+  if (verdict.kind === 'disputed') return { itemId: null, itemSource: 'disputed' };
+  return byName
+    ? { itemId: byName.itemId, itemSource: byName.method }
+    : { itemId: null, itemSource: null };
 }

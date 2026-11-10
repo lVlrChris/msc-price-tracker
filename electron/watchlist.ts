@@ -2,15 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, max, sql } from 'drizzl
 import type { Watch, WatchChanges, WatchedItem, WatchlistEntry } from '../shared/types.js';
 import { getDb } from './db.js';
 import { listingItemId, pricedBundle } from './item-group.js';
-import {
-  itemNameMatches,
-  items,
-  maps,
-  priceRecords,
-  shopSnapshots,
-  shopVisits,
-  watchlist,
-} from './schema.js';
+import { items, maps, priceRecords, shopSnapshots, shopVisits, watchlist } from './schema.js';
 
 // The largest price: the game's price box takes ten digits. Prices are Postgres bigints,
 // which hold far more, so this is the game's limit and not the database's.
@@ -98,7 +90,6 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
     .from(priceRecords)
     .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
     .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
-    .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
     .where(forSale)
     .groupBy(listingItemId);
 
@@ -120,7 +111,6 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
     .from(priceRecords)
     .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
     .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
-    .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
     .leftJoin(maps, eq(maps.id, shopVisits.mapId))
     .where(and(forSale, recent))
     .orderBy(listingItemId, unitPrice, desc(shopSnapshots.capturedAt));

@@ -465,7 +465,6 @@ const NAME_SOURCES: Record<NonNullable<ItemListing['nameSource']>, string> = {
   exact: 'matched exactly',
   prefix: 'a cut-off name, completed from the item list',
   fuzzy: 'a misread name, corrected',
-  manual: 'matched by you',
 };
 
 // Made once, like the price formats in format.ts: each listing row formats its time.

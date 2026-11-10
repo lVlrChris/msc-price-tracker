@@ -14,7 +14,7 @@ import {
 import type { ItemRef, PriceContext } from '../shared/types.js';
 import { getDb } from './db.js';
 import { listingItemId, listingRawName, ofItems, pricedBundle } from './item-group.js';
-import { itemNameMatches, items, priceRecords, shopSnapshots, shopVisits } from './schema.js';
+import { items, priceRecords, shopSnapshots, shopVisits } from './schema.js';
 
 // Is `value` an ItemRef, as the renderer sends it? Checked before using it.
 export function isItemRef(value: unknown): value is ItemRef {
@@ -56,7 +56,6 @@ export async function getPriceContext(
     .from(priceRecords)
     .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
     .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
-    .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
     .where(
       and(
         isNotNull(priceRecords.price),

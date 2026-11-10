@@ -257,7 +257,7 @@ export type ItemListing = {
   // How that name became this item: its hover tooltip, its icon, or the name's match.
   // 'disputed': its icon rules out the name's match, so it has no item. Null for a raw name
   // with no item.
-  nameSource: 'tooltip' | 'icon' | 'disputed' | 'exact' | 'prefix' | 'fuzzy' | 'manual' | null;
+  nameSource: 'tooltip' | 'icon' | 'disputed' | 'exact' | 'prefix' | 'fuzzy' | null;
   seenAt: Date;
   seller: string;
   shopTitle: string;
@@ -333,7 +333,7 @@ export type ResolvedName = {
   nameRaw: string;
   itemId: number;
   itemName: string;
-  method: 'exact' | 'prefix' | 'fuzzy' | 'manual';
+  method: 'exact' | 'prefix' | 'fuzzy';
 };
 
 export type DataSummary = {

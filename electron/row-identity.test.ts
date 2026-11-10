@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCatalog, type CatalogItem } from './name-matching.js';
-import { identifyRow } from './row-identity.js';
+import { identifyRow, listingItem } from './row-identity.js';
 
 const item = (id: number, name: string, isCash = false): CatalogItem => ({ id, name, isCash });
 
@@ -115,5 +115,31 @@ describe('identifyRow', () => {
   it("doesn't pick between icon items a misread is about as close to", () => {
     // "hmeha" is 2 edits from both "meba" and "mesa".
     expect(identify(row('hMeha', [60, 61]))).toEqual({ kind: 'name' });
+  });
+});
+
+describe('listingItem', () => {
+  const byName = { itemId: 10, method: 'fuzzy' as const, candidates: 1 };
+
+  it("saves the name's match, and how it was made", () => {
+    expect(listingItem({ kind: 'name' }, byName)).toEqual({ itemId: 10, itemSource: 'fuzzy' });
+  });
+
+  it('saves no item when nothing matched the name', () => {
+    expect(listingItem({ kind: 'name' }, null)).toEqual({ itemId: null, itemSource: null });
+  });
+
+  it('saves the item the icon narrowed the name to', () => {
+    expect(listingItem({ kind: 'icon', itemId: 2 }, null)).toEqual({
+      itemId: 2,
+      itemSource: 'icon',
+    });
+  });
+
+  it("saves no item for a dispute, not even the name's match", () => {
+    expect(listingItem({ kind: 'disputed' }, byName)).toEqual({
+      itemId: null,
+      itemSource: 'disputed',
+    });
   });
 });

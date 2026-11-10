@@ -90,15 +90,18 @@ export const priceRecords = pgTable(
     rawPriceText: text('raw_price_text').notNull(),
     ocrConfidence: smallint('ocr_confidence').notNull(),
     soldOut: boolean('sold_out').default(false).notNull(),
-    // The listing's own item, from its hover tooltip or its icon (item_source says which).
-    // Beats the name's match in item_name_matches: a truncated name can fit several items,
-    // a tooltip can't. A function, because items is defined further down.
+    // The listing's item, from the item list: what every price, chart and watch goes by. The
+    // name OCR read stays in item_name_raw, as evidence. Null: no item, and the listing goes by
+    // its raw name, under Unidentified. A function, because items is defined further down.
     itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
-    // Where item_id came from. 'tooltip': its hover tooltip. 'icon': the row's icon narrowed a
-    // name that fit several items to one (row-identity.ts). 'disputed': the icon rules out the
-    // item the name matched, so the listing has no item at all, not even the name's, until a
-    // tooltip settles it. Null: no item of its own, so the name's match applies.
-    itemSource: text('item_source', { enum: ['tooltip', 'icon', 'disputed'] }),
+    // Where item_id came from. 'exact', 'prefix', 'fuzzy': the name matched it that way
+    // (name-matching.ts), and matching again can change it (rematchNames). 'tooltip': its hover
+    // tooltip. 'icon': the row's icon narrowed the name to one item (row-identity.ts). Those two
+    // name the item outright and are never matched again. 'disputed': the icon rules out the
+    // item the name matched, so no item until a tooltip settles it. Null: nothing matched.
+    itemSource: text('item_source', {
+      enum: ['exact', 'prefix', 'fuzzy', 'tooltip', 'icon', 'disputed'],
+    }),
     // 'manual' once you corrected the price or bundle by hand. What OCR read stays in
     // raw_price_text, so a correction is always told apart from the reading.
     priceSource: text('price_source', { enum: ['ocr', 'manual'] })
@@ -143,24 +146,6 @@ export const maps = pgTable('maps', {
   name: text('name').notNull(),
   streetName: text('street_name').notNull(),
 });
-
-// Which item an OCR'd name means. One row per distinct name, so correcting a match
-// fixes every listing with that name. Names without a match have no row.
-export const itemNameMatches = pgTable(
-  'item_name_matches',
-  {
-    nameRaw: text('name_raw').primaryKey(),
-    itemId: integer('item_id')
-      .notNull()
-      .references(() => items.id, { onDelete: 'cascade' }),
-    // How the match was made. 'manual' (confirmed by you) is never replaced automatically.
-    method: text({ enum: ['exact', 'prefix', 'fuzzy', 'manual'] }).notNull(),
-    // How many items carry exactly this name (a few names exist under several ids).
-    candidates: smallint().notNull(),
-    matchedAt: timestamp('matched_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [index('item_name_matches_item_id_idx').on(table.itemId)],
-);
 
 export const watchlist = pgTable('watchlist', {
   itemId: integer('item_id')
@@ -234,9 +219,4 @@ export const priceRecordsRelations = relations(priceRecords, ({ one }) => ({
     fields: [priceRecords.snapshotId],
     references: [shopSnapshots.id],
   }),
-}));
-
-// Listings reach their match by raw name (no foreign key); each match points at one item.
-export const itemNameMatchesRelations = relations(itemNameMatches, ({ one }) => ({
-  item: one(items, { fields: [itemNameMatches.itemId], references: [items.id] }),
 }));

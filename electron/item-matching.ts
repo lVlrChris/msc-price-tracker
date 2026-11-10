@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
-import { getDb } from './db.js';
+import { getDb, getPool } from './db.js';
 import type { ResolvedName, ShopRow } from '../shared/types.js';
 import type { ItemOf, Listing } from './listings.js';
 import {
@@ -12,8 +12,8 @@ import {
 } from './name-matching.js';
 import { withoutEnhancement } from './parsing.js';
 import { hasIcon } from './icon-presence.js';
-import { identifyRow, type RowVerdict } from './row-identity.js';
-import { itemNameMatches, items, priceRecords, shopSnapshots } from './schema.js';
+import { identifyRow, listingItem, type ListingItem } from './row-identity.js';
+import { items, priceRecords, shopSnapshots } from './schema.js';
 
 // The item list, loaded once: 7,000+ names are matched against on every save.
 let catalog: Catalog | null = null;
@@ -51,21 +51,22 @@ function matchOnce(name: string, truncated: boolean, current: Catalog): NameMatc
 }
 
 // For telling listings apart when saving. A name ending in "..." counts as cut off whatever
-// its flag says, so the name alone gives the same answer as matchNewNames.
+// its flag says, so the name alone gives the same answer as rematchNames.
 export async function getItemOf(): Promise<ItemOf> {
   const current = await getCatalog();
   if (!current) return () => null; // not imported yet: names go by their text
   return (name) => matchOnce(name, false, current)?.itemId ?? null;
 }
 
-// What a new row's icon adds to its name, for saving it (row-identity.ts). Nothing while the
-// item list isn't imported.
+// The item a new row is saved with, from its name and its icon (row-identity.ts). None while
+// the item list isn't imported.
 export async function getRowIdentifier(): Promise<
-  (row: Pick<ShopRow, 'name' | 'truncated' | 'iconIds'>) => RowVerdict
+  (row: Pick<ShopRow, 'name' | 'truncated' | 'iconIds'>) => ListingItem
 > {
   const current = await getCatalog();
-  if (!current) return () => ({ kind: 'name' });
-  return (row) => identifyRow(row, current, hasIcon);
+  if (!current) return () => ({ itemId: null, itemSource: null });
+  return (row) =>
+    listingItem(identifyRow(row, current, hasIcon), matchOnce(row.name, row.truncated, current));
 }
 
 // The rows with what each one's icon settled, for the scan panel to show the item as soon as
@@ -97,32 +98,45 @@ export async function getCandidatesOf(): Promise<(name: string) => CatalogItem[]
   };
 }
 
-// Matches every scanned name that has no match yet. Returns how many it matched.
-export async function matchNewNames(): Promise<number> {
+// The item sources matching a name gives, so matching again may change them. A tooltip or an
+// icon named the item outright, and a dispute waits for a tooltip: those are left alone.
+const BY_NAME = ['exact', 'prefix', 'fuzzy'] as const;
+
+// Matches every saved listing whose item came from its name, or that has none, again: after an
+// item list import, or a change to the matching rules. Returns how many listings changed.
+export async function rematchNames(): Promise<number> {
   const current = await getCatalog();
   if (!current) return 0;
 
-  const db = getDb();
-  // Distinct names with no row in item_name_matches (a left join that found nothing).
-  const unmatched = await db
+  const names = await getDb()
     .select({
       name: priceRecords.itemNameRaw,
       truncated: sql<boolean>`bool_or(${priceRecords.nameTruncated})`,
     })
     .from(priceRecords)
-    .leftJoin(itemNameMatches, eq(itemNameMatches.nameRaw, priceRecords.itemNameRaw))
-    .where(isNull(itemNameMatches.nameRaw))
+    .where(or(isNull(priceRecords.itemSource), inArray(priceRecords.itemSource, [...BY_NAME])))
     .groupBy(priceRecords.itemNameRaw);
+  if (names.length === 0) return 0;
 
-  const matches = [];
-  for (const { name, truncated } of unmatched) {
+  const itemIds: (number | null)[] = [];
+  const sources: (string | null)[] = [];
+  for (const { name, truncated } of names) {
     const match = matchOnce(name, truncated, current);
-    if (match) matches.push({ nameRaw: name, ...match });
+    itemIds.push(match?.itemId ?? null);
+    sources.push(match?.method ?? null);
   }
 
-  // Another save may have matched the same name a moment ago: keep whichever came first.
-  if (matches.length > 0) await db.insert(itemNameMatches).values(matches).onConflictDoNothing();
-  return matches.length;
+  // One statement for every name: unnest turns the three arrays into rows. Only listings whose
+  // item would change are written.
+  const { rowCount } = await getPool().query(
+    `UPDATE price_records p SET item_id = u.item_id, item_source = u.source
+     FROM unnest($1::text[], $2::int[], $3::text[]) AS u(name, item_id, source)
+     WHERE p.item_name_raw = u.name
+       AND (p.item_source IS NULL OR p.item_source = ANY($4::text[]))
+       AND (p.item_id, p.item_source) IS DISTINCT FROM (u.item_id, u.source)`,
+    [names.map(({ name }) => name), itemIds, sources, [...BY_NAME]],
+  );
+  return rowCount ?? 0;
 }
 
 // A hover tooltip showed this listing's full name: store its item on the listing's
@@ -166,34 +180,16 @@ export async function identifyListing(
   return match.itemId;
 }
 
-// Which item each of these scanned names was matched to, for the scan panel to show
-// the full or corrected name. Matches any new names first. Unmatched names are left out.
+// Which item each of these scanned names means, for the scan panel to show the full or corrected
+// name: the same match the save gave them, or would have, for a misread of a listing the visit
+// already had, which isn't saved again. Unmatched names are left out.
 export async function resolveNames(names: string[]): Promise<ResolvedName[]> {
-  await matchNewNames();
-  if (names.length === 0) return [];
-  const stored = await getDb()
-    .select({
-      nameRaw: itemNameMatches.nameRaw,
-      itemId: items.id,
-      itemName: items.name,
-      method: itemNameMatches.method,
-    })
-    .from(itemNameMatches)
-    .innerJoin(items, eq(items.id, itemNameMatches.itemId))
-    .where(inArray(itemNameMatches.nameRaw, names));
-
-  // A misread of a listing the visit already has ("hMeba" for "Meba") isn't saved: saving
-  // matched it to the same item, so it's no new row (shop-snapshots.ts). With no record, it
-  // has no row in item_name_matches either, so match it the way saving did.
   const current = await getCatalog();
-  if (!current) return stored;
-  const found = new Set(stored.map((row) => row.nameRaw));
-  const unsaved = names.flatMap((name): ResolvedName[] => {
-    if (found.has(name)) return [];
+  if (!current) return [];
+  return names.flatMap((name): ResolvedName[] => {
     const match = matchOnce(name, false, current);
     if (!match) return [];
     const { name: itemName } = current.byId.get(match.itemId)!.items[0];
     return [{ nameRaw: name, itemId: match.itemId, itemName, method: match.method }];
   });
-  return [...stored, ...unsaved];
 }

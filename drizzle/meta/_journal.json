@@ -148,6 +148,13 @@
       "when": 1794169500570,
       "tag": "0020_npc_price_per_stack",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794317382253,
+      "tag": "0021_catalog_first",
+      "breakpoints": true
     }
   ]
 }

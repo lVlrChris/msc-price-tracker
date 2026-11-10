@@ -155,10 +155,8 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       snapshotId = snapshot.rows[0].id;
     }
     for (const row of newRows) {
-      // The union becomes the two flat columns here, as a slot's match does in fromMatch.
-      const verdict = identify(row);
-      const itemId = verdict.kind === 'icon' ? verdict.itemId : null;
-      const itemSource = verdict.kind === 'name' ? null : verdict.kind;
+      // Saved with its item: what its name matched, or what its icon narrowed it to.
+      const { itemId, itemSource } = identify(row);
       await client.query(
         `INSERT INTO price_records
            (snapshot_id, slot, item_name_raw, name_truncated, sold_out, bundle_size, price, raw_price_text, ocr_confidence, item_id, item_source)
