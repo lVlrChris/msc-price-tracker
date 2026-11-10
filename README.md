@@ -193,6 +193,22 @@ So the app installs without Docker, a database server or a `.env` file.
 - Moved over from Docker on 2026-11-10 with every table and id counter checked; 55 query
   functions returned the same results on both. The Docker container still holds the old data.
 
+## Step 17 implemented: Windows installer and GitHub Actions
+
+- `npm run dist` - builds everything, publishes the capture helper self-contained (.NET inside,
+  `npm run publish:capture`) and makes `release/MapleStory Price Tracker Setup <version>.exe` with
+  electron-builder (`electron-builder.yml`). It installs per user without an admin prompt.
+- The installed app is named "MapleStory Price Tracker", so its data folder is
+  `%APPDATA%/MapleStory Price Tracker`: an installed copy never opens the dev database.
+- `CaptureHelper.exe` ships in `resources/`, outside `app.asar` (Windows can't run an exe from
+  inside it); `main.ts` finds it under `process.resourcesPath` when packaged.
+- React and OpenCV are devDependencies: Vite bundles them into `dist/`, so the installer doesn't
+  ship them again. `dependencies` is what the main process loads at runtime.
+- Unsigned: Windows SmartScreen warns on first run (More info → Run anyway).
+- `.github/workflows/build.yml` - on a Windows runner: lint, type-check and test on every push and
+  pull request. The installer when run by hand (Actions → Build → Run workflow) or on a `v*` tag,
+  which publishes it as a GitHub Release.
+
 ## Run
 
 ```bash

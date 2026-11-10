@@ -16,6 +16,10 @@ electron-dist
 capture-helper/bin
 capture-helper/obj
 capture-helper/out
+# Its self-contained build for the installer (npm run publish:capture)
+capture-helper/publish
+# Installers (npm run dist)
+release
 *.local
 .env
 .env.*

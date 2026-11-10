@@ -112,8 +112,12 @@ calibration through the overlay.
 - Design pass with the impeccable skill: done for Prices, the scan panel, setup and Settings;
   the Sessions table is still plain.
 - Log file for scan problems.
-- GitHub Actions running `npm test` on every push.
-- Package as a Windows installer, usable by a friend without this repo's setup.
+- GitHub Actions: done (`.github/workflows/build.yml`). Lint, type-check and tests on every push;
+  the installer on request or on a `v*` tag, as a GitHub Release. The format check is left out
+  until the committed files are formatted.
+- Windows installer: done (`npm run dist`, `electron-builder.yml`), ~170 MB. No database, Docker or
+  .NET needed. Still to do: an app icon (it uses Electron's), and code signing if SmartScreen's
+  warning becomes a problem.
 
 ## Planned in their own files
 

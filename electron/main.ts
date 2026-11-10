@@ -66,9 +66,11 @@ let panelSessionId: number | null = null;
 // Asks Windows where the game is and which window is in front (one PowerShell helper).
 const locator = new WindowLocator();
 // Captures the game for the scan and for setup (capture-helper/, built by npm run build:capture).
-// From the project folder: an installer would ship it with the app's resources instead.
+// Installed, it ships in resources/, outside app.asar: Windows can't run an exe from inside it.
 const captureHelper = new CaptureHelper(
-  path.join(app.getAppPath(), 'capture-helper', 'out', 'CaptureHelper.exe'),
+  app.isPackaged
+    ? path.join(process.resourcesPath, 'capture-helper', 'CaptureHelper.exe')
+    : path.join(app.getAppPath(), 'capture-helper', 'out', 'CaptureHelper.exe'),
 );
 // Which renderer opened each capture: one may only use its own, and they close when it goes away
 // (a reload or a crash doesn't close them itself).

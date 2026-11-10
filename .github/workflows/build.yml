@@ -1,0 +1,116 @@
+name: Build
+
+# Every push and pull request: lint, type-check and test.
+# The Windows installer: when you ask for it (Actions tab → Build → Run workflow), as a download
+# on that run, or when you push a version tag, as a GitHub Release:
+#   git tag v0.1.0 && git push origin v0.1.0
+# Not on every push: the free plan stores 500 MB of run downloads, and one installer is ~170 MB.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+# Read-only by default. Only the release job below can write (to create the release).
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run still going for the older one.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Windows: the capture helper (C#, Windows.Graphics.Capture) only builds there.
+    runs-on: windows-latest
+    env:
+      PACKAGE: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        id: install
+        run: npm ci
+
+      # The checks each run even when one before them failed (but not without node_modules),
+      # so one run shows every problem. The job still fails if any of them did.
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+
+      # tsconfig.json alone checks nothing: the app and the main process each have their own.
+      - name: Type-check the screens
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc -p tsconfig.app.json --noEmit
+
+      - name: Type-check the main process
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc -p tsconfig.electron.json --noEmit
+
+      - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+
+      # The installer, in the same parts as `npm run dist`, minus the type-check done above. Only
+      # when every check passed: an `if` without !cancelled() also needs every step before it to
+      # have succeeded.
+      - name: Version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        # v0.1.0 makes "… Setup 0.1.0.exe".
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+
+      - name: Build the screens (Vite → dist/)
+        if: env.PACKAGE == 'true'
+        run: npx vite build
+
+      - name: Build the main process (tsc → electron-dist/)
+        if: env.PACKAGE == 'true'
+        run: npm run build:electron
+
+      - uses: actions/setup-dotnet@v6
+        if: env.PACKAGE == 'true'
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish the capture helper (self-contained, .NET inside)
+        if: env.PACKAGE == 'true'
+        run: npm run publish:capture
+
+      - name: Package the installer (electron-builder → release/)
+        if: env.PACKAGE == 'true'
+        run: npm run package
+
+      - name: Keep the installer
+        if: env.PACKAGE == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: installer
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" ./*.exe
+          --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

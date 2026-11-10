@@ -1,0 +1,41 @@
+# Settings for electron-builder, which packages the app: `npm run dist` makes the Windows
+# installer in release/. See docs/learning/e11-packaging-an-installer.md.
+appId: io.github.lvlrchris.ms-price-tracker
+productName: MapleStory Price Tracker
+# The installed app's own name, so its data folder is %APPDATA%/MapleStory Price Tracker: an
+# installed copy never opens the dev database in %APPDATA%/ms-price-tracker.
+extraMetadata:
+  productName: MapleStory Price Tracker
+
+directories:
+  output: release
+
+# Chromium's own words (its right-click menu, dialogs) in English only: the app is English, and
+# the other 50-odd languages are ~45 MB.
+electronLanguages:
+  - en-US
+
+# What goes into app.asar. The runtime packages under "dependencies" are added on their own;
+# the renderer's (React, OpenCV) are devDependencies, since Vite already bundled them into dist/.
+files:
+  - package.json
+  - electron-dist/**/*
+  - '!electron-dist/**/*.map'
+  - '!electron-dist/.tsbuildinfo'
+  - dist/**/*
+  - drizzle/**/*
+
+# Outside app.asar: Windows can't run an exe from inside it. main.ts finds it under
+# process.resourcesPath when packaged.
+extraResources:
+  - from: capture-helper/publish/CaptureHelper.exe
+    to: capture-helper/CaptureHelper.exe
+
+win:
+  target: nsis
+
+# One-click: installs for this user only (no admin prompt) into %LOCALAPPDATA%/Programs, with a
+# Start menu entry and an uninstaller.
+nsis:
+  oneClick: true
+  perMachine: false
