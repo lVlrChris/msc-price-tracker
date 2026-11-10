@@ -123,20 +123,17 @@ function read(name) {
 
 async function checkHoverSequences() {
   let failures = 0;
-  for (const [index, sequence] of HOVER_SEQUENCES.entries())
-    failures += await checkHoverSequence(sequence, index + 1);
+  for (const sequence of HOVER_SEQUENCES) failures += await checkHoverSequence(sequence);
   return failures;
 }
 
-async function checkHoverSequence(sequence, visitId) {
-  let memory = null;
+async function checkHoverSequence(sequence) {
+  let memory = new Map(); // each slot's row, as the shop visit remembers them
   let failures = 0;
   for (const [name, want] of sequence) {
     const reading = await read(name);
-    memory = rememberRows(memory, visitId, reading.rows);
-    const got = reading.tooltip
-      ? (hoveredListing(reading.tooltip, memory.rows)?.name ?? null)
-      : null;
+    memory = rememberRows(memory, reading.rows);
+    const got = reading.tooltip ? (hoveredListing(reading.tooltip, memory)?.name ?? null) : null;
     if (got === want) {
       console.log(`  ok    hover ${name}: ${got ?? 'no answer'}`);
     } else {
