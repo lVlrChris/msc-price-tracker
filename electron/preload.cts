@@ -45,6 +45,10 @@ const shellApi: ShellApi = {
     return () => ipcRenderer.removeListener('scan:game-in-front', handler);
   },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
+  openCapture: (sourceId) => ipcRenderer.invoke('capture:open', sourceId),
+  grabCapture: (capture) => ipcRenderer.invoke('capture:grab', capture),
+  waitForFrame: (capture, ms) => ipcRenderer.invoke('capture:wait', capture, ms),
+  closeCapture: (capture) => ipcRenderer.invoke('capture:close', capture),
   scanShop: (shopImage, layoutOrigin, input) =>
     ipcRenderer.invoke('shops:scan', shopImage, layoutOrigin, input),
   readMap: (nameImage) => ipcRenderer.invoke('ocr:read-map', nameImage),
@@ -62,6 +66,7 @@ const shellApi: ShellApi = {
   setShopListEntry: (entry) => ipcRenderer.invoke('shop-list:set', entry),
   removeShopListEntry: (itemId) => ipcRenderer.invoke('shop-list:remove', itemId),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
+  keepFrame: (image, frame) => ipcRenderer.invoke('captures:keep-frame', image, frame),
   watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),
   unwatchItem: (itemId) => ipcRenderer.invoke('watchlist:unwatch', itemId),
   listWatchlist: () => ipcRenderer.invoke('watchlist:list'),

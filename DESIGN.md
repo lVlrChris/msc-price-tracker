@@ -517,7 +517,7 @@ A page in the main window (880px max): "Settings" at 1.3rem/650, then groups (Ap
 
 - **Theme (Appearance group):** a list in a plain input's well (Deep Ground, Strong Hairline, 6px radius, 14rem) with the themes from `THEMES`, and the chosen theme's one line of help below ("Green graphite with lime prices."). No action button: picking one applies it at once, here and in every open window (see Themes under Colors).
 - **Watchlist group:** "Alert sound", the same list well with Off and the bundled sounds, and a default "Play" button; picking a sound plays it. "Volume", a 14rem slider whose filled track is Accent (the chosen amount, like the checkbox's tick) with the percentage in Ink at 600; letting go plays the sound at that volume. Both go quiet (disabled) when the sound is off.
-- **Test data group:** "Keep captures", an 18px Accent checkbox with On or Off at 600, and a default "Open folder" button; a folder it can't open says so in Warning.
+- **Test data group:** "Collect test frames", an 18px Accent checkbox with On or Off at 600, and a default "Open folder" button; a folder it can't open says so in Warning.
 
 ### Meso Drop Glyph (signature)
 

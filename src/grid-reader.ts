@@ -44,8 +44,9 @@ function tooltipFor(frame: ImageData, grid: Grid, tooltip: SlotTooltip): GridRea
   return fits ? { title: toRgbaImage(cropPixels(frame, title)), slots } : null;
 }
 
+// `onResult` also gets the frame the grid was read from: by then the scan has moved on to others.
 export function createGridReader(
-  onResult: (grid: Grid, result: GridResult) => void,
+  onResult: (grid: Grid, result: GridResult, frame: ImageData) => void,
   onError: (err: unknown) => void,
   io: GridReaderIo = GAME,
 ): GridReader {
@@ -100,7 +101,7 @@ export function createGridReader(
           for (const { grid, pixels, slots, read } of jobs) {
             const result = await io.read(read);
             lastSent.set(grid.id, { pixels, slots });
-            onResult(grid, result);
+            onResult(grid, result, frame);
           }
         } catch (err) {
           onError(err);

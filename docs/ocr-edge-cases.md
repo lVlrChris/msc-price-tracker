@@ -1,8 +1,9 @@
 # OCR edge cases to turn into test fixtures
 
 Cases seen in the game that the fixtures in `test/fixtures/shops/` don't cover yet.
-When one turns up during a scan with **Settings → Keep captures** on, note the time and
-seller; the capture is in `%APPDATA%\ms-price-tracker\captures\session-N\`.
+When one turns up during a scan with **Settings → Collect test frames** on, note the time and
+seller; kept frames are in `%APPDATA%\ms-price-tracker\captures\session-N\`, but only now and
+then, so the one you saw may not be there.
 
 ## Shop title hidden by the seller's equipment
 

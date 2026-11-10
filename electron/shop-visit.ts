@@ -34,7 +34,7 @@ export type VisitStore = {
 };
 
 // What a look is, apart from the pixels: the scan panel's ScanShopInput.
-export type ShopLook = Omit<ScanShopInput, 'keepCapture'>;
+export type ShopLook = ScanShopInput;
 
 export type ShopVisit = {
   record: (look: ShopLook, reading: ShopReading) => Promise<ScannedShop>;
@@ -269,6 +269,7 @@ export function createShopVisit(store: VisitStore): ShopVisit {
           const row = slots.get(slot);
           return row ? [settle(row)] : [];
         }),
+        tooltip: reading.tooltip,
         saved,
         saveError,
         events,
@@ -293,7 +294,6 @@ export function isScanShopInput(value: unknown): value is ScanShopInput {
     intOrNull(input.mapId) &&
     (input.mapNameRaw === null ||
       (typeof input.mapNameRaw === 'string' && input.mapNameRaw.length <= 200)) &&
-    intOrNull(input.channel) &&
-    typeof input.keepCapture === 'boolean'
+    intOrNull(input.channel)
   );
 }

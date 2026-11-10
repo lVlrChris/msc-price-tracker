@@ -5,17 +5,17 @@
   "type": "module",
   "main": "electron-dist/main.js",
   "scripts": {
-    "dev": "tsc -p tsconfig.electron.json && concurrently -k -n vite,tsc,electron -c cyan,yellow,magenta \"vite\" \"tsc -p tsconfig.electron.json --watch --preserveWatchOutput\" \"wait-on tcp:5173 && nodemon --watch electron-dist --watch drizzle --ext js,cjs,sql --delay 1 --exec electron .\"",
-    "start": "npm run build:electron && electron .",
-    "build": "tsc -b && vite build && npm run build:electron",
+    "dev": "npm run build:capture && tsc -p tsconfig.electron.json && concurrently -k -n vite,tsc,electron -c cyan,yellow,magenta \"vite\" \"tsc -p tsconfig.electron.json --watch --preserveWatchOutput\" \"wait-on tcp:5173 && nodemon --watch electron-dist --watch drizzle --ext js,cjs,sql --delay 1 --exec electron .\"",
+    "start": "npm run build:capture && npm run build:electron && electron .",
+    "build": "tsc -b && vite build && npm run build:electron && npm run build:capture",
     "build:electron": "tsc -p tsconfig.electron.json",
+    "build:capture": "dotnet build capture-helper -c Release -o capture-helper/out -nologo -v q",
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ocr": "npm run build:electron && electron test/ocr-check.mjs",
-    "grab:frames": "electron test/grab-frames.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

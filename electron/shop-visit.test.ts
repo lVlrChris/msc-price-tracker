@@ -259,7 +259,7 @@ describe('the open shop visit', () => {
 });
 
 describe('isScanShopInput', () => {
-  const input = { ...look(), keepCapture: false };
+  const input = look();
 
   it('accepts a look as the scan panel sends it', () => {
     expect(isScanShopInput(input)).toBe(true);

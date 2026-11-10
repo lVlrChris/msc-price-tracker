@@ -33,13 +33,13 @@ export function findWindow(windows: CaptureSource[], name: string | null): Captu
   return windows.find((w) => w.name === name) ?? null;
 }
 
-const KEEP_CAPTURES_KEY = 'keepCaptures';
+const COLLECT_FRAMES_KEY = 'collectTestFrames';
 
-// Whether the scan keeps each new shop capture for test fixtures (off by default).
-export function loadKeepCaptures(): boolean {
-  return localStorage.getItem(KEEP_CAPTURES_KEY) === 'true';
+// Whether the scan keeps a frame now and then for test data (src/frame-keeper.ts). Off by default.
+export function loadCollectFrames(): boolean {
+  return localStorage.getItem(COLLECT_FRAMES_KEY) === 'true';
 }
 
-export function saveKeepCaptures(keep: boolean) {
-  localStorage.setItem(KEEP_CAPTURES_KEY, String(keep));
+export function saveCollectFrames(collect: boolean) {
+  localStorage.setItem(COLLECT_FRAMES_KEY, String(collect));
 }

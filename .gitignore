@@ -12,6 +12,10 @@ backups
 dist
 dist-ssr
 electron-dist
+# The capture helper's build (npm run build:capture)
+capture-helper/bin
+capture-helper/obj
+capture-helper/out
 *.local
 .env
 .env.*

@@ -4,10 +4,10 @@ import { DevPanel } from './DevPanel';
 import { GAME_FOCUS_MODES, loadGameFocus, saveGameFocus } from './game-focus';
 import {
   findWindow,
-  loadKeepCaptures,
+  loadCollectFrames,
   loadTemplate,
   loadWindowName,
-  saveKeepCaptures,
+  saveCollectFrames,
 } from './scan-settings';
 import type { SetupStep } from './ScanSetup';
 import { loadTheme, saveTheme, THEMES, toTheme } from './theme';
@@ -32,7 +32,7 @@ export function SettingsView({ onSetup }: Props) {
   const [windows, setWindows] = useState<CaptureSource[] | null>(null);
   const [theme, setTheme] = useState(loadTheme);
   const [gameFocus, setGameFocus] = useState(loadGameFocus);
-  const [keepCaptures, setKeepCaptures] = useState(loadKeepCaptures);
+  const [collectFrames, setCollectFrames] = useState(loadCollectFrames);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [soundId, setSoundId] = useState(() => loadWatchSound()?.id ?? 'off');
   const [volume, setVolume] = useState(loadWatchVolume);
@@ -216,24 +216,26 @@ export function SettingsView({ onSetup }: Props) {
       <dl className="settings-list">
         <div className="setting">
           <dt>
-            <label htmlFor="keep-captures">Keep captures</label>
+            <label htmlFor="collect-frames">Collect test frames</label>
           </dt>
           <dd>
             <span className="checkbox-field">
               <input
-                id="keep-captures"
+                id="collect-frames"
                 type="checkbox"
-                checked={keepCaptures}
+                checked={collectFrames}
                 onChange={(e) => {
-                  setKeepCaptures(e.target.checked);
-                  saveKeepCaptures(e.target.checked);
+                  setCollectFrames(e.target.checked);
+                  saveCollectFrames(e.target.checked);
                 }}
               />
-              <span className="setting-value">{keepCaptures ? 'On' : 'Off'}</span>
+              <span className="setting-value">{collectFrames ? 'On' : 'Off'}</span>
             </span>
             <span className="setting-help">
-              Saves every new shop capture with what was read from it, to turn into OCR test
-              fixtures. About 200 KB each. Applies from the next scan.
+              Now and then saves a whole frame of the game with what the scan read from it, when
+              a shop, the minimap, the channel list, a channel change, the inventory or storage
+              is on screen. For turning into test fixtures. 1 to 2 MB each, a handful per scan.
+              Applies from the next scan.
             </span>
             {folderError ? <span className="setting-help invalid">{folderError}</span> : null}
           </dd>

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, protocol, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, protocol, shell, type WebContents } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,7 @@ import {
 import { createInventoryReader, iconItemIds, isGridRead } from './inventory-read.js';
 import { createIconStore, fetchMissingIcons, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
+import { CaptureHelper } from './capture-helper.js';
 import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
 import { mapFromLines } from './map-matching.js';
 import { readMapLines, readShop } from './ocr.js';
@@ -42,9 +43,10 @@ import { PanelDock } from './panel-dock.js';
 import { isOverlayScene, Overlay } from './overlay.js';
 import { GameFocus, isGameFocusConfig } from './game-focus.js';
 import { GameFront } from './game-front.js';
-import { WindowLocator } from './window-locator.js';
+import { handleFromSourceId, WindowLocator } from './window-locator.js';
 import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from './window-bounds.js';
-import { capturesFolder, keepCapture } from './captures.js';
+import { capturesFolder, keepFrame } from './captures.js';
+import { isKeptFrame } from './kept-frame.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
 import type { MainView } from '../shared/types.js';
 import {
@@ -64,6 +66,42 @@ let mainWindow: BrowserWindow | null = null;
 let panelSessionId: number | null = null;
 // Asks Windows where the game is and which window is in front (one PowerShell helper).
 const locator = new WindowLocator();
+// Captures the game for the scan and for setup (capture-helper/, built by npm run build:capture).
+// From the project folder: an installer would ship it with the app's resources instead.
+const captureHelper = new CaptureHelper(
+  path.join(app.getAppPath(), 'capture-helper', 'out', 'CaptureHelper.exe'),
+);
+// Which renderer opened each capture: one may only use its own, and they close when it goes away
+// (a reload or a crash doesn't close them itself).
+const captureOwners = new Map<number, number>();
+const watchedRenderers = new Set<number>();
+
+function ownCapture(sender: WebContents, capture: unknown): number {
+  if (typeof capture !== 'number' || captureOwners.get(capture) !== sender.id) {
+    throw new Error('Not a capture this window opened.');
+  }
+  return capture;
+}
+
+function closeCapture(capture: number) {
+  captureOwners.delete(capture);
+  captureHelper.close(capture).catch(() => {}); // a stopped helper closed it already
+}
+
+// Closes a renderer's captures when it reloads or goes away. Once per renderer.
+function watchRenderer(sender: WebContents) {
+  if (watchedRenderers.has(sender.id)) return;
+  watchedRenderers.add(sender.id);
+  const id = sender.id;
+  const closeAll = () => {
+    for (const [capture, owner] of captureOwners) if (owner === id) closeCapture(capture);
+  };
+  sender.on('did-navigate', closeAll);
+  sender.once('destroyed', () => {
+    closeAll();
+    watchedRenderers.delete(id);
+  });
+}
 // Marks on the game while scanning; its window opens with the first marks.
 const overlay = new Overlay({
   preload,
@@ -155,6 +193,7 @@ function createWindow() {
     gameFocus.stop();
     gameFront.setGame(null);
     locator.stop();
+    captureHelper.stop();
     getScanPanel()?.close();
   });
 
@@ -339,11 +378,47 @@ void app.whenReady().then(() => {
     if (error) throw new Error(error);
   });
 
+  // A whole frame the scan keeps for test data (src/frame-keeper.ts). The scan sends the pixels
+  // back rather than main keeping its last frames: the inventory's tooltip is named seconds after
+  // its frame, and holding every frame that long would take hundreds of MB.
+  ipcMain.handle('captures:keep-frame', async (_event, image: unknown, frame: unknown) => {
+    if (!isRgbaImage(image)) throw new Error('image must be RGBA pixels with their size');
+    if (!isKeptFrame(frame)) throw new Error('frame must be a session, a time, moments and readings');
+    await keepFrame(image, frame);
+  });
+
   ipcMain.handle('capture:list-windows', () => {
     const own = [mainWindow, getScanPanel(), overlay.getWindow()].flatMap((window) =>
       window ? [window.getMediaSourceId()] : [],
     );
     return listWindows(own);
+  });
+
+  // A window's pixels for the scan and setup, through the capture helper. The renderer opens a
+  // capture of a window (by its capture source id), grabs frames from it, and closes it.
+  ipcMain.handle('capture:open', async (event, sourceId: unknown) => {
+    if (typeof sourceId !== 'string' || sourceId.length > 100) {
+      throw new Error('sourceId must be a capture source id');
+    }
+    const handle = handleFromSourceId(sourceId);
+    if (!handle) throw new Error('Only a window can be captured.');
+    const capture = await captureHelper.open(handle);
+    captureOwners.set(capture, event.sender.id);
+    watchRenderer(event.sender);
+    return capture;
+  });
+  ipcMain.handle('capture:grab', async (event, capture: unknown) => {
+    const frame = await captureHelper.grab(ownCapture(event.sender, capture));
+    return { width: frame.width, height: frame.height, pixels: frame.pixels, ageMs: frame.ageMs };
+  });
+  ipcMain.handle('capture:wait', async (event, capture: unknown, ms: unknown) => {
+    if (typeof ms !== 'number' || !Number.isInteger(ms) || ms < 0 || ms > 5000) {
+      throw new Error('ms must be a whole number of milliseconds up to 5000');
+    }
+    return captureHelper.waitForFrame(ownCapture(event.sender, capture), ms);
+  });
+  ipcMain.handle('capture:close', (event, capture: unknown) => {
+    closeCapture(ownCapture(event.sender, capture));
   });
 
   // One icon worker serves the inventory, storage and shop rows.
@@ -379,23 +454,7 @@ void app.whenReady().then(() => {
     } catch (err) {
       console.error('Settling shop rows by their icons failed:', err);
     }
-    const { keepCapture: keep, ...look } = input;
-    // Test data is extra: a failed write mustn't stop the scan.
-    const kept = keep
-      ? keepCapture({
-          sessionId: look.sessionId,
-          capturedAt: look.capturedAt,
-          shopImage: image,
-          layoutOrigin: at,
-          reading,
-        }).then(
-          () => null,
-          (err: unknown) => `Capture not kept: ${err instanceof Error ? err.message : String(err)}`,
-        )
-      : null;
-    const scanned = await shopVisit.record(look, reading);
-    const notKept = await kept;
-    return notKept ? { ...scanned, warnings: [...scanned.warnings, notKept] } : scanned;
+    return shopVisit.record(input, reading);
   });
 
   handleDb('ocr:read-map', async (_event, nameImage: unknown) => {

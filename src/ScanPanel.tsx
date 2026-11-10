@@ -1,5 +1,14 @@
-import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import type {
+  FrameMoment,
+  FrameReadings,
   OverlayMarkKind,
   OverlayScene,
   CaptureSource,
@@ -22,11 +31,12 @@ import { ItemIcon } from './ItemIcon';
 import { NO_PLACE, placeWarning, type Place } from './location';
 import { MesoGlyph } from './MesoGlyph';
 import { isUnsure, LOW_CONFIDENCE } from './ocr-confidence';
-import { isFade } from './place-reading';
+import { createFrameKeeper } from './frame-keeper';
+import { isFade, type ChannelList } from './place-reading';
 import { createPlaceWatcher } from './place-watcher';
 import { createGridReader } from './grid-reader';
 import { createGridWatcher, windowChanges } from './grid-watcher';
-import { findWindow, loadKeepCaptures, loadTemplate, loadWindowName } from './scan-settings';
+import { findWindow, loadCollectFrames, loadTemplate, loadWindowName } from './scan-settings';
 import { SoldCoin } from './SoldCoin';
 import { pricedBundle } from './stack';
 import { findShop, MATCH_THRESHOLD } from './template-match';
@@ -52,12 +62,15 @@ const ERROR_WAIT_MS = 1000;
 // The longest to wait for the game's next frame. A minimised game sends none; the
 // frozen check notices that.
 const FRAME_WAIT_MS = 500;
-// Frames a second while another window is in front: each one costs explorer.exe memory
-// (src/capture.ts), and nothing in the game changes much while you're elsewhere.
+// Looks a second while another window is in front: nothing in the game changes much while
+// you're elsewhere, so the scan needn't spend the work.
 const AWAY_FPS = 1;
 // What OCR gets is the shop plus this much to its right and below: a hovered row's
 // tooltip can open past the shop window's edge.
 const TOOLTIP_MARGIN = 100;
+// After a fade, how long until a frame of where it led is kept for test data: the game fades
+// back in, and the minimap draws its name a moment later.
+const FADE_SETTLE_MS = 2000;
 const LOG_LENGTH = 4;
 // How long a row's mark lasts: a bell swinging or a saved row's wash (App.css, bell-ring and
 // row-fresh), plus a margin.
@@ -216,7 +229,8 @@ type ScanUi = {
 async function runScan(stop: AbortSignal, ui: ScanUi) {
   const template = loadTemplate();
   const windowName = loadWindowName();
-  const keepCaptures = loadKeepCaptures(); // for this whole scan
+  // Test data (Settings → Collect test frames), for this whole scan.
+  const keeper = loadCollectFrames() ? createFrameKeeper() : null;
   if (!template) {
     ui.setProblem({ kind: 'not-calibrated' });
     ui.setPhase('stopped');
@@ -245,6 +259,52 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     stream?.setMaxFrameRate(gameInFront ? null : AWAY_FPS).catch(() => {}); // closed meanwhile
   });
 
+  // What the scan read, for a kept frame's JSON (Settings → Collect test frames).
+  // `as`, not a type annotation: TypeScript would take it as always null inside the loop.
+  let shopRead = null as FrameReadings['shop']; // the open shop as last read; null once it closes
+  let channelList: ChannelList | null = null; // as the last look read it
+  let lastTooltip: string | null = null; // the shop tooltip's title as last read
+  let keptMap: string | null = null; // the map last named, as read
+  // The moments the frame being looked at shows, kept together once it has been looked at.
+  let moments: FrameMoment[] = [];
+  let beforeFade: { pixels: ImageData; capturedAt: Date } | null = null; // the last clear frame
+  let fading = false;
+  let settleAt: number | null = null; // when to keep a frame of where a fade led
+  const capturedAt = new WeakMap<ImageData, Date>(); // for frames read in the background
+  let keepFailed = false;
+  const offerFrame = (
+    pixels: ImageData,
+    at: Date,
+    seen: FrameMoment[],
+    slotTooltip: string | null = null,
+  ) => {
+    if (!keeper || seen.length === 0 || !started) return;
+    const sessionId = started.id;
+    const { map, channel } = watcher.current();
+    keeper
+      .offer(pixels, seen, () => ({
+        sessionId,
+        capturedAt: at,
+        readings: {
+          shop: shopRead,
+          place: { map, channel },
+          channelList,
+          windows: grids.current(),
+          slotTooltip,
+        },
+      }))
+      .then(
+        (kept) => {
+          keepFailed = false;
+          if (kept.length > 0) ui.addLog(`Kept a test frame: ${kept.join(', ')}`);
+        },
+        (err: unknown) => {
+          if (!keepFailed) ui.addLog(`Couldn't keep a test frame: ${errorText(err)}`, 'warn');
+          keepFailed = true;
+        },
+      );
+  };
+
   let lastShopSearch = 0;
   let saidChannel: number | null = null;
   const watcher = createPlaceWatcher((place) => {
@@ -253,9 +313,17 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
       ui.addLog(`Channel ${place.channel}`);
     }
     if (!place.fadedFrom) saidChannel = place.channel;
+    if (place.map && place.map.rawName !== keptMap) {
+      moments.push(place.map.mapId === null ? 'map-unknown' : 'map');
+    }
+    keptMap = place.map?.rawName ?? keptMap;
   });
   const grids = createGridWatcher((windows, before) => {
     for (const line of windowChanges(before, windows)) ui.addLog(line);
+    for (const kind of ['inventory', 'storage'] as const) {
+      const open = windows[kind];
+      if (open && (!before[kind] || before[kind].tab !== open.tab)) moments.push(kind);
+    }
   });
   // Where you are and what's open are extra: failing to read them mustn't stop the scan.
   let placeFailed = false;
@@ -264,14 +332,22 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     if (!gridsFailed) ui.addLog(`Couldn't read the inventory: ${errorText(err)}`, 'warn');
     gridsFailed = true;
   };
-  const gridReader = createGridReader((grid, { changed, named }) => {
+  const gridReader = createGridReader((grid, { changed, named }, frame) => {
     gridsFailed = false;
     if (changed > 0) ui.addLog(`${grid.tab}: ${changed} ${changed === 1 ? 'slot' : 'slots'} read`);
-    if (named) ui.addLog(`Tooltip: ${named}`);
+    if (named) {
+      ui.addLog(`Tooltip: ${named}`);
+      offerFrame(frame, capturedAt.get(frame) ?? new Date(), ['slot-tooltip'], named);
+    }
   }, gridFailed);
   const lookAround = async (pixels: ImageData, shopOpen: boolean) => {
     try {
-      await watcher.look(pixels, shopOpen);
+      const list = await watcher.look(pixels, shopOpen);
+      // Opened, or another channel selected in it.
+      if (list && (!channelList || list.selected !== channelList.selected)) {
+        moments.push('channel-list');
+      }
+      channelList = list;
     } catch (err) {
       if (!placeFailed) ui.addLog(`Couldn't read the map: ${errorText(err)}`, 'warn');
       placeFailed = true;
@@ -290,6 +366,9 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     stream = null;
     previousShop = null;
     stillOpen = false;
+    beforeFade = null;
+    fading = false;
+    settleAt = null;
     showOverlay(null);
     ui.setProblem({ kind: 'window-lost' });
     if (!lost) ui.addLog('Lost the game window', 'warn');
@@ -341,6 +420,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         await sleep(WINDOW_RETRY_MS, stop);
         continue;
       }
+      moments = [];
+      if (keeper) capturedAt.set(frame.pixels, frame.capturedAt);
 
       if (Date.now() - stream.lastFrameAt() > FROZEN_MS) {
         ui.setProblem({ kind: 'frozen' });
@@ -350,12 +431,27 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
 
       // A fade means you're on your way somewhere, and there's nothing to read in it.
       if (isFade(frame.pixels)) {
+        // What led to it, for test data: the channel list, a portal. Readers can miss those, so
+        // this doesn't depend on any of them.
+        if (!fading && beforeFade)
+          offerFrame(beforeFade.pixels, beforeFade.capturedAt, ['before-fade']);
+        fading = true;
+        beforeFade = null;
         watcher.fade();
         await sleep(GLANCE_MS, stop);
         continue;
       }
+      if (fading) settleAt = Date.now() + FADE_SETTLE_MS;
+      fading = false;
+      if (settleAt !== null && Date.now() >= settleAt) {
+        moments.push('after-fade');
+        settleAt = null;
+      }
+      if (keeper) beforeFade = { pixels: frame.pixels, capturedAt: frame.capturedAt };
+
       if (!seenShop && Date.now() - lastShopSearch < NO_SHOP_WAIT_MS) {
         await lookAround(frame.pixels, false);
+        offerFrame(frame.pixels, frame.capturedAt, moments);
         await sleep(GLANCE_MS, stop);
         continue;
       }
@@ -371,6 +467,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
           if (seenShop) ui.addLog('Shop closed');
           seenShop = false;
+          shopRead = null;
+          lastTooltip = null;
           stillOpen = false;
           showOverlay(null);
           wait = GLANCE_MS;
@@ -382,6 +480,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           const shopRegion = clipRegion(match.region, pixels.width, pixels.height);
           if (!shopRegion) throw new Error('The shop is outside the captured window.');
           const shop = cropPixels(pixels, shopRegion);
+          if (shopRead)
+            shopRead = { ...shopRead, layoutOrigin: match.layoutOrigin, region: shopRegion };
           // Exactly the same pixels as last time: nothing new to read.
           if (!previousShop || !samePixels(shop, previousShop)) {
             previousShop = shop;
@@ -411,10 +511,32 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
               mapId: map?.mapId ?? null,
               mapNameRaw: map?.rawName ?? null,
               channel,
-              keepCapture: keepCaptures,
             });
             stillOpen = true;
             ui.setReading(scanned);
+            shopRead = {
+              layoutOrigin: match.layoutOrigin,
+              region: shopRegion,
+              title: scanned.title,
+              seller: scanned.seller,
+              coveredSlots: scanned.coveredSlots,
+              tooltip: scanned.tooltip,
+              rows: scanned.rows.map(({ row }) => ({
+                slot: row.slot,
+                name: row.name,
+                bundle: row.bundle,
+                price: row.price,
+                soldOut: row.soldOut,
+                confidence: row.confidence,
+              })),
+            };
+            if (scanned.events.some((event) => event.kind === 'visit' && event.newVisit)) {
+              moments.push('shop-new');
+            }
+            if (scanned.tooltip && scanned.tooltip.title !== lastTooltip)
+              moments.push('shop-tooltip');
+            lastTooltip = scanned.tooltip?.title ?? null;
+            if (scanned.rows.some(rowIsUnsure)) moments.push('shop-unsure');
             if (scanned.saved) {
               ui.recordSave(scanned.saved, scanned);
               // A faint wash on the rows just saved, so you see the tracker caught them. Rows it
@@ -461,6 +583,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           }
         }
         await lookAround(pixels, seenShop);
+        offerFrame(pixels, frame.capturedAt, moments);
       } catch (err) {
         // One bad capture shouldn't end the scan: say so and try the next one.
         ui.setProblem({ kind: 'error', message: errorText(err) });
@@ -992,7 +1115,8 @@ function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
   const bell = bellLabel(watch);
   // The watch's target, each like the target itself: said in Ink when the row reaches it, and
   // in Muted on a watched row above it, so you see how far off it is without opening Prices.
-  const goal = watch?.kind === 'below' || watch?.kind === 'seen' ? targetText(watch.watch, row) : null;
+  const goal =
+    watch?.kind === 'below' || watch?.kind === 'seen' ? targetText(watch.watch, row) : null;
   const target = watch?.kind === 'below' ? `At your target (${goal})` : null;
   const aboveTarget = watch?.kind === 'seen' && goal !== null ? `Target ${goal}` : null;
   const maybe = watch?.kind === 'maybe' ? 'Maybe watched: hover it to check' : null;

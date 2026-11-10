@@ -52,6 +52,15 @@ export type RgbaImage = {
   data: Uint8Array;
 };
 
+// A window's latest frame from the capture helper: its client area, RGBA row by row, and how
+// long ago the window sent it (a minimised or frozen window stops sending).
+export type CapturedPixels = {
+  width: number;
+  height: number;
+  pixels: Uint8Array<ArrayBuffer>; // as IPC delivers it: never a SharedArrayBuffer
+  ageMs: number;
+};
+
 // A rectangle in image pixels (not screen pixels).
 export type Region = {
   x: number;
@@ -156,13 +165,47 @@ export type MapReading = {
   rawName: string; // what's stored with the visit
 };
 
-// A shop capture kept for test fixtures, with what OCR read from it.
-export type KeepCaptureInput = {
+// Why the scan kept a frame for test data (Settings → Collect test frames, src/frame-keeper.ts).
+// Some come from a reader's answer; the fades don't need any reader, so they also catch frames
+// a reader got wrong.
+export type FrameMoment =
+  | 'shop-new' // into a shop not seen before in this scan
+  | 'shop-tooltip' // a row's tooltip appeared
+  | 'shop-unsure' // the shop has a row the scan isn't sure of
+  | 'channel-list' // the channel list opened, or another channel was selected in it
+  | 'before-fade' // the last frame before a fade: what led to it (a channel change, a portal)
+  | 'after-fade' // a frame of where the fade led, once it has settled
+  | 'map' // the minimap named a new map
+  | 'map-unknown' // the minimap shows a name the map list doesn't know
+  | 'inventory' // the inventory opened, or its tab changed
+  | 'storage' // storage opened, or its tab changed
+  | 'slot-tooltip'; // a slot's tooltip named its item
+
+// What the scan read around a kept frame, to check by eye and turn into a fixture's expected
+// answer. Positions are in the frame's pixels.
+export type FrameReadings = {
+  // The open shop as last read, in test/fixtures/shops/expected.json's shape.
+  shop: {
+    layoutOrigin: Point;
+    region: Region;
+    title: string;
+    seller: string;
+    coveredSlots: number[];
+    tooltip: ShopReading['tooltip'];
+    rows: Pick<ShopRow, 'slot' | 'name' | 'bundle' | 'price' | 'soldOut' | 'confidence'>[];
+  } | null;
+  place: { map: MapReading | null; channel: number | null };
+  channelList: { yours: number | null; selected: number | null } | null;
+  windows: Record<'inventory' | 'storage', { at: Point; tab: string | null } | null>;
+  slotTooltip: string | null; // the item a slot's tooltip named
+};
+
+// A whole frame kept for test data, saved as a PNG beside a JSON file of the rest.
+export type KeptFrame = {
   sessionId: number;
   capturedAt: Date;
-  shopImage: RgbaImage; // the shop as it was read, saved as a PNG
-  layoutOrigin: Point; // where the built-in button image is, within the crop
-  reading: ShopReading;
+  moments: FrameMoment[];
+  readings: FrameReadings;
 };
 
 export type SavedShop = {
@@ -187,7 +230,6 @@ export type ScanShopInput = {
   mapId: number | null;
   mapNameRaw: string | null;
   channel: number | null;
-  keepCapture: boolean; // Settings → Keep captures: save this look as a test fixture
 };
 
 // A shop row with everything the scan settled about it (electron/shop-visit.ts).
@@ -216,10 +258,11 @@ export type ScannedShop = {
   rows: SettledRow[];
   coveredSlots: number[]; // rows hidden by a tooltip or the cursor; not read this time
   coveredRows: SettledRow[]; // what earlier looks read in those slots, where known
+  tooltip: ShopReading['tooltip']; // a hovered row's tooltip, as read
   saved: SavedShop | null; // null: nothing to save (no rows read), or the save failed
   saveError: string | null; // why the save failed
   events: ShopEvent[];
-  warnings: string[]; // extras that failed: the price comparison, the watchlist, a capture
+  warnings: string[]; // extras that failed: the price comparison, the watchlist
 };
 
 // What the Prices view groups listings by: an item, or a raw name for listings without one (a
@@ -474,6 +517,12 @@ export type InventoryOverview = {
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
+  // Capturing a window (src/capture.ts): open a capture of a capture source, grab its latest
+  // frame, wait for a newer one (true) or not within ms (false), close it.
+  openCapture: (sourceId: string) => Promise<number>;
+  grabCapture: (capture: number) => Promise<CapturedPixels>;
+  waitForFrame: (capture: number, ms: number) => Promise<boolean>;
+  closeCapture: (capture: number) => Promise<void>;
   // One look at the open shop: read it, save what's new and settle each row.
   scanShop: (
     shopImage: RgbaImage,
@@ -498,6 +547,8 @@ export interface ShellApi {
   correctListing: (id: number, price: number, bundle: number) => Promise<boolean>;
   setListingExcluded: (id: number, excluded: boolean) => Promise<boolean>;
   openCapturesFolder: () => Promise<void>;
+  // Saves a whole frame and what the scan read from it, for test data.
+  keepFrame: (image: RgbaImage, frame: KeptFrame) => Promise<void>;
   watchItem: (itemId: number, changes?: WatchChanges) => Promise<Watch>;
   unwatchItem: (itemId: number) => Promise<boolean>; // false when it wasn't watched
   listWatchlist: () => Promise<WatchedItem[]>;

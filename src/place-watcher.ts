@@ -1,7 +1,7 @@
 import type { MapReading, Point, RgbaImage } from '../shared/types';
 import { cropPixels, samePixels, toRgbaImage } from './image';
 import { afterFade, NO_PLACE, withChannel, withMap, type Place } from './location';
-import { minimapNameRegion, readChannelList } from './place-reading';
+import { minimapNameRegion, readChannelList, type ChannelList } from './place-reading';
 import { findMinimap } from './template-match';
 
 // How often to look at the game's windows. Twice in a row with the same name counts as
@@ -29,7 +29,8 @@ const GAME: PlaceWatcherIo = {
 export type PlaceWatcher = {
   current: () => Place;
   fade: () => void;
-  look: (pixels: ImageData, shopOpen: boolean) => Promise<void>;
+  // Resolves with the channel list this look read, if it read one.
+  look: (pixels: ImageData, shopOpen: boolean) => Promise<ChannelList | null>;
 };
 
 // Follows where you are during one scan, reporting each change. The game's own state is
@@ -55,11 +56,12 @@ export function createPlaceWatcher(
   // Every look, not every LOOK_MS: the last channel selected may only show for a moment.
   const lookAtList = (pixels: ImageData, now: number) => {
     const read = readChannelList(pixels);
-    if (!read) return;
+    if (!read) return null;
     list = { selected: read.selected ?? list?.selected ?? null, at: now };
     if (read.yours !== null && read.yours !== place.channel) {
       update(withChannel(place, read.yours));
     }
+    return read;
   };
 
   const lookAtMinimap = async (pixels: ImageData, now: number) => {
@@ -100,10 +102,11 @@ export function createPlaceWatcher(
     // With a shop open only a missing map is worth the time: the scan is busy reading it.
     async look(pixels, shopOpen) {
       const now = io.now();
-      if (!shopOpen) lookAtList(pixels, now);
-      if (now - lastLook < LOOK_MS || (shopOpen && place.map !== null)) return;
+      const read = shopOpen ? null : lookAtList(pixels, now);
+      if (now - lastLook < LOOK_MS || (shopOpen && place.map !== null)) return read;
       lastLook = now;
       await lookAtMinimap(pixels, now);
+      return read;
     },
   };
 }
