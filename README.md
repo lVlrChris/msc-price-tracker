@@ -32,13 +32,7 @@ without any app-specific schema yet:
   `checkDbHealth()` and shows the server time on success or the error message
   on failure.
 
-### Setup
-
-1. Start PostgreSQL in Docker: `docker compose up -d --wait`
-   (stop it with `docker compose down`; data persists in the `pgdata` volume).
-2. Copy `.env.example` to `.env`. The default `DATABASE_URL` already matches
-   `docker-compose.yml`.
-3. Run the app (`npm run dev`) and click "Check DB connection" in the UI.
+Postgres in Docker, `pg` and `.env` were replaced by PGlite in step 16: there's no setup.
 
 ## Step 3 implemented: migrations
 
@@ -136,8 +130,8 @@ Replaced by Drizzle in step 12. The first version was a hand-written runner appl
   the database (`handleDb` in `main.ts`) wait for it.
 - `drizzle.config.ts` - settings for the `drizzle-kit` CLI only.
 - Snapshots no longer repeat their visit's session, shop title and seller.
-- Before risky database work: `docker exec ms-price-tracker-db pg_dump -U postgres -Fc
-ms_price_tracker > backups/<name>.dump` (`backups/` is git-ignored).
+- Before risky database work, back the database up: see step 16. (The `.dump` files in
+  `backups/` are from the Postgres days, read with `pg_restore`.)
 
 ## Step 13 implemented: item list
 
@@ -175,6 +169,29 @@ ms_price_tracker > backups/<name>.dump` (`backups/` is git-ignored).
   address.
 - `src/ItemIcon.tsx` - the icon in a dark well beside the name in the Prices list (36px)
   and on the item card (2×, pixelated). Unmatched names keep an empty well.
+
+## Step 16 implemented: PGlite instead of Postgres in Docker
+
+So the app installs without Docker, a database server or a `.env` file.
+
+- The database is PGlite: Postgres compiled to WebAssembly, its files in
+  `%APPDATA%/ms-price-tracker/database`. Same SQL, same migrations, same Drizzle schema.
+- `electron/db-worker.ts` - PGlite runs in a worker thread. It runs a query on the thread that
+  calls it, and the Prices list takes ~0.5 s, so in the main process it would stall windows,
+  the scan and the overlay. `electron/db.ts` sends each query over (`db-messages.ts`) and
+  hands Drizzle's PGlite driver a stand-in client that does the same.
+- Plain SQL goes through `query(text, params)`, and a transaction through
+  `inTransaction(async (tx) => …)`. One connection: inside a transaction, use only `tx`.
+- Values come back as they did from `pg`: bigints as strings, dates as local midnight.
+- PGlite sorts text by byte (collation `C`, capitals first), so name sorts use `lower()`.
+- PGlite has no autovacuum: the worker runs `VACUUM ANALYZE` after a minute without queries,
+  at most once an hour. Without statistics the planner guesses one row per table, and the
+  item card took 4× as long.
+- Only one process may open the folder. A second copy of the app needs `--user-data-dir`,
+  which gives it its own database.
+- Back up: close the app, then copy the `database` folder.
+- Moved over from Docker on 2026-11-10 with every table and id counter checked; 55 query
+  functions returned the same results on both. The Docker container still holds the old data.
 
 ## Run
 

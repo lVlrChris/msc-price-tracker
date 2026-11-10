@@ -86,7 +86,13 @@ export async function getInventoryOverview(): Promise<InventoryOverview> {
     })
     .from(inventorySlots)
     .leftJoin(items, eq(items.id, inventorySlots.itemId))
-    .orderBy(asc(inventorySlots.owner), asc(inventorySlots.tab), asc(inventorySlots.slot));
+    // lower(): the database sorts text by byte (collation C), which puts every capital first.
+    .orderBy(
+      sql`lower(${inventorySlots.owner})`,
+      asc(inventorySlots.owner),
+      asc(inventorySlots.tab),
+      asc(inventorySlots.slot),
+    );
 
   const { owned, needsLook } = groupSlots(rows);
   const refs = owned.map(({ itemId, name }) => ({ itemId, name }));

@@ -6,7 +6,7 @@ import type {
   PriceFigures,
   UnidentifiedName,
 } from '../shared/types.js';
-import { getPool } from './db.js';
+import { query } from './db.js';
 import { getCandidatesOf } from './item-matching.js';
 import { RECHARGEABLE_TYPES } from './rechargeable.js';
 
@@ -164,7 +164,7 @@ async function listGroups(
   days: number,
 ): Promise<ItemSummary[]> {
   const pattern = search ? `%${escapeLike(search)}%` : null;
-  const { rows } = await getPool().query<
+  const { rows } = await query<
     FiguresRow & { item_id: number | null; name: string; last_seen: Date; truncated: boolean }
   >(
     // Grouping by the item and the shown name gives one group per item (its name is
@@ -185,7 +185,7 @@ async function listGroups(
        GROUP BY l.item_id, l.name)
      SELECT * FROM g
      WHERE $1::text IS NULL OR contains OR score >= $5
-     ORDER BY score DESC NULLS LAST, last_seen DESC
+     ORDER BY score DESC NULLS LAST, last_seen DESC, name
      LIMIT $2`,
     [search, limit, days, pattern, MIN_SIMILARITY],
   );
@@ -207,7 +207,7 @@ async function listGroups(
 // user's time zone, placeholders left out. Oldest first, null for a day with no listings.
 async function getTrends(itemIds: number[], days: number): Promise<Map<number, (number | null)[]>> {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const { rows } = await getPool().query<{ item_id: number; days_ago: number; median: number }>(
+  const { rows } = await query<{ item_id: number; days_ago: number; median: number }>(
     `WITH l AS (${groupedListings('$3', `${ITEM_ID} = ANY($1::int[])`)}),
      d AS (SELECT l.item_id, l.unit,
                   (now() AT TIME ZONE $2)::date - (l.captured_at AT TIME ZONE $2)::date AS days_ago
@@ -237,7 +237,6 @@ export async function getItemOverview(
   timeZone: string,
   bucket: ItemOverview['bucket'] = 'day',
 ): Promise<ItemOverview> {
-  const pool = getPool();
   // IS NOT DISTINCT FROM is = that also counts null as equal to null.
   const ofItem = `${ITEM_ID} IS NOT DISTINCT FROM $1::int
                   AND ($1::int IS NOT NULL OR p.item_name_raw = $2)
@@ -245,11 +244,11 @@ export async function getItemOverview(
                   AND p.excluded_at IS NULL`;
   const window = `${ofItem} AND s.captured_at >= now() - make_interval(days => $3)`;
 
-  // The three queries don't depend on each other, so they run at once, each on its own
-  // connection from the pool: the card waits for the slowest, not for all three in turn.
+  // The three queries don't depend on each other, so they're sent together. The database has
+  // one connection, so they still run one after another.
   const [summary, daily, sold] = await Promise.all([
     // Without GROUP BY, the aggregates cover every listing the WHERE kept: one row.
-    pool.query<FiguresRow & { days_seen: number }>(
+    query<FiguresRow & { days_seen: number }>(
       `WITH l AS (${groupedListings('$3', ofItem)})
        SELECT count(DISTINCT date_trunc('day', l.captured_at, $4)) FILTER (WHERE l.recent)::int AS days_seen,
               ${FIGURES}
@@ -259,7 +258,7 @@ export async function getItemOverview(
 
     // percentile_cont(0.5) is the median: half the listings that day (or hour) were cheaper.
     // Placeholders are left out, so one 8,888,888,888 doesn't stretch the chart's high.
-    pool.query<{
+    query<{
       day: Date;
       low: number;
       median: number;
@@ -278,11 +277,11 @@ export async function getItemOverview(
       [item.itemId, item.name, days, timeZone, bucket],
     ),
 
-    pool.query<{ at: Date; price: number }>(
+    query<{ at: Date; price: number }>(
       `SELECT s.captured_at AS at, ${UNIT} AS price
        ${LISTINGS}
        WHERE ${window} AND p.sold_out
-       ORDER BY s.captured_at`,
+       ORDER BY s.captured_at, p.id`,
       [item.itemId, item.name, days],
     ),
   ]);
@@ -308,7 +307,7 @@ export async function getItemOverview(
 
 // The numbers for the data bar at the bottom of the Prices screen.
 export async function getDataSummary(): Promise<DataSummary> {
-  const { rows } = await getPool().query<{
+  const { rows } = await query<{
     listings: number;
     shops: number;
     last_scan: Date | null;

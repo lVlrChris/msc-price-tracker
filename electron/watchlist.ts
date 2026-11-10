@@ -42,18 +42,21 @@ export async function unwatchItem(itemId: number): Promise<boolean> {
 
 // Every watched item with its name, alphabetically.
 export async function listWatchlist(): Promise<WatchedItem[]> {
-  return getDb()
-    .select({
-      itemId: watchlist.itemId,
-      name: items.name,
-      category: items.category,
-      targetPrice: watchlist.targetPrice,
-      note: watchlist.note,
-      addedAt: watchlist.addedAt,
-    })
-    .from(watchlist)
-    .innerJoin(items, eq(items.id, watchlist.itemId))
-    .orderBy(asc(items.name));
+  return (
+    getDb()
+      .select({
+        itemId: watchlist.itemId,
+        name: items.name,
+        category: items.category,
+        targetPrice: watchlist.targetPrice,
+        note: watchlist.note,
+        addedAt: watchlist.addedAt,
+      })
+      .from(watchlist)
+      .innerJoin(items, eq(items.id, watchlist.itemId))
+      // lower(): the database sorts text by byte (collation C), which puts every capital first.
+      .orderBy(sql`lower(${items.name})`, asc(items.name))
+  );
 }
 
 // Every watched item with where it stands over the last `days` days: how many for-sale

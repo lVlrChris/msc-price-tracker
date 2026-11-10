@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
-import { getDb, getPool } from './db.js';
+import { getDb, query } from './db.js';
 import type { ResolvedName, ShopRow } from '../shared/types.js';
 import type { ItemOf, Listing } from './listings.js';
 import {
@@ -128,7 +128,7 @@ export async function rematchNames(): Promise<number> {
 
   // One statement for every name: unnest turns the three arrays into rows. Only listings whose
   // item would change are written.
-  const { rowCount } = await getPool().query(
+  const { rowCount } = await query(
     `UPDATE price_records p SET item_id = u.item_id, item_source = u.source
      FROM unnest($1::text[], $2::int[], $3::text[]) AS u(name, item_id, source)
      WHERE p.item_name_raw = u.name

@@ -2,8 +2,7 @@ import { app, BrowserWindow, ipcMain, protocol, shell, type WebContents } from '
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
-import { checkDbHealth, whenMigrated } from './db.js';
+import { checkDbHealth, closeDatabase, setDatabaseFolder, whenMigrated } from './db.js';
 import { fetchMissingNpcPrices, importItemsIfEmpty } from './item-import.js';
 import {
   getCandidatesOf,
@@ -145,13 +144,29 @@ const shopVisit = createShopVisit({
   watchlist: listWatchlist,
 });
 
-dotenv.config();
-
 // One copy of the app at a time: a second launch just brings the first window forward.
 // Startup relies on this too: any scan session still open at launch must be a leftover.
+// The database depends on it as well: only one process may open its folder.
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
 }
+
+// The database lives in the app's data folder (%APPDATA%/ms-price-tracker/database), so a copy
+// started with --user-data-dir has its own.
+setDatabaseFolder(path.join(app.getPath('userData'), 'database'));
+
+// Close the database before quitting, so everything is written to disk. Quitting waits for it.
+let databaseClosed = false;
+app.on('will-quit', (event) => {
+  if (databaseClosed) return;
+  event.preventDefault();
+  void closeDatabase()
+    .catch((error: unknown) => console.error(error))
+    .finally(() => {
+      databaseClosed = true;
+      app.quit();
+    });
+});
 app.on('second-instance', () => {
   if (!mainWindow) return;
   if (mainWindow.isMinimized()) mainWindow.restore();

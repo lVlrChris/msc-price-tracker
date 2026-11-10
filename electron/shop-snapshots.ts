@@ -1,5 +1,5 @@
 import type { SavedShop, SaveShopInput } from '../shared/types.js';
-import { getPool } from './db.js';
+import { inTransaction } from './db.js';
 import { getItemOf, getRowIdentifier } from './item-matching.js';
 import { pickNewRows, shopMoved, stillSameShop, type Listing } from './listings.js';
 
@@ -11,19 +11,17 @@ const VISIT_GAP_MS = 2 * 60 * 60 * 1000;
 // The hovered listing is worked out afterwards, in shop-visit.ts.
 export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop> {
   const { imageHash } = input;
-  // Before the transaction, which holds a connection.
+  // Before the transaction: it holds the database's one connection, so a query from outside
+  // it would wait for it to end.
   const itemOf = await getItemOf();
   const identify = await getRowIdentifier();
 
   // One transaction: the visit, snapshot and rows are saved together, or not at all.
-  const client = await getPool().connect();
-  try {
-    await client.query('BEGIN');
-
+  return inTransaction(async (tx) => {
     // The scan says which session it belongs to; only a session that is still running
-    // accepts new rows. (Checked inside the transaction, on the same connection.)
+    // accepts new rows. (Checked inside the transaction.)
     const sessionId = input.sessionId;
-    const session = await client.query<{ ended_at: Date | null }>(
+    const session = await tx.query<{ ended_at: Date | null }>(
       'SELECT ended_at FROM scan_sessions WHERE id = $1',
       [sessionId],
     );
@@ -49,7 +47,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
     // The visit this capture continues; undefined for a new one.
     let previous: VisitRow | undefined;
     if (input.openVisitId !== null) {
-      const open = await client.query<VisitRow>(
+      const open = await tx.query<VisitRow>(
         `SELECT ${visitColumns} FROM shop_visits WHERE id = $1 AND session_id = $2`,
         [input.openVisitId, sessionId],
       );
@@ -69,7 +67,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
     // something different every capture). Only when no seller name was read does the
     // title decide.
     if (!previous) {
-      const latest = await client.query<VisitRow>(
+      const latest = await tx.query<VisitRow>(
         `SELECT ${visitColumns} FROM shop_visits
          WHERE session_id = $1 AND seller_name = $3 AND ($3 <> '' OR shop_title = $2)
          ORDER BY last_seen_at DESC LIMIT 1`,
@@ -90,7 +88,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
     if (previous) {
       visitId = previous.id;
       // What wasn't known when the visit started may be known by now.
-      await client.query(
+      await tx.query(
         `UPDATE shop_visits SET last_seen_at = GREATEST(last_seen_at, $2),
            map_id = COALESCE(map_id, $3), map_name_raw = COALESCE(map_name_raw, $4),
            channel = COALESCE(channel, $5)
@@ -98,7 +96,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
         [visitId, input.capturedAt, mapId, mapNameRaw, channel],
       );
     } else {
-      const created = await client.query<{ id: string }>(
+      const created = await tx.query<{ id: string }>(
         `INSERT INTO shop_visits
            (session_id, shop_title, seller_name, started_at, last_seen_at, map_id, map_name_raw, channel)
          VALUES ($1, $2, $3, $4, $4, $5, $6, $7) RETURNING id`,
@@ -118,14 +116,14 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
     // Everything this visit has recorded so far.
     let recorded: Listing[] = [];
     if (continues) {
-      const existing = await client.query<{
+      const existing = await tx.query<{
         item_name_raw: string;
         bundle_size: number | null;
         price: number | null;
         raw_price_text: string;
         sold_out: boolean;
       }>(
-        // price::float8: node-postgres reads a bigint as a string, and pickNewRows compares
+        // price::float8: a bigint comes back as a string, and pickNewRows compares
         // it with the scan's number. float8 holds every whole number up to 2^53 exactly.
         `SELECT p.item_name_raw, p.bundle_size, p.price::float8 AS price, p.raw_price_text, p.sold_out
          FROM price_records p JOIN shop_snapshots s ON s.id = p.snapshot_id
@@ -147,7 +145,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
     const newRows = pickNewRows(recorded, input.rows, itemOf);
     let snapshotId: string | null = null;
     if (newRows.length > 0) {
-      const snapshot = await client.query<{ id: string }>(
+      const snapshot = await tx.query<{ id: string }>(
         `INSERT INTO shop_snapshots (visit_id, captured_at, image_hash)
          VALUES ($1, $2, $3) RETURNING id`,
         [visitId, input.capturedAt, imageHash],
@@ -157,7 +155,7 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
     for (const row of newRows) {
       // Saved with its item: what its name matched, or what its icon narrowed it to.
       const { itemId, itemSource } = identify(row);
-      await client.query(
+      await tx.query(
         `INSERT INTO price_records
            (snapshot_id, slot, item_name_raw, name_truncated, sold_out, bundle_size, price, raw_price_text, ocr_confidence, item_id, item_source)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
@@ -177,7 +175,6 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       );
     }
 
-    await client.query('COMMIT');
     return {
       sessionId: Number(sessionId),
       visitId: Number(visitId),
@@ -187,10 +184,5 @@ export async function saveShopSnapshot(input: SaveShopInput): Promise<SavedShop>
       savedSlots: newRows.map((row) => row.slot),
       skippedRows: input.rows.length - newRows.length,
     };
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
 }

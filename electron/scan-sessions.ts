@@ -1,6 +1,6 @@
 import { count, countDistinct, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { ScanSession, ScanSessionSummary } from '../shared/types.js';
-import { getDb, getPool } from './db.js';
+import { getDb, query } from './db.js';
 import { priceRecords, scanSessions, shopSnapshots, shopVisits } from './schema.js';
 
 // The shape Postgres hands back, before we translate it into app terms.
@@ -21,7 +21,7 @@ function toScanSession(row: ScanSessionRow): ScanSession {
 }
 
 export async function endSession(id: number): Promise<ScanSession> {
-  const { rows } = await getPool().query<ScanSessionRow>(
+  const { rows } = await query<ScanSessionRow>(
     `UPDATE scan_sessions SET ended_at = NOW() WHERE id = $1 AND ended_at IS NULL RETURNING ${COLUMNS}`,
     [id],
   );
@@ -36,7 +36,7 @@ export async function endSession(id: number): Promise<ScanSession> {
 const COLUMNS = 'id, started_at, ended_at, source_window';
 
 export async function startSession(sourceWindow: string | null): Promise<ScanSession> {
-  const { rows } = await getPool().query<ScanSessionRow>(
+  const { rows } = await query<ScanSessionRow>(
     `INSERT INTO scan_sessions (source_window) VALUES ($1) RETURNING ${COLUMNS}`,
     [sourceWindow],
   );
