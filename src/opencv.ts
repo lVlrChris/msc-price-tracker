@@ -6,9 +6,11 @@ let loading: Promise<OpenCv> | null = null;
 // the first time something needs it, and then reused.
 export function loadOpenCv(): Promise<OpenCv> {
   loading ??= (async () => {
-    const mod = await import('@techstark/opencv-js');
-    const cv = ((mod as { default?: unknown }).default ?? mod) as OpenCv | Promise<OpenCv>;
-    if (cv instanceof Promise) return await cv;
+    // Through opencv-module.ts, not import('@techstark/opencv-js'): see there why.
+    const { openCvExport } = await import('./opencv-module');
+    // The package's export: a promise of the module (await gives the module), or the module.
+    const exported = (openCvExport as { default?: unknown }).default ?? openCvExport;
+    const cv = (await exported) as OpenCv;
     if ('Mat' in cv) return cv;
     await new Promise<void>((resolve) => {
       (cv as unknown as { onRuntimeInitialized: () => void }).onRuntimeInitialized = resolve;
