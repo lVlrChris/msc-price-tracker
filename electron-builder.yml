@@ -1,11 +1,10 @@
 # Settings for electron-builder, which packages the app: `npm run dist` makes the Windows
 # installer in release/. See docs/learning/e11-packaging-an-installer.md.
 appId: io.github.lvlrchris.ms-price-tracker
+# The program, installer and Start menu entry. Inside, the app keeps package.json's name, so its
+# data folder is %APPDATA%/ms-price-tracker, the same as npm run dev: one database for both.
+# Only one of the two can run at a time (Electron's single-instance lock is per data folder).
 productName: MapleStory Price Tracker
-# The installed app's own name, so its data folder is %APPDATA%/MapleStory Price Tracker: an
-# installed copy never opens the dev database in %APPDATA%/ms-price-tracker.
-extraMetadata:
-  productName: MapleStory Price Tracker
 
 directories:
   output: release
@@ -39,3 +38,5 @@ win:
 nsis:
   oneClick: true
   perMachine: false
+  # Uninstalling never deletes the data folder: it holds the database, shared with npm run dev.
+  deleteAppDataOnUninstall: false

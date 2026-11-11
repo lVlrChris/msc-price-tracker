@@ -198,8 +198,9 @@ So the app installs without Docker, a database server or a `.env` file.
 - `npm run dist` - builds everything, publishes the capture helper self-contained (.NET inside,
   `npm run publish:capture`) and makes `release/MapleStory Price Tracker Setup <version>.exe` with
   electron-builder (`electron-builder.yml`). It installs per user without an admin prompt.
-- The installed app is named "MapleStory Price Tracker", so its data folder is
-  `%APPDATA%/MapleStory Price Tracker`: an installed copy never opens the dev database.
+- The installed app uses the same data folder as `npm run dev`, `%APPDATA%/ms-price-tracker`:
+  one database for both, and only one of them can run at a time. After a schema change in dev,
+  update the installed app too. Uninstalling leaves the data folder alone.
 - `CaptureHelper.exe` ships in `resources/`, outside `app.asar` (Windows can't run an exe from
   inside it); `main.ts` finds it under `process.resourcesPath` when packaged.
 - React and OpenCV are devDependencies: Vite bundles them into `dist/`, so the installer doesn't
