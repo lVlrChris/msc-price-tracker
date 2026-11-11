@@ -7,6 +7,7 @@ import {
   type SetStateAction,
 } from 'react';
 import type {
+  LookKind,
   FrameMoment,
   FrameReadings,
   OverlayMarkKind,
@@ -15,15 +16,17 @@ import type {
   ItemRef,
   MainView,
   Point,
+  Region,
   SavedShop,
   ScannedShop,
   ScanSession,
   SettledRow,
+  ShopMatch,
   ShopRow,
   WatchedItem,
   WatchMatch,
 } from '../shared/types';
-import { openCapture, type CaptureStream } from './capture';
+import { openCapture, type CaptureStream, type PixelFrame } from './capture';
 import { formatMesos, formatMesosShort, formatPlace, roundMesos } from './format';
 import { AttachIcon, BellIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
@@ -36,10 +39,17 @@ import { isFade, type ChannelList } from './place-reading';
 import { createPlaceWatcher } from './place-watcher';
 import { createGridReader } from './grid-reader';
 import { createGridWatcher, windowChanges } from './grid-watcher';
-import { findWindow, loadCollectFrames, loadTemplate, loadWindowName } from './scan-settings';
+import { afterPaint, startLook, type LookTimer } from './scan-timing';
+import {
+  findWindow,
+  loadCollectFrames,
+  loadMeasureSpeed,
+  loadTemplate,
+  loadWindowName,
+} from './scan-settings';
 import { SoldCoin } from './SoldCoin';
 import { pricedBundle } from './stack';
-import { findShop, MATCH_THRESHOLD } from './template-match';
+import { findShop, findShopNear, MATCH_THRESHOLD, shopArea } from './template-match';
 import { belowNpcPrice, typicalPrice, verdict } from './verdict';
 import { VerdictMark } from './VerdictMark';
 import { playWatchSound } from './watch-sound';
@@ -50,8 +60,9 @@ const NO_MATCH_ALERT_MS = 2 * 60 * 1000;
 const FROZEN_MS = 10_000;
 // How often to look for the game window again after losing it.
 const WINDOW_RETRY_MS = 3000;
-// With no shop open, every look searches the whole window, the slowest step there is.
-// Searching once a second is quick enough to catch a shop as you open it.
+// With no shop open, how often to search the whole window, the slowest step there is (about
+// 165 ms). In between, every look checks only where the last shop was, which takes a millisecond
+// or two: shops open in the same spot, so that's how most are found (13 of 14, 2026-11-10).
 const NO_SHOP_WAIT_MS = 1000;
 // With no shop open, how often to check for the fade of a map or channel change and for the
 // channel you select in the list. Cheap, and quick enough to see a selection you confirm
@@ -68,6 +79,14 @@ const AWAY_FPS = 1;
 // What OCR gets is the shop plus this much to its right and below: a hovered row's
 // tooltip can open past the shop window's edge.
 const TOOLTIP_MARGIN = 100;
+// While a shop is open, how often a look still grabs the whole window: the place and the open
+// windows are looked at this often (place-watcher.ts, grid-watcher.ts). The other looks grab only
+// the shop's part, a fraction of the 8 MB a whole frame is to send here (a grab took 38 ms,
+// 22 of them sending, 2026-11-11).
+const WHOLE_FRAME_MS = 500;
+// Areas that failed in a row before the scan stops asking for them: a capture helper built before
+// areas existed fails every time.
+const AREA_GIVE_UP = 3;
 // After a fade, how long until a frame of where it led is kept for test data: the game fades
 // back in, and the minimap draws its name a moment later.
 const FADE_SETTLE_MS = 2000;
@@ -231,6 +250,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   const windowName = loadWindowName();
   // Test data (Settings → Collect test frames), for this whole scan.
   const keeper = loadCollectFrames() ? createFrameKeeper() : null;
+  // How long each look takes (Settings → Measure scan speed), for this whole scan.
+  const measure = loadMeasureSpeed();
   if (!template) {
     ui.setProblem({ kind: 'not-calibrated' });
     ui.setPhase('stopped');
@@ -386,9 +407,17 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     }
   };
 
+  // The open shop's part of the window (shopArea), for the next look to grab instead of all of it.
+  let area: Region | null = null;
+  let wholeSize: { width: number; height: number } | null = null; // the window, as last grabbed
+  let lastWholeAt = 0;
+  let areaFailures = 0;
+
   const loseWindow = () => {
     stream?.close();
     stream = null;
+    area = null;
+    wholeSize = null;
     previousShop = null;
     stillOpen = false;
     beforeFade = null;
@@ -398,6 +427,18 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     ui.setProblem({ kind: 'window-lost' });
     if (!lost) ui.addLog('Lost the game window', 'warn');
     lost = true;
+  };
+
+  // A look ends with its wait for the next one: what that wait took, then the look's record.
+  let previousGrab: number | null = null;
+  const endLook = (look: LookTimer | null, kind: LookKind) => {
+    if (!look || !started) return;
+    look.step('wait');
+    const sessionId = started.id;
+    look
+      .finish(kind)
+      .then((timing) => window.shellApi.recordLookTiming(sessionId, timing))
+      .catch(() => {}); // only measuring: never stops the scan
   };
 
   try {
@@ -437,25 +478,68 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
       }
       const sessionId = started!.id;
 
-      let frame;
-      try {
-        frame = await stream.grab();
-      } catch {
-        loseWindow();
-        await sleep(WINDOW_RETRY_MS, stop);
-        continue;
+      const look: LookTimer | null = measure ? startLook(previousGrab) : null;
+      previousGrab = look?.startedAt ?? null;
+      let frame: PixelFrame | null = null;
+      // A shop's part of the window, unless the whole one is due. Never while collecting test
+      // frames: those are whole frames.
+      if (
+        area &&
+        !keeper &&
+        areaFailures < AREA_GIVE_UP &&
+        Date.now() - lastWholeAt < WHOLE_FRAME_MS
+      ) {
+        frame = await stream.grab(area).catch(() => null);
+        look?.step('grab');
+        areaFailures = frame ? 0 : areaFailures + 1;
+        if (!frame) area = null; // the window may have changed size: the whole frame says
       }
+      // The shop around where it was, in its part of the window. Not there: it moved or closed,
+      // so this look takes the whole window after all, and searches it as any other look does.
+      let opened: ShopMatch | null = null; // the shop found where it last was, in frame's pixels
+      if (frame?.area && lastAnchor) {
+        const near = { x: lastAnchor.x - frame.area.x, y: lastAnchor.y - frame.area.y };
+        opened = await findShopNear(frame.pixels, template, near).catch(() => null);
+        look?.step('find-near');
+        if (!opened) {
+          area = null;
+          frame = null;
+        }
+      }
+      if (!frame) {
+        try {
+          frame = await stream.grab();
+        } catch {
+          loseWindow();
+          await sleep(WINDOW_RETRY_MS, stop);
+          continue;
+        }
+        look?.step('grab'); // added to an area's grab, when this look grabbed both
+      }
+      look?.frameAge(frame.ageMs);
+      const { width, height } = frame.pixels;
+      look?.addMain({ grabHelper: frame.helperMs, grabKpx: Math.round((width * height) / 1000) });
+      if (!frame.area) {
+        lastWholeAt = Date.now();
+        wholeSize = { width, height };
+      }
+      // Where frame's pixels are in the window: positions kept beyond this look are the window's.
+      const offset: Point = frame.area ?? { x: 0, y: 0 };
+      const inWindow = (point: Point): Point => ({ x: point.x + offset.x, y: point.y + offset.y });
       moments = [];
       if (keeper) capturedAt.set(frame.pixels, frame.capturedAt);
 
       if (Date.now() - stream.lastFrameAt() > FROZEN_MS) {
         ui.setProblem({ kind: 'frozen' });
         await sleep(NO_SHOP_WAIT_MS, stop);
+        endLook(look, 'frozen');
         continue;
       }
 
       // A fade means you're on your way somewhere, and there's nothing to read in it.
-      if (isFade(frame.pixels)) {
+      const faded = !frame.area && isFade(frame.pixels); // a part says nothing about the window
+      look?.step('fade-check');
+      if (faded) {
         // What led to it, for test data: the channel list, a portal. Readers can miss those, so
         // this doesn't depend on any of them.
         if (!fading && beforeFade)
@@ -464,6 +548,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         beforeFade = null;
         watcher.fade();
         await sleep(GLANCE_MS, stop);
+        endLook(look, 'fade');
         continue;
       }
       if (fading) settleAt = Date.now() + FADE_SETTLE_MS;
@@ -474,19 +559,30 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
       }
       if (keeper) beforeFade = { pixels: frame.pixels, capturedAt: frame.capturedAt };
 
-      if (!seenShop && Date.now() - lastShopSearch < NO_SHOP_WAIT_MS) {
+      // No shop lately and the whole window searched under a second ago: only where the last
+      // shop was. A failed look there is no problem, the whole window comes within a second.
+      const glance = !seenShop && Date.now() - lastShopSearch < NO_SHOP_WAIT_MS;
+      if (glance && lastAnchor) {
+        opened = await findShopNear(frame.pixels, template, lastAnchor).catch(() => null);
+        look?.step('find-near');
+      }
+      if (glance && !opened) {
         await lookAround(frame.pixels, false);
         offerFrame(frame.pixels, frame.capturedAt, moments);
+        look?.step('look-around');
         await sleep(GLANCE_MS, stop);
+        endLook(look, 'glance');
         continue;
       }
-      lastShopSearch = Date.now();
+      if (!glance) lastShopSearch = Date.now();
 
       // How long to wait before the next look; 0 means "until the next frame".
       let wait = 0;
+      let kind: LookKind = 'no-shop';
       try {
         const { pixels } = frame;
-        const match = await findShop(pixels, template, lastAnchor);
+        const match: ShopMatch = opened ?? (await findShop(pixels, template, lastAnchor));
+        look?.step('find');
         if (match.score < MATCH_THRESHOLD) {
           const long = Date.now() - lastMatchAt > NO_MATCH_ALERT_MS;
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
@@ -495,20 +591,35 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
           shopRead = null;
           lastTooltip = null;
           stillOpen = false;
+          area = null;
           showOverlay(null);
           wait = GLANCE_MS;
         } else {
           lastMatchAt = Date.now();
-          lastAnchor = match.anchor;
+          lastAnchor = inWindow(match.anchor);
           seenShop = true;
+          if (wholeSize) {
+            const inWindowMatch = {
+              ...match,
+              anchor: lastAnchor,
+              region: { ...match.region, ...inWindow(match.region) },
+            };
+            const { width: w, height: h } = wholeSize;
+            area = await shopArea(template, inWindowMatch, TOOLTIP_MARGIN, w, h);
+          }
           ui.setProblem(null);
           const shopRegion = clipRegion(match.region, pixels.width, pixels.height);
           if (!shopRegion) throw new Error('The shop is outside the captured window.');
           const shop = cropPixels(pixels, shopRegion);
-          if (shopRead)
-            shopRead = { ...shopRead, layoutOrigin: match.layoutOrigin, region: shopRegion };
+          if (shopRead) {
+            const region = { ...shopRegion, ...inWindow(shopRegion) };
+            shopRead = { ...shopRead, layoutOrigin: inWindow(match.layoutOrigin), region };
+          }
           // Exactly the same pixels as last time: nothing new to read.
-          if (!previousShop || !samePixels(shop, previousShop)) {
+          const changed = !previousShop || !samePixels(shop, previousShop);
+          look?.step('compare');
+          kind = changed ? 'shop-read' : 'shop-same';
+          if (changed) {
             previousShop = shop;
             // OCR gets the shop and room for a tooltip; positions become relative to it.
             const readRegion = clipRegion(
@@ -528,95 +639,111 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
             // One request: the main process reads the shop, saves what's new and settles each
             // row (electron/shop-visit.ts). Duplicates within a shop visit are skipped there.
             const { map, channel } = watcher.current();
+            const imageHash = await hashPixels(shop);
+            look?.step('prepare');
             const scanned = await window.shellApi.scanShop(readImage, origin, {
               sessionId,
               capturedAt: frame.capturedAt,
-              imageHash: await hashPixels(shop),
+              imageHash,
               stillOpen,
               mapId: map?.mapId ?? null,
               mapNameRaw: map?.rawName ?? null,
               channel,
             });
+            look?.step('scan'); // the whole request; main's own steps are in scanned.timings
+            if (scanned.timings) look?.addMain(scanned.timings);
             stillOpen = true;
-            ui.setReading(scanned);
-            shopRead = {
-              layoutOrigin: match.layoutOrigin,
-              region: shopRegion,
-              title: scanned.title,
-              seller: scanned.seller,
-              coveredSlots: scanned.coveredSlots,
-              tooltip: scanned.tooltip,
-              rows: scanned.rows.map(({ row }) => ({
-                slot: row.slot,
-                name: row.name,
-                bundle: row.bundle,
-                price: row.price,
-                soldOut: row.soldOut,
-                confidence: row.confidence,
-              })),
-            };
-            if (scanned.events.some((event) => event.kind === 'visit' && event.newVisit)) {
-              moments.push('shop-new');
-            }
-            if (scanned.tooltip && scanned.tooltip.title !== lastTooltip)
-              moments.push('shop-tooltip');
-            lastTooltip = scanned.tooltip?.title ?? null;
-            if (scanned.rows.some(rowIsUnsure)) moments.push('shop-unsure');
-            if (scanned.saved) {
-              ui.recordSave(scanned.saved, scanned);
-              // A faint wash on the rows just saved, so you see the tracker caught them. Rows it
-              // already had in this visit get none, however often they scroll past.
-              if (scanned.saved.savedSlots.length > 0) ui.markSaved(scanned.saved.savedSlots);
-            }
-            // The bell swings with the alert sound: for the rows this reading announces as at
-            // their target, which is once per listing per visit. Not for a row that's
-            // merely shown at its target, since scrolling moves it from slot to slot.
-            const ringing = scanned.events.flatMap((event) =>
-              event.kind === 'watch' && event.match.kind === 'below' ? [event.row.slot] : [],
-            );
-            if (ringing.length > 0) ui.ringBells(ringing);
-            for (const event of scanned.events) {
-              if (event.kind === 'visit') {
-                ui.addLog(
-                  `${event.newVisit ? 'New shop' : 'Back at'}: ${event.title || 'untitled shop'}`,
-                );
-              } else if (event.kind === 'hovered') {
-                ui.addLog(`Row ${event.slot + 1} is ${event.title}`);
-              } else {
-                const where = formatPlace(map?.name ?? null, channel);
-                announceWatch(event.match, event.row, scanned, where, ui);
+            if (scanned.unchanged) {
+              kind = 'shop-unchanged'; // nothing the reading depends on changed
+            } else {
+              ui.setReading(scanned);
+              if (look) look.shownAt(afterPaint());
+              shopRead = {
+                layoutOrigin: inWindow(match.layoutOrigin),
+                region: { ...shopRegion, ...inWindow(shopRegion) },
+                title: scanned.title,
+                seller: scanned.seller,
+                coveredSlots: scanned.coveredSlots,
+                tooltip: scanned.tooltip,
+                rows: scanned.rows.map(({ row }) => ({
+                  slot: row.slot,
+                  name: row.name,
+                  bundle: row.bundle,
+                  price: row.price,
+                  soldOut: row.soldOut,
+                  confidence: row.confidence,
+                })),
+              };
+              if (scanned.events.some((event) => event.kind === 'visit' && event.newVisit)) {
+                moments.push('shop-new');
               }
-            }
-            // Without these the rows just show less; the scan goes on.
-            for (const warning of scanned.warnings) ui.addLog(warning, 'warn');
-            if (scanned.saveError) {
-              // The rows still show, as far as they're known without the database.
-              ui.setProblem({ kind: 'error', message: scanned.saveError });
-              ui.addLog(`Not saved: ${scanned.saveError}`, 'error');
-              wait = ERROR_WAIT_MS;
-            }
-            // Mark this reading's rows on the game (an empty shop clears the marks).
-            if (sourceId) {
-              showOverlay({
-                sourceId,
-                captureWidth: pixels.width,
-                captureHeight: pixels.height,
-                layoutOrigin: match.layoutOrigin,
-                rows: overlayRows(scanned),
-              });
+              if (scanned.tooltip && scanned.tooltip.title !== lastTooltip)
+                moments.push('shop-tooltip');
+              lastTooltip = scanned.tooltip?.title ?? null;
+              if (scanned.rows.some(rowIsUnsure)) moments.push('shop-unsure');
+              if (scanned.saved) {
+                ui.recordSave(scanned.saved, scanned);
+                // A faint wash on the rows just saved, so you see the tracker caught them. Rows it
+                // already had in this visit get none, however often they scroll past.
+                if (scanned.saved.savedSlots.length > 0) ui.markSaved(scanned.saved.savedSlots);
+              }
+              // The bell swings with the alert sound: for the rows this reading announces as at
+              // their target, which is once per listing per visit. Not for a row that's
+              // merely shown at its target, since scrolling moves it from slot to slot.
+              const ringing = scanned.events.flatMap((event) =>
+                event.kind === 'watch' && event.match.kind === 'below' ? [event.row.slot] : [],
+              );
+              if (ringing.length > 0) ui.ringBells(ringing);
+              for (const event of scanned.events) {
+                if (event.kind === 'visit') {
+                  ui.addLog(
+                    `${event.newVisit ? 'New shop' : 'Back at'}: ${event.title || 'untitled shop'}`,
+                  );
+                } else if (event.kind === 'hovered') {
+                  ui.addLog(`Row ${event.slot + 1} is ${event.title}`);
+                } else {
+                  const where = formatPlace(map?.name ?? null, channel);
+                  announceWatch(event.match, event.row, scanned, where, ui);
+                }
+              }
+              // Without these the rows just show less; the scan goes on.
+              for (const warning of scanned.warnings) ui.addLog(warning, 'warn');
+              if (scanned.saveError) {
+                // The rows still show, as far as they're known without the database.
+                ui.setProblem({ kind: 'error', message: scanned.saveError });
+                ui.addLog(`Not saved: ${scanned.saveError}`, 'error');
+                wait = ERROR_WAIT_MS;
+              }
+              // Mark this reading's rows on the game (an empty shop clears the marks).
+              if (sourceId) {
+                showOverlay({
+                  sourceId,
+                  captureWidth: wholeSize?.width ?? pixels.width,
+                  captureHeight: wholeSize?.height ?? pixels.height,
+                  layoutOrigin: inWindow(match.layoutOrigin),
+                  rows: overlayRows(scanned),
+                });
+              }
+              look?.step('after'); // logs, alerts, the overlay
             }
           }
         }
-        await lookAround(pixels, seenShop);
-        offerFrame(pixels, frame.capturedAt, moments);
+        // The place and the windows need the whole window; they look only every half second anyway.
+        if (!frame.area) {
+          await lookAround(pixels, seenShop);
+          offerFrame(pixels, frame.capturedAt, moments);
+        }
+        look?.step('look-around');
       } catch (err) {
         // One bad capture shouldn't end the scan: say so and try the next one.
         ui.setProblem({ kind: 'error', message: errorText(err) });
         ui.addLog(`Not saved: ${errorText(err)}`, 'error');
         wait = ERROR_WAIT_MS;
+        kind = 'error';
       }
       if (wait > 0) await sleep(wait, stop);
       else await Promise.race([stream.nextFrame(), sleep(FRAME_WAIT_MS, stop)]);
+      endLook(look, kind);
     }
   } catch (err) {
     // Only starting the session gets here: without one there is nothing to save to.

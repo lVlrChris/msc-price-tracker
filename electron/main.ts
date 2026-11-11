@@ -20,12 +20,14 @@ import {
 import { createInventoryReader, iconItemIds, isGridRead } from './inventory-read.js';
 import { createIconStore, fetchMissingIcons, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
 import { listWindows } from './capture.js';
-import { CaptureHelper } from './capture-helper.js';
+import { CaptureHelper, isArea } from './capture-helper.js';
 import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
 import { mapFromLines } from './map-matching.js';
-import { readMapLines, readShop } from './ocr.js';
+import { ocrCounters, readMapLines, readShop } from './ocr.js';
+import { isLookTiming, recordLookTiming } from './scan-timings.js';
 import { forgetIconList, useIconCache } from './icon-presence.js';
 import { iconStrip } from './shop-icons.js';
+import { shopReadingKey } from './shop-reading-key.js';
 import { saveShopSnapshot } from './shop-snapshots.js';
 import { createShopVisit, isScanShopInput } from './shop-visit.js';
 import { getDataSummary, getItemOverview, listItems, listUnidentified } from './prices.js';
@@ -47,7 +49,7 @@ import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from '
 import { capturesFolder, keepFrame } from './captures.js';
 import { isKeptFrame } from './kept-frame.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
-import type { MainView } from '../shared/types.js';
+import type { MainView, ScannedShop } from '../shared/types.js';
 import {
   getWatchlistOverview,
   listWatchlist,
@@ -424,9 +426,20 @@ void app.whenReady().then(() => {
     watchRenderer(event.sender);
     return capture;
   });
-  ipcMain.handle('capture:grab', async (event, capture: unknown) => {
-    const frame = await captureHelper.grab(ownCapture(event.sender, capture));
-    return { width: frame.width, height: frame.height, pixels: frame.pixels, ageMs: frame.ageMs };
+  ipcMain.handle('capture:grab', async (event, capture: unknown, area: unknown) => {
+    if (area !== undefined && area !== null && !isArea(area)) {
+      throw new Error('area must be null or { x, y, width, height } in whole pixels');
+    }
+    const asked = performance.now();
+    const frame = await captureHelper.grab(ownCapture(event.sender, capture), area ?? null);
+    const helperMs = Math.round((performance.now() - asked) * 10) / 10;
+    return {
+      width: frame.width,
+      height: frame.height,
+      pixels: frame.pixels,
+      ageMs: frame.ageMs,
+      helperMs,
+    };
   });
   ipcMain.handle('capture:wait', async (event, capture: unknown, ms: unknown) => {
     if (typeof ms !== 'number' || !Number.isInteger(ms) || ms < 0 || ms > 5000) {
@@ -440,6 +453,11 @@ void app.whenReady().then(() => {
 
   // One icon worker serves the inventory, storage and shop rows.
   const { readGrid, readShopIcons, reloadIcons } = createInventoryReader(iconCache);
+
+  // The last look that was read in full, by its reading key (shop-reading-key.ts) and where it
+  // was. A look at the same shop with the same key would read the same: it's answered with
+  // `unchanged` instead of being read and saved again.
+  let lastRead: { key: string; scanned: ScannedShop } | null = null;
 
   // One look at the open shop: read it, save what's new and settle each row (shop-visit.ts).
   // Not behind handleDb: with the database down the shop is still read and shown.
@@ -458,20 +476,73 @@ void app.whenReady().then(() => {
     if (!isScanShopInput(input)) {
       throw new Error('input must be a session, a time, an image hash, the place and flags');
     }
+    // Timed for Settings → Measure scan speed: cheap enough to do on every read.
+    const timings: Record<string, number> = {};
+    let lap = performance.now();
+    const time = (name: string) => {
+      const now = performance.now();
+      timings[name] = Math.round((now - lap) * 10) / 10;
+      lap = now;
+    };
+    const ocrBefore = ocrCounters();
     const at = { x: origin.x as number, y: origin.y as number };
     const strip = iconStrip(image, at);
+    const frame = toNativeImage(image);
+    time('prepare');
+    const { width, height } = image;
+    // What the look depends on besides the pixels: a place read since changes what's saved.
+    const key = [
+      shopReadingKey({ width, height, data: frame.toBitmap() }, at),
+      input.sessionId,
+      input.mapId,
+      input.mapNameRaw,
+      input.channel,
+    ].join('|');
+    time('key');
+    if (input.stillOpen && lastRead?.key === key) {
+      return { ...lastRead.scanned, unchanged: true, timings } satisfies ScannedShop;
+    }
+    // Only a complete reading is remembered: one whose icons or settling weren't ready yet
+    // (the icons still loading) must be read again.
+    let complete = true;
     let reading = await readShop(
-      toNativeImage(image),
+      frame,
       at,
-      strip ? (slots) => readShopIcons(strip, slots) : undefined,
+      strip
+        ? async (slots) => {
+            const started = performance.now();
+            const icons = await readShopIcons(strip, slots);
+            timings.icons = Math.round((performance.now() - started) * 10) / 10;
+            if (!icons) complete = false;
+            return icons;
+          }
+        : undefined,
     );
+    time('read'); // OCR, with the icons alongside
+    const ocrAfter = ocrCounters();
+    timings.ocrLines = ocrAfter.lines - ocrBefore.lines;
+    timings.ocrCached = ocrAfter.cached - ocrBefore.cached;
+    timings.ocrPrep = Math.round(ocrAfter.prepMs - ocrBefore.prepMs);
+    timings.ocrWait = Math.round(ocrAfter.waitMs - ocrBefore.waitMs);
     // Extra, like the icons themselves: without the database the rows go by their names.
     try {
       reading = { ...reading, rows: await withIconVerdicts(reading.rows) };
     } catch (err) {
       console.error('Settling shop rows by their icons failed:', err);
+      complete = false;
     }
-    return shopVisit.record(input, reading);
+    time('verdicts');
+    const scanned = await shopVisit.record(input, reading);
+    time('record'); // saving, and what the database says about each row
+    // A failed save is tried again on the next look, so it isn't remembered either.
+    lastRead = complete && !scanned.saveError ? { key, scanned } : null;
+    return { ...scanned, timings };
+  });
+
+  ipcMain.handle('scan:look-timing', (_event, sessionId: unknown, look: unknown) => {
+    if (!Number.isInteger(sessionId)) throw new Error('sessionId must be an integer');
+    if (!isLookTiming(look)) throw new Error('look must be one look of the scan, timed');
+    return recordLookTiming(sessionId as number, look);
   });
 
   handleDb('ocr:read-map', async (_event, nameImage: unknown) => {

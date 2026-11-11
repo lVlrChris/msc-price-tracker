@@ -59,6 +59,29 @@ export type CapturedPixels = {
   height: number;
   pixels: Uint8Array<ArrayBuffer>; // as IPC delivers it: never a SharedArrayBuffer
   ageMs: number;
+  helperMs: number; // how long main waited for the helper's answer, for timing a grab
+};
+
+// What one pass of the scan loop did (src/scan-timing.ts).
+export type LookKind =
+  | 'shop-read' // the shop changed, so it was read
+  | 'shop-same' // the shop was open and unchanged
+  | 'shop-unchanged' // its pixels changed, but none that a reading looks at: main didn't read it
+  | 'no-shop' // searched for a shop and found none
+  | 'glance' // no shop lately: only the place and the open windows checked
+  | 'fade'
+  | 'frozen'
+  | 'error';
+
+// One pass of the scan loop, as Settings → Measure scan speed writes it. Times in ms.
+export type LookTiming = {
+  at: number; // when its grab was asked for, ms since 1970
+  kind: LookKind;
+  frameAgeMs: number; // how old the helper's newest frame was when grabbed
+  sinceLastGrabMs: number | null; // a change on screen can have waited this long to be grabbed
+  steps: Record<string, number>; // in the order they ran; together the time to the next grab
+  main?: Record<string, number>; // inside main, for a shop read (ScannedShop.timings)
+  shownMs?: number | null; // from the grab to the panel painting the reading; null: no paint
 };
 
 // A rectangle in image pixels (not screen pixels).
@@ -274,6 +297,12 @@ export type ScannedShop = {
   saveError: string | null; // why the save failed
   events: ShopEvent[];
   warnings: string[]; // extras that failed: the price comparison, the watchlist
+  // How long main spent on each part, in ms, for Settings → Measure scan speed. Counts too:
+  // ocrLines read, of them ocrCached already known.
+  timings?: Record<string, number>;
+  // Everything the reading depends on is as it was last look: nothing was read or saved, and the
+  // rest is that look's answer again (its events and save were dealt with then).
+  unchanged?: boolean;
 };
 
 // What the Prices view groups listings by: an item, or a raw name for listings without one (a
@@ -543,7 +572,8 @@ export interface ShellApi {
   // Capturing a window (src/capture.ts): open a capture of a capture source, grab its latest
   // frame, wait for a newer one (true) or not within ms (false), close it.
   openCapture: (sourceId: string) => Promise<number>;
-  grabCapture: (capture: number) => Promise<CapturedPixels>;
+  // `area`: only that part of the window, in its pixels; fails when it's outside the window.
+  grabCapture: (capture: number, area?: Region | null) => Promise<CapturedPixels>;
   waitForFrame: (capture: number, ms: number) => Promise<boolean>;
   closeCapture: (capture: number) => Promise<void>;
   // One look at the open shop: read it, save what's new and settle each row.
@@ -572,6 +602,8 @@ export interface ShellApi {
   openCapturesFolder: () => Promise<void>;
   // Saves a whole frame and what the scan read from it, for test data.
   keepFrame: (image: RgbaImage, frame: KeptFrame) => Promise<void>;
+  // Adds one look of a scan to that session's timing file (Settings → Measure scan speed).
+  recordLookTiming: (sessionId: number, look: LookTiming) => Promise<void>;
   watchItem: (itemId: number, changes?: WatchChanges) => Promise<Watch>;
   unwatchItem: (itemId: number) => Promise<boolean>; // false when it wasn't watched
   listWatchlist: () => Promise<WatchedItem[]>;

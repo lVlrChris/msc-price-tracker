@@ -42,11 +42,14 @@ sealed class WindowCapture : IDisposable
     IntPtr copy;
     SizeInt32 copySize, contentSize;
 
-    // One grab at a time per capture: they share the staging texture and the pixel buffer.
+    // One grab at a time per capture: they share the staging texture and the pixel buffers. The
+    // staging texture is the client area's size, so an area's grab fits in it too. Whole frames and
+    // areas each keep their own buffer, so switching between them doesn't allocate every time.
     readonly object grabbing = new();
     IntPtr staging;
     int stagingWidth, stagingHeight;
     byte[] pixels = Array.Empty<byte>();
+    byte[] areaPixels = Array.Empty<byte>();
 
     public WindowCapture(IntPtr window)
     {
@@ -119,9 +122,12 @@ sealed class WindowCapture : IDisposable
 
     public readonly record struct Grabbed(int Width, int Height, byte[] Pixels, long AgeMs);
 
-    // The latest frame's client area, as RGBA. `write` gets the pixels while they're still this
-    // capture's own buffer, which the next grab reuses.
-    public void Grab(Action<Grabbed> write)
+    // Part of the client area, in its pixels from its top-left corner.
+    public readonly record struct Area(int X, int Y, int Width, int Height);
+
+    // The latest frame's client area, or `area` of it, as RGBA. `write` gets the pixels while
+    // they're still this capture's own buffer, which the next grab reuses.
+    public void Grab(Action<Grabbed> write, Area? area = null)
     {
         long ageMs;
         lock (sync)
@@ -142,23 +148,39 @@ sealed class WindowCapture : IDisposable
         lock (grabbing)
         {
             int width, height;
+            byte[] grabbed;
             using (Direct3D.Hold())
             {
                 if (disposed) throw new InvalidOperationException("The capture isn't open.");
                 var (x, y, w, h) = ClientArea(contentSize.Width, contentSize.Height);
-                width = w;
-                height = h;
-                if (pixels.Length != width * height * 4) pixels = new byte[width * height * 4];
-                if (staging == IntPtr.Zero || stagingWidth != width || stagingHeight != height)
+                if (staging == IntPtr.Zero || stagingWidth != w || stagingHeight != h)
                 {
                     if (staging != IntPtr.Zero) Marshal.Release(staging);
-                    staging = Direct3D.CreateStaging(width, height);
-                    stagingWidth = width;
-                    stagingHeight = height;
+                    staging = Direct3D.CreateStaging(w, h);
+                    stagingWidth = w;
+                    stagingHeight = h;
                 }
-                Direct3D.CopyRegion(copy, staging, x, y, width, height, pixels);
+                int left = x, top = y;
+                width = w;
+                height = h;
+                if (area is { } a)
+                {
+                    // The window can have shrunk since the app last saw it whole.
+                    if (a.X < 0 || a.Y < 0 || a.Width < 1 || a.Height < 1 || a.X + a.Width > w || a.Y + a.Height > h)
+                    {
+                        throw new InvalidOperationException("That area is outside the window.");
+                    }
+                    left = x + a.X;
+                    top = y + a.Y;
+                    width = a.Width;
+                    height = a.Height;
+                }
+                ref var buffer = ref area is null ? ref pixels : ref areaPixels;
+                if (buffer.Length != width * height * 4) buffer = new byte[width * height * 4];
+                Direct3D.CopyRegion(copy, staging, left, top, width, height, buffer);
+                grabbed = buffer;
             }
-            write(new Grabbed(width, height, pixels, ageMs));
+            write(new Grabbed(width, height, grabbed, ageMs));
         }
     }
 

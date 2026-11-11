@@ -5,9 +5,11 @@ import { GAME_FOCUS_MODES, loadGameFocus, saveGameFocus } from './game-focus';
 import {
   findWindow,
   loadCollectFrames,
+  loadMeasureSpeed,
   loadTemplate,
   loadWindowName,
   saveCollectFrames,
+  saveMeasureSpeed,
 } from './scan-settings';
 import type { SetupStep } from './ScanSetup';
 import { loadTheme, saveTheme, THEMES, toTheme } from './theme';
@@ -33,6 +35,7 @@ export function SettingsView({ onSetup }: Props) {
   const [theme, setTheme] = useState(loadTheme);
   const [gameFocus, setGameFocus] = useState(loadGameFocus);
   const [collectFrames, setCollectFrames] = useState(loadCollectFrames);
+  const [measureSpeed, setMeasureSpeed] = useState(loadMeasureSpeed);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [soundId, setSoundId] = useState(() => loadWatchSound()?.id ?? 'off');
   const [volume, setVolume] = useState(loadWatchVolume);
@@ -253,6 +256,30 @@ export function SettingsView({ onSetup }: Props) {
           >
             Open folder
           </button>
+        </div>
+        <div className="setting">
+          <dt>
+            <label htmlFor="measure-speed">Measure scan speed</label>
+          </dt>
+          <dd>
+            <span className="checkbox-field">
+              <input
+                id="measure-speed"
+                type="checkbox"
+                checked={measureSpeed}
+                onChange={(e) => {
+                  setMeasureSpeed(e.target.checked);
+                  saveMeasureSpeed(e.target.checked);
+                }}
+              />
+              <span className="setting-value">{measureSpeed ? 'On' : 'Off'}</span>
+            </span>
+            <span className="setting-help">
+              Writes how long each step of the scan takes, from grabbing a frame to the panel
+              showing it, to a file per scan. About 10 MB an hour. Sum it up with npm run timings.
+              Applies from the next scan.
+            </span>
+          </dd>
         </div>
       </dl>
 

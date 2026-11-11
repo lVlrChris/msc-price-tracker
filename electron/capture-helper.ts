@@ -1,4 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import type { Region } from '../shared/types.js';
 
 // Captures windows through our own helper program (capture-helper/, C#), not Chromium's window
 // capture. On Windows 10 every Windows.Graphics.Capture item made for a window leaves explorer.exe
@@ -75,6 +76,15 @@ export class AnswerReader {
   }
 }
 
+// Part of a window's client area to grab: whole pixels, inside a 16K window.
+export function isArea(value: unknown): value is Region {
+  if (typeof value !== 'object' || value === null) return false;
+  const { x, y, width, height } = value as Record<string, unknown>;
+  const whole = (n: unknown, min: number) =>
+    Number.isInteger(n) && (n as number) >= min && (n as number) <= 16_384;
+  return whole(x, 0) && whole(y, 0) && whole(width, 1) && whole(height, 1);
+}
+
 // A frame's client area, as RGBA rows, and how long ago the window sent it.
 export type HelperFrame = { width: number; height: number; pixels: Buffer; ageMs: number };
 
@@ -146,9 +156,12 @@ export class CaptureHelper {
     return (await this.ask(`open ${handle}`)).value;
   }
 
-  // The capture's latest frame.
-  async grab(capture: number): Promise<HelperFrame> {
-    const answer = await this.ask(`grab ${capture}`);
+  // The capture's latest frame, or only `area` of it (in its pixels). An area outside the window
+  // fails.
+  async grab(capture: number, area: Region | null = null): Promise<HelperFrame> {
+    const answer = await this.ask(
+      area ? `grab ${capture} ${area.x} ${area.y} ${area.width} ${area.height}` : `grab ${capture}`,
+    );
     return {
       width: answer.width,
       height: answer.height,

@@ -1,4 +1,4 @@
-import type { CaptureFrame } from '../shared/types';
+import type { CaptureFrame, Region } from '../shared/types';
 import { toDataUrl } from './image';
 
 // The window's latest frame as raw pixels. Scanning works on these directly: encoding
@@ -6,10 +6,15 @@ import { toDataUrl } from './image';
 export type PixelFrame = {
   capturedAt: Date;
   pixels: ImageData;
+  ageMs: number; // how old the frame was when grabbed
+  helperMs: number; // how long main waited for the helper, of the whole grab
+  area: Region | null; // the part of the window these pixels are; null: all of it
 };
 
 export type CaptureStream = {
-  grab: () => Promise<PixelFrame>;
+  // `area`: only that part of the window, much less to send while a shop is open. Fails when it's
+  // outside the window (or the helper is too old to know areas).
+  grab: (area?: Region | null) => Promise<PixelFrame>;
   // Resolves when the window has sent a frame newer than the last grab. A minimised window
   // sends none, so never wait for this without a timeout.
   nextFrame: () => Promise<void>;
@@ -46,15 +51,21 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
   let maxFps: number | null = null;
 
   return {
-    async grab() {
-      const frame = await window.shellApi.grabCapture(capture).catch((error: unknown) => {
+    async grab(area = null) {
+      const frame = await window.shellApi.grabCapture(capture, area).catch((error: unknown) => {
         throw fromMain(error);
       });
+      if (area && (frame.width !== area.width || frame.height !== area.height)) {
+        throw new Error('The capture helper sent another size than the area asked for.');
+      }
       lastGrabAt = Date.now();
       lastFrameAt = lastGrabAt - frame.ageMs;
       const { buffer, byteOffset, byteLength } = frame.pixels;
       return {
         capturedAt: new Date(lastGrabAt),
+        ageMs: frame.ageMs,
+        helperMs: frame.helperMs,
+        area,
         pixels: new ImageData(
           new Uint8ClampedArray(buffer, byteOffset, byteLength),
           frame.width,

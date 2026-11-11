@@ -43,3 +43,14 @@ export function loadCollectFrames(): boolean {
 export function saveCollectFrames(collect: boolean) {
   localStorage.setItem(COLLECT_FRAMES_KEY, String(collect));
 }
+
+const MEASURE_SPEED_KEY = 'measureScanSpeed';
+
+// Whether the scan writes how long each look takes (src/scan-timing.ts). Off by default.
+export function loadMeasureSpeed(): boolean {
+  return localStorage.getItem(MEASURE_SPEED_KEY) === 'true';
+}
+
+export function saveMeasureSpeed(measure: boolean) {
+  localStorage.setItem(MEASURE_SPEED_KEY, String(measure));
+}

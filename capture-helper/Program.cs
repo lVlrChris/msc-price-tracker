@@ -14,6 +14,8 @@ using System.Threading.Tasks;
 // Requests, each with a number the answer carries back:
 //   <id> open <window handle>      start capturing a window; answers with a capture number
 //   <id> grab <capture>            the latest frame's client area, as RGBA
+//   <id> grab <capture> <x> <y> <width> <height>
+//                                  only that part of it (client area pixels), as RGBA
 //   <id> wait <capture> <ms>       answers when a frame newer than the last grab arrives (1), or not (0)
 //   <id> close <capture>           stop capturing
 // Every answer is a 24-byte header (little-endian 32-bit numbers: id, status 0 ok / 1 failed,
@@ -70,9 +72,19 @@ static class Program
                     Captures[number] = new WindowCapture(window);
                     Answer(id, value: number);
                     break;
-                case "grab" when words.Length == 3:
+                case "grab" when words.Length == 3 || words.Length == 7:
+                    WindowCapture.Area? area = null;
+                    if (words.Length == 7)
+                    {
+                        if (!int.TryParse(words[3], out var x) || !int.TryParse(words[4], out var y)
+                            || !int.TryParse(words[5], out var width) || !int.TryParse(words[6], out var height))
+                        {
+                            throw new InvalidOperationException($"Not a request: {line}");
+                        }
+                        area = new WindowCapture.Area(x, y, width, height);
+                    }
                     Find(words[2]).Grab((frame) => Answer(id, frame.Width, frame.Height,
-                        (uint)Math.Min(frame.AgeMs, uint.MaxValue), frame.Pixels));
+                        (uint)Math.Min(frame.AgeMs, uint.MaxValue), frame.Pixels), area);
                     break;
                 case "wait" when words.Length == 4 && int.TryParse(words[3], out var ms) && ms >= 0 && ms <= 60_000:
                     Answer(id, value: Find(words[2]).WaitForFrame(ms) ? 1u : 0u);

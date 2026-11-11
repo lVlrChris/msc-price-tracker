@@ -127,6 +127,39 @@ export async function findShop(
   return shopMatch(template, score, at);
 }
 
+// The part of a `width` × `height` frame the next look at this open shop needs: where its anchor
+// can be found again (findShopNear, NEAR_MARGIN either way), and the shop with `extra` to its
+// right and below, even if it moved as far as that.
+export async function shopArea(
+  template: ShopTemplate,
+  match: ShopMatch,
+  extra: number,
+  width: number,
+  height: number,
+): Promise<Region | null> {
+  const anchor = await anchorPixels(template);
+  const left = Math.min(match.anchor.x, match.region.x) - NEAR_MARGIN;
+  const top = Math.min(match.anchor.y, match.region.y) - NEAR_MARGIN;
+  const right =
+    Math.max(match.anchor.x + anchor.width, match.region.x + match.region.width + extra) +
+    NEAR_MARGIN;
+  const bottom =
+    Math.max(match.anchor.y + anchor.height, match.region.y + match.region.height + extra) +
+    NEAR_MARGIN;
+  return clipRegion({ x: left, y: top, width: right - left, height: bottom - top }, width, height);
+}
+
+// The shop around `near` only, or null: a millisecond or two, against about 165 ms for the whole
+// frame (measured 2026-11-10), so it can look for a shop opening where the last one was often.
+export async function findShopNear(
+  frame: ImageData,
+  template: ShopTemplate,
+  near: Point,
+): Promise<ShopMatch | null> {
+  const nearby = await locateNear(frame, await anchorPixels(template), near);
+  return nearby ? shopMatch(template, nearby.score, nearby.at) : null;
+}
+
 // Bundled images, decoded once each.
 const decoded = new Map<string, Promise<ImageData>>();
 

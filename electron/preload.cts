@@ -46,7 +46,7 @@ const shellApi: ShellApi = {
   },
   listWindows: () => ipcRenderer.invoke('capture:list-windows'),
   openCapture: (sourceId) => ipcRenderer.invoke('capture:open', sourceId),
-  grabCapture: (capture) => ipcRenderer.invoke('capture:grab', capture),
+  grabCapture: (capture, area) => ipcRenderer.invoke('capture:grab', capture, area ?? null),
   waitForFrame: (capture, ms) => ipcRenderer.invoke('capture:wait', capture, ms),
   closeCapture: (capture) => ipcRenderer.invoke('capture:close', capture),
   scanShop: (shopImage, layoutOrigin, input) =>
@@ -67,6 +67,7 @@ const shellApi: ShellApi = {
   removeShopListEntry: (itemId) => ipcRenderer.invoke('shop-list:remove', itemId),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
   keepFrame: (image, frame) => ipcRenderer.invoke('captures:keep-frame', image, frame),
+  recordLookTiming: (sessionId, look) => ipcRenderer.invoke('scan:look-timing', sessionId, look),
   watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),
   unwatchItem: (itemId) => ipcRenderer.invoke('watchlist:unwatch', itemId),
   listWatchlist: () => ipcRenderer.invoke('watchlist:list'),

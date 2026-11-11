@@ -105,16 +105,32 @@ function isolateWhiteText(img: NativeImage, minimum = 170, ignoreBlue = false): 
 // one letter somewhere, so it's sensitive: rerun `npm run test:ocr` after changing it.
 const TOOLTIP_TITLE_MIN = 150;
 
+// Running totals, for timing a scan (main.ts diffs them around one shop read; a map read at the
+// same moment counts in too). `prepMs`: enlarging and encoding lines, which holds up main's
+// thread. `waitMs`: from handing a line to the workers to its text, summed over lines, so with
+// several workers it's more than the time that passed.
+const counters = { lines: 0, cached: 0, prepMs: 0, waitMs: 0 };
+export const ocrCounters = () => ({ ...counters });
+
 function ocr(img: NativeImage): Promise<OcrResult> {
   const { width, height } = img.getSize();
   const key = createHash('sha1').update(`${width}x${height}`).update(img.toBitmap()).digest('hex');
+  counters.lines++;
   const cached = ocrCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    counters.cached++;
+    return cached;
+  }
 
   const result = (async () => {
+    const prepStart = performance.now();
     const enlarged = img.resize({ width: width * SCALE, quality: 'best' });
+    const png = enlarged.toPNG();
+    const sent = performance.now();
+    counters.prepMs += sent - prepStart;
     const scheduler = await getScheduler();
-    const { data } = await scheduler.addJob('recognize', enlarged.toPNG());
+    const { data } = await scheduler.addJob('recognize', png);
+    counters.waitMs += performance.now() - sent;
     return { text: data.text.trim(), confidence: data.confidence };
   })();
   result.catch(() => ocrCache.delete(key)); // don't remember failures
