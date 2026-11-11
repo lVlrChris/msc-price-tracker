@@ -113,8 +113,9 @@ calibration through the overlay.
   the Sessions table is still plain.
 - Log file for scan problems.
 - GitHub Actions: done (`.github/workflows/build.yml`). Lint, type-check and tests on every push;
-  the installer on request or on a `v*` tag, as a GitHub Release. The format check is left out
-  until the committed files are formatted.
+  the installer on request. Releases by release-please (`release.yml`): merging its release PR
+  tags, creates the GitHub Release and attaches the installer. The format check is left out until
+  the committed files are formatted.
 - Windows installer: done (`npm run dist`, `electron-builder.yml`), ~170 MB. No database, Docker or
   .NET needed. Still to do: an app icon (it uses Electron's), and code signing if SmartScreen's
   warning becomes a problem.

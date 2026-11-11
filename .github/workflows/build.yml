@@ -1,24 +1,30 @@
 name: Build
 
 # Every push and pull request: lint, type-check and test.
-# The Windows installer: when you ask for it (Actions tab → Build → Run workflow), as a download
-# on that run, or when you push a version tag, as a GitHub Release:
-#   git tag v0.1.0 && git push origin v0.1.0
+# The Windows installer as well: when you ask for it (Actions tab → Build → Run workflow), as a
+# download on that run, and when release.yml calls this for a new release (package: true).
 # Not on every push: the free plan stores 500 MB of run downloads, and one installer is ~170 MB.
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      package:
+        description: Build the installer too
+        type: boolean
+        default: false
 
-# Read-only by default. Only the release job below can write (to create the release).
+# Read-only: nothing here writes to the repository.
 permissions:
   contents: read
 
-# A newer push to the same branch cancels the run still going for the older one.
+# A newer run of the same kind (same workflow, event and branch) cancels the older one still
+# going: a new push cancels the previous push's checks, but a manual run or a release build
+# never cancels a push's checks. (Called from release.yml, github.workflow is "Release".)
 concurrency:
-  group: build-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,7 +32,7 @@ jobs:
     # Windows: the capture helper (C#, Windows.Graphics.Capture) only builds there.
     runs-on: windows-latest
     env:
-      PACKAGE: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
+      PACKAGE: ${{ github.event_name == 'workflow_dispatch' || inputs.package == true }}
     steps:
       - uses: actions/checkout@v7
 
@@ -60,13 +66,7 @@ jobs:
 
       # The installer, in the same parts as `npm run dist`, minus the type-check done above. Only
       # when every check passed: an `if` without !cancelled() also needs every step before it to
-      # have succeeded.
-      - name: Version from the tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        # v0.1.0 makes "… Setup 0.1.0.exe".
-        run: npm pkg set version="${GITHUB_REF_NAME#v}"
-
+      # have succeeded. Its version is package.json's, which release-please's PR keeps current.
       - name: Build the screens (Vite → dist/)
         if: env.PACKAGE == 'true'
         run: npx vite build
@@ -96,21 +96,3 @@ jobs:
           path: release/*.exe
           if-no-files-found: error
           retention-days: 7
-
-  release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: installer
-
-      - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" ./*.exe
-          --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

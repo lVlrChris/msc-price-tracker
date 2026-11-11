@@ -1,0 +1,60 @@
+name: Release
+
+# Releases, made by release-please from the commit messages on main (feat: → minor, fix: → patch,
+# feat!: → breaking). After each push it keeps one pull request open, "chore(main): release x.y.z",
+# with the next version in package.json and the new CHANGELOG.md entries. Merging that PR is
+# releasing: release-please tags the commit and creates the GitHub Release, and the installer is
+# built and attached to it here. Settings: release-please-config.json.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One at a time, never cancelled: each run brings the release PR up to date.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    # Writes: it commits to its PR branch, opens the PR, and tags and creates releases.
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # A tag made with the workflow's own token doesn't start other workflows, so the installer is
+  # built from here: the same steps as a manual Build run, read-only.
+  installer:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      package: true
+
+  attach:
+    needs: [release-please, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: installer
+
+      - name: Attach the installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: gh release upload "$TAG" ./*.exe --repo "$GITHUB_REPOSITORY"

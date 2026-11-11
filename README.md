@@ -207,8 +207,14 @@ So the app installs without Docker, a database server or a `.env` file.
   ship them again. `dependencies` is what the main process loads at runtime.
 - Unsigned: Windows SmartScreen warns on first run (More info → Run anyway).
 - `.github/workflows/build.yml` - on a Windows runner: lint, type-check and test on every push and
-  pull request. The installer when run by hand (Actions → Build → Run workflow) or on a `v*` tag,
-  which publishes it as a GitHub Release.
+  pull request. The installer too when run by hand (Actions → Build → Run workflow), as a download
+  on that run.
+- Releases: `.github/workflows/release.yml` runs release-please on every push to `main`. It keeps a
+  pull request open, "chore(main): release x.y.z", with the next version (from the commit
+  messages: `feat:` → minor, `fix:` → patch, `feat!:` → breaking) in `package.json` and the new
+  `CHANGELOG.md` entries. Merging it is releasing: release-please tags the commit and creates the
+  GitHub Release, and the same workflow builds the installer (build.yml, called) and attaches it.
+  Settings: `release-please-config.json`; the last released version: `.release-please-manifest.json`.
 
 ## Run
 
