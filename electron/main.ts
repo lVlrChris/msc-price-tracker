@@ -402,7 +402,8 @@ void app.whenReady().then(() => {
   // its frame, and holding every frame that long would take hundreds of MB.
   ipcMain.handle('captures:keep-frame', async (_event, image: unknown, frame: unknown) => {
     if (!isRgbaImage(image)) throw new Error('image must be RGBA pixels with their size');
-    if (!isKeptFrame(frame)) throw new Error('frame must be a session, a time, moments and readings');
+    if (!isKeptFrame(frame))
+      throw new Error('frame must be a session, a time, moments and readings');
     await keepFrame(image, frame);
   });
 
