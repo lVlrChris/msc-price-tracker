@@ -10,7 +10,8 @@ import {
 import { ICON, ROWS } from './shop-layout.js';
 
 // Reads the icons on a shop's rows. Pure, so it's tested on the fixtures, and it runs in
-// icon-worker.ts: against every icon it takes about 280 ms a row.
+// icon-worker.ts. A row not seen before took about 100 ms in a scan (2026-11-10); matchSlot's
+// bounds make it about four times quicker.
 
 // The column of icon cells, cut out of the shop: slot 0's matching window at its top left, the
 // next row's ROWS.pitch below. Only this goes to the worker, not the whole shop.
