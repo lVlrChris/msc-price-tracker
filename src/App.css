@@ -2250,6 +2250,11 @@ td > button {
 
 .sr-only {
   position: absolute;
+  /* Without these it sits where its text would, measured from the page when no ancestor is
+     positioned: a label on the 200th list row made the whole window 13,000px tall, with a
+     scrollbar of its own beside the list's. */
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
