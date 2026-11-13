@@ -155,6 +155,20 @@
       "when": 1794317382253,
       "tag": "0021_catalog_first",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794602901859,
+      "tag": "0022_recipes",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794604282442,
+      "tag": "0023_craft_additive",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { sendGameFocus } from './game-focus';
 import appMark from '../build/icon-small.svg';
 import { ScanIcon } from './icons';
 import { PricesView } from './PricesView';
+import { CraftingView } from './CraftingView';
 import { InventoryView } from './InventoryView';
 import { usePlace, type Tab, type View } from './navigation';
 import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
@@ -18,6 +19,7 @@ const TABS: { tab: Tab; label: string }[] = [
   { tab: 'prices', label: 'Prices' },
   { tab: 'watchlist', label: 'Watchlist' },
   { tab: 'inventory', label: 'Inventory' },
+  { tab: 'crafting', label: 'Crafting' },
   { tab: 'sessions', label: 'Sessions' },
   { tab: 'settings', label: 'Settings' },
 ];
@@ -117,6 +119,7 @@ function App() {
           <WatchlistView onOpen={openItem} onGoToPrices={() => show('prices')} />
         ) : null}
         {view === 'inventory' ? <InventoryView onOpen={openItem} /> : null}
+        {view === 'crafting' ? <CraftingView onOpen={openItem} /> : null}
         {view === 'sessions' ? <SessionsPanel key={sessionsVersion} /> : null}
         {view === 'settings' ? (
           <SettingsView onSetup={(step) => show({ setup: step, purpose: 'settings' })} />

@@ -141,6 +141,8 @@ calibration through the overlay.
 - [inventory-plan.md](inventory-plan.md): read your inventory and storage by their icons.
 - [watchlist-plan.md](watchlist-plan.md): items you're looking for, marked while scanning.
 - [map-plan.md](map-plan.md): the map each shop is in, read from the minimap.
+- [crafting-plan.md](crafting-plan.md): the Crafting tab. Recipes from maplestory.io, a craft list, and
+  what it needs against your inventory and storage. Built 2026-11-13.
 
 ## Backlog
 

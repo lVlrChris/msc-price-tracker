@@ -11,6 +11,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 // The database tables, described in TypeScript. Change this file, then run
@@ -196,6 +197,70 @@ export const shopList = pgTable('shop_list', {
   // Per bundle. Null until you set one: an item nobody listed this week has no price to start at.
   price: bigint({ mode: 'number' }),
   addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// Every crafting recipe in the game's Crafting Journal, imported from maplestory.io
+// (/api/MCW/1/craft/recipes). maplestory.io gives a recipe no id of its own: it's its
+// profession, tier and place in that tier, so that's unique, and the id is ours.
+export const recipes = pgTable(
+  'recipes',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    professionId: smallint('profession_id').notNull(),
+    profession: text().notNull(), // Smithing, Weaponcrafting, Tailoring, Woodcrafting, ...
+    tier: smallint().notNull(), // the profession level it needs
+    recipeIndex: smallint('recipe_index').notNull(),
+    resultItemId: integer('result_item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    resultCount: integer('result_count').notNull(), // Arrows for Bows: 500 per craft
+    meso: integer().notNull(), // per craft; 0 when maplestory.io gives none
+  },
+  (table) => [
+    uniqueIndex('recipes_profession_tier_index_idx').on(
+      table.professionId,
+      table.tier,
+      table.recipeIndex,
+    ),
+  ],
+);
+
+// What one craft uses up. The journal's Additive (a catalyst) is one of them, flagged.
+export const recipeIngredients = pgTable(
+  'recipe_ingredients',
+  {
+    recipeId: integer('recipe_id')
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    itemId: integer('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    count: integer().notNull(),
+    additive: boolean().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.recipeId, table.itemId] })],
+);
+
+// The recipes you mean to craft, and how many times each, in the order you added them.
+export const craftList = pgTable('craft_list', {
+  recipeId: integer('recipe_id')
+    .primaryKey()
+    .references(() => recipes.id, { onDelete: 'cascade' }),
+  times: integer().notNull(),
+  position: smallint().notNull(),
+  // Whether to use the journal's Additive (a catalyst). It's optional, so it's off until you tick it.
+  additive: boolean().default(false).notNull(),
+});
+
+// Ingredients you'll craft yourself instead of getting them, and by which recipe (Processed
+// Wood has four). It holds for the whole craft list, not per recipe.
+export const craftItself = pgTable('craft_itself', {
+  itemId: integer('item_id')
+    .primaryKey()
+    .references(() => items.id, { onDelete: 'cascade' }),
+  recipeId: integer('recipe_id')
+    .notNull()
+    .references(() => recipes.id, { onDelete: 'cascade' }),
 });
 
 // Relations don't change the database. They tell Drizzle's query API how tables connect,

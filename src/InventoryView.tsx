@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { InventoryOverview, ItemRef, NeedsLook, ShopListItem, TabRead } from '../shared/types';
 import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
 import { countLabel } from './headline';
+import { Freshness } from './Freshness';
 import { CloseIcon, WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
@@ -208,16 +209,7 @@ export function InventoryView({ onOpen }: Props) {
   );
 }
 
-const TAB_ORDER = ['Equip', 'Use', 'Set Up', 'Etc'];
-
-// "Use 2m ago · Etc 5m ago · Equip not read yet · Storage 3m ago": how fresh each part is.
 function InventoryHeading({ count, tabs }: { count: number | null; tabs: TabRead[] }) {
-  const readAt = (owner: string, tab: string) =>
-    tabs.find((t) => t.owner === owner && t.tab === tab)?.readAt ?? null;
-  const parts = [
-    ...TAB_ORDER.map((tab) => ({ label: tab, at: readAt('character', tab) })),
-    { label: 'Storage', at: readAt('storage', 'All') },
-  ];
   return (
     <header className="inventory-heading">
       <h2 id="inventory-title">Inventory</h2>
@@ -226,21 +218,7 @@ function InventoryHeading({ count, tabs }: { count: number | null; tabs: TabRead
           {count} {count === 1 ? 'item' : 'items'}
         </span>
       ) : null}
-      {tabs.length > 0 ? (
-        <p className="inventory-freshness muted-text">
-          {parts.map(({ label, at }, i) => (
-            <span key={label}>
-              {i > 0 ? <span aria-hidden="true"> · </span> : null}
-              {label}{' '}
-              {at ? (
-                <span title={at.toLocaleString()}>{formatAgo(at)}</span>
-              ) : (
-                <span className="inventory-unread">not read yet</span>
-              )}
-            </span>
-          ))}
-        </p>
-      ) : null}
+      {tabs.length > 0 ? <Freshness tabs={tabs} /> : null}
     </header>
   );
 }

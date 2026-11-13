@@ -580,6 +580,37 @@ export type InventoryOverview = {
   shopList: ShopListItem[];
 };
 
+// Crafting (docs/crafting-plan.md). One craft of a recipe makes result.count of its item and
+// uses up each ingredient's count; the journal's Additive (a catalyst) is one, flagged.
+export type RecipePart = { itemId: number; name: string; count: number; additive: boolean };
+
+export type Recipe = {
+  id: number;
+  profession: string; // Smithing, Weaponcrafting, Tailoring, Woodcrafting, Leatherworking, Arcforge
+  tier: number; // the profession level it needs
+  result: { itemId: number; name: string; count: number };
+  meso: number; // per craft
+  ingredients: RecipePart[];
+};
+
+// A recipe on the craft list, how many times you mean to craft it, and whether with its Additive
+// (the catalyst: optional in the game, so off until you tick it).
+export type CraftEntry = { recipeId: number; times: number; additive: boolean };
+// An ingredient you'll craft yourself, by this recipe, instead of getting it.
+export type CraftItself = { itemId: number; recipeId: number };
+export type CraftPlan = { entries: CraftEntry[]; craftItself: CraftItself[] };
+
+// How many of an item the last inventory and storage reads saw.
+export type OwnedCount = { itemId: number; carrying: number; stored: number };
+
+export type CraftingOverview = {
+  recipes: Recipe[];
+  plan: CraftPlan;
+  owned: OwnedCount[];
+  tabs: TabRead[]; // when each inventory tab and storage were last read
+  watched: number[]; // item ids on the watchlist
+};
+
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
@@ -600,6 +631,10 @@ export interface ShellApi {
   readMap: (nameImage: RgbaImage) => Promise<MapReading | null>;
   readGrid: (read: GridRead) => Promise<GridResult>;
   getInventoryOverview: () => Promise<InventoryOverview>;
+  getCraftingOverview: () => Promise<CraftingOverview>;
+  // A scan saved a change to your inventory or storage. Returns the way to unsubscribe.
+  onInventoryChanged: (listener: () => void) => () => void;
+  saveCraftPlan: (plan: CraftPlan) => Promise<void>; // replaces the saved one
   setShopListEntry: (entry: ShopListEntry) => Promise<void>;
   removeShopListEntry: (itemId: number) => Promise<void>;
   listItems: (search: string | null) => Promise<ItemSummary[]>;

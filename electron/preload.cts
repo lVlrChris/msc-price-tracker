@@ -63,6 +63,13 @@ const shellApi: ShellApi = {
   setListingExcluded: (id, excluded) => ipcRenderer.invoke('listings:exclude', id, excluded),
   readGrid: (read) => ipcRenderer.invoke('inventory:read', read),
   getInventoryOverview: () => ipcRenderer.invoke('inventory:overview'),
+  getCraftingOverview: () => ipcRenderer.invoke('crafting:overview'),
+  onInventoryChanged: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on('inventory:changed', handler);
+    return () => ipcRenderer.removeListener('inventory:changed', handler);
+  },
+  saveCraftPlan: (plan) => ipcRenderer.invoke('crafting:save-plan', plan),
   setShopListEntry: (entry) => ipcRenderer.invoke('shop-list:set', entry),
   removeShopListEntry: (itemId) => ipcRenderer.invoke('shop-list:remove', itemId),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),

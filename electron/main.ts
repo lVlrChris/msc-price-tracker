@@ -21,6 +21,12 @@ import {
   withIconVerdicts,
 } from './item-matching.js';
 import {
+  getCraftingOverview,
+  importRecipesIfEmpty,
+  isCraftPlan,
+  saveCraftPlan,
+} from './crafting.js';
+import {
   getInventoryOverview,
   isShopListEntry,
   removeShopListEntry,
@@ -329,6 +335,9 @@ async function prepareDatabase() {
   // Without the map list shops still save, with the map names as read: it tries again next start.
   const importedMaps = await importMapsIfEmpty().catch((error) => console.error(error));
   if (importedMaps) console.log(`Imported ${importedMaps} maps from maplestory.io`);
+  // The recipes need the items (their ingredients are items). Without them only Crafting is empty.
+  const importedRecipes = await importRecipesIfEmpty().catch((error) => console.error(error));
+  if (importedRecipes) console.log(`Imported ${importedRecipes} recipes from maplestory.io`);
 }
 
 void app.whenReady().then(() => {
@@ -597,12 +606,25 @@ void app.whenReady().then(() => {
       forgetIconList();
     })
     .catch((err: unknown) => console.error('Fetching item icons failed:', err));
-  handleDb('inventory:read', (_event, read: unknown) => {
+  handleDb('inventory:read', async (_event, read: unknown) => {
     if (!isGridRead(read)) throw new Error('read must be a grid crop with its owner and tab');
-    return readGrid(read);
+    const result = await readGrid(read);
+    // Only when a slot changed or a tooltip named one, not on every look: the Crafting page
+    // reloads what you have on this.
+    if ((result.changed > 0 || result.named !== null) && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('inventory:changed');
+    }
+    return result;
   });
 
   handleDb('inventory:overview', () => getInventoryOverview());
+  handleDb('crafting:overview', () => getCraftingOverview());
+  handleDb('crafting:save-plan', (_event, plan: unknown) => {
+    if (!isCraftPlan(plan)) {
+      throw new Error('plan must be recipes with how many times, and crafted ingredients');
+    }
+    return saveCraftPlan(plan);
+  });
   handleDb('shop-list:set', (_event, entry: unknown) => {
     if (!isShopListEntry(entry)) throw new Error('entry must be an item, a quantity and a price');
     return setShopListEntry(entry);

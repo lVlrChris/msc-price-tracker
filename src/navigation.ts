@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
 import type { SetupPurpose, SetupStep } from './ScanSetup';
 
-export type Tab = 'prices' | 'watchlist' | 'inventory' | 'sessions' | 'settings';
+export type Tab = 'prices' | 'watchlist' | 'inventory' | 'crafting' | 'sessions' | 'settings';
 export type View = Tab | { setup: SetupStep; purpose: SetupPurpose };
 
 // One stop in the window's back/forward history.

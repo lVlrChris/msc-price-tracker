@@ -138,3 +138,28 @@ export function BackIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function PlusIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M10 4.5v11M4.5 10h11" />
+    </Svg>
+  );
+}
+
+export function MinusIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4.5 10h11" />
+    </Svg>
+  );
+}
+
+// After a link that opens a list to pick from, rather than acting at once.
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m5.5 8 4.5 4.5L14.5 8" />
+    </Svg>
+  );
+}
