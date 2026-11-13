@@ -162,7 +162,9 @@ export function SettingsView({ onSetup }: Props) {
                 setSoundId(id);
                 saveWatchSound(id === 'off' ? null : id);
                 // Picking one plays it, so you can go through the list by ear.
-                playWatchSound(WATCH_SOUNDS.find((s) => s.id === id) ?? null, volume);
+                playWatchSound(WATCH_SOUNDS.find((s) => s.id === id) ?? null, volume, {
+                  restart: true,
+                });
               }}
             >
               <option value="off">Off</option>
@@ -177,7 +179,10 @@ export function SettingsView({ onSetup }: Props) {
               Kenney (Interface Sounds, CC0).
             </span>
           </dd>
-          <button onClick={() => playWatchSound(sound, volume)} disabled={!sound || volume === 0}>
+          <button
+            onClick={() => playWatchSound(sound, volume, { restart: true })}
+            disabled={!sound || volume === 0}
+          >
             Play
           </button>
         </div>
@@ -203,8 +208,8 @@ export function SettingsView({ onSetup }: Props) {
                   saveWatchVolume(next);
                 }}
                 // Heard when you let go, not on every step while dragging.
-                onPointerUp={() => playWatchSound(sound, volume)}
-                onKeyUp={() => playWatchSound(sound, volume)}
+                onPointerUp={() => playWatchSound(sound, volume, { restart: true })}
+                onKeyUp={() => playWatchSound(sound, volume, { restart: true })}
               />
               <span className="setting-value num">{percent}%</span>
             </span>
@@ -235,10 +240,10 @@ export function SettingsView({ onSetup }: Props) {
               <span className="setting-value">{collectFrames ? 'On' : 'Off'}</span>
             </span>
             <span className="setting-help">
-              Now and then saves a whole frame of the game with what the scan read from it, when
-              a shop, the minimap, the channel list, a channel change, the inventory or storage
-              is on screen. For turning into test fixtures. 1 to 2 MB each, a handful per scan.
-              Applies from the next scan.
+              Now and then saves a whole frame of the game with what the scan read from it, when a
+              shop, the minimap, the channel list, a channel change, the inventory or storage is on
+              screen. For turning into test fixtures. 1 to 2 MB each, a handful per scan. Applies
+              from the next scan.
             </span>
             {folderError ? <span className="setting-help invalid">{folderError}</span> : null}
           </dd>

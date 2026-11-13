@@ -53,15 +53,34 @@ export function saveWatchVolume(volume: number) {
   localStorage.setItem(VOLUME_KEY, String(volume));
 }
 
+// The sound that's playing or last played. One at a time: several rows reaching their
+// target in one reading, or readings close together, would otherwise stack copies of the
+// same sound on top of each other, which sounds louder and garbled rather than "more".
+let current: HTMLAudioElement | null = null;
+
+function isPlaying(audio: HTMLAudioElement | null): audio is HTMLAudioElement {
+  // paused turns false the moment play() is called, and back to true if it fails.
+  return audio !== null && !audio.paused && !audio.ended;
+}
+
 // Plays a sound at a slider position. Squared, because hearing isn't linear: on a straight
 // scale almost all the change is in the slider's bottom quarter, while volume² makes each
 // step sound about as big as the last. Never throws: a sound that can't play is skipped.
+//
+// While one is still playing, an alert is dropped (it already says "something's at your
+// target"), but a preview from Settings starts over, so a new choice or volume is heard.
 export function playWatchSound(
   sound: WatchSound | null = loadWatchSound(),
   volume = loadWatchVolume(),
+  { restart = false } = {},
 ) {
   if (!sound || volume === 0) return;
+  if (isPlaying(current)) {
+    if (!restart) return;
+    current.pause();
+  }
   const audio = new Audio(sound.url);
   audio.volume = volume * volume;
+  current = audio;
   audio.play().catch(() => {});
 }
