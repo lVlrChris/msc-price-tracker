@@ -30,6 +30,7 @@ colors:
   cheap: '#5fd38d'
   warn: '#ffb347'
   error: '#ff8f7a'
+  window-close: '#c42b1c'
   ink-wash: 'rgba(238, 245, 241, 0.12)'
   overlay-disc: 'rgba(15, 20, 18, 0.92)'
   ground-perion: '#1a1716'
@@ -274,6 +275,7 @@ Tinted graphite neutrals with a small set of saturated job colours. Every job be
 - **Muted** (`--muted`; Ellinia #b2c6bc, Perion #c2b8ae): secondary text: evidence lines, ages, axis labels, table headers, inactive tabs, placeholders.
 - **Well** (`--well`, #e9ebee in both themes): the pale tile behind an item icon. Game icons are pixel art with dark outlines, so they need a pale ground to stand out.
 - **Overlay Disc** (`--overlay-disc`, Deep Ground at 92%): the overlay badge.
+- **Window Close** (`--window-close`, #c42b1c in every theme): the close button's hover fill, with a white glyph. It is Windows' own close red, kept because people look for it there; it means "close this window" and nothing else, and is never an error or a warning.
 
 ### Themes
 
@@ -323,7 +325,7 @@ Band is not one of the validated marks. It sits about 1.6:1 from Panel on purpos
 
 ## Layout
 
-A fixed top bar (60px, Panel, Hairline below) holds the wordmark, the tabs and Scan. Below it only the content area scrolls, with 1rem 1.5rem 0.5rem padding, so the bar never shifts between tabs. Watchlist (1120px), Settings (880px) and Scan Setup (1280px) cap their own width; Prices takes the whole window.
+A fixed top bar (60px, Panel, Hairline below) holds the wordmark, the tabs, Scan and the window buttons; it is also the window's title bar. Below it only the content area scrolls, with 1rem 1.5rem 0.5rem padding, so the bar never shifts between tabs. Watchlist (1120px), Settings (880px) and Scan Setup (1280px) cap their own width; Prices takes the whole window.
 
 The Prices page exactly fills the window below the top bar and is a two-column grid with a 1rem gap: the list takes what's left, and the item panel takes `clamp(440px, 44vw, 640px)`, which is what its chart and listings need. **The two scroll separately**, so reading the listings never takes the list or the search away. The list column stacks the search field, the filter buttons and the list's frame (0.6rem apart); only the frame scrolls, and its head stays put while the rows move under it. A quiet foot line sits below both columns, with no rule and no fill.
 
@@ -380,6 +382,8 @@ Quiet and exact; only one stands out.
 ### Navigation
 
 - **Top-bar tabs:** Prices, Watchlist, Inventory, Sessions, Settings. Transparent, Muted text, 6px radius. Hover turns the text Ink. The current tab has Ink text and a 2px inset Accent underline. Setup opened from Settings keeps the Settings tab current.
+- **Wordmark and app icon:** the app icon at 24px, 0.6rem before "MapleStory Price Tracker" at Title. The icon is the calibration box's Accent corners around a gold meso coin on a Panel tile with a Hairline edge (`build/icon.svg`; `build/icon-small.svg` is its redraw for 16-24px, with bolder corners and a one-ring coin). `npm run icon` makes the Windows icon (`build/icon.ico`) and the favicon from those two.
+- **Title bar:** the main window has no Windows frame; the top bar is its title bar. Windows drags the window by any empty part of it, double-clicking it maximises, and every button in it opts out of the drag. Minimise, maximise (restore while maximised) and close sit after Scan, 46px wide, the bar's full height and flush with the top-right corner, so a maximised window closes from the corner. Their glyphs are 10px with a 1px line, the size and weight of Windows' own, in Ink, turning Muted while another window is in front. Hover fills Raised (pressed, Raised Hover); close fills Window Close with a white glyph. Windows still draws the resize edge, the shadow and a hairline around the window. The scan panel has no frame either: its header is its title bar, and End is its close, so it has no window buttons.
 
 ### Inputs / Fields
 

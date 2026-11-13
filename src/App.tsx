@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
 import { sendGameFocus } from './game-focus';
+// The app icon's 16-24px drawing: the big one's detail blurs at the mark's 24px.
+import appMark from '../build/icon-small.svg';
 import { ScanIcon } from './icons';
 import { PricesView } from './PricesView';
 import { InventoryView } from './InventoryView';
@@ -10,6 +12,7 @@ import { ScanSetup, type SetupPurpose } from './ScanSetup';
 import { SessionsPanel } from './SessionsPanel';
 import { SettingsView } from './SettingsView';
 import { WatchlistView } from './WatchlistView';
+import { WindowControls } from './WindowControls';
 
 const TABS: { tab: Tab; label: string }[] = [
   { tab: 'prices', label: 'Prices' },
@@ -82,7 +85,10 @@ function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <h1 className="wordmark">MapleStory Price Tracker</h1>
+        <h1 className="wordmark">
+          <img className="wordmark-mark" src={appMark} alt="" width={24} height={24} />
+          MapleStory Price Tracker
+        </h1>
         <nav aria-label="Main">
           {TABS.map(({ tab, label }) => (
             <button
@@ -100,6 +106,7 @@ function App() {
           <ScanIcon size={16} />
           Scan
         </button>
+        <WindowControls />
       </header>
 
       <main className="content">

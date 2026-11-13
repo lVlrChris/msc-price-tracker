@@ -1,4 +1,5 @@
 import { BrowserWindow, screen, type Rectangle } from 'electron';
+import { windowIcon } from './app-icon.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
 
 // The scan panel: its own narrow window that sits beside the game while you scan.
@@ -71,8 +72,14 @@ export function openScanPanel({
     minWidth: MIN_WIDTH,
     minHeight: PANEL_MIN_HEIGHT,
     title: 'Scanning · MapleStory Price Tracker',
+    icon: windowIcon(),
     backgroundColor: '#171917',
-    autoHideMenuBar: true,
+    // No Windows title bar: the panel's header is its title bar (drag it by the header), and
+    // End is its close, so it has no window buttons of its own.
+    frame: false,
+    // A side panel has no use for the whole screen, and a double-click on the header would
+    // otherwise maximise it.
+    maximizable: false,
     webPreferences: {
       preload,
       contextIsolation: true,

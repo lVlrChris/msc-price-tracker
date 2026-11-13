@@ -638,4 +638,12 @@ export interface ShellApi {
   // Scan panel: the game it's capturing came to the front (true) or left it (false), and once
   // for each new capture of it. Returns a function that stops listening.
   onGameInFront: (listener: (inFront: boolean) => void) => () => void;
+  // The title bar buttons, for a window without a Windows frame. Each acts on the asking window.
+  minimizeWindow: () => Promise<void>;
+  toggleMaximizeWindow: () => Promise<void>;
+  closeWindow: () => Promise<void>;
+  isWindowMaximized: () => Promise<boolean>;
+  // Main window: it was maximised (true) or restored (false), by any means. Returns a function
+  // that stops listening.
+  onWindowMaximized: (listener: (maximized: boolean) => void) => () => void;
 }

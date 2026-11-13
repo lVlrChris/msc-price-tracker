@@ -1,7 +1,16 @@
-import { app, BrowserWindow, ipcMain, protocol, shell, type WebContents } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  protocol,
+  shell,
+  type IpcMainInvokeEvent,
+  type WebContents,
+} from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { windowIcon } from './app-icon.js';
 import { checkDbHealth, closeDatabase, setDatabaseFolder, whenMigrated } from './db.js';
 import { fetchMissingNpcPrices, importItemsIfEmpty } from './item-import.js';
 import {
@@ -193,6 +202,12 @@ function createWindow() {
     minHeight: 700,
     backgroundColor: '#171917',
     title: 'MapleStory Price Tracker',
+    icon: windowIcon(),
+    // No Windows title bar or buttons: the top bar is the title bar, with the app's own
+    // minimise, maximise and close (src/WindowControls.tsx). Resizing, the shadow, snapping
+    // and double-click to maximise still come from Windows. See
+    // docs/learning/e8-overlay-and-frameless-windows.md.
+    frame: false,
     webPreferences: {
       preload,
       contextIsolation: true,
@@ -205,6 +220,13 @@ function createWindow() {
 
   if (saved?.maximized) mainWindow.maximize();
   rememberBounds(mainWindow, 'main');
+
+  // The maximise button shows "restore" while maximised, however that happened: the button,
+  // a double-click on the top bar, Win+Up, or dragging to the top of the screen.
+  const window = mainWindow;
+  const sendMaximized = () => window.webContents.send('window:maximized', window.isMaximized());
+  window.on('maximize', sendMaximized);
+  window.on('unmaximize', sendMaximized);
 
   // Closing the main window quits the app, so a scan panel left open would be orphaned.
   mainWindow.on('closed', () => {
@@ -340,6 +362,18 @@ void app.whenReady().then(() => {
   ipcMain.handle('db:check-health', () => checkDbHealth());
 
   ipcMain.handle('app:get-uptime', () => process.uptime());
+
+  // The title bar buttons of a window without a Windows frame. Each acts on the window
+  // whose page asked.
+  const asking = (event: IpcMainInvokeEvent) => BrowserWindow.fromWebContents(event.sender);
+  ipcMain.handle('window:minimize', (event) => asking(event)?.minimize());
+  ipcMain.handle('window:toggle-maximize', (event) => {
+    const window = asking(event);
+    if (window?.isMaximized()) window.unmaximize();
+    else window?.maximize();
+  });
+  ipcMain.handle('window:close', (event) => asking(event)?.close());
+  ipcMain.handle('window:is-maximized', (event) => asking(event)?.isMaximized() ?? false);
 
   // Arguments from the renderer are untrusted input: check them before use.
   handleDb('sessions:start', async (event, sourceWindow: unknown) => {

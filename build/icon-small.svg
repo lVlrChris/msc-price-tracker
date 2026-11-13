@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- The app icon redrawn for 16-24px, on a 16px grid: at that size the big one's thin
+       corners and coin rings blur together. Bolder corners, a bigger coin, one ring. -->
+  <rect x="0.5" y="0.5" width="15" height="15" rx="3.5" fill="#1c2421" stroke="#3a4a43"/>
+  <g fill="none" stroke="#2fc7a8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.25 5.5V4.25a1 1 0 0 1 1-1H5.5"/>
+    <path d="M10.5 3.25h1.25a1 1 0 0 1 1 1V5.5"/>
+    <path d="M12.75 10.5v1.25a1 1 0 0 1-1 1H10.5"/>
+    <path d="M5.5 12.75H4.25a1 1 0 0 1-1-1V10.5"/>
+  </g>
+  <circle cx="8" cy="8" r="3.25" fill="#f2b544" stroke="#9c6914"/>
+</svg>

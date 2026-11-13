@@ -27,19 +27,19 @@ M1 → M2 → M3 → M4 → R9 → R8 → R10 → R12 → R13 → T5 → T4 → 
 
 ## Electron
 
-| ID  | Topic                                                | Status      | Needs  | In your code                                     | Lesson                                  |
-| --- | ---------------------------------------------------- | ----------- | ------ | ------------------------------------------------ | --------------------------------------- |
-| E1  | Main, renderer and preload                           | done        |        | `electron/main.ts`, `electron/preload.cts`       | Chat, Lesson 1                          |
-| E2  | IPC requests: invoke and handle                      | done        | E1     | `electron/preload.cts`, `electron/main.ts`       | Chat, Lesson 1                          |
-| E3  | Checking what arrives over IPC                       | done        | E2, T2 | `electron/captures.ts`                           | Chat, Lessons 4 and 9                   |
-| E4  | Messages from main to a window: send and subscribe   | done        | E2     | `electron/overlay.ts`, `electron/preload.cts`    | Chat, 2026-11-01                        |
-| E5  | Capturing the screen with desktopCapturer            | done        | E1     | `electron/capture.ts`                            | Chat, Lesson 5                          |
-| E6  | App lifecycle: starting, a single instance, quitting | not started | E1     | `electron/main.ts`                               |                                         |
-| E7  | Several windows from one app                         | done        | E1     | `electron/scan-window.ts`, `src/main.tsx`        | [Lesson](e7-several-windows.md)         |
-| E8  | Overlay windows: transparent, click-through, on top  | queued      | E7     | `electron/overlay.ts`, `electron/scan-window.ts` |                                         |
-| E9  | Custom protocols: how item icons are served          | not started | E1     | `electron/main.ts`                               |                                         |
-| E10 | Content-Security-Policy                              | not started | E1     | `index.html`                                     |                                         |
-| E11 | Packaging a Windows installer                        | done        | B6     | `electron-builder.yml`, `electron/main.ts`       | [Lesson](e11-packaging-an-installer.md) |
+| ID  | Topic                                                | Status      | Needs  | In your code                                  | Lesson                                        |
+| --- | ---------------------------------------------------- | ----------- | ------ | --------------------------------------------- | --------------------------------------------- |
+| E1  | Main, renderer and preload                           | done        |        | `electron/main.ts`, `electron/preload.cts`    | Chat, Lesson 1                                |
+| E2  | IPC requests: invoke and handle                      | done        | E1     | `electron/preload.cts`, `electron/main.ts`    | Chat, Lesson 1                                |
+| E3  | Checking what arrives over IPC                       | done        | E2, T2 | `electron/captures.ts`                        | Chat, Lessons 4 and 9                         |
+| E4  | Messages from main to a window: send and subscribe   | done        | E2     | `electron/overlay.ts`, `electron/preload.cts` | Chat, 2026-11-01                              |
+| E5  | Capturing the screen with desktopCapturer            | done        | E1     | `electron/capture.ts`                         | Chat, Lesson 5                                |
+| E6  | App lifecycle: starting, a single instance, quitting | not started | E1     | `electron/main.ts`                            |                                               |
+| E7  | Several windows from one app                         | done        | E1     | `electron/scan-window.ts`, `src/main.tsx`     | [Lesson](e7-several-windows.md)               |
+| E8  | Overlay windows: transparent, click-through, on top  | done        | E7     | `electron/overlay.ts`, `electron/main.ts`     | [Lesson](e8-overlay-and-frameless-windows.md) |
+| E9  | Custom protocols: how item icons are served          | not started | E1     | `electron/main.ts`                            |                                               |
+| E10 | Content-Security-Policy                              | not started | E1     | `index.html`                                  |                                               |
+| E11 | Packaging a Windows installer                        | done        | B6     | `electron-builder.yml`, `electron/main.ts`    | [Lesson](e11-packaging-an-installer.md)       |
 
 ## React
 

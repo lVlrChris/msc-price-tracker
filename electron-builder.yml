@@ -32,6 +32,9 @@ extraResources:
 
 win:
   target: nsis
+  # The program's icon, also the installer's and the uninstaller's. Made from build/icon.svg
+  # and build/icon-small.svg by npm run icon.
+  icon: build/icon.ico
 
 # One-click: installs for this user only (no admin prompt) into %LOCALAPPDATA%/Programs, with a
 # Start menu entry and an uninstaller.

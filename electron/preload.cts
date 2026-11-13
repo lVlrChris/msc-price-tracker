@@ -72,6 +72,15 @@ const shellApi: ShellApi = {
   unwatchItem: (itemId) => ipcRenderer.invoke('watchlist:unwatch', itemId),
   listWatchlist: () => ipcRenderer.invoke('watchlist:list'),
   getWatchlistOverview: () => ipcRenderer.invoke('watchlist:overview'),
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
+  isWindowMaximized: () => ipcRenderer.invoke('window:is-maximized'),
+  onWindowMaximized: (listener) => {
+    const handler = (_event: IpcRendererEvent, maximized: boolean) => listener(maximized);
+    ipcRenderer.on('window:maximized', handler);
+    return () => ipcRenderer.removeListener('window:maximized', handler);
+  },
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

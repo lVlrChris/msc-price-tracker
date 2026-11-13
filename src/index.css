@@ -31,6 +31,7 @@
   --cheap: #5fd38d; /* the scan panel's cheap arrow */
   --warn: #ffb347;
   --error: #ff8f7a;
+  --window-close: #c42b1c; /* the close button's hover: Windows' own red, in every theme */
   --ink-wash: rgba(238, 245, 241, 0.12);
   --overlay-disc: rgba(15, 20, 18, 0.92);
 

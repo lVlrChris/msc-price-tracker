@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "test:ocr": "npm run build:electron && electron test/ocr-check.mjs",
     "fixture": "node test/make-fixture.mjs",
+    "icon": "electron scripts/make-icon.mjs",
     "timings": "node test/scan-timings.mjs",
     "preview": "vite preview"
   },

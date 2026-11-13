@@ -19,10 +19,19 @@
 }
 
 .wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin: 0;
   font-size: 1.05rem;
   font-weight: 650;
   letter-spacing: 0.005em;
+}
+
+/* The app icon, so the window is recognisable from its top bar as from the taskbar. */
+.wordmark-mark {
+  flex: none;
+  display: block;
 }
 
 .topbar nav {
@@ -51,6 +60,61 @@
 
 .scan {
   margin-left: auto;
+}
+
+/* The main window has no Windows frame (electron/main.ts), so the top bar is its title bar:
+   Windows drags the window by any of it, and double-clicking it maximises. Every press in a
+   drag region goes to Windows, so its buttons opt out. */
+.topbar {
+  -webkit-app-region: drag;
+  user-select: none;
+  padding-right: 0; /* the window buttons sit flush with the window's edge */
+}
+
+.topbar button {
+  -webkit-app-region: no-drag;
+}
+
+/* Minimise, maximise, close: full height and flush with the top-right corner, so a maximised
+   window closes from the corner, as on Windows. */
+.window-controls {
+  align-self: stretch;
+  display: flex;
+  margin-left: -1rem; /* closer to Scan than the bar's gap: they end the same row */
+}
+
+.window-button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.window-controls.inactive .window-button {
+  color: var(--muted);
+}
+
+.window-button:hover:not(:disabled) {
+  background: var(--panel-hi);
+  color: var(--ink);
+}
+
+.window-button:active {
+  background: var(--panel-hover);
+}
+
+.window-button.close:hover:not(:disabled),
+.window-button.close:active {
+  background: var(--window-close);
+  color: #fff;
+}
+
+.window-button:focus-visible {
+  outline-offset: -2px;
 }
 
 .content {
@@ -1581,6 +1645,14 @@ td > button {
   align-items: center;
   gap: 0.6rem;
   padding: 0.75rem 0.9rem 0.25rem;
+  /* The panel has no Windows frame: Windows drags it by its header (which detaches it from
+     the game), and the header's buttons opt out so they still click. */
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.scan-head button {
+  -webkit-app-region: no-drag;
 }
 
 .scan-status {

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- The app icon (concept F, "Scan frame"): the calibration box's Accent corners around a
+       gold meso coin. Market Graphite (Ellinia) colours. Drawn for 32px and up; 16-24px use
+       icon-small.svg. npm run icon makes build/icon.ico and public/favicon.svg from these. -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#1c2421" stroke="#3a4a43" stroke-width="6"/>
+  <g fill="none" stroke="#2fc7a8" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 100V74a22 22 0 0 1 22-22H100"/>
+    <path d="M156 52H182a22 22 0 0 1 22 22V100"/>
+    <path d="M204 156V182a22 22 0 0 1-22 22H156"/>
+    <path d="M100 204H74a22 22 0 0 1-22-22V156"/>
+  </g>
+  <circle cx="128" cy="128" r="50" fill="#f2b544" stroke="#9c6914" stroke-width="7.5"/>
+  <circle cx="128" cy="128" r="31" fill="none" stroke="#b07a1c" stroke-width="7.5"/>
+  <path d="M106 112a30 30 0 0 1 20-15" fill="none" stroke="#ffe3a3" stroke-width="7.5" stroke-linecap="round"/>
+</svg>
