@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { ItemOverview } from '../shared/types';
+import {
+  fitReferences,
+  labelEnd,
+  placeReferences,
+  type ChartReference,
+} from './chart-references';
 import { formatMesos, formatMesosShort, roundMesos } from './format';
 import { niceTicks } from './scale';
 
@@ -104,8 +110,19 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-// `now` is when the data was loaded, so "today" stays fixed for this data across renders.
-export function PriceChart({ overview, now }: { overview: ItemOverview; now: Date }) {
+// A reference line's label: "Target 4,000", "NPC pays 400".
+function referenceName({ kind, value }: ChartReference): string {
+  return `${kind === 'target' ? 'Target' : 'NPC pays'} ${formatMesosShort(value)}`;
+}
+
+type PriceChartProps = {
+  overview: ItemOverview;
+  now: Date; // when the data was loaded, so "today" stays fixed for this data across renders
+  // The watch's target each, drawn as a line. What an NPC pays comes with the overview.
+  target?: number | null;
+};
+
+export function PriceChart({ overview, now, target = null }: PriceChartProps) {
   const days = useMemo(() => buildDays(overview, now), [overview, now]);
   const [active, setActive] = useState<number | null>(null);
   const [plotRef, measured] = useWidth();
@@ -127,12 +144,21 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
     low = mid * 0.9;
     high = mid * 1.1;
   }
+  // Your target and what an NPC pays, as lines to read the prices against. An NPC that pays
+  // nothing isn't one.
+  const refs: ChartReference[] = [];
+  if (target !== null) refs.push({ kind: 'target', value: target });
+  if (overview.npcPrice !== null && overview.npcPrice > 0) {
+    refs.push({ kind: 'npc', value: overview.npcPrice });
+  }
+  ({ low, high } = fitReferences(low, high, refs));
   const ticks = niceTicks(low, high);
   const lo = ticks[0];
   const hi = ticks[ticks.length - 1];
   const x = (i: number) => PAD.left + (i + 0.5) * colW;
   const y = (v: number) => PAD.top + PLOT_H - ((v - lo) / (hi - lo)) * PLOT_H;
   const bottom = PAD.top + PLOT_H;
+  const placed = placeReferences(refs, lo, hi, y, PAD.top, bottom);
 
   // The median line is solid between scanned days next to each other. Across days with no
   // scan it carries on as a dashed bridge, so the trend reads as one line without the
@@ -198,11 +224,13 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={
+          aria-label={[
             overview.bucket === 'hour'
-              ? `Prices for ${overview.name} over the last ${overview.days * 24} hours. Use the arrow keys to read each hour.`
-              : `Prices for ${overview.name} over the last ${overview.days} days. Use the arrow keys to read each day.`
-          }
+              ? `Prices for ${overview.name} over the last ${overview.days * 24} hours.`
+              : `Prices for ${overview.name} over the last ${overview.days} days.`,
+            ...refs.map((ref) => `${referenceName(ref)}.`),
+            `Use the arrow keys to read each ${overview.bucket}.`,
+          ].join(' ')}
           tabIndex={0}
           onPointerMove={onPointer}
           onPointerLeave={() => setActive(null)}
@@ -223,6 +251,20 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
               <text key={d.label + i} className="axis" x={x(i)} y={H - 8} textAnchor="middle">
                 {d.label}
               </text>
+            ) : null,
+          )}
+
+          {/* Behind the prices, so a band or a dot on the line stays whole. */}
+          {placed.map((ref) =>
+            ref.on ? (
+              <line
+                key={`ref-${ref.kind}`}
+                className={`ref-line ${ref.kind}`}
+                x1={PAD.left}
+                x2={W - PAD.right}
+                y1={ref.lineY}
+                y2={ref.lineY}
+              />
             ) : null,
           )}
 
@@ -276,6 +318,22 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
               );
             }),
           )}
+
+          {/* Labels last, over everything: the target's at the right end, where the newest
+              prices are, and what an NPC pays at the left. A reference off the chart keeps only
+              its label, at the edge it's past. */}
+          {placed.map((ref) => (
+            <text
+              key={`ref-label-${ref.kind}`}
+              className={`ref-label ${ref.kind}`}
+              x={labelEnd(ref.kind) === 'left' ? PAD.left + 2 : W - PAD.right - 2}
+              y={ref.labelY}
+              textAnchor={labelEnd(ref.kind) === 'left' ? 'start' : 'end'}
+            >
+              {referenceName(ref)}
+              {ref.on ? '' : `, ${ref.side}`}
+            </text>
+          ))}
         </svg>
 
         {day ? (
@@ -340,6 +398,12 @@ export function PriceChart({ overview, now }: { overview: ItemOverview; now: Dat
             ))}
           </tbody>
         </table>
+        {refs.length > 0 ? (
+          <p className="muted-text chart-table-refs">
+            {refs.map(referenceName).join(' · ')}
+            {overview.stacked ? ', each' : ''}
+          </p>
+        ) : null}
       </details>
     </figure>
   );

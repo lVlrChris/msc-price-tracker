@@ -204,7 +204,7 @@ function WatchGroup({
 
 function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActions }) {
   const { onOpen, onSetTarget, onRemove, requestFocus, takeFocus, takeRemoveFocus } = actions;
-  const { itemId, name, targetPrice, cheapest, asking } = entry;
+  const { itemId, name, targetPrice, cheapest, asking, npcPrice } = entry;
   const place = cheapest ? formatPlace(cheapest.mapName, cheapest.channel) : null;
   // The row isn't one big button (unlike a Prices row): the target gets its own control.
   return (
@@ -217,14 +217,22 @@ function WatchRow({ entry, actions }: { entry: WatchlistEntry; actions: RowActio
         <ItemIcon itemId={itemId} />
         <span className="item-name">{name}</span>
       </button>
-      <TargetEditor
-        name={name}
-        targetPrice={targetPrice}
-        prices={{ lowest: cheapest?.unitPrice ?? null }}
-        onSave={(target) => onSetTarget(itemId, target)}
-        requestFocus={() => requestFocus(itemId)}
-        takeFocus={() => takeFocus(itemId)}
-      />
+      {/* What an NPC pays sits under the target, so the two compare at a glance. */}
+      <span className="watch-target-cell">
+        <TargetEditor
+          name={name}
+          targetPrice={targetPrice}
+          prices={{ lowest: cheapest?.unitPrice ?? null, npc: npcPrice }}
+          onSave={(target) => onSetTarget(itemId, target)}
+          requestFocus={() => requestFocus(itemId)}
+          takeFocus={() => takeFocus(itemId)}
+        />
+        {npcPrice !== null && npcPrice > 0 ? (
+          <span className="watch-npc">
+            NPC pays <span className="num">{formatMesosShort(npcPrice)}</span>
+          </span>
+        ) : null}
+      </span>
       {cheapest ? (
         <span
           className="price-cell"

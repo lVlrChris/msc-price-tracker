@@ -8,6 +8,7 @@ function owned(
   stored: number,
   unitPrices: number[],
   npcPrice: number | null = null,
+  farBelow: number | null = null, // a listing the main process left out as far below the rest
 ): OwnedItem {
   const count = unitPrices.length;
   return {
@@ -23,6 +24,7 @@ function owned(
       name,
       asking: { count, sellers: count, lastSeen: count > 0 ? new Date() : null },
       unitPrices,
+      farBelow,
       npcPrice,
     },
   };
@@ -94,7 +96,7 @@ describe('sellPresets', () => {
   });
 
   it('says when the suggestion goes by the next listing', () => {
-    const [row] = sellRows([owned('Omok Set', 1, 0, [200, 999, 999])]);
+    const [row] = sellRows([owned('Omok Set', 1, 0, [999, 999], null, 200)]);
     expect(sellPresets(row, 1)[0]).toEqual({ label: 'Suggested, under the next one', price: 990 });
   });
 });
@@ -166,20 +168,15 @@ describe('sellRows', () => {
     expect(sellRows([owned('Rare', 1, 0, [], 500)])[0]).toMatchObject({ suggested: null });
   });
 
-  // From real scans: 200 next to 999.
-  it('warns about a lone cheap listing, and goes by the next one', () => {
-    const [row] = sellRows([owned('Omok Set', 1, 0, [200, 999, 999])]);
-    expect(row).toMatchObject({ oddlyCheap: true, cheapest: 200, suggested: 990, worth: 990 });
+  // From real scans: 200 next to 999 and 999. Which listing is far off is the main process's
+  // call (electron/outliers.ts); here it has left the 200 out.
+  it('warns about a listing left out far below the rest, and goes by the rest', () => {
+    const [row] = sellRows([owned('Omok Set', 1, 0, [999, 999], null, 200)]);
+    expect(row).toMatchObject({ oddlyCheap: true, cheapest: 999, suggested: 990, worth: 990 });
   });
 
-  // From real scans: a cheapest of 28 is far under the median of 52, but it isn't alone.
-  it("doesn't warn when the cheapest has company, however far above the rest ask", () => {
+  it("doesn't warn when nothing was left out", () => {
     const [row] = sellRows([owned("Pig's Ribbon", 1, 0, [28, 30, 35, 52, 60, 80, 90])]);
     expect(row).toMatchObject({ oddlyCheap: false, suggested: 27 });
-  });
-
-  it("doesn't warn with only two listings: either could be the odd one", () => {
-    const [row] = sellRows([owned('Thin', 1, 0, [100, 1000])]);
-    expect(row.oddlyCheap).toBe(false);
   });
 });

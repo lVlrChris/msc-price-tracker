@@ -1,8 +1,10 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import type { Watch, WatchChanges, WatchedItem, WatchlistEntry } from '../shared/types.js';
-import { getDb } from './db.js';
-import { listingItemId, pricedBundle } from './item-group.js';
-import { items, maps, priceRecords, shopSnapshots, shopVisits, watchlist } from './schema.js';
+import { getDb, query } from './db.js';
+import { listingItemId } from './item-group.js';
+import { groupedListings, ITEM_ID } from './listing-groups.js';
+import { getNpcPrices } from './price-context.js';
+import { items, priceRecords, shopSnapshots, shopVisits, watchlist } from './schema.js';
 
 // The largest price: the game's price box takes ten digits. Prices are Postgres bigints,
 // which hold far more, so this is the game's limit and not the database's.
@@ -67,8 +69,6 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
   if (watched.length === 0) return [];
   const ids = watched.map((w) => w.itemId);
 
-  // float8, so 100 Elixirs for 500,001 is 5,000.01 each rather than rounded down. A star stack: whole.
-  const unitPrice = sql<number>`(${priceRecords.price}::float8 / ${pricedBundle})`;
   const recent = sql`${shopSnapshots.capturedAt} >= now() - make_interval(days => ${days})`;
   // For-sale listings of the watched items, ever: the window is applied per column below.
   const forSale = and(
@@ -97,29 +97,34 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
     .groupBy(listingItemId);
 
   // DISTINCT ON keeps the first row per item in the ORDER BY: the lowest unit price, and
-  // of equal prices the most recent sighting.
-  const cheapest = await getDb()
-    .selectDistinctOn([listingItemId], {
-      itemId: listingItemId,
-      unitPrice: unitPrice.mapWith(Number),
-      price: priceRecords.price,
-      // Null for a single item, and for a star stack, which is one.
-      bundleSize: sql<number | null>`nullif(${pricedBundle}, 1)`,
-      seller: shopVisits.sellerName,
-      shopTitle: shopVisits.shopTitle,
-      mapName: sql<string | null>`coalesce(${maps.name}, ${shopVisits.mapNameRaw})`,
-      channel: shopVisits.channel,
-      at: shopSnapshots.capturedAt,
-    })
-    .from(priceRecords)
-    .innerJoin(shopSnapshots, eq(shopSnapshots.id, priceRecords.snapshotId))
-    .innerJoin(shopVisits, eq(shopVisits.id, shopSnapshots.visitId))
-    .leftJoin(maps, eq(maps.id, shopVisits.mapId))
-    .where(and(forSale, recent))
-    .orderBy(listingItemId, unitPrice, desc(shopSnapshots.capturedAt));
+  // of equal prices the most recent sighting. Prices far off the rest (outliers.ts) are left
+  // out, as from the Prices view's cheapest asking price.
+  const { rows: cheapest } = await query<{
+    item_id: number;
+    unit: number;
+    price: number;
+    priced_bundle: number;
+    seller_name: string;
+    shop_title: string;
+    map_name: string | null;
+    channel: number | null;
+    captured_at: Date;
+  }>(
+    `WITH l AS (${groupedListings('$2', `${ITEM_ID} = ANY($1::int[]) AND NOT p.sold_out`)})
+     SELECT DISTINCT ON (item_id)
+            item_id, unit, price::float8 AS price, priced_bundle, seller_name, shop_title,
+            map_name, channel,
+            captured_at
+     FROM l
+     WHERE recent AND NOT far
+     ORDER BY item_id, unit, captured_at DESC`,
+    [ids, days],
+  );
+
+  const npcPrices = await getNpcPrices(ids);
 
   const countsById = new Map(counts.map((row) => [row.itemId, row]));
-  const cheapestById = new Map(cheapest.map((row) => [row.itemId, row]));
+  const cheapestById = new Map(cheapest.map((row) => [row.item_id, row]));
   return watched.map((watch) => {
     const c = countsById.get(watch.itemId);
     const low = cheapestById.get(watch.itemId);
@@ -128,16 +133,18 @@ export async function getWatchlistOverview(days = 7): Promise<WatchlistEntry[]> 
       asking: { count: c?.count ?? 0, sellers: c?.sellers ?? 0, lastSeen: c?.lastSeen ?? null },
       cheapest: low
         ? {
-            unitPrice: low.unitPrice,
-            price: low.price!, // the WHERE keeps only priced listings
-            bundleSize: low.bundleSize,
-            seller: low.seller,
-            shopTitle: low.shopTitle,
-            mapName: low.mapName,
+            unitPrice: low.unit,
+            price: low.price,
+            // Null for a single item, and for a star stack, which is one.
+            bundleSize: low.priced_bundle > 1 ? low.priced_bundle : null,
+            seller: low.seller_name,
+            shopTitle: low.shop_title,
+            mapName: low.map_name,
             channel: low.channel,
-            at: low.at,
+            at: low.captured_at,
           }
         : null,
+      npcPrice: npcPrices.get(watch.itemId) ?? null,
     };
   });
 }

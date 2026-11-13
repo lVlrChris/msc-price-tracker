@@ -797,6 +797,18 @@ input::placeholder {
   text-align: right;
 }
 
+/* The Watchlist's target, and under it what an NPC pays: a reference, so it stays quiet. */
+.watch-target-cell {
+  display: grid;
+  justify-items: end;
+}
+
+.watch-npc {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
 /* The target is its own control, above the row's stretched name button. It reads as text
    until you point at it: then it lifts like a default button. */
 .target-button {
@@ -1190,6 +1202,43 @@ input::placeholder {
 
 .chart-plot .band {
   fill: var(--band);
+}
+
+/* Reference lines: your target and what an NPC pays. No colour has their job, so they are Ink
+   and Muted, told apart by their dash and their label. Thin, so they never read as prices. */
+.chart-plot .ref-line {
+  stroke-width: 1.25;
+}
+
+.chart-plot .ref-line.target {
+  stroke: var(--ink);
+  stroke-dasharray: 7 4;
+  opacity: 0.75;
+}
+
+.chart-plot .ref-line.npc {
+  stroke: var(--muted);
+  stroke-dasharray: 3 4;
+}
+
+/* The panel's colour behind the letters, so a band or a dot under a label can't break it up:
+   a knockout in the surface colour, not a glow. */
+.chart-plot .ref-label {
+  fill: var(--muted);
+  font-size: 11.5px;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.chart-plot .ref-label.target {
+  fill: var(--ink);
+}
+
+.chart-table-refs {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
 }
 
 .chart-plot .median-line {
@@ -2840,6 +2889,19 @@ td.num-col {
   text-decoration: line-through;
 }
 
+/* Far off the rest (electron/outliers.ts): still listed, but no figure goes by it. Out of live
+   colour like an excluded reading, but not struck through: that's for the ones you left out. */
+.listing-row.far .price,
+.drawer-price.far .price {
+  color: var(--muted);
+}
+
+.listing-row.far .meso-glyph,
+.drawer-price.far .meso-glyph {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
 .drawer-state {
   margin: -0.5rem 0 1rem;
   font-weight: 600;
@@ -3213,6 +3275,7 @@ td.num-col {
   grid-column: 2 / 4;
   display: flex;
   flex-wrap: wrap;
+  align-items: start; /* the price's NPC line under it mustn't stretch the Items box */
   gap: 0.5rem;
 }
 
@@ -3237,6 +3300,17 @@ td.num-col {
 .inventory-refusal {
   color: var(--ink);
   font-size: 0.75rem;
+}
+
+/* What an NPC pays, under the price: Muted as a reference, Ink at 600 once the price is under it. */
+.inventory-npc {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.inventory-npc.under {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* The price is picked like a watch target, from this week's prices. Here it's a field, so its

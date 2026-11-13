@@ -24,6 +24,21 @@ describe('targetPresets', () => {
     ]);
   });
 
+  it('offers what an NPC pays last, even with nothing for sale', () => {
+    expect(targetPresets({ lowest: 1_000, npc: 400 }).at(-1)).toEqual({
+      label: 'What an NPC pays',
+      price: 400,
+    });
+    expect(targetPresets({ lowest: null, npc: 400 })).toEqual([
+      { label: 'What an NPC pays', price: 400 },
+    ]);
+  });
+
+  it('has no NPC button when an NPC pays nothing or the price is unknown', () => {
+    expect(targetPresets({ lowest: null, npc: 0 })).toEqual([]);
+    expect(targetPresets({ lowest: null, npc: null })).toEqual([]);
+  });
+
   it('offers nothing for an item never seen', () => {
     expect(targetPresets({ lowest: null })).toEqual([]);
   });

@@ -9,6 +9,7 @@ import { PriceEditor } from './PriceEditor';
 import { sellPresets, sellRows, TYPES, type SellRow } from './sell-list';
 import {
   newEntry,
+  npcFloor,
   parseQuantity,
   SHOP_SIZE,
   shopLines,
@@ -294,10 +295,10 @@ function SellLine({ row, listed, full, showCaptured, onOpen, onAdd, onRemove }: 
               ? 'in storage · fetch it first'
               : `${carrying} carrying · ${stored} in storage`}
         </span>
-        {row.oddlyCheap && row.cheapest !== null ? (
+        {row.oddlyCheap && row.context.farBelow !== null ? (
           <span className="inventory-odd">
             <WarningIcon size={14} />
-            One listing at {each(row.cheapest)} stands alone, so this goes by the next one.
+            One listing at {each(row.context.farBelow)} stands alone, so this goes by the next one.
           </span>
         ) : null}
         {row.atNpcPrice ? (
@@ -518,6 +519,7 @@ function ShopLineRow({
   onRemove: (itemId: number) => void;
 }) {
   const status = STATUS_TEXT[line.status]?.(line) ?? null;
+  const npc = npcFloor(line, row?.context.npcPrice ?? null);
   return (
     <li className="inventory-line">
       <ItemIcon itemId={line.itemId} />
@@ -555,6 +557,14 @@ function ShopLineRow({
               if (price !== null) onSave({ ...line, price });
             }}
           />
+          {/* For the bundle, like the price above it. Under it, an NPC pays more than your
+              buyer would: said in Ink at 600, as the scan panel says it, with no mark. */}
+          {npc ? (
+            <span className={npc.under ? 'inventory-npc under' : 'inventory-npc'}>
+              {npc.under ? 'NPC pays more: ' : 'NPC pays '}
+              <span className="num">{formatMesosShort(npc.price)}</span>
+            </span>
+          ) : null}
         </span>
       </span>
       <button

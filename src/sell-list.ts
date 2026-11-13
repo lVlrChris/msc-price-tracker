@@ -10,11 +10,6 @@ const UNDERCUT = 0.01;
 const TIDY_DIGITS = 3;
 // Arrows and the like sell in bundles, for a fraction of a meso each.
 const WHOLE_MESOS_FROM = 2;
-// A listing this far below the next one stands alone. Measured on real data: 2 of 52 items, the
-// same 2 anywhere from 0.5 to 0.7, and both plainly odd (200 next to 999, 999 next to 8,888).
-// The median doesn't work for this: most items have a cheapest listing far below it.
-const ALONE = 0.6;
-const MIN_LISTINGS = 3;
 
 // A price just under another, so yours is the shop buyers reach first: 1% under, at least 1 meso,
 // and rounded down to 3 significant digits so it isn't 3,961.
@@ -48,8 +43,8 @@ export type SellRow = OwnedItem & {
   bundlePrice: number | null; // the suggested price of one bundle, in whole mesos
   worth: number | null; // what the whole stack brings in at the suggested price, whole bundles only
   strength: DataStrength;
-  // The cheapest listing stands far below the next one, so it may be a misread or a dumped item.
-  // Undercutting it would lose money, so the suggestion goes by the next one.
+  // A listing was far below the rest (context.farBelow): a misread or a dumped item. Undercutting
+  // it would lose money, so the suggestion goes by the cheapest of the rest, as every figure does.
   oddlyCheap: boolean;
   // Undercutting would go below what an NPC pays (context.npcPrice), so the suggestion stops
   // there: an NPC would pay more than the market.
@@ -59,12 +54,10 @@ export type SellRow = OwnedItem & {
 function toRow(item: OwnedItem): SellRow {
   const { unitPrices, asking } = item.context;
   const quantity = item.carrying + item.stored;
+  // Without the prices far off the rest, which the main process leaves out (outliers.ts).
   const cheapest = unitPrices[0] ?? null;
-  const next = unitPrices[1] ?? null;
-  const oddlyCheap =
-    unitPrices.length >= MIN_LISTINGS && cheapest !== null && cheapest < next! * ALONE;
-  const under = oddlyCheap ? next : cheapest;
-  const market = under === null ? null : suggestedPrice(under);
+  const oddlyCheap = item.context.farBelow !== null;
+  const market = cheapest === null ? null : suggestedPrice(cheapest);
   const npc = item.context.npcPrice;
   const atNpcPrice = market !== null && npc !== null && market < npc;
   const suggested = atNpcPrice ? npc : market;

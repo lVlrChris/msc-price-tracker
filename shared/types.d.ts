@@ -336,6 +336,9 @@ export type ItemListing = {
   rawPrice: string; // exactly what OCR read on the price line
   priceSource: 'ocr' | 'manual'; // 'manual': you corrected price or bundle; rawPrice is still OCR's
   excluded: boolean; // you left it out of the prices
+  // Its price is far off the rest this week (electron/outliers.ts), so it's left out of the
+  // figures and the chart. Never set on an excluded one, which is out already.
+  far: boolean;
   nameRaw: string; // exactly what OCR read as the name
   // How that name became this item: its hover tooltip, its icon, or the name's match.
   // 'disputed': its icon rules out the name's match, so it has no item. Null for a raw name
@@ -361,7 +364,11 @@ export type ListingVisit = {
 // listings over the last 7 days, from other shop visits than the one being judged.
 export type PriceContext = ItemRef & {
   asking: DataCounts; // those listings: how many, from how many sellers
-  unitPrices: number[]; // their prices per unit (price / bundle), cheapest first
+  // Their prices per unit (price / bundle), cheapest first, without the ones far off the rest
+  // (electron/outliers.ts).
+  unitPrices: number[];
+  // The cheapest of those left out below the rest: a misread or a dump. Null when none was.
+  farBelow: number | null;
   // What an NPC shop pays for one (maplestory.io); null without an item, or not fetched yet.
   // 0 when an NPC pays nothing.
   npcPrice: number | null;
@@ -408,6 +415,12 @@ export type ItemOverview = ItemRef &
     // Prices each, like the figures; soldPrices too.
     daily: { day: Date; low: number; median: number; high: number; count: number }[];
     soldPrices: { at: Date; price: number }[];
+    // Listings in the window priced far off the rest (electron/outliers.ts): a misread, a troll
+    // price or a placeholder. Every figure, `daily` and `soldPrices` leave them out; the counts
+    // and the listings keep them.
+    farCount: number;
+    // What an NPC shop pays for one (a whole stack for stars and bullets), as PriceContext has it.
+    npcPrice: number | null;
   };
 
 // The item a scanned name was matched to, and how: 'prefix' completed a cut-off name,
@@ -479,6 +492,7 @@ export type WatchlistEntry = WatchedItem & {
     channel: number | null;
     at: Date;
   } | null;
+  npcPrice: number | null; // what an NPC shop pays for one, as PriceContext has it
 };
 
 // Why the scan panel closed: End ('scan-ended'; the main window stays as it is), or a

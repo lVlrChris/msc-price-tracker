@@ -131,6 +131,7 @@ export function ItemCard({
                   lowest: loaded?.overview.lowestAsking ?? null,
                   typical: loaded?.overview.medianAsking ?? null,
                   sold: loaded?.overview.medianSold ?? null,
+                  npc: loaded?.overview.npcPrice ?? null,
                 }}
                 onSave={(target) => onSetTarget(itemId, target)}
                 openOnMount={askTarget}
@@ -161,6 +162,7 @@ export function ItemCard({
               chart={
                 <RangeChart
                   item={item}
+                  target={watched ? targetPrice : null}
                   week={shown.overview}
                   weekAt={shown.at}
                   version={version}
@@ -205,9 +207,10 @@ type RangeChartProps = {
   week: ItemOverview;
   weekAt: Date;
   version: number; // the card's: a fix loads the chosen range again too
+  target: number | null; // the watch's target, drawn on the chart
 };
 
-function RangeChart({ item, week, weekAt, version }: RangeChartProps) {
+function RangeChart({ item, week, weekAt, version, target }: RangeChartProps) {
   const { itemId, name } = item;
   const [range, setRange] = useState<ChartRange>('7d');
   const [loaded, setLoaded] = useState<{
@@ -260,7 +263,7 @@ function RangeChart({ item, week, weekAt, version }: RangeChartProps) {
       ) : shown === null ? (
         <div className="chart-skeleton" aria-busy="true" />
       ) : shown.overview.daily.length > 0 || shown.overview.soldPrices.length > 0 ? (
-        <PriceChart overview={shown.overview} now={shown.at} />
+        <PriceChart overview={shown.overview} now={shown.at} target={target} />
       ) : (
         <p className="muted-text chart-wait">No listings in the last {long}.</p>
       )}
@@ -271,7 +274,7 @@ function RangeChart({ item, week, weekAt, version }: RangeChartProps) {
 // Cheapest to dearest asking price this week, beside the other figures: each, like them.
 function RangeFact({ listings }: { listings: ItemListing[] }) {
   const prices = listings
-    .filter((l) => !l.soldOut && !l.excluded)
+    .filter((l) => !l.soldOut && !l.excluded && !l.far)
     .map((l) => l.price / l.pricedBundle);
   if (prices.length < 2) return null;
   const low = roundMesos(Math.min(...prices));
@@ -423,9 +426,15 @@ function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
   const place = formatPlace(l.mapName, l.channel);
   return (
     <tr
-      className={['listing-row', l.soldOut ? 'sold' : '', l.excluded ? 'excluded' : '']
+      className={[
+        'listing-row',
+        l.soldOut ? 'sold' : '',
+        l.excluded ? 'excluded' : '',
+        l.far ? 'far' : '',
+      ]
         .filter(Boolean)
         .join(' ')}
+      title={l.far ? FAR_NOTE : undefined}
       aria-selected={selected}
       onClick={onOpen}
     >
@@ -456,6 +465,9 @@ function ListingRow({ listing: l, low, selected, onOpen }: ListingRowProps) {
     </tr>
   );
 }
+
+// Why a far listing's price is grey: it's still listed, but no figure goes by it.
+const FAR_NOTE = 'Far off the other prices this week, so the figures and the chart leave it out';
 
 // How the scanned name became this item, in words.
 const NAME_SOURCES: Record<NonNullable<ItemListing['nameSource']>, string> = {
@@ -560,10 +572,18 @@ function ListingDrawer({ listing: l, leaving, onLeft, onClose, onChanged }: List
           <span className="sr-only">Close</span>
         </button>
       </div>
-      <div className={l.excluded ? 'drawer-price excluded' : 'drawer-price'}>
+      <div
+        className={
+          l.excluded ? 'drawer-price excluded' : l.far ? 'drawer-price far' : 'drawer-price'
+        }
+      >
         <ListingPrice listing={l} />
       </div>
-      {l.excluded ? <p className="drawer-state">Left out of the prices.</p> : null}
+      {l.excluded ? (
+        <p className="drawer-state">Left out of the prices.</p>
+      ) : l.far ? (
+        <p className="drawer-state">{FAR_NOTE}.</p>
+      ) : null}
       <dl className="drawer-facts">
         <div>
           <dt>Price line</dt>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopListItem } from '../shared/types';
 import type { SellRow } from './sell-list';
-import { newEntry, parseQuantity, shopLines, shopTotal } from './shop-list';
+import { newEntry, npcFloor, parseQuantity, shopLines, shopTotal } from './shop-list';
 
 const row = (changes: Partial<SellRow> = {}): SellRow => ({
   itemId: 1,
@@ -16,6 +16,7 @@ const row = (changes: Partial<SellRow> = {}): SellRow => ({
     name: 'Lemon',
     asking: { count: 4, sellers: 2, lastSeen: null },
     unitPrices: [160],
+    farBelow: null,
     npcPrice: null,
   },
   quantity: 91,
@@ -100,6 +101,26 @@ describe('newEntry', () => {
   it('gives nothing with less than one bundle', () => {
     expect(newEntry(row({ quantity: 40, bundle: 100, bundlePrice: 44 }))).toBeNull();
     expect(newEntry(row({ quantity: 0 }))).toBeNull();
+  });
+});
+
+describe('npcFloor', () => {
+  it('gives what an NPC pays for the bundle', () => {
+    expect(npcFloor({ bundle: 100, price: 5_000 }, 20)).toEqual({ price: 2_000, under: false });
+  });
+
+  it('says when the price is under it', () => {
+    expect(npcFloor({ bundle: 1, price: 19 }, 20)).toEqual({ price: 20, under: true });
+    expect(npcFloor({ bundle: 1, price: 20 }, 20)).toEqual({ price: 20, under: false });
+  });
+
+  it('is never under without a price', () => {
+    expect(npcFloor({ bundle: 1, price: null }, 20)).toEqual({ price: 20, under: false });
+  });
+
+  it('is null when an NPC pays nothing or the price is unknown', () => {
+    expect(npcFloor({ bundle: 1, price: 5 }, 0)).toBeNull();
+    expect(npcFloor({ bundle: 1, price: 5 }, null)).toBeNull();
   });
 });
 

@@ -85,6 +85,16 @@ crops wait until a misread needs one.
   It rides along on the price context, for two uses: a scanned listing under it is marked in the
   scan panel and the overlay (buy it, sell it to an NPC), and the Inventory's suggested price
   never goes under it. In real scans, most equips listed under their NPC price had sold out.
+- Done (2026-11-13): the NPC price in more places. The item card has an "NPC pays" fact (shown
+  even when nothing was listed this week), the target panel offers "What an NPC pays", the
+  Watchlist shows it under each target, and a My shop price says when an NPC pays more.
+  What an NPC shop *charges* isn't in maplestory.io (item details carry only `metaInfo.price`;
+  an NPC's details only say `isShop`), so buy prices would need reading NPC shops in the game.
+- Done (2026-11-13): one outlier rule for every price (`electron/outliers.ts`), replacing the
+  placeholder rule, the renderer's copy of it and the Inventory's "stands alone" check. On the
+  real data it left out 215 of 7,148 listings across the 200 recent items, such as a 15,000
+  Iron Ore among 299 to 666 and a Lemon read as 75 among 8,000s; gear like Work Gloves keeps
+  its 1k to 500k range. The chart also draws your target and what an NPC pays as lines.
 - Confirm a truncated name once and remember the match.
 
 ### 4. Scan panel

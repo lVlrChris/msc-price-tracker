@@ -13,6 +13,7 @@ function entry(name: string, changes: Partial<WatchlistEntry> = {}): WatchlistEn
     addedAt: new Date('2026-10-01'),
     asking: { count: 0, sellers: 0, lastSeen: null },
     cheapest: null,
+    npcPrice: null,
     ...changes,
   };
 }

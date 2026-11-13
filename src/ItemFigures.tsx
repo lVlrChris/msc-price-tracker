@@ -18,7 +18,9 @@ type Props = {
 // beside it, and the chart.
 export function ItemFigures({ overview, now, moreFacts, chart }: Props) {
   const lead = headline(overview);
+  const npc = <NpcFact overview={overview} />;
   if (lead.kind === 'none' || lead.kind === 'last') {
+    // With nothing this week, what an NPC pays is the one live figure left, so it still shows.
     return (
       <>
         <p className="evidence-line">Not seen in the last {overview.days} days.</p>
@@ -34,6 +36,11 @@ export function ItemFigures({ overview, now, moreFacts, chart }: Props) {
                 </span>
               </div>
             </div>
+            {hasNpcPrice(overview) ? <dl className="facts">{npc}</dl> : null}
+          </div>
+        ) : hasNpcPrice(overview) ? (
+          <div className="headline">
+            <dl className="facts">{npc}</dl>
           </div>
         ) : null}
         {chart}
@@ -57,6 +64,12 @@ export function ItemFigures({ overview, now, moreFacts, chart }: Props) {
         ) : null}
         {countLabel(lead.kind, count)} · {sellerLabel(sellers)} · seen on {overview.daysSeen} of the
         last {overview.days} days
+        {overview.farCount > 0 ? (
+          <span title="Priced far off the rest: a misread, a joke price or a placeholder. Still in the listings.">
+            {' · '}
+            {overview.farCount} {overview.farCount === 1 ? 'outlier' : 'outliers'} left out
+          </span>
+        ) : null}
       </p>
 
       <div className="headline">
@@ -106,6 +119,7 @@ export function ItemFigures({ overview, now, moreFacts, chart }: Props) {
             </div>
           ) : null}
           {moreFacts}
+          {npc}
         </dl>
       </div>
 
@@ -118,5 +132,23 @@ export function ItemFigures({ overview, now, moreFacts, chart }: Props) {
           </p>
         ))}
     </>
+  );
+}
+
+// An NPC that pays nothing (quest items, starter gear) says nothing here: it isn't a price to
+// compare with.
+function hasNpcPrice(overview: ItemOverview): overview is ItemOverview & { npcPrice: number } {
+  return overview.npcPrice !== null && overview.npcPrice > 0;
+}
+
+// What an NPC shop pays for one, beside the market's figures: the floor under them. Each, like
+// them (a whole stack for stars and bullets, which sell as one).
+function NpcFact({ overview }: { overview: ItemOverview }) {
+  if (!hasNpcPrice(overview)) return null;
+  return (
+    <div>
+      <dt>NPC pays</dt>
+      <dd className="num">{formatMesos(overview.npcPrice)}</dd>
+    </div>
   );
 }

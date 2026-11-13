@@ -68,6 +68,18 @@ export function newEntry(row: SellRow): ShopListItem | null {
   };
 }
 
+// What an NPC pays for a shop line's bundle, beside its price, and whether the price you set is
+// under it: then an NPC pays more than a player would. Null when an NPC pays nothing or the
+// price isn't known yet.
+export function npcFloor(
+  line: Pick<ShopListItem, 'bundle' | 'price'>,
+  npcPrice: number | null,
+): { price: number; under: boolean } | null {
+  if (npcPrice === null || npcPrice <= 0) return null;
+  const price = npcPrice * line.bundle;
+  return { price, under: line.price !== null && line.price < price };
+}
+
 // A quantity you typed, or null when it isn't one the game would take: whole bundles only.
 export function parseQuantity(text: string, bundle: number): number | null {
   const value = Number(text.replace(/[,\s]/g, ''));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PriceContext } from '../shared/types';
-import { belowNpcPrice, median, typicalPrice, verdict, withoutPlaceholders } from './verdict';
+import { belowNpcPrice, median, typicalPrice, verdict } from './verdict';
 
 const seen = new Date('2026-11-01T12:00:00Z');
 const context = (
@@ -12,6 +12,7 @@ const context = (
   name: 'Iron Ore',
   asking: { count: unitPrices.length, sellers, lastSeen: seen },
   unitPrices,
+  farBelow: null,
   npcPrice,
 });
 
@@ -29,33 +30,18 @@ describe('median', () => {
   });
 });
 
-describe('withoutPlaceholders', () => {
-  // The scan that found this: a seller asking 8,888,888,888 so their shop can't sell out.
-  it('leaves out a price far above the usual, even when it is half the listings', () => {
-    expect(withoutPlaceholders([2_999, 8_888_888_888])).toEqual([2_999]);
-  });
-
-  it('keeps prices up to 100 times the usual', () => {
-    expect(withoutPlaceholders([800, 1_000, 2_000, 100_000])).toEqual([800, 1_000, 2_000, 100_000]);
-    expect(withoutPlaceholders([800, 1_000, 2_000, 100_001])).toEqual([800, 1_000, 2_000]);
-  });
-
-  it('keeps a price that is alone: there is nothing to tell it from', () => {
-    expect(withoutPlaceholders([1_234_567_890])).toEqual([1_234_567_890]);
-    expect(withoutPlaceholders([])).toEqual([]);
-  });
-});
-
+// Far-off prices (placeholders among them) never get here: the main process leaves them out of
+// the context (electron/outliers.ts, tested in electron/outliers.test.ts).
 describe('typicalPrice', () => {
-  it('is the median without placeholders', () => {
-    expect(typicalPrice([800, 1_000, 2_000, 999_999_999])).toBe(1_000);
+  it('is the median of the prices it gets', () => {
+    expect(typicalPrice([800, 1_000, 2_000])).toBe(1_000);
     expect(typicalPrice([])).toBeNull();
   });
 });
 
 describe('verdict', () => {
-  // Median 380 once the placeholder is left out.
-  const usual = context([300, 360, 380, 400, 450, 999_999_999]);
+  // Median 380.
+  const usual = context([300, 360, 380, 400, 450]);
 
   it.each([
     [304, 'cheap'], // exactly 80%
