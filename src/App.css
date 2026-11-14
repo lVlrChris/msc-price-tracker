@@ -459,7 +459,8 @@ input::placeholder {
   min-width: 0;
 }
 
-/* Game icons are pixel art up to ~34px with dark outlines, so they sit on a pale tile. */
+/* Game icons are pixel art up to ~34px. They sit on a graphite tile, one step above the row, so
+   the icon column holds its shape without a bright square in every row. */
 .item-icon {
   flex: none;
   display: grid;
@@ -2289,13 +2290,13 @@ td > button {
   filter: grayscale(1);
 }
 
-/* The whole tile dims, not just its picture, or the pale tiles outshine the muted text. */
+/* The whole tile dims, not just its picture, so the block reads as no longer open. */
 .scan-shop.stale .meso-glyph,
 .scan-shop.stale .item-icon {
   opacity: 0.55;
 }
 
-/* No item known: a dashed outline, like the covered mark, instead of a bright empty tile. */
+/* No item known: a dashed outline, like the covered mark, instead of a filled empty tile. */
 .scan-row .item-icon:not(:has(img)) {
   background: var(--panel);
   border: 1px dashed var(--line-strong);

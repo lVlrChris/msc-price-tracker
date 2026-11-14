@@ -11,7 +11,7 @@ colors:
   line-strong: '#455a52'
   ink: '#eef5f1'
   muted: '#b2c6bc'
-  well: '#e9ebee'
+  well: '#2f3b36'
   price: '#dcf36b'
   price-chart: '#8a9e33'
   band: '#2f4a3e'
@@ -40,6 +40,7 @@ colors:
   panel-hover-perion: '#383230'
   line-perion: '#3d3632'
   line-strong-perion: '#4f4741'
+  well-perion: '#383230'
   ink-perion: '#f2ece6'
   muted-perion: '#c2b8ae'
   price-perion: '#ffc27a'
@@ -212,7 +213,7 @@ components:
 
 **Creative North Star: "Market Graphite"**
 
-The window is a trusted market tracker beside the game: slightly tinted graphite in clear tonal steps, a list where every row carries its own 7-day trend line, and one roomy item panel beside it. The look comes from precise, trustworthy data screens. The game shows through in two places only: the item icons on their pale tiles and the meso drop beside a price. It refuses both the muddy single-colour room it replaced and the costume of game chrome.
+The window is a trusted market tracker beside the game: slightly tinted graphite in clear tonal steps, a list where every row carries its own 7-day trend line, and one roomy item panel beside it. The look comes from precise, trustworthy data screens. The game shows through in two places only: the item icons on their graphite tiles and the meso drop beside a price. It refuses both the muddy single-colour room it replaced and the costume of game chrome.
 
 Colour tokens are named by job, not by hue, and a theme is only a set of values for those jobs. The user picks a theme in Settings. Ellinia is green graphite with lime prices and a teal accent. Perion is warm graphite with sand prices and a burnt orange accent. In either one, each colour keeps its one job: price, accent, sold, up, down, cheap, warning, error. A glance from the game lands on the price first, the trend line second, and the evidence (listings, age) third.
 
@@ -224,7 +225,7 @@ An item with too little data says so rather than drawing a trend, because a wron
 - Job-named colour tokens, with values per theme: Ellinia (the default) and Perion.
 - A trend line on every list row, with its 7-day change written in ink beside it.
 - List and item panel side by side, scrolling separately, so neither is lost.
-- The four-tier meso drop beside a price, and item icons on pale tiles.
+- The four-tier meso drop beside a price, and item icons on graphite tiles.
 - System UI sans, tabular figures for prices and table numbers.
 - 6px controls, 8px panels; flat layers, two soft floats, no glows and no blur.
 
@@ -273,7 +274,7 @@ Tinted graphite neutrals with a small set of saturated job colours. Every job be
 - **Hairline** (`--line`; Ellinia #35443e, Perion #3d3632) and **Strong Hairline** (`--line-strong`; Ellinia #455a52, Perion #4f4741): dividers, panel borders and chart gridlines; the strong step for control borders, notices and the tooltip edge.
 - **Ink** (`--ink`; Ellinia #eef5f1, Perion #f2ece6): all primary text, including the 7-day change. **Ink Wash** (`--ink-wash`, 12% ink): the fill of the anchor box in calibration.
 - **Muted** (`--muted`; Ellinia #b2c6bc, Perion #c2b8ae): secondary text: evidence lines, ages, axis labels, table headers, inactive tabs, placeholders.
-- **Well** (`--well`, #e9ebee in both themes): the pale tile behind an item icon. Game icons are pixel art with dark outlines, so they need a pale ground to stand out.
+- **Well** (`--well`; Ellinia #2f3b36, Perion #383230, the same values as Panel Hover): the tile behind an item icon. A Raised step, one above a hovered row (Panel Hi), so the tile keeps its edge on hover. It was a pale #e9ebee until 2026-11-14; the user chose graphite over a dimmed pale tile and a traced light edge because the bright square in every row outshone the data. The cost, accepted: very dark items (black shoes, dark hats) lose some of their outline.
 - **Overlay Disc** (`--overlay-disc`, Deep Ground at 92%): the overlay badge.
 - **Window Close** (`--window-close`, #c42b1c in every theme): the close button's hover fill, with a white glyph. It is Windows' own close red, kept because people look for it there; it means "close this window" and nothing else, and is never an error or a warning.
 
@@ -281,7 +282,7 @@ Tinted graphite neutrals with a small set of saturated job colours. Every job be
 
 A theme is a set of values for the variables above, and nothing else: no component knows which theme it is in. `src/theme.ts` puts the chosen theme's id in `data-theme` on `<html>`.
 
-**Adding a theme** means supplying values for the same variables in a `:root[data-theme='…']` block in `src/index.css`, and registering it in `THEMES` in `src/theme.ts` (and its `Theme` type), with the label and one-line help Settings shows. Perion leaves `--well`, `--warn` and `--error` to the `:root` values; a new theme may do the same. Run its chart and trend colours through the checks below before shipping it.
+**Adding a theme** means supplying values for the same variables in a `:root[data-theme='…']` block in `src/index.css`, and registering it in `THEMES` in `src/theme.ts` (and its `Theme` type), with the label and one-line help Settings shows. Perion leaves `--warn` and `--error` to the `:root` values; a new theme may do the same. Run its chart and trend colours through the checks below before shipping it.
 
 **How windows follow it.** The choice lives in localStorage under `theme`, which every window shares, and anything unknown falls back to Ellinia. Every window (main, scan panel, overlay) calls `followTheme()` as it starts, reads the choice and applies it. Open windows hear a change through the `storage` event. That event never fires in the window that made the change, so `saveTheme()` applies the theme there itself.
 
@@ -433,7 +434,7 @@ Listings whose name resolves to no item. They aren't items, so they stay out of 
 
 ### Item Icon
 
-The item's own pixel-art icon from the game (maplestory.io), beside its name: the icon belongs to the item as the drop belongs to the price. It sits on a pale tile (Well), so its dark outlines stand out on graphite: 38px with a 6px radius in rows, and 72px beside the panel title (56px at 1280px and below), where the icon is drawn enlarged, all with `image-rendering: pixelated`. No frame, bevel or border: the picture is content, not game-skin chrome. Decorative (`aria-hidden`), since the name is always written beside it. A name not matched to an item keeps the empty tile, so names stay aligned and the missing picture quietly says "not matched yet".
+The item's own pixel-art icon from the game (maplestory.io), beside its name: the icon belongs to the item as the drop belongs to the price. It sits on a graphite tile (Well), one step above the row: 38px with a 6px radius in rows, and 72px beside the panel title (56px at 1280px and below), where the icon is drawn enlarged, all with `image-rendering: pixelated`. No frame, bevel or border: the picture is content, not game-skin chrome. Decorative (`aria-hidden`), since the name is always written beside it. A name not matched to an item keeps the empty tile, so names stay aligned and the missing picture quietly says "not matched yet".
 
 ### Cards / Containers
 
@@ -560,7 +561,7 @@ A week of days on the x axis, price on y, 184px tall at the panel's real width, 
 - **Do** say "too few days" under 3 days of listings rather than drawing a trend.
 - **Do** use Accent for every selection and focus state, including a 2px outline at 2px offset on focus-visible.
 - **Do** say low data plainly in words ("Low data", with the counts it rests on) with the Warning mark.
-- **Do** put item icons on the Well tile.
+- **Do** put item icons on the Well tile (graphite, not pale).
 - **Do** keep the list and the item panel scrolling separately.
 - **Do** build depth from the graphite tonal steps and Hairlines; keep shadows for the listing drawer and the chart tooltip.
 - **Do** use 6px on controls and 8px on panels.

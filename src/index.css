@@ -12,7 +12,7 @@
   --line-strong: #455a52;
   --ink: #eef5f1;
   --muted: #b2c6bc;
-  --well: #e9ebee; /* the pale tile behind an item icon */
+  --well: #2f3b36; /* the tile behind an item icon: a Raised step, one above a hovered row */
   --price: #dcf36b; /* price text */
   --price-chart: #8a9e33; /* the same hue, deeper, for chart marks */
   --band: #2f4a3e; /* the chart's cheapest-to-dearest bars */
@@ -53,6 +53,7 @@
   --panel-hover: #383230;
   --line: #3d3632;
   --line-strong: #4f4741;
+  --well: #383230;
   --ink: #f2ece6;
   --muted: #c2b8ae;
   --price: #ffc27a;

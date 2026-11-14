@@ -5,7 +5,7 @@ type Props = {
   large?: boolean;
 };
 
-// The item's own picture from the game, on a pale tile. Decorative: the name is
+// The item's own picture from the game, on a graphite tile. Decorative: the name is
 // always written beside it. Names not matched to an item keep the empty tile, so names
 // stay aligned and the missing picture quietly says "not matched yet".
 export function ItemIcon({ itemId, large = false }: Props) {

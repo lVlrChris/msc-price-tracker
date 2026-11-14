@@ -15,7 +15,7 @@ The user replaced Meso Drops after exploring many directions: dark but not muddy
 
 THESIS: Market Graphite. A trusted market tracker: graphite layers, a sortable-feeling item list where every row carries its own 7-day trend line, and one roomy item panel beside it. Refuses both the muddy single-colour room it replaces and the costume of game chrome.
 
-OWN-WORLD: Slightly tinted graphite in clear tonal steps (ground, panel, raised, line), held in two themes the user picks in Settings. Ellinia: green graphite, lime prices, teal accent. Perion: warm graphite, sand prices, burnt orange accent. Each colour keeps one job: price, accent (selection, focus, the Scan action), sold, up, down, warning. Item icons sit on pale tiles so they stand out. Windows system sans, tabular figures, 6-8px radii, flat layers with hairline edges.
+OWN-WORLD: Slightly tinted graphite in clear tonal steps (ground, panel, raised, line), held in two themes the user picks in Settings. Ellinia: green graphite, lime prices, teal accent. Perion: warm graphite, sand prices, burnt orange accent. Each colour keeps one job: price, accent (selection, focus, the Scan action), sold, up, down, warning. Item icons sit on graphite tiles one step above the row (pale until 2026-11-14). Windows system sans, tabular figures, 6-8px radii, flat layers with hairline edges.
 
 STORY: The player opens the window, sees every recent item with its price and how it's moving, picks one, and reads the answer, chart and listings in the panel without losing the list. An item with too little data says so instead of drawing a trend.
 
