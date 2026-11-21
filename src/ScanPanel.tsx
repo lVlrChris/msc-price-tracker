@@ -38,7 +38,7 @@ import { createFrameKeeper } from './frame-keeper';
 import { isFade, type ChannelList } from './place-reading';
 import { createPlaceWatcher } from './place-watcher';
 import { createGridReader } from './grid-reader';
-import { createGridWatcher, windowChanges } from './grid-watcher';
+import { createGridWatcher, windowChanges, type OpenWindows } from './grid-watcher';
 import { afterPaint, startLook, type LookTimer } from './scan-timing';
 import {
   findWindow,
@@ -300,6 +300,9 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let fading = false;
   let settleAt: number | null = null; // when to keep a frame of where a fade led
   const capturedAt = new WeakMap<ImageData, Date>(); // for frames read in the background
+  // What was open in each frame the grids were read from: by the time a read ends, you may have
+  // switched tab or closed the window.
+  const windowsIn = new WeakMap<ImageData, OpenWindows>();
   let keepFailed = false;
   const offerFrame = (
     pixels: ImageData,
@@ -310,7 +313,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     if (!keeper || seen.length === 0 || !started) return;
     const sessionId = started.id;
     const { map, channel } = watcher.current();
-    const windows = grids.current();
+    const windows = windowsIn.get(pixels) ?? grids.current();
     // Only the tabs open now: a tab read earlier is still remembered.
     const showing = [...gridsRead.values()].filter(({ kind, owner, tab }) => {
       const open = windows[kind];
@@ -409,7 +412,10 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     try {
       // Only a frame the watcher looked at: on any other, the tab it knows may be the one you just
       // left, and that tab would be saved with this one's slots.
-      if (await grids.look(pixels, shopOpen)) gridReader.look(pixels, grids.current());
+      if (await grids.look(pixels, shopOpen)) {
+        windowsIn.set(pixels, grids.current());
+        gridReader.look(pixels, grids.current());
+      }
     } catch (err) {
       gridFailed(err);
     }

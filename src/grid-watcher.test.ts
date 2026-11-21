@@ -119,11 +119,25 @@ describe('createGridWatcher', () => {
     game.state.shown = {};
     game.state.time += 500;
     await watcher.look(USE, false);
-    expect(watcher.current().inventory).not.toBeNull();
+    expect(watcher.current().inventory).toMatchObject({ tab: 'Use', missed: true });
     game.state.time += 500;
     await watcher.look(USE, false);
     expect(watcher.current().inventory).toBeNull();
     expect(changes).toHaveLength(2);
+  });
+
+  it('forgets a miss once the window is found again, without reporting a change', async () => {
+    const game = fakeGame({ inventory: true });
+    const { watcher, changes } = watch(game);
+    await watcher.look(USE, false);
+    game.state.shown = {};
+    game.state.time += 500;
+    await watcher.look(USE, false);
+    game.state.shown = { inventory: true };
+    game.state.time += 500;
+    await watcher.look(USE, false);
+    expect(watcher.current().inventory?.missed).toBeUndefined();
+    expect(changes).toHaveLength(1);
   });
 });
 

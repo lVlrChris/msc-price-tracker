@@ -200,7 +200,9 @@ export function findMinimap(
 
 // Finds the item inventory by its title, storage by its ORGANIZE ITEM button. Measured on real
 // frames: at least 0.95 with the window, at most 0.79 and 0.46 without. The cursor partly over
-// the button gives 0.87, a miss, which only costs a moment of not reading storage.
+// the button gave 0.87, a miss, which only costs a moment of not reading storage. A game update
+// around 2026-11-20 restyled storage's buttons: the new button image scores 1.00 on it, and its
+// own STORE and TAKE OUT buttons 0.81 and 0.79.
 export function findWindowAnchor(
   kind: WindowKind,
   frame: ImageData,

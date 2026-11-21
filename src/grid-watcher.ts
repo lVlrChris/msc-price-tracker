@@ -11,7 +11,9 @@ const MISSES_TO_CLOSE = 2;
 
 const KINDS: WindowKind[] = ['inventory', 'storage'];
 
-export type OpenWindow = { at: Point; tab: Tab | null };
+// `missed`: not found in the last look but still taken as open, which it may not be any more. Its
+// slots aren't read then: they can be whatever was behind it.
+export type OpenWindow = { at: Point; tab: Tab | null; missed?: true };
 export type OpenWindows = Record<WindowKind, OpenWindow | null>;
 
 export const NO_WINDOWS: OpenWindows = { inventory: null, storage: null };
@@ -51,7 +53,12 @@ export function createGridWatcher(
   // Kept after a window closes: it usually opens where it was.
   const anchors: Record<WindowKind, Point | null> = { inventory: null, storage: null };
 
-  const lookFor = async (kind: WindowKind, frame: ImageData, shopOpen: boolean, now: number) => {
+  const lookFor = async (
+    kind: WindowKind,
+    frame: ImageData,
+    shopOpen: boolean,
+    now: number,
+  ): Promise<OpenWindow | null> => {
     // A shop being read has the scan's time: no whole-frame searches then.
     const search = !shopOpen && now - lastSearch[kind] >= SEARCH_MS;
     if (search) lastSearch[kind] = now;
@@ -59,7 +66,8 @@ export function createGridWatcher(
 
     if (!anchor) {
       misses[kind]++;
-      return misses[kind] >= MISSES_TO_CLOSE ? null : windows[kind];
+      const open = windows[kind];
+      return misses[kind] >= MISSES_TO_CLOSE || !open ? null : { ...open, missed: true };
     }
     misses[kind] = 0;
     anchors[kind] = anchor;
@@ -78,10 +86,9 @@ export function createGridWatcher(
 
       const next: OpenWindows = { ...windows };
       for (const kind of KINDS) next[kind] = await lookFor(kind, frame, shopOpen, now);
-      if (KINDS.every((kind) => sameWindow(next[kind], windows[kind]))) return true;
       const before = windows;
-      windows = next;
-      onChange(next, before);
+      windows = next; // even unchanged: whether each was missed is this look's
+      if (!KINDS.every((kind) => sameWindow(next[kind], before[kind]))) onChange(next, before);
       return true;
     },
   };

@@ -1,5 +1,5 @@
 {
-  "note": "Item and quantity per occupied slot, from the matcher and the digit reader, checked by eye. item null: the matcher should answer unknown, or, with sharedIcon, one of several items with this exact icon. quantity null: no number can be read. x and y: the first slot, inside the crop. windows: each crop starts at the window's top-left corner; kind and its open tab, and tooltip, the item a slot's tooltip names, when one is open. scroll: where each scrollbar's handle is (src/scrollbar.ts), in px below its top position, or null for a grey bar; inventory is your grid, own is storage's. from: the kept frame a fixture was cut from (Settings → Collect test frames).",
+  "note": "Item and quantity per occupied slot, from the matcher and the digit reader, checked by eye. item null: the matcher should answer unknown, or, with sharedIcon, one of several items with this exact icon. quantity null: no number can be read. x and y: the first slot, inside the crop. windows: each crop starts at the window's top-left corner; kind and its open tab, and tooltip, the item a slot's tooltip names, when one is open. scroll: where each scrollbar's handle is (src/scrollbar.ts), in px below its top position, or null for a grey bar; inventory is your grid, own is storage's. from: the kept frame a fixture was cut from (Settings → Collect test frames). oldLook: storage as it looked before a game update around 2026-11-20, still right for its slots and scrollbars, but no longer what finds the window or reads its tab.",
   "slot": {
     "pitchX": 36,
     "pitchY": 34
@@ -35,19 +35,23 @@
     },
     "storage-equip": {
       "kind": "storage",
-      "tab": "Equip"
+      "tab": "Equip",
+      "oldLook": true
     },
     "storage-use-selected": {
       "kind": "storage",
-      "tab": "Use"
+      "tab": "Use",
+      "oldLook": true
     },
     "storage-etc": {
       "kind": "storage",
-      "tab": "Etc"
+      "tab": "Etc",
+      "oldLook": true
     },
     "storage-etc-2": {
       "kind": "storage",
-      "tab": "Etc"
+      "tab": "Etc",
+      "oldLook": true
     },
     "inventory-etc-scroll-top": {
       "from": "session-729/2026-11-18T10-16-18-023Z-inventory-scroll",
@@ -77,6 +81,7 @@
       "from": "session-729/2026-11-18T10-16-25-965Z-storage",
       "kind": "storage",
       "tab": "Equip",
+      "oldLook": true,
       "scroll": {
         "own": 0,
         "inventory": null
@@ -86,6 +91,7 @@
       "from": "session-729/2026-11-18T10-17-04-900Z-inventory-scroll",
       "kind": "storage",
       "tab": "Etc",
+      "oldLook": true,
       "scroll": {
         "own": 38,
         "inventory": 152
@@ -95,6 +101,7 @@
       "from": "session-729/2026-11-18T10-17-09-235Z-inventory-scroll",
       "kind": "storage",
       "tab": "Etc",
+      "oldLook": true,
       "scroll": {
         "own": 76,
         "inventory": 0
@@ -104,6 +111,7 @@
       "from": "session-729/2026-11-18T10-17-11-510Z-inventory-scroll",
       "kind": "storage",
       "tab": "Etc",
+      "oldLook": true,
       "scroll": {
         "own": 114,
         "inventory": 152
@@ -111,6 +119,16 @@
     },
     "storage-etc-scroll-4": {
       "from": "session-729/2026-11-18T10-17-13-844Z-inventory-scroll",
+      "kind": "storage",
+      "tab": "Etc",
+      "oldLook": true,
+      "scroll": {
+        "own": 152,
+        "inventory": 0
+      }
+    },
+    "storage-etc-cant-store": {
+      "from": "a screenshot, 2026-11-21",
       "kind": "storage",
       "tab": "Etc",
       "scroll": {

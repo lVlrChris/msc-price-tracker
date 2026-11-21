@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { openTab, type Tab, type WindowKind } from './inventory-window';
+import { gridsToRead, openTab, slotsToRead, type Tab, type WindowKind } from './inventory-window';
 
 // Crops that start at the window's top-left corner, from real stream frames.
 const FIXTURES = path.join(import.meta.dirname, '..', 'test', 'fixtures', 'inventory');
@@ -11,25 +11,22 @@ const load = (name: string): PNG =>
 
 const ORIGIN = { x: 0, y: 0 };
 
-// Each crop's window and open tab (test/fixtures/inventory/expected.json).
-const { windows }: { windows: Record<string, { kind: WindowKind; tab: Tab }> } = JSON.parse(
-  fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'),
-);
+// Each crop's window and open tab (test/fixtures/inventory/expected.json). Storage's old look
+// has other tabs: those crops are only good for their slots.
+const { windows }: { windows: Record<string, { kind: WindowKind; tab: Tab; oldLook?: true }> } =
+  JSON.parse(fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'));
+const current = Object.entries(windows).filter(([, { oldLook }]) => !oldLook);
 
 describe('openTab', () => {
-  it.each(Object.entries(windows))('reads the open tab of %s', (name, { kind, tab }) => {
+  it.each(current)('reads the open tab of %s', (name, { kind, tab }) => {
     expect(openTab(load(name), kind, ORIGIN)).toBe(tab);
   });
 
-  // Crops starting at storage's corner. The inventory's own corner is 295 px right, 81 px down.
-  it('reads both windows when the inventory lies on top of storage', () => {
-    const frame = load('overlap-inventory-over-storage');
-    expect(openTab(frame, 'storage', ORIGIN)).toBe('Equip');
-    expect(openTab(frame, 'inventory', { x: 295, y: 81 })).toBe('Etc');
-  });
-
-  it('reads storage when it lies on top of the inventory', () => {
-    expect(openTab(load('overlap-storage-over-inventory'), 'storage', ORIGIN)).toBe('Equip');
+  // A crop starting at storage's corner. The inventory's own corner is 295 px right, 81 px down.
+  it('reads the inventory when it lies on top of storage', () => {
+    expect(openTab(load('overlap-inventory-over-storage'), 'inventory', { x: 295, y: 81 })).toBe(
+      'Etc',
+    );
   });
 
   it('finds the tab at any position in a frame', () => {
@@ -47,5 +44,20 @@ describe('openTab', () => {
 
   it('stays inside the frame', () => {
     expect(openTab(load('inventory-use'), 'inventory', { x: -500, y: 900 })).toBeNull();
+  });
+});
+
+describe('slotsToRead', () => {
+  const storage = { at: ORIGIN, tab: 'Etc' as const };
+  const [own, yours] = gridsToRead({ inventory: null, storage });
+
+  it("leaves out your slots that storage tints pink: items you can't store", () => {
+    const frame = load('storage-etc-cant-store');
+    expect(slotsToRead(frame, yours)).toEqual(yours.slots.slice(7));
+  });
+
+  it("reads every slot of storage's own grid, and of yours when none is tinted", () => {
+    expect(slotsToRead(load('storage-etc-cant-store'), own)).toEqual(own.slots);
+    expect(slotsToRead(load('storage-etc-scroll-1'), yours)).toEqual(yours.slots);
   });
 });

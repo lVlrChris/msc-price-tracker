@@ -1,7 +1,7 @@
 import type { GridRead, GridResult, Region } from '../shared/types';
 import type { OpenWindows } from './grid-watcher';
 import { cropPixels, samePixels, toRgbaImage } from './image';
-import { gridsToRead, type Grid } from './inventory-window';
+import { gridsToRead, slotsToRead, type Grid } from './inventory-window';
 import { learnScrollRows, readScrollbar, rowsScrolled, SNAP, type Handle } from './scrollbar';
 import { findSlotTooltip, hoveredSlots, type SlotTooltip } from './slot-tooltip';
 
@@ -108,7 +108,7 @@ export function createGridReader(
       firstSlots.set(grid.id, firstSlot);
       const tooltip = box && tooltipFor(frame, grid, box);
       if (box && !tooltip) return [];
-      const toRead = box ? [] : grid.slots;
+      const toRead = box ? [] : slotsToRead(frame, grid);
       const slots = `${firstSlot}:${toRead.join()}`;
       const before = lastSent.get(grid.id);
       if (before && before.slots === slots && samePixels(before.pixels, pixels)) return [];

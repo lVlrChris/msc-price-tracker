@@ -86,6 +86,17 @@ describe('gridsToRead', () => {
     expect(inventoryGrid.slots).not.toContain(0);
     expect(inventoryGrid.slots).toContain(4);
   });
+
+  it('reads no window missed in this frame, but still keeps clear of it', () => {
+    const windows: OpenWindows = {
+      inventory: { at: { x: 295, y: 81 }, tab: 'Etc', missed: true },
+      storage: { at: { x: 0, y: 0 }, tab: 'Equip' },
+    };
+    const grids = gridsToRead(windows);
+    expect(grids.map(({ id }) => id)).toEqual(['storage', 'storage Equip']);
+    expect(grids[1].slots).toEqual([0, 1, 5, 6, 10, 11, 15, 16, 20, 21, 25, 26]);
+    expect(gridsToRead({ ...windows, storage: { ...windows.storage!, missed: true } })).toEqual([]);
+  });
 });
 
 describe('createGridReader', () => {

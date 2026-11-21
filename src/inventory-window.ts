@@ -22,10 +22,11 @@ export type Tab = 'Equip' | 'Use' | 'Set Up' | 'Etc';
 const TABS: Tab[] = ['Equip', 'Use', 'Set Up', 'Etc'];
 
 // Storage's own tabs are on its right half: that grid is your inventory. An area inside each
-// tab, not a line: right after you click a tab, the cursor is on top of it.
+// tab, not a line: right after you click a tab, the cursor is on top of it. Storage's were
+// measured on the look a game update gave it around 2026-11-20: wider tabs than before.
 const TAB_AREAS: Record<WindowKind, { x: number; y: number; pitch: number }> = {
   inventory: { x: 20, y: 26, pitch: 32 },
-  storage: { x: 226, y: 100, pitch: 33 },
+  storage: { x: 234, y: 97, pitch: 45 },
 };
 const TAB_HALF_WIDTH = 8;
 const TAB_HEIGHT = 13;
@@ -118,6 +119,45 @@ function slotsClearOf(at: Point, other: Region | null): number[] {
   return slots;
 }
 
+// With storage open, your half tints the slots of items you can't store (quest items, ones that
+// run out) pink, icon and all, so they match no icon. Those are left to the inventory window,
+// which shows them plain. Told by the slot's top row and right column, which an icon seldom
+// covers; the top-left corner is where a time-limited item's clock sits.
+const CANT_STORE_TINT = [240, 152, 145];
+const TINT_TOLERANCE = 12;
+const TINTED_SHARE = 0.6;
+const SLOT_INSIDE = 30; // the last pixel inside a slot, from its corner, either way
+const CLOCK_CORNER = 13;
+
+function tinted({ width, height, data }: Pixels, corner: Point): boolean {
+  const edge: Point[] = [];
+  for (let x = CLOCK_CORNER; x <= SLOT_INSIDE; x++) edge.push({ x, y: 0 });
+  for (let y = 1; y <= SLOT_INSIDE; y++) edge.push({ x: SLOT_INSIDE, y });
+  let pink = 0;
+  for (const { x, y } of edge) {
+    const px = corner.x + x;
+    const py = corner.y + y;
+    if (px < 0 || py < 0 || px >= width || py >= height) continue;
+    const i = (py * width + px) * 4;
+    if (CANT_STORE_TINT.every((value, c) => Math.abs(data[i + c] - value) <= TINT_TOLERANCE)) {
+      pink++;
+    }
+  }
+  return pink >= edge.length * TINTED_SHARE;
+}
+
+// The grid's slots worth reading in this frame: all of them, less your tinted ones in storage.
+export function slotsToRead(frame: Pixels, grid: Grid): number[] {
+  if (grid.kind !== 'storage' || grid.owner !== 'character') return grid.slots;
+  return grid.slots.filter(
+    (slot) =>
+      !tinted(frame, {
+        x: grid.at.x + (slot % SLOT_SIZE.columns) * SLOT_SIZE.pitchX,
+        y: grid.at.y + Math.floor(slot / SLOT_SIZE.columns) * SLOT_SIZE.pitchY,
+      }),
+  );
+}
+
 function windowRegion(kind: WindowKind, windows: OpenWindows): Region | null {
   const open = windows[kind];
   return open && { ...open.at, ...SIZE[kind] };
@@ -130,11 +170,12 @@ const tooltipArea = (kind: WindowKind, at: Point): Region => ({
   height: TOOLTIP_AREAS[kind].height,
 });
 
-// Every grid that can be read in this frame: open, with a tab we scan.
+// Every grid that can be read in this frame: open, found in it, with a tab we scan. A window
+// missed in it still keeps the other's slots it lay over from being read.
 export function gridsToRead(windows: OpenWindows): Grid[] {
   const grids: Grid[] = [];
   const { inventory, storage } = windows;
-  if (inventory?.tab) {
+  if (inventory?.tab && !inventory.missed) {
     const at = { x: inventory.at.x + GRIDS.inventory.x, y: inventory.at.y + GRIDS.inventory.y };
     grids.push({
       id: `inventory ${inventory.tab}`,
@@ -149,7 +190,7 @@ export function gridsToRead(windows: OpenWindows): Grid[] {
       bar: BARS.inventory,
     });
   }
-  if (storage) {
+  if (storage && !storage.missed) {
     const covering = windowRegion('inventory', windows);
     const area = tooltipArea('storage', storage.at);
     const own = { x: storage.at.x + GRIDS.storageOwn.x, y: storage.at.y + GRIDS.storageOwn.y };
