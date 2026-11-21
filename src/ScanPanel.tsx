@@ -292,6 +292,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   const gridsToKeep = new Set<'inventory' | 'storage'>(); // opened or switched tab, not read yet
   let jobRead = new Set<'inventory' | 'storage'>(); // what the grid read under way has read so far
   let jobNamed: string | null = null;
+  let jobScrolled = false; // the grid read under way found a grid scrolled since its last read
+  const firstSlotRead = new Map<string, number>(); // each grid's first slot, as last read
   // The moments the frame being looked at shows, kept together once it has been looked at.
   let moments: FrameMoment[] = [];
   let beforeFade: { pixels: ImageData; capturedAt: Date } | null = null; // the last clear frame
@@ -368,19 +370,25 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     gridsFailed = true;
     jobRead = new Set(); // a read that failed partway leaves nothing to keep
     jobNamed = null;
+    jobScrolled = false;
   };
   const gridReader = createGridReader((grid, { changed, named, slots }, frame, last) => {
     gridsFailed = false;
     if (changed > 0) ui.addLog(`${grid.tab}: ${changed} ${changed === 1 ? 'slot' : 'slots'} read`);
     if (named) ui.addLog(`Tooltip: ${named}`);
-    const { kind, owner, tab, at } = grid;
+    const { kind, owner, tab, at, firstSlot } = grid;
     if (slots.length > 0) {
-      gridsRead.set(grid.id, { kind, owner, tab, at, slots });
+      gridsRead.set(grid.id, { kind, owner, tab, at, firstSlot, slots });
       jobRead.add(kind);
     }
     jobNamed ??= named;
+    const lastFirst = firstSlotRead.get(grid.id);
+    if (lastFirst !== undefined && lastFirst !== firstSlot) jobScrolled = true;
+    firstSlotRead.set(grid.id, firstSlot);
     if (!last) return; // storage's two grids are read one after the other: keep both
     const seen: FrameMoment[] = [...jobRead].filter((read) => gridsToKeep.delete(read));
+    if (jobScrolled) seen.push('inventory-scroll');
+    jobScrolled = false;
     if (jobNamed) seen.push('slot-tooltip');
     offerFrame(frame, capturedAt.get(frame) ?? new Date(), seen, jobNamed);
     jobRead = new Set();

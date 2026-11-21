@@ -330,11 +330,33 @@ What you have _now_ matters more than history:
 A second character would be another owner, so there's no `characters` table until then. Mesos
 aren't stored: nothing needs them yet.
 
-No scroll handling for now. The Equip, Use, Set Up and Etc grids don't scroll: their bars are
-grey with no handle to drag, so the slot number is just the position. Storage's bar has a handle,
-but everything fits on its first screen, so only read it with the handle at the top. If a tab
-ever needs scrolling, the handle moves in small steps (seen on Deco), so work out the scroll
-position then.
+A slot's number counts from the top of the tab, not the screen: scrolled down 2 rows, the
+top-left slot is slot 10. See [Scrolling](#scrolling-2026-11-18).
+
+## Scrolling, 2026-11-18
+
+Until now each grid was read as one screen of 30 slots: the tabs had grey bars, and storage was
+only read with its handle at the top. With an expanded inventory, scrolling made every position
+show another item, so each step rewrote about 27 slots, and what was saved was the last screen
+seen. Measured on kept frames (`test/fixtures/inventory`, the `*-scroll-*` crops):
+
+- **A tab that fits** has grey arrows and no handle. One that doesn't has blue arrows and a blue
+  handle.
+- **The handle is always 25 px tall**, and its top always moves over the same distance: 152 px in
+  storage's two bars, 151 in the inventory window's. Storage's 10 rows move it 38 px a row; an
+  Etc tab of 7 rows moves it the whole way for its one row. So the handle gives how far down you
+  are as a fraction, not the row.
+- **How many rows a tab scrolls** is learnt from the first step the scan sees: the grid moves up
+  by whole rows, so comparing it with the last crop gives how many rows moved, and the handle how
+  far that is. From then on the handle alone gives the row. Learnt per tab for the scan, shared
+  by the inventory window and storage's right side. A position between two of the tab's steps
+  means the tab grew: it's learnt again.
+- **Until then** a scrolled grid isn't read; at the top it is. A hidden handle (the cursor on it)
+  isn't read either. A tooltip's fill is blue like a handle, so while one is open the grid is
+  where it was last seen.
+
+`src/scrollbar.ts` reads the bar and learns the rows, `src/grid-reader.ts` sends the first slot
+with each read, and `electron/inventory-read.ts` adds it to each position.
 
 ## Steps
 

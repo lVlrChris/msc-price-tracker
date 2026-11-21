@@ -201,6 +201,7 @@ export type FrameMoment =
   | 'map' // the minimap named a new map
   | 'map-unknown' // the minimap shows a name the map list doesn't know
   | 'inventory' // the inventory opened, or its tab changed
+  | 'inventory-scroll' // a grid was read scrolled to another row than before
   | 'storage' // storage opened, or its tab changed
   | 'slot-tooltip'; // a slot's tooltip named its item
 
@@ -223,12 +224,13 @@ export type FrameReadings = {
   // `at`: the list's top-left cell.
   channelList: { yours: number | null; selected: number | null; at: Point } | null;
   windows: Record<'inventory' | 'storage', { at: Point; tab: string | null } | null>;
-  // The open windows' grids as last read; `at` is the first slot.
+  // The open windows' grids as last read; `at` is the top-left slot, which is slot `firstSlot`.
   grids: {
     kind: 'inventory' | 'storage';
     owner: 'character' | 'storage';
     tab: string;
     at: Point;
+    firstSlot?: number; // missing in frames kept before 2026-11-18
     slots: SlotRead[];
   }[];
   slotTooltip: string | null; // the item a slot's tooltip named
@@ -518,7 +520,8 @@ export type GridRead = {
   owner: 'character' | 'storage';
   tab: string;
   image: RgbaImage;
-  slots: number[];
+  slots: number[]; // positions on screen, 0 to 29, as are the tooltip's
+  firstSlot: number; // the slot at position 0: rows scrolled past × 5
   storageNumbers: boolean;
   tooltip: { title: RgbaImage; slots: number[] } | null;
 };
@@ -527,7 +530,7 @@ export type GridRead = {
 // items share its icon), and its number. `items`: the item, or those sharing its icon, so a
 // fixture's test can be given their icons.
 export type SlotRead = {
-  slot: number;
+  slot: number; // its position on screen, like GridRead's slots
   item: string | null;
   shared: boolean;
   quantity: number | null;

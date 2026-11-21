@@ -30,8 +30,17 @@ const CATEGORIES: Record<string, string | null> = {
   All: null,
 };
 
+// Positions on screen: 5 columns by 6 rows.
 const isSlotList = (value: unknown): value is number[] =>
   Array.isArray(value) && value.every((slot) => Number.isInteger(slot) && slot >= 0 && slot < 30);
+
+// Far more than a tab holds: only there to keep a wrong number out of the database.
+const MAX_FIRST_SLOT = 500;
+const isFirstSlot = (value: unknown): value is number =>
+  Number.isInteger(value) &&
+  (value as number) >= 0 &&
+  (value as number) <= MAX_FIRST_SLOT &&
+  (value as number) % 5 === 0;
 
 export function isGridRead(value: unknown): value is GridRead {
   if (typeof value !== 'object' || value === null) return false;
@@ -43,6 +52,7 @@ export function isGridRead(value: unknown): value is GridRead {
     read.tab in CATEGORIES &&
     isRgbaImage(read.image) &&
     isSlotList(read.slots) &&
+    isFirstSlot(read.firstSlot) &&
     typeof read.storageNumbers === 'boolean' &&
     (tooltip === null ||
       (typeof tooltip === 'object' && isRgbaImage(tooltip.title) && isSlotList(tooltip.slots)))
@@ -168,7 +178,9 @@ async function nameHoveredSlot(
   stored: Map<number, StoredSlot>,
 ): Promise<{ slot: number; itemId: number; name: string } | null> {
   if (!read.tooltip) return null;
-  const slots = read.tooltip.slots.filter((slot) => stored.get(slot)?.state === 'shared');
+  const slots = read.tooltip.slots
+    .map((position) => read.firstSlot + position)
+    .filter((slot) => stored.get(slot)?.state === 'shared');
   if (slots.length === 0) return null;
 
   const ids = slots.flatMap((slot) => stored.get(slot)!.sharedIds);
@@ -210,7 +222,8 @@ export function createInventoryReader(cacheDir: string) {
     let changed = 0;
 
     await db.transaction(async (tx) => {
-      for (const { slot, reading, picture } of results) {
+      for (const { slot: position, reading, picture } of results) {
+        const slot = read.firstSlot + position; // results come by position on screen
         const before = stored.get(slot) ?? null;
         const unknownKey = `${owner} ${tab} ${slot}`;
         const seenBefore = lastUnknown.get(unknownKey) === reading.pixelsKey;

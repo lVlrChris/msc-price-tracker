@@ -2,11 +2,13 @@ import type { GridRead, GridResult, Region } from '../shared/types';
 import type { OpenWindows } from './grid-watcher';
 import { cropPixels, samePixels, toRgbaImage } from './image';
 import { gridsToRead, type Grid } from './inventory-window';
+import { learnScrollRows, readScrollbar, rowsScrolled, SNAP, type Handle } from './scrollbar';
 import { findSlotTooltip, hoveredSlots, type SlotTooltip } from './slot-tooltip';
 
 // Reads the grids that are open, in the background: a read can take seconds the first time, and
 // the scan shouldn't wait for it. So only one runs at a time, and a look while one is running is
 // skipped. Reading is extra: an unchanged grid costs a comparison of its pixels, nothing more.
+// A scrolled grid is read once it's known how far: from its scrollbar (src/scrollbar.ts).
 
 const COLUMNS = 5;
 const CROP_LEFT = 2; // a number starts just left of its slot, see electron/grid-reading.ts
@@ -44,38 +46,73 @@ function tooltipFor(frame: ImageData, grid: Grid, tooltip: SlotTooltip): GridRea
   return fits ? { title: toRgbaImage(cropPixels(frame, title)), slots } : null;
 }
 
+// A grid as it was read: `firstSlot` is the slot at its top-left position, 0 unless scrolled.
+export type ReadGrid = Grid & { firstSlot: number };
+
 // `onResult` also gets the frame the grid was read from (by then the scan has moved on to others),
 // and whether it's the last grid read from that frame.
 export function createGridReader(
-  onResult: (grid: Grid, result: GridResult, frame: ImageData, last: boolean) => void,
+  onResult: (grid: ReadGrid, result: GridResult, frame: ImageData, last: boolean) => void,
   onError: (err: unknown) => void,
   io: GridReaderIo = GAME,
 ): GridReader {
   let busy = false;
   // Each grid's pixels when it was last sent, and which slots were left out then.
   const lastSent = new Map<string, { pixels: ImageData; slots: string }>();
-  // Whether storage was last seen scrolled to the top. A tooltip can cover the scrollbar, so while
-  // one is open this says what the frame can't.
-  let storageAtTop = false;
+  // Each grid's first slot as last seen. A tooltip can lie over the scrollbar, and its blue fill
+  // looks like a handle, so while one is open the grid is taken to be where it last was. Until
+  // its bar has been seen, a tooltip on it names nothing.
+  const firstSlots = new Map<string, number>();
+  // The last crop with the handle in sight, by grid, to learn from when it moves.
+  const lastHandle = new Map<string, Handle & { crop: ImageData }>();
+  // How many rows each of your tabs, and storage, has to scroll: by owner and tab, since the
+  // inventory and storage show the same tab. Learnt in this scan, from the first step seen.
+  const scrollRows = new Map<string, number>();
+
+  // The slot at the grid's top-left in this frame, or null when that can't be told.
+  function firstSlotOf(frame: ImageData, grid: Grid, crop: ImageData): number | null {
+    const state = readScrollbar(frame, grid.windowAt, grid.bar);
+    if (state.kind === 'fixed') return 0;
+    if (state.kind === 'hidden') return null;
+    const handle = { position: state.position, travel: state.travel };
+    const key = `${grid.owner} ${grid.tab}`;
+    const before = lastHandle.get(grid.id);
+    lastHandle.set(grid.id, { ...handle, crop });
+    if (before && !scrollRows.has(key)) {
+      const rows = learnScrollRows(before, { ...handle, crop });
+      if (rows !== null) scrollRows.set(key, rows);
+    }
+    if (handle.position <= SNAP) return 0;
+    const rows = scrollRows.get(key);
+    if (rows === undefined) return null;
+    const scrolled = rowsScrolled(handle, rows);
+    if (scrolled === null) {
+      scrollRows.delete(key); // the tab grew or shrank: learn it again
+      return null;
+    }
+    return scrolled * COLUMNS;
+  }
 
   const reads = (frame: ImageData, windows: OpenWindows) =>
-    gridsToRead(frame, windows).flatMap((grid) => {
+    gridsToRead(windows).flatMap((grid) => {
       const region = cropRegion(frame, grid);
       if (!region || grid.slots.length === 0) return [];
       const pixels = cropPixels(frame, region);
       // A tooltip lies over slots, so none are read: it only says what the hovered one is.
       const box = findSlotTooltip(frame, grid.tooltipArea);
-      if (grid.owner === 'storage') {
-        if (!box) storageAtTop = !grid.handleAway;
-        if (!storageAtTop) return [];
+      const firstSlot = box ? firstSlots.get(grid.id) : firstSlotOf(frame, grid, pixels);
+      if (firstSlot === undefined || firstSlot === null) {
+        if (!box) firstSlots.delete(grid.id);
+        return [];
       }
+      firstSlots.set(grid.id, firstSlot);
       const tooltip = box && tooltipFor(frame, grid, box);
       if (box && !tooltip) return [];
       const toRead = box ? [] : grid.slots;
-      const slots = toRead.join();
+      const slots = `${firstSlot}:${toRead.join()}`;
       const before = lastSent.get(grid.id);
       if (before && before.slots === slots && samePixels(before.pixels, pixels)) return [];
-      return [{ grid, pixels, slots, toRead, tooltip }];
+      return [{ grid: { ...grid, firstSlot }, pixels, slots, toRead, tooltip }];
     });
 
   return {
@@ -93,6 +130,7 @@ export function createGridReader(
           tab: grid.tab,
           image: toRgbaImage(pixels),
           slots: toRead,
+          firstSlot: grid.firstSlot,
           storageNumbers: grid.storageNumbers,
           tooltip,
         },

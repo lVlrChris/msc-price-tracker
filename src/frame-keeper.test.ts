@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FrameMoment, KeptFrame } from '../shared/types';
-import { COOLDOWN_MS, createFrameKeeper } from './frame-keeper';
+import { COOLDOWN_MS, createFrameKeeper, SCROLL_COOLDOWN_MS } from './frame-keeper';
 
 // A frame whose pixels are all `value`: frames with the same value count as the same frame.
 function frame(value: number): ImageData {
@@ -47,6 +47,16 @@ describe('createFrameKeeper', () => {
     wait(1);
     await keeper.offer(frame(3), ['channel-list'], details);
     expect(saved).toEqual([['channel-list'], ['channel-list']]);
+  });
+
+  it('keeps a scroll step again after a second', async () => {
+    const { keeper, saved, wait } = setup();
+    await keeper.offer(frame(1), ['inventory-scroll'], details);
+    wait(SCROLL_COOLDOWN_MS - 1);
+    await keeper.offer(frame(2), ['inventory-scroll'], details);
+    wait(1);
+    await keeper.offer(frame(3), ['inventory-scroll'], details);
+    expect(saved).toEqual([['inventory-scroll'], ['inventory-scroll']]);
   });
 
   it('times each kind of moment on its own', async () => {

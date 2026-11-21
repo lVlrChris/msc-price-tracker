@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GridRead, GridResult } from '../shared/types';
 import { createGridReader } from './grid-reader';
 import type { OpenWindows } from './grid-watcher';
-import { gridsToRead, storageAtTop } from './inventory-window';
+import { gridsToRead } from './inventory-window';
 
 const FIXTURES = path.join(import.meta.dirname, '..', 'test', 'fixtures', 'inventory');
 const load = (name: string): PNG =>
@@ -41,13 +41,13 @@ const inventory = (tab: 'Use' | 'Etc' | null = 'Use'): OpenWindows => ({
 
 describe('gridsToRead', () => {
   it('reads the inventory with every slot', () => {
-    const [grid] = gridsToRead(load('inventory-use'), inventory());
+    const [grid] = gridsToRead(inventory());
     expect(grid).toMatchObject({ owner: 'character', tab: 'Use', at: { x: 7, y: 50 } });
     expect(grid.slots).toHaveLength(30);
   });
 
   it('reads nothing on a tab that is not scanned', () => {
-    expect(gridsToRead(load('inventory-use'), inventory(null))).toEqual([]);
+    expect(gridsToRead(inventory(null))).toEqual([]);
   });
 
   it("reads both of storage's grids, its own with its numbers 1 px higher", () => {
@@ -55,7 +55,7 @@ describe('gridsToRead', () => {
       inventory: null,
       storage: { at: { x: 0, y: 0 }, tab: 'Equip' },
     };
-    const grids = gridsToRead(load('storage-equip'), windows);
+    const grids = gridsToRead(windows);
     expect(grids.map(({ owner, tab, storageNumbers }) => [owner, tab, storageNumbers])).toEqual([
       ['storage', 'All', true],
       ['character', 'Equip', false],
@@ -68,7 +68,7 @@ describe('gridsToRead', () => {
       inventory: { at: { x: 295, y: 81 }, tab: 'Etc' },
       storage: { at: { x: 0, y: 0 }, tab: 'Equip' },
     };
-    const grids = gridsToRead(load('overlap-inventory-over-storage'), windows);
+    const grids = gridsToRead(windows);
     const right = grids.find((grid) => grid.id === 'storage Equip')!;
     const own = grids.find((grid) => grid.id === 'storage')!;
     // Storage's right grid starts at 214: the inventory covers its columns from 295 on.
@@ -81,26 +81,10 @@ describe('gridsToRead', () => {
       inventory: { at: { x: 295, y: 81 }, tab: 'Etc' },
       storage: { at: { x: 0, y: 0 }, tab: 'Equip' },
     };
-    const grids = gridsToRead(load('overlap-inventory-over-storage'), windows);
+    const grids = gridsToRead(windows);
     const inventoryGrid = grids.find((grid) => grid.id === 'inventory Etc')!;
     expect(inventoryGrid.slots).not.toContain(0);
     expect(inventoryGrid.slots).toContain(4);
-  });
-});
-
-describe('storageAtTop', () => {
-  it('sees the handle at the top on the fixtures', () => {
-    expect(storageAtTop(load('storage-equip'), { x: 0, y: 0 })).toBe(true);
-    expect(storageAtTop(load('storage-use-2'), { x: 0, y: 0 })).toBe(true);
-  });
-
-  it('says no without a handle there', () => {
-    const scrolled = load('storage-equip');
-    for (let y = 130; y < 170; y++) {
-      for (let x = 188; x < 200; x++)
-        scrolled.data.fill(220, (y * scrolled.width + x) * 4, (y * scrolled.width + x) * 4 + 3);
-    }
-    expect(storageAtTop(scrolled, { x: 0, y: 0 })).toBe(false);
   });
 });
 
@@ -177,16 +161,27 @@ describe('createGridReader', () => {
 
   it('reads no slots while a tooltip is open, and sends its title', async () => {
     const { gridReader, sent } = reader();
+    gridReader.look(frameOf('inventory-use'), inventory());
+    await settled();
     gridReader.look(frameOf('inventory-use-tooltip-bronze-arrows'), inventory());
+    await settled();
+    sent.shift();
     await settled();
     expect(sent[0].slots).toEqual([]);
     expect(sent[0].tooltip?.slots).toContain(6);
   });
 
+  it("doesn't trust a tooltip before the grid's scrollbar was ever seen", async () => {
+    const { gridReader, sent } = reader();
+    gridReader.look(frameOf('inventory-use-tooltip-bronze-arrows'), inventory());
+    await settled();
+    expect(sent).toEqual([]);
+  });
+
   // The tooltip lies over storage's scrollbar, so the handle can't be seen in this frame.
   const storage: OpenWindows = { inventory: null, storage: { at: { x: 0, y: 0 }, tab: 'Equip' } };
 
-  it("names a slot in storage's own grid, from where the handle last was", async () => {
+  it("names a slot in storage's own grid, from where it was last seen", async () => {
     const { gridReader, sent } = reader();
     gridReader.look(frameOf('storage-use-2', 600, 360), storage);
     await settled();
@@ -197,11 +192,66 @@ describe('createGridReader', () => {
     expect(hover?.tooltip?.slots).toContain(3);
   });
 
-  it("doesn't trust a tooltip over storage before the handle was ever seen at the top", async () => {
+  it("doesn't trust a tooltip over storage before its scrollbar was ever seen", async () => {
     const { gridReader, sent } = reader();
     gridReader.look(frameOf('storage-tooltip-cape-scroll', 600, 360), storage);
     await settled();
     expect(sent.filter((read) => read.owner === 'storage')).toEqual([]);
+  });
+
+  // Kept frames of storage, its own grid scrolled 1 to 4 rows down; your Etc tab beside it at the
+  // bottom (1 row down) in 1 and 3, at the top in 2 and 4.
+  const storageEtc: OpenWindows = { inventory: null, storage: { at: { x: 0, y: 0 }, tab: 'Etc' } };
+  const scrolledStorage = (n: number) => frameOf(`storage-etc-scroll-${n}`, 600, 360);
+  const firstSlots = (sent: GridRead[]) => sent.map((read) => [read.owner, read.firstSlot]);
+
+  it('reads a grid at the top, and one that fits on its screen, from slot 0', async () => {
+    const { gridReader, sent } = reader();
+    gridReader.look(scrolledStorage(2), storageEtc);
+    await settled();
+    // Storage's own grid is scrolled, and how far a row moves its handle isn't known yet.
+    expect(firstSlots(sent)).toEqual([['character', 0]]);
+    gridReader.look(frameOf('inventory-use'), inventory());
+    await settled();
+    expect(sent.at(-1)?.firstSlot).toBe(0);
+  });
+
+  it('learns from one scroll step how far each row is, then reads at every step', async () => {
+    const { gridReader, sent } = reader();
+    for (const n of [1, 2, 3, 4]) {
+      gridReader.look(scrolledStorage(n), storageEtc);
+      await settled();
+    }
+    expect(firstSlots(sent)).toEqual([
+      // 1: both are scrolled, how far a row is isn't known, so nothing is read. 2: storage learnt
+      // (a row moves its handle 38 px); your Etc tab is at the top. 3: your Etc tab learnt too (its
+      // one row is the whole 152 px).
+      ['storage', 10],
+      ['character', 0],
+      ['storage', 15],
+      ['character', 5],
+      ['storage', 20],
+      ['character', 0],
+    ]);
+  });
+
+  it('reads the Etc tab one row down once it has seen the step', async () => {
+    const { gridReader, sent } = reader();
+    const etc = inventory('Etc');
+    gridReader.look(frameOf('inventory-etc-scroll-top'), etc);
+    await settled();
+    gridReader.look(frameOf('inventory-etc-scroll-bottom'), etc);
+    await settled();
+    gridReader.look(frameOf('inventory-etc-scroll-top'), etc);
+    await settled();
+    expect(sent.map((read) => read.firstSlot)).toEqual([0, 5, 0]);
+  });
+
+  it("doesn't read a scrolled grid before it has seen a step", async () => {
+    const { gridReader, sent } = reader();
+    gridReader.look(frameOf('inventory-etc-scroll-bottom'), inventory('Etc'));
+    await settled();
+    expect(sent).toEqual([]);
   });
 
   it('skips a grid that runs off the frame', async () => {

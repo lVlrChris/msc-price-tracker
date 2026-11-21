@@ -1,6 +1,7 @@
 import type { Point, Region } from '../shared/types';
 import type { OpenWindows } from './grid-watcher';
 import type { Pixels } from './place-reading';
+import type { Bar } from './scrollbar';
 
 // Where things are inside the game's item inventory and storage windows. You can drag both, so
 // positions are relative to the window's top-left corner. Measured on stream frames.
@@ -75,9 +76,16 @@ const TOOLTIP_AREAS: Record<WindowKind, { y: number; height: number }> = {
   inventory: { y: 45, height: 212 },
   storage: { y: 120, height: 212 },
 };
+// Each grid's scrollbar, from the window's corner (src/scrollbar.ts). Measured 2026-11-18.
+export const BARS = {
+  inventory: { x: 194, arrowTop: 49, handleTop: 62, travel: 151 },
+  storageOwn: { x: 194, arrowTop: 127, handleTop: 138, travel: 152 },
+  storageInventory: { x: 401, arrowTop: 126, handleTop: 137, travel: 152 },
+} satisfies Record<keyof typeof GRIDS, Bar>;
 const SLOT_SIZE = { pitchX: 36, pitchY: 34, width: 33, height: 31, columns: 5, count: 30 };
 
-// A grid to read, in frame pixels. `slots` are the ones clear of the other window.
+// A grid to read, in frame pixels. `slots` are the ones clear of the other window, by their
+// position on screen; scrolled, the first one isn't slot 0 (src/grid-reader.ts).
 export type Grid = {
   id: string;
   kind: WindowKind;
@@ -87,8 +95,8 @@ export type Grid = {
   storageNumbers: boolean;
   slots: number[];
   tooltipArea: Region;
-  // Storage's own grid, when its scrollbar's handle isn't at the top in this frame.
-  handleAway: boolean;
+  windowAt: Point; // the window's corner, which `bar` is measured from
+  bar: Bar;
 };
 
 const overlaps = (a: Region, b: Region) =>
@@ -110,24 +118,6 @@ function slotsClearOf(at: Point, other: Region | null): number[] {
   return slots;
 }
 
-// Storage's scrollbar: the blue handle, in the column beside its own grid, while it's at the top.
-const HANDLE = { x: 194, top: 138, bottom: 156, halfWidth: 2 };
-
-// Only the first screen of storage is read: a slot's number means nothing once it has scrolled.
-export function storageAtTop({ width, height, data }: Pixels, at: Point): boolean {
-  let blue = 0;
-  let count = 0;
-  for (let y = at.y + HANDLE.top; y < at.y + HANDLE.bottom; y++) {
-    for (let x = at.x + HANDLE.x - HANDLE.halfWidth; x <= at.x + HANDLE.x + HANDLE.halfWidth; x++) {
-      if (x < 0 || y < 0 || x >= width || y >= height) continue;
-      const i = (y * width + x) * 4;
-      count++;
-      if (data[i + 2] > data[i] + 25 && data[i + 2] > 120) blue++;
-    }
-  }
-  return count > 0 && blue / count >= 0.5;
-}
-
 function windowRegion(kind: WindowKind, windows: OpenWindows): Region | null {
   const open = windows[kind];
   return open && { ...open.at, ...SIZE[kind] };
@@ -141,7 +131,7 @@ const tooltipArea = (kind: WindowKind, at: Point): Region => ({
 });
 
 // Every grid that can be read in this frame: open, with a tab we scan.
-export function gridsToRead(frame: Pixels, windows: OpenWindows): Grid[] {
+export function gridsToRead(windows: OpenWindows): Grid[] {
   const grids: Grid[] = [];
   const { inventory, storage } = windows;
   if (inventory?.tab) {
@@ -155,7 +145,8 @@ export function gridsToRead(frame: Pixels, windows: OpenWindows): Grid[] {
       storageNumbers: false,
       slots: slotsClearOf(at, windowRegion('storage', windows)),
       tooltipArea: tooltipArea('inventory', inventory.at),
-      handleAway: false,
+      windowAt: inventory.at,
+      bar: BARS.inventory,
     });
   }
   if (storage) {
@@ -171,7 +162,8 @@ export function gridsToRead(frame: Pixels, windows: OpenWindows): Grid[] {
       storageNumbers: true,
       slots: slotsClearOf(own, covering),
       tooltipArea: area,
-      handleAway: !storageAtTop(frame, storage.at),
+      windowAt: storage.at,
+      bar: BARS.storageOwn,
     });
     if (storage.tab) {
       const at = {
@@ -187,7 +179,8 @@ export function gridsToRead(frame: Pixels, windows: OpenWindows): Grid[] {
         storageNumbers: false,
         slots: slotsClearOf(at, covering),
         tooltipArea: area,
-        handleAway: false,
+        windowAt: storage.at,
+        bar: BARS.storageInventory,
       });
     }
   }

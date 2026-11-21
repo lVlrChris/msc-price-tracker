@@ -12,6 +12,7 @@ export const FRAME_MOMENTS: readonly FrameMoment[] = [
   'map',
   'map-unknown',
   'inventory',
+  'inventory-scroll',
   'storage',
   'slot-tooltip',
 ];

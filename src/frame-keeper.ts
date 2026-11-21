@@ -5,6 +5,12 @@ import { hashPixels, toRgbaImage } from './image';
 // sees a moment worth testing, like the channel list opening. Each kind of moment is kept at most
 // once every COOLDOWN_MS, so an hour in one shop gives a handful of frames, not thousands.
 export const COOLDOWN_MS = 5 * 60 * 1000;
+// Scroll steps are kept one after another, to measure the scrollbar at each one. Short enough for
+// a pause at each step, long enough that a quick spin of the wheel doesn't keep every frame.
+export const SCROLL_COOLDOWN_MS = 1000;
+
+const cooldown = (moment: FrameMoment) =>
+  moment === 'inventory-scroll' ? SCROLL_COOLDOWN_MS : COOLDOWN_MS;
 
 export type FrameKeeperIo = {
   hash: (frame: ImageData) => Promise<string>;
@@ -37,7 +43,7 @@ export function createFrameKeeper(io: FrameKeeperIo = GAME): FrameKeeper {
     async offer(frame, moments, describe) {
       const now = io.now();
       const due = [...new Set(moments)].filter(
-        (moment) => now - (lastKept.get(moment) ?? -Infinity) >= COOLDOWN_MS,
+        (moment) => now - (lastKept.get(moment) ?? -Infinity) >= cooldown(moment),
       );
       // One at a time: a frame is a few MB to send, and nothing here is worth a queue.
       if (due.length === 0 || busy) return [];
