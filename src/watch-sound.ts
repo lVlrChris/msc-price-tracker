@@ -2,6 +2,8 @@
 // settings. Stored in localStorage, which both windows share: a change in Settings counts
 // from the next sound, even in the middle of a scan.
 
+import { nextNote, playbackRate, START } from './sound-combo';
+
 // Every .ogg in assets/sounds (Kenney's Interface Sounds, CC0; see License.txt there).
 // import.meta.glob is Vite's: it finds the files when the app is built, so adding or
 // removing a sound is just adding or removing the file.
@@ -53,34 +55,62 @@ export function saveWatchVolume(volume: number) {
   localStorage.setItem(VOLUME_KEY, String(volume));
 }
 
-// The sound that's playing or last played. One at a time: several rows reaching their
-// target in one reading, or readings close together, would otherwise stack copies of the
-// same sound on top of each other, which sounds louder and garbled rather than "more".
-let current: HTMLAudioElement | null = null;
+// Notes playing or waiting to play, so a preview from Settings can silence them.
+const playing = new Set<HTMLAudioElement>();
+const waiting = new Set<ReturnType<typeof setTimeout>>();
+let combo = START;
 
-function isPlaying(audio: HTMLAudioElement | null): audio is HTMLAudioElement {
-  // paused turns false the moment play() is called, and back to true if it fails.
-  return audio !== null && !audio.paused && !audio.ended;
+function stopAll() {
+  for (const timer of waiting) clearTimeout(timer);
+  waiting.clear();
+  for (const audio of playing) audio.pause();
+  playing.clear();
+  combo = START;
 }
 
-// Plays a sound at a slider position. Squared, because hearing isn't linear: on a straight
-// scale almost all the change is in the slider's bottom quarter, while volume² makes each
-// step sound about as big as the last. Never throws: a sound that can't play is skipped.
+function playNote(sound: WatchSound, volume: number, semitones: number) {
+  const audio = new Audio(sound.url);
+  // Volume squared, because hearing isn't linear: on a straight scale almost all the change
+  // is in the slider's bottom quarter, while volume² makes each step sound about as big as
+  // the last.
+  audio.volume = volume * volume;
+  // Faster playback with pitch correction off: higher, like a tape sped up. Each note is a
+  // little shorter too, which suits a run.
+  audio.preservesPitch = false;
+  audio.playbackRate = playbackRate(semitones);
+  playing.add(audio);
+  audio.addEventListener('ended', () => playing.delete(audio));
+  audio.play().catch(() => playing.delete(audio));
+}
+
+// Plays the alert sound at a slider position. Never throws: a sound that can't play is
+// skipped.
 //
-// While one is still playing, an alert is dropped (it already says "something's at your
-// target"), but a preview from Settings starts over, so a new choice or volume is heard.
+// Alerts close together climb in pitch as a combo (see sound-combo.ts). A preview from
+// Settings stops whatever is playing and plays the sound as it is, so a new choice or
+// volume is heard plainly.
 export function playWatchSound(
   sound: WatchSound | null = loadWatchSound(),
   volume = loadWatchVolume(),
   { restart = false } = {},
 ) {
   if (!sound || volume === 0) return;
-  if (isPlaying(current)) {
-    if (!restart) return;
-    current.pause();
+  if (restart) {
+    stopAll();
+    playNote(sound, volume, 0);
+    return;
   }
-  const audio = new Audio(sound.url);
-  audio.volume = volume * volume;
-  current = audio;
-  audio.play().catch(() => {});
+  const next = nextNote(combo, performance.now());
+  if (!next) return;
+  combo = next.state;
+  const { delayMs, semitones } = next.note;
+  if (delayMs === 0) {
+    playNote(sound, volume, semitones);
+    return;
+  }
+  const timer = setTimeout(() => {
+    waiting.delete(timer);
+    playNote(sound, volume, semitones);
+  }, delayMs);
+  waiting.add(timer);
 }
