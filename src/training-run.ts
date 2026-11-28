@@ -1,11 +1,6 @@
-import type { MinimapSize, MapReading, Point } from '../shared/types';
-import type { CaptureShare, CaptureStream } from './capture';
-import { readExpLine } from './exp-reading';
-import { isFade } from './place-reading';
+import type { MinimapSize, MapReading } from '../shared/types';
 import type { PlaceWatcher } from './place-watcher';
-import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
-import type { ShopWatcher } from './shop-watcher';
-import { findExpLabel } from './template-match';
+import type { ScreenWatcher } from './screen-watcher';
 import {
   hasGain,
   settle,
@@ -20,22 +15,14 @@ import {
 
 // Training for as long as the game panel is open, whichever view it shows: EXP keeps counting
 // while a shop is open, and the sessions are there when training shows again. It lives outside
-// any component; the training view subscribes to what it says (`state`, `subscribe`).
+// any component; the training view subscribes to what it says (`state`, `subscribe`). It looks at
+// nothing itself: the screen watcher tells it the EXP line once a second, each fade, and whether
+// the game window is there, and the place watcher tells it the map.
 
-// One look a second: EXP changes a few times a minute, so faster says nothing more.
-const LOOK_MS = 1000;
-// A status bar not where it was is searched for in the whole frame this rarely (~165 ms each).
-const LABEL_SEARCH_MS = 5000;
-// A shop opened outside the market is looked for where the last one was on every look (by the
-// shop watcher), and in the whole frame this often (~165 ms each): it shows within a few seconds.
-const SHOP_SEARCH_MS = 3000;
 // No EXP bar for this long, outside a fade: say so.
 const NO_BAR_MS = 5000;
 // How often a session that gains EXP is saved: a crash loses at most this much.
 const SAVE_MS = 10_000;
-// The game animates all the time; no new frame for this long means it's minimised.
-const FROZEN_MS = 10_000;
-const WINDOW_RETRY_MS = 3000;
 const LOG_LENGTH = 4;
 
 export type Phase = 'starting' | 'training' | 'ending' | 'stopped';
@@ -52,20 +39,17 @@ export type TrainingState = {
   startedAt: number; // when the panel's training run started, for the header's clock
 };
 
-// What training shares with the rest of the game panel.
+// What training listens to.
 export type TrainingGame = {
-  capture: CaptureShare;
-  watcher: PlaceWatcher;
-  shops: ShopWatcher; // shared with the scan: where the last shop was
-  scanShowing: () => boolean; // the scan is up: it looks for shops itself
-  onShop: (open: boolean) => void; // a shop opened: the panel shows the scan while it's open
+  screen: ScreenWatcher;
+  watcher: PlaceWatcher; // the map and channel
 };
 
 export type TrainingRun = {
   state: () => TrainingState;
   subscribe: (listener: () => void) => () => void;
   start: (game: TrainingGame) => void;
-  // Stops after the current look, saving the session.
+  // Stops listening and saves the session.
   stop: () => Promise<void>;
   // A line for the event log, from the view (a button that failed).
   note: (text: string, tone?: LogEntry['tone']) => void;
@@ -75,21 +59,6 @@ type Log = (text: string, tone?: LogEntry['tone']) => void;
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal.aborted) return resolve();
-    const onAbort = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
 }
 
 // Saves one map session at a time: created on its first save once it has gained EXP, then
@@ -164,7 +133,7 @@ export function createTrainingRun(): TrainingRun {
     set({ log: [{ id: ++logId, at: new Date(), text, tone }, ...state.log].slice(0, LOG_LENGTH) });
 
   const saver = createSaver();
-  let running: { stop: AbortController; loop: Promise<void> } | null = null;
+  let running: { stop: () => Promise<void> } | null = null;
 
   // A session that ends is saved as it was when it ended: where you left its map, if you were
   // away from it.
@@ -186,134 +155,90 @@ export function createTrainingRun(): TrainingRun {
     }
   };
 
-  // From finding the game window to `stop`. The game is only ever watched.
-  async function run(stop: AbortSignal, game: TrainingGame) {
-    const windowName = loadWindowName();
-    // The scan's calibration, to see a shop opened here. Without one, shops aren't looked for.
-    const template = loadTemplate();
-    let stream: CaptureStream | null = null;
+  // From `start` to `stop`; returns the way to stop. The screen watcher tells one fact at a time
+  // and waits for each listener, so these never overlap.
+  function listen(game: TrainingGame): () => Promise<void> {
     let lost = false;
-    let label: Point | null = null; // where the EXP. label was last found
-    let lastSearch = 0;
     let barSeenAt = Date.now();
     let lastSave = Date.now();
 
-    // Map readings arrive inside a look at the minimap, this loop's or the scan's; they're
-    // applied after this loop's look.
+    // Map readings arrive inside a look at the minimap; they're applied with that look's EXP line.
     let readMap: MapReading | null = null;
-    const unsubscribe = game.watcher.subscribe((place) => {
-      if (place.map) readMap = place.map;
-    });
     const known = game.watcher.current().map;
-    if (known) await publish(withMap(state.training, known, Date.now()));
+    const ready = known ? publish(withMap(state.training, known, Date.now())) : Promise.resolve();
 
-    try {
-      while (!stop.aborted) {
-        if (!stream) {
-          try {
-            const source = findWindow(await window.shellApi.listWindows(), windowName);
-            stream = source ? await game.capture.open(source.id) : null;
-            if (source) window.shellApi.setScanGame(source.id).catch(() => {}); // for attaching
-          } catch {
-            stream = null;
-          }
-          if (!stream) {
-            if (!lost) addLog("Can't find the game window", 'warn');
-            lost = true;
-            set({ problem: 'window-lost' });
-            await sleep(WINDOW_RETRY_MS, stop);
-            continue;
-          }
+    const stops = [
+      game.watcher.subscribe((place) => {
+        if (place.map) readMap = place.map;
+      }),
+      game.screen.on('status', (status) => {
+        if (status.kind === 'lost') {
+          if (!lost) addLog("Can't find the game window", 'warn');
+          lost = true;
+          set({ problem: 'window-lost' });
+        } else if (status.kind === 'frozen') {
+          set({ problem: 'frozen' });
+        } else if (status.kind === 'watching') {
           if (lost) addLog('Found the game window again');
           else if (state.phase === 'starting') addLog('Training: watching the EXP bar');
           lost = false;
           set({ problem: null, phase: 'training' });
         }
-
-        try {
-          const frame = await stream.grab();
-          const now = Date.now();
-          if (now - stream.lastFrameAt() > FROZEN_MS) {
-            set({ problem: 'frozen' });
-            await sleep(LOOK_MS, stop);
-            continue;
-          }
-          const { pixels } = frame;
-          await publish(settle(state.training, now));
-
-          if (isFade(pixels)) {
-            game.watcher.fade();
-            if (state.fadedAt === null) set({ fadedAt: now });
-            await publish(withFade(state.training, now));
-            barSeenAt = now; // no bar to see in a fade
-            await sleep(LOOK_MS / 4, stop); // quick, to catch the next map coming in
-            continue;
-          }
-
-          // A shop window, yours or another's: the scan shows while it's open, and looks for it
-          // itself while it does.
-          if (template && !game.scanShowing()) {
-            const shop = await game.shops.look(pixels, template, {
-              area: null,
-              wholeEvery: SHOP_SEARCH_MS,
-            });
-            if (shop?.whose) {
-              addLog('A shop opened: reading it');
-              game.onShop(true);
-            }
-          }
-
-          await game.watcher.look(pixels, false);
-          set({ minimapSize: game.watcher.minimap()?.size ?? null });
-          if (readMap) {
-            const map = readMap;
-            readMap = null;
-            set({ fadedAt: null });
-            await publish(withMap(state.training, map, now));
-          }
-
-          const search = label === null && now - lastSearch >= LABEL_SEARCH_MS;
-          if (search) lastSearch = now;
-          const found = await findExpLabel(pixels, label, search);
-          if (found) label = found;
-          const reading = found ? readExpLine(pixels, found) : null;
-          if (reading) {
-            barSeenAt = now;
-            const sample = { ...reading, at: now };
-            const next = withExp(state.training, sample);
-            if (next !== state.training) {
-              saver.add(sample);
-              await publish(next);
-            }
-            set({ problem: null });
-          } else {
-            if (!found) label = null;
-            set({ problem: now - barSeenAt > NO_BAR_MS ? 'no-bar' : null });
-          }
-
-          // While you're away the session waits: what you gain is saved once you're back, or
-          // with the map you stayed in.
-          if (now - lastSave >= SAVE_MS && !state.training.away) {
-            lastSave = now;
-            await saver.save(state.training.current, now, addLog);
-          }
-        } catch (err) {
-          set({ problem: { error: errorText(err) } });
-          addLog(`Couldn't read the game: ${errorText(err)}`, 'error');
-          if (/closed|not found|gone/i.test(errorText(err))) {
-            stream?.close();
-            stream = null;
-          }
+      }),
+      game.screen.on('fade', async ({ at }) => {
+        await ready;
+        await publish(settle(state.training, at));
+        if (state.fadedAt === null) set({ fadedAt: at });
+        await publish(withFade(state.training, at));
+        barSeenAt = at; // no bar to see in a fade
+      }),
+      game.screen.on('exp', async ({ reading, at }) => {
+        await ready;
+        await publish(settle(state.training, at));
+        set({ minimapSize: game.watcher.minimap()?.size ?? null });
+        if (readMap) {
+          const map = readMap;
+          readMap = null;
+          set({ fadedAt: null });
+          await publish(withMap(state.training, map, at));
         }
-        await sleep(LOOK_MS, stop);
-      }
-    } finally {
-      unsubscribe();
-      (stream as CaptureStream | null)?.close();
+        if (reading) {
+          barSeenAt = at;
+          const sample = { ...reading, at };
+          const next = withExp(state.training, sample);
+          if (next !== state.training) {
+            saver.add(sample);
+            await publish(next);
+          }
+          set({ problem: null });
+        } else {
+          set({ problem: at - barSeenAt > NO_BAR_MS ? 'no-bar' : null });
+        }
+        // While you're away the session waits: what you gain is saved once you're back, or
+        // with the map you stayed in.
+        if (at - lastSave >= SAVE_MS && !state.training.away) {
+          lastSave = at;
+          await saver.save(state.training.current, at, addLog);
+        }
+      }),
+      game.screen.on('error', ({ source, error }) => {
+        // What the scan reads (a shop, your inventory) is the scan's to say.
+        if (source !== 'exp' && source !== 'place') return;
+        set({ problem: { error: errorText(error) } });
+        addLog(`Couldn't read the game: ${errorText(error)}`, 'error');
+      }),
+    ];
+
+    // The screen watcher may be watching already: training starts where it is.
+    const status = game.screen.status();
+    if (status.kind === 'watching') set({ phase: 'training' });
+
+    return async () => {
+      for (const stop of stops) stop();
       // Away, the session was saved last just before you left, which is where it ends.
       if (!state.training.away) await saver.save(state.training.current, Date.now(), addLog);
       set({ phase: 'stopped' });
-    }
+    };
   }
 
   return {
@@ -324,16 +249,14 @@ export function createTrainingRun(): TrainingRun {
     },
     start(game) {
       if (running) return;
-      const stop = new AbortController();
-      running = { stop, loop: run(stop.signal, game) };
+      running = { stop: listen(game) };
     },
     note: addLog,
     async stop() {
       if (!running) return;
-      const { stop, loop } = running;
+      const { stop } = running;
       running = null;
-      stop.abort();
-      await loop;
+      await stop();
     },
   };
 }

@@ -148,6 +148,10 @@ IPC (inter-process communication) is the messages between windows and the main p
   open visit, the resets on close or visit change, the overlay, and keeping captures.
 - **Idea:** a shop watcher with an `Io` seam. `runScan` keeps only the window and the session.
 - **Do it after #1,** or it inherits #1's per-visit state.
+- **Done 2026-11-29**, differently: `src/shop-watcher.ts` says whether a shop is open, whose and
+  where (with an `Io` seam and tests on the shop fixtures), and `src/screen-watcher.ts` runs the
+  one loop. `runScan` is gone: reading a shop is `src/shop-reader.ts`, one job among several
+  ([game-panel-architecture.html](game-panel-architecture.html)).
 
 ## 7. Name fitting stays inside name-matching (Speculative)
 

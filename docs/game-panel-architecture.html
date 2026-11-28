@@ -134,10 +134,11 @@
       </p>
 
       <section>
-        <h2>Today</h2>
+        <h2>Before</h2>
         <p class="sub">
-          <code>runScan</code> is one function doing six jobs. One of them, “is a shop open?”, was
-          also needed by training and existed twice. Since step 1 both loops ask one shop watcher,
+          Until 2026-11-29, <code>runScan</code> was one function doing six jobs, and training ran
+          a loop of its own that grabbed frames too. One of them, “is a shop open?”, was also
+          needed by training and existed twice, until step 1 moved it into
           <code>shop-watcher.ts</code>.
         </p>
         <div class="figure">
@@ -292,10 +293,12 @@
       </section>
 
       <section>
-        <h2>Proposed</h2>
+        <h2>Now</h2>
         <p class="sub">
-          One screen watcher looks at each frame once and says what's on it. Each job listens for the
-          one fact it needs, so none of them looks for a shop or a map itself.
+          One screen watcher (<code>screen-watcher.ts</code>) grabs the frames, looks at each once and
+          says what's on it. Each job listens for the facts it needs, so none of them grabs a frame or
+          looks for a shop or a map itself. It looks fast while the scan shows, once a second
+          otherwise.
         </p>
         <div class="figure">
           <svg
@@ -367,7 +370,7 @@
             <rect x="240" y="320" width="200" height="56" rx="6" fill="#1b1512" />
             <rect x="240" y="320" width="200" height="56" rx="6" fill="rgba(247,238,223,0.05)" stroke="#bfae9c" stroke-width="1" />
             <text x="340" y="344" fill="#f7eedf" font-size="12" font-weight="600" font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" text-anchor="middle">Readers</text>
-            <text x="340" y="364" fill="#a3927f" font-size="8" font-family="'Cascadia Mono', Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">AS TODAY · ALREADY TESTED</text>
+            <text x="340" y="364" fill="#a3927f" font-size="8" font-family="'Cascadia Mono', Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">UNCHANGED · ALREADY TESTED</text>
 
             <!-- the jobs -->
             <g fill="#1b1512">
@@ -428,10 +431,14 @@
             </p>
           </div>
           <div class="step">
-            <h3>Step 2: split <code>runScan</code></h3>
+            <h3>Step 2: split <code>runScan</code> · done 2026-11-29</h3>
             <p>
-              Shop reader, selling and grids each become their own piece, listening to the screen
-              watcher. Learning plan R14, with R12 first.
+              The jobs: <code>shop-reader.ts</code>, <code>selling-job.ts</code>,
+              <code>grid-job.ts</code> and <code>test-frames.ts</code>, started with the scan's
+              session by <code>scan-run.ts</code>; <code>training-run.ts</code> listens too, and
+              the panel's view (<code>game.ts</code>) to the shop facts. The screen watcher waits
+              for each listener, so a shop read still holds the next grab, as before. Training's
+              own loop is gone: one grab serves both.
             </p>
           </div>
         </div>

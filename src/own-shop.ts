@@ -80,7 +80,7 @@ const NEAR = 100;
 
 // True when both labels together are the owner's, and closer to them than to the visitor's. Both
 // count, so the cursor over one button doesn't decide it. The scan asks this wherever the shop
-// finder's best spot is, however low it scored, so it must hold on its own (see ScanPanel).
+// finder's best spot is, however low it scored, so it must hold on its own (shop-watcher.ts).
 export function isOwnShop(frame: Pixels, origin: Point): boolean {
   const owner =
     differences(frame, origin, TOP.y, OWNER.top) +

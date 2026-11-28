@@ -43,12 +43,12 @@ export function GamePanel() {
     saveMode(mode);
   }, [game, mode]);
 
-  // The same function for the panel's whole life: the scan's loop keeps the one it started with.
+  // Told by the screen watcher after each look for a shop, for the panel's whole life.
   const onShop = useCallback((open: boolean) => setShopOpen(open), []);
 
-  // Training runs from the panel opening to it closing, whichever view shows. The timeout matters
-  // in development: StrictMode mounts, unmounts and mounts again right away, and only the second
-  // mount's timer survives to start it.
+  // Looking at the game and training run from the panel opening to it closing, whichever view
+  // shows. The timeout matters in development: StrictMode mounts, unmounts and mounts again right
+  // away, and only the second mount's timer survives to start them.
   useEffect(() => {
     const unsubscribe = game.watcher.subscribe((place) => {
       if (place.map) setMarket(isMarket(place.map));
@@ -57,13 +57,9 @@ export function GamePanel() {
     return () => {
       unsubscribe();
       clearTimeout(timer);
-      void game.training.stop();
+      void game.stop();
     };
   }, [game, onShop]);
 
-  return mode === 'scan' ? (
-    <ScanPanel game={game} onShop={onShop} />
-  ) : (
-    <TrainingPanel game={game} />
-  );
+  return mode === 'scan' ? <ScanPanel game={game} /> : <TrainingPanel game={game} />;
 }

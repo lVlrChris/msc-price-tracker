@@ -58,7 +58,7 @@ M1 → M2 → M3 → M4 → R9 → R8 → R10 → R12 → R13 → T5 → T4 → 
 | R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                        |                                            |
 | R12 | Custom hooks                                   | queued      | R9      | `src/use-width.ts`, `src/use-inventory-overview.ts` |                                            |
 | R13 | useMemo and useCallback                        | done        | R9      | `src/PricesView.tsx`, `src/PriceChart.tsx` | [Lesson](r13-use-memo-and-use-callback.md) |
-| R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                        |                                            |
+| R14 | Splitting a large component                    | queued      | R3, R12 | `src/ScanPanel.tsx`                        |                                            |
 | R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                        |                                            |
 | R16 | useReducer | done | R2 | `src/craft-plan.ts`, `src/CraftingView.tsx` | [Lesson](r16-use-reducer.md) |
 

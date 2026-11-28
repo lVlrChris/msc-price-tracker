@@ -58,7 +58,7 @@ export type ShopWatcher = {
 export function createShopWatcher(io: Partial<ShopWatcherIo> = {}): ShopWatcher {
   const { findNear, findBest, isOwn, now } = { ...GAME, ...io };
   let anchor: Point | null = null; // kept while no shop is open: the next one opens there
-  let lastWhole = 0;
+  let lastWhole = -Infinity; // the first look searches the whole frame
   let seenAt = now();
   // Someone else's shop was open at the last look: if it isn't at its spot now, it moved or closed,
   // and the whole frame is searched at once rather than within `wholeEvery`.
