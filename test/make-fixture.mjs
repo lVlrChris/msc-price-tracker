@@ -218,9 +218,9 @@ async function makeShop(frame, shop, from) {
   entry.rows = [];
   for (const row of shop.rows) {
     const price = row.price === null ? 'price not read' : row.price.toLocaleString('en-US');
-    const sold = row.soldOut ? ' Â· sold out' : '';
-    const line = `Row ${row.slot + 1}: ${row.name} Â· ${row.bundle ?? '?'} for ${price}${sold}`;
-    const answer = (await prompt(`  ${line}  [Enter: right Â· e: edit] `)).trim();
+    const sold = row.soldOut ? ' · sold out' : '';
+    const line = `Row ${row.slot + 1}: ${row.name} · ${row.bundle ?? '?'} for ${price}${sold}`;
+    const answer = (await prompt(`  ${line}  [Enter: right · e: edit] `)).trim();
     const fixed = { slot: row.slot, name: row.name, bundle: row.bundle, price: row.price };
     let soldOut = row.soldOut;
     let onScreen = row.name;
@@ -380,7 +380,7 @@ async function makeWindow(frame, kind, window, grids, slotTooltip, from) {
       const count = read.quantity === null ? '' : ` Ã— ${read.quantity}`;
       const answer = (
         await prompt(
-          `  Row ${row + 1}, column ${col + 1}: ${what}${count}  [Enter: right Â· e: edit] `,
+          `  Row ${row + 1}, column ${col + 1}: ${what}${count}  [Enter: right · e: edit] `,
         )
       ).trim();
       let item = read.item;
