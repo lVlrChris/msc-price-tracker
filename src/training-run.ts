@@ -1,11 +1,11 @@
 import type { MinimapSize, MapReading, Point } from '../shared/types';
 import type { CaptureShare, CaptureStream } from './capture';
 import { readExpLine } from './exp-reading';
-import { isOwnShop } from './own-shop';
 import { isFade } from './place-reading';
 import type { PlaceWatcher } from './place-watcher';
 import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
-import { findExpLabel, findShop, findShopNear, MATCH_THRESHOLD } from './template-match';
+import type { ShopWatcher } from './shop-watcher';
+import { findExpLabel } from './template-match';
 import {
   hasGain,
   settle,
@@ -26,8 +26,8 @@ import {
 const LOOK_MS = 1000;
 // A status bar not where it was is searched for in the whole frame this rarely (~165 ms each).
 const LABEL_SEARCH_MS = 5000;
-// A shop opened outside the market is looked for where the last one was on every look, and in
-// the whole frame this often (~165 ms each): it shows within a few seconds of opening.
+// A shop opened outside the market is looked for where the last one was on every look (by the
+// shop watcher), and in the whole frame this often (~165 ms each): it shows within a few seconds.
 const SHOP_SEARCH_MS = 3000;
 // No EXP bar for this long, outside a fade: say so.
 const NO_BAR_MS = 5000;
@@ -56,6 +56,7 @@ export type TrainingState = {
 export type TrainingGame = {
   capture: CaptureShare;
   watcher: PlaceWatcher;
+  shops: ShopWatcher; // shared with the scan: where the last shop was
   scanShowing: () => boolean; // the scan is up: it looks for shops itself
   onShop: (open: boolean) => void; // a shop opened: the panel shows the scan while it's open
 };
@@ -163,7 +164,6 @@ export function createTrainingRun(): TrainingRun {
     set({ log: [{ id: ++logId, at: new Date(), text, tone }, ...state.log].slice(0, LOG_LENGTH) });
 
   const saver = createSaver();
-  let shopAnchor: Point | null = null; // where a shop window was last found: one opens there
   let running: { stop: AbortController; loop: Promise<void> } | null = null;
 
   // A session that ends is saved as it was when it ended: where you left its map, if you were
@@ -195,7 +195,6 @@ export function createTrainingRun(): TrainingRun {
     let lost = false;
     let label: Point | null = null; // where the EXP. label was last found
     let lastSearch = 0;
-    let lastShopSearch = 0;
     let barSeenAt = Date.now();
     let lastSave = Date.now();
 
@@ -254,15 +253,11 @@ export function createTrainingRun(): TrainingRun {
           // A shop window, yours or another's: the scan shows while it's open, and looks for it
           // itself while it does.
           if (template && !game.scanShowing()) {
-            const whole = now - lastShopSearch >= SHOP_SEARCH_MS;
-            if (whole) lastShopSearch = now;
-            const near = shopAnchor && (await findShopNear(pixels, template, shopAnchor));
-            const match = near ?? (whole ? await findShop(pixels, template, null) : null);
-            if (
-              match &&
-              (match.score >= MATCH_THRESHOLD || isOwnShop(pixels, match.layoutOrigin))
-            ) {
-              shopAnchor = match.anchor;
+            const shop = await game.shops.look(pixels, template, {
+              area: null,
+              wholeEvery: SHOP_SEARCH_MS,
+            });
+            if (shop?.whose) {
               addLog('A shop opened: reading it');
               game.onShop(true);
             }

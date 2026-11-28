@@ -19,21 +19,23 @@ minimap and reports each map; a map of the other kind swaps the view. A map it c
 nothing, and until one is read the panel shows the view it had last.
 
 A shop open outside the market brings the scan up too (decided 2026-11-28: players open shops in
-training maps as well). Training looks for a shop window as the scan does, with its calibration:
-where the last one opened on every look, the whole frame every 3 seconds. The scan then reports on
-every look whether one is still open, and 2 seconds after it closes the panel goes back to
-training. Your own shop counts too, and shows the selling view.
+training maps as well). Whether a shop is open, whose and where is one shop watcher's job
+(`src/shop-watcher.ts`), which both loops ask, with the scan's calibration: where the last one
+opened on every look, the whole frame every 3 seconds from training and every second from the scan.
+They share where shops open, so the scan checks the spot training found first. The scan then
+reports on every look whether one is still open, and 2 seconds after it closes the panel goes back
+to training. Your own shop counts too, and shows the selling view.
 
 Each view reads the map again every 10 seconds and reports it, even when nothing changed, so a
 failed read or a missed change catches up by itself (seen 2026-11-28: a switch back that wasn't
 noticed). After a fade with no map read since, training warns "Can't see which map you're in".
 
 What the panel knows about the game lives in one place for as long as it's open (`src/game.ts`,
-decided 2026-11-28: "it shouldn't unload things"): one capture of the game window, one place
-watcher (the map and channel), training, and the scan's session with its counts. A view is only a
-way of looking at it, so swapping keeps the channel, and the scan carries on in the same session.
-Training runs the whole time, also while a shop shows, once a second on its own grabs from the
-shared capture. The scan's fast loop runs only while the scan shows. One shared capture matters
+decided 2026-11-28: "it shouldn't unload things"): one capture of the game window, one place watcher
+(the map and channel), one shop watcher, training, and the scan's session with its counts. A view is
+only a way of looking at it, so swapping keeps the channel, and the scan carries on in the same
+session. Training runs the whole time, also while a shop shows, once a second on its own grabs from
+the shared capture. The scan's fast loop runs only while the scan shows. One shared capture matters
 beyond tidiness: every capture opened costs explorer a little it never gives back
 (electron/capture-helper.ts).
 

@@ -22,7 +22,6 @@ import type {
   ScannedShop,
   ScanSession,
   SettledRow,
-  ShopMatch,
   ShopRow,
   WatchedItem,
   WatchMatch,
@@ -35,7 +34,6 @@ import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './i
 import { ItemIcon } from './ItemIcon';
 import { NO_PLACE, placeWarning, type Place } from './location';
 import { MesoGlyph } from './MesoGlyph';
-import { isOwnShop } from './own-shop';
 import { isUnsure, LOW_CONFIDENCE } from './ocr-confidence';
 import { createFrameKeeper } from './frame-keeper';
 import { isFade, type ChannelList } from './place-reading';
@@ -49,12 +47,13 @@ import {
   loadTemplate,
   loadWindowName,
 } from './scan-settings';
+import type { ShopSighting } from './shop-watcher';
 import { hoverLine, type HoverState } from './hover-line';
 import { SellingView } from './SellingView';
 import { BusyBar, SkeletonShop } from './Skeleton';
 import { SoldCoin } from './SoldCoin';
 import { pricedBundle } from './stack';
-import { findShop, findShopNear, MATCH_THRESHOLD, shopArea } from './template-match';
+import { shopArea } from './template-match';
 import { belowNpcPrice, typicalPrice, verdict } from './verdict';
 import { VerdictMark } from './VerdictMark';
 import { playWatchSound } from './watch-sound';
@@ -255,13 +254,9 @@ type ScanUi = {
   setHover: (hover: HoverState) => void; // a slot's tooltip, in your inventory or storage
   setMinimapSize: (size: MinimapSize | null) => void; // as last seen; null when it isn't
   // Whether a shop is open, yours or another's, after each look for one: outside the market the
-  // game panel shows the scan only while one is.
+  // game panel shows the scan only while one is (with the shop watcher's SHOP_GONE_MS of grace).
   onShop: (open: boolean) => void;
 };
-
-// How long no shop has been found before the game panel is told it closed. A look can miss an
-// open shop (the cursor over its buttons), and each swap of the panel's view starts it afresh.
-const SHOP_GONE_MS = 2000;
 
 // One scan, from finding the game window to ending the session. It lives outside the
 // component: it runs for minutes or hours and only reports to the screen through `ui`.
@@ -284,8 +279,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
   let started: ScanSession | null = null;
   let lost = false; // the window went missing at some point; say so when it's back
   let previousShop: ImageData | null = null; // the shop's pixels when it was last read
-  let lastAnchor: Point | null = null; // where the shop was last found; kept while it's closed
-  let lastMatchAt = Date.now();
+  // Whether a shop is open, whose and where: the panel's one, shared with training.
+  const shops = game.shops;
   // The shop's window has stayed open since the last look was sent: what OCR reads in it
   // can vary (a sprite over the seller's name), but the shop can't change without closing.
   let stillOpen = false;
@@ -384,7 +379,6 @@ async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
       );
   };
 
-  let lastShopSearch = 0;
   // The panel's one watcher: where you are is known already when the scan comes on screen.
   const watcher = game.watcher;
   ui.setPlace(watcher.current());
@@ -539,7 +533,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
         // closes with the panel (Game.end, or main when the window closes). Each time the scan
         // comes on screen again it carries on in it.
         if (!started) {
-          lastMatchAt = Date.now(); // a shop that made the panel swap gets time to be found
+          shops.holdOpen(); // a shop that made the panel swap gets time to be found
           const carried = game.scan.session;
           started = carried ?? (await window.shellApi.startSession(source.name));
           game.scan.session = started;
@@ -569,12 +563,14 @@ async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
       }
       // The shop around where it was, in its part of the window. Not there: it moved or closed,
       // so this look takes the whole window after all, and searches it as any other look does.
-      let opened: ShopMatch | null = null; // the shop found where it last was, in frame's pixels
-      if (frame?.area && lastAnchor) {
-        const near = { x: lastAnchor.x - frame.area.x, y: lastAnchor.y - frame.area.y };
-        opened = await findShopNear(frame.pixels, template, near).catch(() => null);
+      let sighting: ShopSighting | null = null; // what the shop watcher saw, in frame's pixels
+      if (frame?.area) {
+        sighting = await shops.look(frame.pixels, template, {
+          area: frame.area,
+          wholeEvery: NO_SHOP_WAIT_MS,
+        });
         look?.step('find-near');
-        if (!opened) {
+        if (!sighting) {
           area = null;
           frame = null;
         }
@@ -632,47 +628,42 @@ async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
       }
       if (keeper) beforeFade = { pixels: frame.pixels, capturedAt: frame.capturedAt };
 
-      // No shop lately and the whole window searched under a second ago: only where the last
-      // shop was. A failed look there is no problem, the whole window comes within a second.
-      const glance = !seenShop && Date.now() - lastShopSearch < NO_SHOP_WAIT_MS;
-      if (glance && lastAnchor) {
-        opened = await findShopNear(frame.pixels, template, lastAnchor).catch(() => null);
-        look?.step('find-near');
-      }
-      if (glance && !opened) {
-        await lookAround(frame.pixels, false);
-        offerFrame(frame.pixels, frame.capturedAt, moments);
-        look?.step('look-around');
-        await sleep(GLANCE_MS, stop);
-        endLook(look, 'glance');
-        continue;
-      }
-      if (!glance) lastShopSearch = Date.now();
-
       // How long to wait before the next look; 0 means "until the next frame".
       let wait = 0;
       let kind: LookKind = 'no-shop';
       try {
         const { pixels } = frame;
-        const match: ShopMatch = opened ?? (await findShop(pixels, template, lastAnchor));
-        look?.step('find');
+        // No shop lately: the whole window once a second (NO_SHOP_WAIT_MS), and in between only
+        // where the last shop was, which takes a millisecond or two.
+        if (!sighting) {
+          sighting = await shops.look(pixels, template, {
+            area: null,
+            wholeEvery: NO_SHOP_WAIT_MS,
+          });
+          look?.step(sighting?.wholeDue ? 'find' : 'find-near');
+        }
+        // Not where the last shop was, and the whole window searched under a second ago. A failed
+        // look there is no problem: the whole window comes within a second.
+        if (!sighting) {
+          await lookAround(pixels, false);
+          offerFrame(pixels, frame.capturedAt, moments);
+          look?.step('look-around');
+          await sleep(GLANCE_MS, stop);
+          endLook(look, 'glance');
+          continue;
+        }
+        const { match, whose } = sighting;
+        ui.onShop(sighting.open);
         // Your own shop is never read or saved: the panel shows selling instead. Not a shop as
         // far as the rest of the loop goes, so whole frames keep coming and your inventory is
-        // looked for, as with no shop open. Asked whatever the score: the anchor is the visitor's
-        // buttons, and on yours it scores just around the threshold (0.908 open, 0.899 before Open
-        // Store), but its best spot is still your buttons. The labels decide.
-        const mine = isOwnShop(pixels, match.layoutOrigin);
-        ui.onShop(
-          mine || match.score >= MATCH_THRESHOLD || Date.now() - lastMatchAt < SHOP_GONE_MS,
-        );
+        // looked for, as with no shop open.
+        const mine = whose === 'mine';
         if (selling !== mine) {
           ui.addLog(mine ? 'Your shop: selling' : 'Your shop closed');
           ui.setSelling(mine);
           selling = mine;
         }
         if (mine) {
-          lastMatchAt = Date.now();
-          lastAnchor = inWindow(match.anchor);
           ui.setProblem(null);
           if (seenShop) ui.addLog('Shop closed');
           seenShop = false;
@@ -683,8 +674,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
           area = null;
           showOverlay(null);
           kind = 'own-shop';
-        } else if (match.score < MATCH_THRESHOLD) {
-          const long = Date.now() - lastMatchAt > NO_MATCH_ALERT_MS;
+        } else if (!whose) {
+          const long = Date.now() - shops.seenAt() > NO_MATCH_ALERT_MS;
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
           if (seenShop) ui.addLog('Shop closed');
           seenShop = false;
@@ -695,13 +686,11 @@ async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
           showOverlay(null);
           wait = GLANCE_MS;
         } else {
-          lastMatchAt = Date.now();
-          lastAnchor = inWindow(match.anchor);
           seenShop = true;
           if (wholeSize) {
             const inWindowMatch = {
               ...match,
-              anchor: lastAnchor,
+              anchor: inWindow(match.anchor),
               region: { ...match.region, ...inWindow(match.region) },
             };
             const { width: w, height: h } = wholeSize;
