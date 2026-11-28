@@ -33,6 +33,7 @@ import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './i
 import { ItemIcon } from './ItemIcon';
 import { NO_PLACE, placeWarning, type Place } from './location';
 import { MesoGlyph } from './MesoGlyph';
+import { isOwnShop } from './own-shop';
 import { isUnsure, LOW_CONFIDENCE } from './ocr-confidence';
 import { createFrameKeeper } from './frame-keeper';
 import { isFade, type ChannelList } from './place-reading';
@@ -47,6 +48,8 @@ import {
   loadTemplate,
   loadWindowName,
 } from './scan-settings';
+import { hoverLine, type HoverState } from './hover-line';
+import { SellingView } from './SellingView';
 import { SoldCoin } from './SoldCoin';
 import { pricedBundle } from './stack';
 import { findShop, findShopNear, MATCH_THRESHOLD, shopArea } from './template-match';
@@ -241,6 +244,8 @@ type ScanUi = {
   setPlace: (place: Place) => void;
   ringBells: (slots: number[]) => void; // rows that just reached their target, by slot
   markSaved: (slots: number[]) => void; // rows this look saved, by slot
+  setSelling: (on: boolean) => void; // your own shop is open (docs/selling-plan.md)
+  setHover: (hover: HoverState) => void; // a slot's tooltip, in your inventory or storage
 };
 
 // One scan, from finding the game window to ending the session. It lives outside the
@@ -268,6 +273,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   // can vary (a sprite over the seller's name), but the shop can't change without closing.
   let stillOpen = false;
   let seenShop = false;
+  let selling = false; // your own shop is open
 
   // The game window's capture source, for the overlay to find the window on screen.
   let sourceId: string | null = null;
@@ -293,6 +299,22 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   let jobRead = new Set<'inventory' | 'storage'>(); // what the grid read under way has read so far
   let jobNamed: string | null = null;
   let jobScrolled = false; // the grid read under way found a grid scrolled since its last read
+  let jobMissed = false; // the grid read under way couldn't tell a tooltip
+  // A tooltip seen but not told, while selling: logged once until the next good read or none, and
+  // its frame kept (Collect test frames) to see why.
+  let lastMiss: string | null = null;
+  const hoverSeen = (hover: HoverState): boolean => {
+    ui.setHover(hover);
+    const { text, miss } = hoverLine(hover);
+    if (!miss) {
+      lastMiss = null;
+      return false;
+    }
+    if (!selling) return false;
+    if (text !== lastMiss) ui.addLog(text, 'warn');
+    lastMiss = text;
+    return true;
+  };
   const firstSlotRead = new Map<string, number>(); // each grid's first slot, as last read
   // The moments the frame being looked at shows, kept together once it has been looked at.
   let moments: FrameMoment[] = [];
@@ -374,9 +396,11 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     jobRead = new Set(); // a read that failed partway leaves nothing to keep
     jobNamed = null;
     jobScrolled = false;
+    jobMissed = false;
   };
-  const gridReader = createGridReader((grid, { changed, named, slots }, frame, last) => {
+  const gridReader = createGridReader((grid, { changed, named, slots, hover }, frame, last) => {
     gridsFailed = false;
+    if (hover && hoverSeen(hover)) jobMissed = true;
     if (changed > 0) ui.addLog(`${grid.tab}: ${changed} ${changed === 1 ? 'slot' : 'slots'} read`);
     if (named) ui.addLog(`Tooltip: ${named}`);
     const { kind, owner, tab, at, firstSlot } = grid;
@@ -393,6 +417,8 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     if (jobScrolled) seen.push('inventory-scroll');
     jobScrolled = false;
     if (jobNamed) seen.push('slot-tooltip');
+    if (jobMissed) seen.push('slot-missed');
+    jobMissed = false;
     offerFrame(frame, capturedAt.get(frame) ?? new Date(), seen, jobNamed);
     jobRead = new Set();
     jobNamed = null;
@@ -413,8 +439,15 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
       // Only a frame the watcher looked at: on any other, the tab it knows may be the one you just
       // left, and that tab would be saved with this one's slots.
       if (await grids.look(pixels, shopOpen)) {
-        windowsIn.set(pixels, grids.current());
-        gridReader.look(pixels, grids.current());
+        const windows = grids.current();
+        windowsIn.set(pixels, windows);
+        const tooltip = gridReader.look(pixels, windows);
+        // What a read in flight finds comes with its result; this says what this look saw.
+        if (!windows.inventory && !windows.storage) hoverSeen({ kind: 'no-window' });
+        else if (tooltip === 'none') hoverSeen({ kind: 'none' });
+        else if (tooltip === 'unplaced' && hoverSeen({ kind: 'unplaced' })) {
+          moments.push('slot-missed');
+        }
       }
     } catch (err) {
       gridFailed(err);
@@ -597,7 +630,31 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         const { pixels } = frame;
         const match: ShopMatch = opened ?? (await findShop(pixels, template, lastAnchor));
         look?.step('find');
-        if (match.score < MATCH_THRESHOLD) {
+        // Your own shop is never read or saved: the panel shows selling instead. Not a shop as
+        // far as the rest of the loop goes, so whole frames keep coming and your inventory is
+        // looked for, as with no shop open. Asked whatever the score: the anchor is the visitor's
+        // buttons, and on yours it scores just around the threshold (0.908 open, 0.899 before Open
+        // Store), but its best spot is still your buttons. The labels decide.
+        const mine = isOwnShop(pixels, match.layoutOrigin);
+        if (selling !== mine) {
+          ui.addLog(mine ? 'Your shop: selling' : 'Your shop closed');
+          ui.setSelling(mine);
+          selling = mine;
+        }
+        if (mine) {
+          lastMatchAt = Date.now();
+          lastAnchor = inWindow(match.anchor);
+          ui.setProblem(null);
+          if (seenShop) ui.addLog('Shop closed');
+          seenShop = false;
+          shopRead = null;
+          lastTooltip = null;
+          stillOpen = false;
+          previousShop = null;
+          area = null;
+          showOverlay(null);
+          kind = 'own-shop';
+        } else if (match.score < MATCH_THRESHOLD) {
           const long = Date.now() - lastMatchAt > NO_MATCH_ALERT_MS;
           ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
           if (seenShop) ui.addLog('Shop closed');
@@ -786,6 +843,18 @@ export function ScanPanel() {
   const [place, setPlace] = useState<Place>(NO_PLACE);
   // Attached to the side of the game window (electron/panel-dock.ts). Main keeps the setting.
   const [docked, setDocked] = useState(false);
+  // Your own shop is open (docs/selling-plan.md), and the item last hovered in your inventory or
+  // storage. It stays after the tooltip goes: you hover, drag it to the shop, then type its price.
+  // A tooltip that can't be told leaves it as it was.
+  const [selling, setSelling] = useState(false);
+  const [focus, setFocus] = useState<{ itemId: number; name: string } | null>(null);
+  // What the scan makes of the tooltip right now, for the line above the focused item. The loop
+  // says it on every look at the windows, so an unchanged one keeps the same state.
+  const [hover, setHoverState] = useState<HoverState>({ kind: 'no-window' });
+  const setHover = (next: HoverState) => {
+    if (next.kind === 'item') setFocus({ itemId: next.itemId, name: next.name });
+    setHoverState((current) => (hoverLine(current).text === hoverLine(next).text ? current : next));
+  };
 
   // The loop is one long-running async function; it reads refs because it only ever
   // sees the state from the render it started in. Aborting `stopRef` stops it.
@@ -874,6 +943,8 @@ export function ScanPanel() {
         setPlace,
         ringBells,
         markSaved,
+        setSelling,
+        setHover,
       });
     }, 0);
     return () => {
@@ -918,7 +989,9 @@ export function ScanPanel() {
               ? 'Waiting for the game'
               : problem?.kind === 'no-shop' || problem?.kind === 'no-match'
                 ? 'Waiting for a shop'
-                : 'Scanning';
+                : selling
+                  ? 'Selling'
+                  : 'Scanning';
 
   return (
     <div className="scan-panel">
@@ -956,7 +1029,9 @@ export function ScanPanel() {
         </p>
       </ScanWhere>
 
-      {reading ? (
+      {selling && phase === 'scanning' ? (
+        <SellingView focus={focus} hover={hover} onOpen={openInPrices} />
+      ) : reading ? (
         <section
           className={stale ? 'scan-shop stale' : 'scan-shop'}
           aria-label={stale ? 'Last shop' : 'Current shop'}

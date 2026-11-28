@@ -2296,6 +2296,204 @@ td > button {
   opacity: 0.55;
 }
 
+/* Selling (docs/selling-plan.md): your own shop is open. The item you hovered sits on top in one
+   fixed-height block, so hovering never moves the list; your list follows as ledger lines. */
+.sell-focus {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas:
+    'icon name price'
+    'icon have each'
+    'facts facts facts'
+    'list list list';
+  column-gap: 0.65rem;
+  align-items: center;
+  height: 9rem;
+  margin: 0 0.45rem 0.6rem;
+  padding: 0.65rem 0.6rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.sell-focus.empty {
+  display: flex;
+  align-items: center;
+}
+
+/* What the scan makes of the tooltip right now: one line above the block, always there. Muted,
+   with a Muted tick for a good read; a miss in Ink with the Warning mark. */
+.sell-hover {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.5rem;
+  margin: 0 0.9rem 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.sell-hover span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sell-hover svg {
+  flex: none;
+}
+
+.sell-hover.miss {
+  color: var(--ink);
+}
+
+.sell-hover.miss svg {
+  color: var(--warn);
+}
+
+.sell-focus.empty p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.sell-focus .item-icon {
+  grid-area: icon;
+}
+
+.sell-focus-name {
+  grid-area: name;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.sell-focus-name .name-text {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sell-focus-have {
+  grid-area: have;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The answer: what to sell it for, a step up from a list line's price. */
+.sell-focus-price {
+  grid-area: price;
+  min-height: 1.7rem; /* the height of a price, also for "no price yet" */
+  font-size: 1.3rem;
+}
+
+.sell-focus-each {
+  grid-area: each;
+  justify-self: end;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* This week's figures in Ink with Muted labels, as the Inventory tab gives them. */
+.sell-focus-facts {
+  grid-area: facts;
+  min-width: 0;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sell-focus-facts > * + *::before {
+  content: ' · ';
+  color: var(--muted);
+}
+
+.sell-focus-facts .num,
+.sell-low {
+  color: var(--ink);
+}
+
+.sell-low svg {
+  margin-right: 0.3rem;
+  vertical-align: -2px;
+  color: var(--warn);
+}
+
+/* Its line on your list, or the way to add it: under a hairline, at the block's foot. */
+.sell-focus-list {
+  grid-area: list;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 2.25rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--line);
+}
+
+.sell-listed {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sell-npc {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The price says "per 100" here, so it takes the width it needs rather than the Inventory tab's
+   fixed field width, and never wraps (a second line would grow the block). */
+.sell-focus .inventory-price-editor .target-button {
+  width: auto;
+  min-width: 6.5rem;
+  white-space: nowrap;
+}
+
+.sell-focus-list button:not(.target-button) {
+  flex: none;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+/* A list line holds a one-line name and what to type in, so it's shorter than a shop row. It has
+   no slot after the price: nothing is judged here. */
+.scan-row.sell-line {
+  height: 3.6rem;
+}
+
+.sell-line .name-text {
+  -webkit-line-clamp: 1;
+}
+
+.sell-line .row-each {
+  padding-right: 0;
+}
+
+/* The line of the item you're hovering: selected, so Accent Tint, as a selected list row. */
+.scan-row.sell-line.focused {
+  background: var(--accent-tint);
+  border-radius: 6px;
+}
+
+.scan-row.sell-line.focused + .scan-row,
+.scan-row + .scan-row.sell-line.focused {
+  border-top-color: transparent;
+}
+
 /* No item known: a dashed outline, like the covered mark, instead of a filled empty tile. */
 .scan-row .item-icon:not(:has(img)) {
   background: var(--panel);

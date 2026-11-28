@@ -1134,6 +1134,62 @@
           "soldOut": true
         }
       ]
+    },
+    "own-shop-open": {
+      "from": "session-932/2026-11-28T04-18-16-364Z-shop-new",
+      "origin": {
+        "x": 148,
+        "y": 65
+      },
+      "mine": true,
+      "title": "yo",
+      "seller": "Chrisen",
+      "coveredSlots": [],
+      "tooltip": null,
+      "rows": [
+        {
+          "slot": 0,
+          "name": "Brown Jack Boots",
+          "bundle": 1,
+          "price": 1800,
+          "soldOut": false
+        },
+        {
+          "slot": 1,
+          "name": "Green Diros",
+          "bundle": 1,
+          "price": 2600,
+          "soldOut": false
+        },
+        {
+          "slot": 2,
+          "name": "Battle Bow",
+          "bundle": 1,
+          "price": 7200,
+          "soldOut": false
+        },
+        {
+          "slot": 3,
+          "name": "Pink Jester",
+          "bundle": 1,
+          "price": 1900,
+          "soldOut": false
+        },
+        {
+          "slot": 4,
+          "name": "Steel Sergeant Kilt",
+          "bundle": 1,
+          "price": 2000,
+          "soldOut": false
+        },
+        {
+          "slot": 5,
+          "name": "Work Gloves",
+          "bundle": 1,
+          "price": 2000,
+          "soldOut": false
+        }
+      ]
     }
   }
 }

@@ -230,9 +230,11 @@ Tested on the tooltips in the two captures, with the app's own OCR steps.
 - **Scrolls work against their icon's group, with one exception.** `nameInTitle` names Earring LUK
   Intermediate and Cape Weapon Def. Lesser from what OCR read in storage. Only a few scrolls
   so far, so it's a small sample.
-- **The exception:** in storage the cursor always hides the title's first letter, and for Two-handed
-  against One-Handed that's the letter that decides. So that scroll gets no answer there. In the
-  inventory the box opens further from the cursor and titles read whole.
+- **The exception, solved 2026-11-28:** in storage the cursor always hides the title's first letter,
+  and for Two-handed against One-Handed that looked like the letter that decides. It isn't: what's
+  left ("wo-handed") still says Two. The tie came from One-Handed borrowing the o inside "wo", and
+  a name starting inside a word now costs an edit (`editsToFind`). In the inventory the box opens
+  further from the cursor and titles read whole.
 - **The cursor hides the title's first letter** and adds noise there (`W:arring`). That's why the
   title is compared at the end of the name too, and why ties must count as no answer: with a
   worse crop, Earring LUK and Overall Armor LUK tied, and only the sort order picked one.

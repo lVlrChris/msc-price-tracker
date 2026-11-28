@@ -100,7 +100,7 @@ describe('gridsToRead', () => {
 });
 
 describe('createGridReader', () => {
-  const answer: GridResult = { changed: 3, named: null, slots: [] };
+  const answer: GridResult = { changed: 3, named: null, slots: [], hover: null };
 
   function reader(respond: (read: GridRead) => Promise<GridResult> = async () => answer) {
     const results: GridResult[] = [];
@@ -121,7 +121,7 @@ describe('createGridReader', () => {
 
   it('sends a crop of the grid and reports the result', async () => {
     const { gridReader, results, sent } = reader();
-    gridReader.look(frameOf('inventory-use'), inventory());
+    expect(gridReader.look(frameOf('inventory-use'), inventory())).toBe('none');
     await settled();
     expect(sent[0]).toMatchObject({ owner: 'character', tab: 'Use', tooltip: null });
     expect(sent[0].image).toMatchObject({ width: 182, height: 204 });
@@ -151,7 +151,7 @@ describe('createGridReader', () => {
     let finish = (_result: GridResult) => {};
     const { gridReader, sent } = reader(() => new Promise((resolve) => (finish = resolve)));
     gridReader.look(frameOf('inventory-use'), inventory());
-    gridReader.look(frameOf('inventory-etc'), inventory('Etc'));
+    expect(gridReader.look(frameOf('inventory-etc'), inventory('Etc'))).toBeNull();
     await settled();
     expect(sent).toHaveLength(1);
     finish(answer);
@@ -174,8 +174,11 @@ describe('createGridReader', () => {
     const { gridReader, sent } = reader();
     gridReader.look(frameOf('inventory-use'), inventory());
     await settled();
-    gridReader.look(frameOf('inventory-use-tooltip-bronze-arrows'), inventory());
+    const tooltip = frameOf('inventory-use-tooltip-bronze-arrows');
+    expect(gridReader.look(tooltip, inventory())).toBe('placed');
     await settled();
+    // Sent once: unchanged, it isn't sent again, but the look still sees it.
+    expect(gridReader.look(tooltip, inventory())).toBe('placed');
     sent.shift();
     await settled();
     expect(sent[0].slots).toEqual([]);
@@ -184,9 +187,10 @@ describe('createGridReader', () => {
 
   it("doesn't trust a tooltip before the grid's scrollbar was ever seen", async () => {
     const { gridReader, sent } = reader();
-    gridReader.look(frameOf('inventory-use-tooltip-bronze-arrows'), inventory());
+    const seen = gridReader.look(frameOf('inventory-use-tooltip-bronze-arrows'), inventory());
     await settled();
     expect(sent).toEqual([]);
+    expect(seen).toBe('unplaced'); // the selling view says so
   });
 
   // The tooltip lies over storage's scrollbar, so the handle can't be seen in this frame.
@@ -205,9 +209,10 @@ describe('createGridReader', () => {
 
   it("doesn't trust a tooltip over storage before its scrollbar was ever seen", async () => {
     const { gridReader, sent } = reader();
-    gridReader.look(frameOf('storage-tooltip-cape-scroll', 600, 360), storage);
+    const seen = gridReader.look(frameOf('storage-tooltip-cape-scroll', 600, 360), storage);
     await settled();
     expect(sent.filter((read) => read.owner === 'storage')).toEqual([]);
+    expect(seen).toBe('unplaced');
   });
 
   // Kept frames of storage, its own grid scrolled 1 to 4 rows down; your Etc tab beside it at the

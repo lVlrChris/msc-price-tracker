@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Worker } from 'node:worker_threads';
-import type { GridRead, GridResult, RgbaImage } from '../shared/types.js';
+import type { GridRead, GridResult, RgbaImage, SlotHover } from '../shared/types.js';
 import { getDb } from './db.js';
 import type {
   IconWorkerData,
@@ -11,6 +11,8 @@ import type {
 } from './icon-worker.js';
 import type { IconItem } from './icon-matching.js';
 import {
+  hoverBySlots,
+  hoverInTab,
   nextSlot,
   settleHover,
   type HoverCandidate,
@@ -172,30 +174,65 @@ const toStored = (row: typeof inventorySlots.$inferSelect): StoredSlot => ({
   pixelsKey: row.pixelsKey,
 });
 
-// The tooltip's slot, among the ones sharing an icon, gets its name from the title.
-async function nameHoveredSlot(
-  read: GridRead,
-  stored: Map<number, StoredSlot>,
-): Promise<{ slot: number; itemId: number; name: string } | null> {
-  if (!read.tooltip) return null;
-  const slots = read.tooltip.slots
-    .map((position) => read.firstSlot + position)
-    .filter((slot) => stored.get(slot)?.state === 'shared');
-  if (slots.length === 0) return null;
+const possibleIds = (slot: StoredSlot): number[] =>
+  slot.state === 'item' && slot.itemId !== null ? [slot.itemId] : slot.sharedIds;
 
-  const ids = slots.flatMap((slot) => stored.get(slot)!.sharedIds);
+// `slot` is null when only the whole tab told which item it is (hoverInTab).
+type Hovered =
+  | { kind: 'item'; slot: number | null; itemId: number; name: string }
+  | Exclude<SlotHover, { kind: 'item' }>;
+
+// The item under the tooltip, and its slot. The slots the cursor could be on settle it when they
+// hold the same item; otherwise the title decides, as it always did for shared-icon slots, and if
+// it fits none of them, any item in the tab (the game pushes a tooltip in from the window's edge,
+// so its spot can point at other slots). When none can, why not: the selling view says so.
+async function hoveredSlot(
+  tooltip: NonNullable<GridRead['tooltip']>,
+  firstSlot: number,
+  stored: Map<number, StoredSlot>,
+): Promise<Hovered> {
+  const slots = tooltip.slots.map((position) => {
+    const slot = firstSlot + position;
+    return { slot, stored: stored.get(slot) };
+  });
+  const filled = slots.flatMap(({ slot, stored }) => (stored ? [{ slot, stored }] : []));
+  const inTab = [...stored.entries()];
+  const ids = [...new Set(inTab.flatMap(([, slot]) => possibleIds(slot)))];
+  // Nothing known in the whole tab, so the title can't help: no OCR.
+  if (ids.length === 0) return { kind: 'unread' };
+
   const named = await getDb()
     .select({ id: items.id, name: items.name })
     .from(items)
     .where(inArray(items.id, ids));
   const nameOf = new Map(named.map(({ id, name }) => [id, name]));
-  const candidates: HoverCandidate[] = slots.map((slot) => ({
+  const found = (slot: number | null, itemId: number): Hovered => ({
+    kind: 'item',
     slot,
-    names: new Map(stored.get(slot)!.sharedIds.map((id) => [nameOf.get(id) ?? '', id])),
-  }));
-  const title = await readTooltipTitle(toNativeImage(read.tooltip.title));
-  const settled = settleHover(title, candidates);
-  return settled && { ...settled, name: nameOf.get(settled.itemId) ?? '' };
+    itemId,
+    name: nameOf.get(itemId) ?? '',
+  });
+  const candidate = (slot: number, stored: StoredSlot): HoverCandidate => ({
+    slot,
+    names: new Map(possibleIds(stored).map((id) => [nameOf.get(id) ?? '', id])),
+  });
+
+  const bySlots = hoverBySlots(slots);
+  if (bySlots) return found(bySlots.slot, bySlots.itemId);
+  const title = await readTooltipTitle(toNativeImage(tooltip.title));
+  const byTitle = settleHover(
+    title,
+    filled.map(({ slot, stored }) => candidate(slot, stored)),
+  );
+  if (byTitle) return found(byTitle.slot, byTitle.itemId);
+  const anywhere = hoverInTab(
+    title,
+    inTab.map(([slot, stored]) => candidate(slot, stored)),
+  );
+  if (anywhere !== null) return found(null, anywhere);
+  // Under the cursor, nothing read yet: say that rather than blame the title.
+  const underCursor = filled.some(({ stored }) => possibleIds(stored).length > 0);
+  return underCursor ? { kind: 'no-match', title } : { kind: 'unread' };
 }
 
 export function createInventoryReader(cacheDir: string) {
@@ -258,13 +295,24 @@ export function createInventoryReader(cacheDir: string) {
         });
     });
 
-    const hovered = await nameHoveredSlot(read, stored);
-    if (hovered) {
+    const hovered = read.tooltip ? await hoveredSlot(read.tooltip, read.firstSlot, stored) : null;
+    // A shared-icon slot is settled for good: from now on it's that item.
+    const named =
+      hovered?.kind === 'item' &&
+      hovered.slot !== null &&
+      stored.get(hovered.slot)?.state === 'shared'
+        ? { ...hovered, slot: hovered.slot }
+        : null;
+    if (named) {
       await db
         .update(inventorySlots)
-        .set({ state: 'item', itemId: hovered.itemId, sharedIds: [] })
-        .where(and(inThisTab, eq(inventorySlots.slot, hovered.slot)));
+        .set({ state: 'item', itemId: named.itemId, sharedIds: [] })
+        .where(and(inThisTab, eq(inventorySlots.slot, named.slot)));
     }
+    const hover: GridResult['hover'] =
+      hovered?.kind === 'item'
+        ? { kind: 'item', itemId: hovered.itemId, name: hovered.name }
+        : hovered;
     const slots = results.flatMap(({ slot, reading: { match, quantity } }) =>
       match.kind === 'empty'
         ? []
@@ -279,7 +327,7 @@ export function createInventoryReader(cacheDir: string) {
             },
           ],
     );
-    return { changed, named: hovered?.name ?? null, slots };
+    return { changed, named: named?.name ?? null, slots, hover };
   }
 
   return { readGrid, readShopIcons: icons.shopIcons, reloadIcons: icons.reload };

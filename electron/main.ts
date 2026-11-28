@@ -610,9 +610,11 @@ void app.whenReady().then(() => {
     if (!isGridRead(read)) throw new Error('read must be a grid crop with its owner and tab');
     const result = await readGrid(read);
     // Only when a slot changed or a tooltip named one, not on every look: the Crafting page
-    // reloads what you have on this.
-    if ((result.changed > 0 || result.named !== null) && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('inventory:changed');
+    // and the scan panel's selling view reload what you have on this.
+    if (result.changed > 0 || result.named !== null) {
+      for (const window of [mainWindow, getScanPanel()]) {
+        if (window && !window.isDestroyed()) window.webContents.send('inventory:changed');
+      }
     }
     return result;
   });

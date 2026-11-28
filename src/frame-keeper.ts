@@ -9,8 +9,16 @@ export const COOLDOWN_MS = 5 * 60 * 1000;
 // a pause at each step, long enough that a quick spin of the wheel doesn't keep every frame.
 export const SCROLL_COOLDOWN_MS = 1000;
 
+// A missed hover is kept more often: each one may fail for its own reason, and the ones to look
+// at are the ones you just saw in the selling view.
+export const MISSED_COOLDOWN_MS = 10 * 1000;
+
 const cooldown = (moment: FrameMoment) =>
-  moment === 'inventory-scroll' ? SCROLL_COOLDOWN_MS : COOLDOWN_MS;
+  moment === 'inventory-scroll'
+    ? SCROLL_COOLDOWN_MS
+    : moment === 'slot-missed'
+      ? MISSED_COOLDOWN_MS
+      : COOLDOWN_MS;
 
 export type FrameKeeperIo = {
   hash: (frame: ImageData) => Promise<string>;

@@ -59,7 +59,23 @@ export function nextSlot(
   return sameItem ? { ...next, quantity: previous.quantity } : previous;
 }
 
-// A shared-icon slot a tooltip might belong to, and the names sharing its icon.
+// The item under the cursor when the slots alone settle it, so the title needn't be read: the
+// slots the cursor could be on that hold something all hold the same settled item. An empty slot
+// shows no tooltip, so it can't be the hovered one. Null: the title has to decide. A slot whose
+// icon is shared, or unknown (the hovered one might be selected), always leaves it to the title.
+export function hoverBySlots(
+  slots: { slot: number; stored: StoredSlot | undefined }[],
+): { slot: number; itemId: number } | null {
+  const filled = slots.filter(({ stored }) => stored !== undefined);
+  const [first] = filled;
+  if (!first || first.stored!.state !== 'item') return null;
+  const itemId = first.stored!.itemId;
+  const same = filled.every(({ stored }) => stored!.state === 'item' && stored!.itemId === itemId);
+  return same && itemId !== null ? { slot: first.slot, itemId } : null;
+}
+
+// A slot a tooltip might belong to, and the names it could be: one for a settled item, those
+// sharing its icon for a shared one, none for an unknown one.
 export type HoverCandidate = { slot: number; names: Map<string, number> };
 
 // Which slot the title settles, and to which item. Exactly one candidate slot must fit, like a
@@ -73,4 +89,21 @@ export function settleHover(
     return name === null ? [] : [{ slot, itemId: names.get(name)! }];
   });
   return fits.length === 1 ? fits[0] : null;
+}
+
+// Which item the title names among every slot of the tab, for when the slots under the cursor
+// don't fit it: near the window's edge the game pushes a tooltip in, so where it is points at
+// other slots. Only the item, never the slot: one further down a scrolled tab may hold the same
+// item and not be read yet. A name two items share is no answer.
+export function hoverInTab(title: string, slots: HoverCandidate[]): number | null {
+  const ids = new Map<string, Set<number>>();
+  for (const { names } of slots) {
+    for (const [name, id] of names) {
+      const same = ids.get(name) ?? new Set<number>();
+      ids.set(name, same.add(id));
+    }
+  }
+  const name = nameInTitle(title, [...ids.keys()]);
+  const found = name === null ? [] : [...ids.get(name)!];
+  return found.length === 1 ? found[0] : null;
 }

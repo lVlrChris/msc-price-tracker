@@ -67,6 +67,7 @@ export type LookKind =
   | 'shop-read' // the shop changed, so it was read
   | 'shop-same' // the shop was open and unchanged
   | 'shop-unchanged' // its pixels changed, but none that a reading looks at: main didn't read it
+  | 'own-shop' // your own shop: not read, the panel shows selling (docs/selling-plan.md)
   | 'no-shop' // searched for a shop and found none
   | 'glance' // no shop lately: only the place and the open windows checked
   | 'fade'
@@ -203,7 +204,8 @@ export type FrameMoment =
   | 'inventory' // the inventory opened, or its tab changed
   | 'inventory-scroll' // a grid was read scrolled to another row than before
   | 'storage' // storage opened, or its tab changed
-  | 'slot-tooltip'; // a slot's tooltip named its item
+  | 'slot-tooltip' // a slot's tooltip named its item
+  | 'slot-missed'; // a slot's tooltip was seen but couldn't be told (SlotHover, 'unplaced')
 
 // What the scan read around a kept frame, to check by eye and turn into a fixture's expected
 // answer. Positions are in the frame's pixels.
@@ -537,8 +539,22 @@ export type SlotRead = {
   items: { id: number; name: string; category: string }[];
 };
 
-// `slots`: every slot this read looked at that isn't empty.
-export type GridResult = { changed: number; named: string | null; slots: SlotRead[] };
+// What a slot's tooltip told (docs/selling-plan.md): the item, or why it couldn't. `unread`: no
+// slot the cursor could be on holds an item the scan knows yet. `no-match`: the title (as read,
+// maybe '') fits none of the items there, or more than one.
+export type SlotHover =
+  | { kind: 'item'; itemId: number; name: string }
+  | { kind: 'unread' }
+  | { kind: 'no-match'; title: string };
+
+// `slots`: every slot this read looked at that isn't empty. `named`: a shared-icon slot the
+// tooltip settled. `hover`: null without a tooltip.
+export type GridResult = {
+  changed: number;
+  named: string | null;
+  slots: SlotRead[];
+  hover: SlotHover | null;
+};
 
 // An item you have, and its for-sale listings this week.
 export type OwnedItem = {

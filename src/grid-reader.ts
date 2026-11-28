@@ -19,7 +19,16 @@ export type GridReaderIo = { read: (read: GridRead) => Promise<GridResult> };
 
 const GAME: GridReaderIo = { read: (read) => window.shellApi.readGrid(read) };
 
-export type GridReader = { look: (frame: ImageData, windows: OpenWindows) => void };
+// What a look saw of a slot's tooltip, on every look, whether or not anything was sent: 'none',
+// 'placed' (what it says comes as the read's `hover`), or 'unplaced': seen, but which slots it
+// could be for can't be told (a scrolled grid before its scrollbar was seen, a storage box
+// pointing at no slot, or its title running off the frame). A look skipped while a read runs
+// says null.
+export type TooltipSeen = 'none' | 'placed' | 'unplaced';
+
+export type GridReader = {
+  look: (frame: ImageData, windows: OpenWindows) => TooltipSeen | null;
+};
 
 function cropRegion(frame: ImageData, grid: Grid): Region | null {
   const region = {
@@ -40,7 +49,11 @@ function tooltipFor(frame: ImageData, grid: Grid, tooltip: SlotTooltip): GridRea
   const slots = hoveredSlots(tooltip, grid.kind, grid.at).map(
     ({ row, col }) => row * COLUMNS + col,
   );
-  if (slots.length === 0) return null;
+  // Where the box is can point at no slot: the game pushes it in from the window's edge, and over
+  // dark icons its left edge is found too far left. In the inventory it's still this grid's
+  // tooltip, and main looks for its title among the whole tab. Storage has two grids side by side,
+  // so there it could be the other one's.
+  if (slots.length === 0 && grid.kind !== 'inventory') return null;
   const { title } = tooltip;
   const fits = title.x + title.width <= frame.width && title.y + title.height <= frame.height;
   return fits ? { title: toRgbaImage(cropPixels(frame, title)), slots } : null;
@@ -93,6 +106,7 @@ export function createGridReader(
     return scrolled * COLUMNS;
   }
 
+  let seen: TooltipSeen = 'none'; // what this look saw of a tooltip
   const reads = (frame: ImageData, windows: OpenWindows) =>
     gridsToRead(windows).flatMap((grid) => {
       const region = cropRegion(frame, grid);
@@ -102,12 +116,17 @@ export function createGridReader(
       const box = findSlotTooltip(frame, grid.tooltipArea);
       const firstSlot = box ? firstSlots.get(grid.id) : firstSlotOf(frame, grid, pixels);
       if (firstSlot === undefined || firstSlot === null) {
-        if (!box) firstSlots.delete(grid.id);
+        if (box) seen = 'unplaced';
+        else firstSlots.delete(grid.id);
         return [];
       }
       firstSlots.set(grid.id, firstSlot);
       const tooltip = box && tooltipFor(frame, grid, box);
-      if (box && !tooltip) return [];
+      if (box && !tooltip) {
+        seen = 'unplaced';
+        return [];
+      }
+      if (tooltip && seen === 'none') seen = 'placed';
       const toRead = box ? [] : slotsToRead(frame, grid);
       const slots = `${firstSlot}:${toRead.join()}`;
       const before = lastSent.get(grid.id);
@@ -117,9 +136,11 @@ export function createGridReader(
 
   return {
     look(frame, windows) {
-      if (busy) return;
+      if (busy) return null;
+      seen = 'none';
       const changed = reads(frame, windows);
-      if (changed.length === 0) return;
+      const said = seen; // a read below may run on, but this look is done
+      if (changed.length === 0) return said;
       busy = true;
       const jobs = changed.map(({ grid, pixels, slots, toRead, tooltip }) => ({
         grid,
@@ -148,6 +169,7 @@ export function createGridReader(
           busy = false;
         }
       })();
+      return said;
     },
   };
 }

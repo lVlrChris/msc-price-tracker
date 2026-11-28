@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import type { InventoryOverview, ItemRef, NeedsLook, ShopListItem, TabRead } from '../shared/types';
+import { useState } from 'react';
+import type { ItemRef, NeedsLook, ShopListItem, TabRead } from '../shared/types';
 import { formatAgo, formatAgoShort, formatMesos, formatMesosShort } from './format';
 import { countLabel } from './headline';
 import { Freshness } from './Freshness';
@@ -17,10 +17,7 @@ import {
   shopTotal,
   type ShopLine,
 } from './shop-list';
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
+import { useInventoryOverview } from './use-inventory-overview';
 
 // A price each: two decimals below 10 mesos, whole mesos above, as the rest of the app writes them.
 const each = (mesos: number) =>
@@ -31,70 +28,10 @@ type Props = { onOpen: (item: ItemRef) => void }; // show an item in Prices
 // What you have, best earners first, and the shop you mean to set up from it. You type the shop
 // into the game yourself: the app only watches the game. See docs/inventory-plan.md.
 export function InventoryView({ onOpen }: Props) {
-  const [overview, setOverview] = useState<InventoryOverview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { overview, error, saveLine, removeLines } = useInventoryOverview();
   const [showCaptured, setShowCaptured] = useState(false);
   const [type, setType] = useState<string | null>(null); // an item category, or all
 
-  // Loads again whenever the window comes back to the front: a scan may have read more meanwhile.
-  useEffect(() => {
-    let current = true;
-    const load = () =>
-      window.shellApi
-        .getInventoryOverview()
-        .then((result) => {
-          if (current) setOverview(result);
-        })
-        .catch((err) => {
-          if (current) setError(errorText(err));
-        });
-    void load();
-    window.addEventListener('focus', load);
-    return () => {
-      current = false;
-      window.removeEventListener('focus', load);
-    };
-  }, []);
-
-  // Saves a shop line and shows it at once. A refused save puts the list back as it was.
-  const saveLine = async (line: ShopListItem) => {
-    const before = overview;
-    setOverview(
-      (prev) =>
-        prev && {
-          ...prev,
-          shopList: prev.shopList.some((e) => e.itemId === line.itemId)
-            ? prev.shopList.map((e) => (e.itemId === line.itemId ? line : e))
-            : [...prev.shopList, line],
-        },
-    );
-    try {
-      setError(null);
-      await window.shellApi.setShopListEntry({
-        itemId: line.itemId,
-        quantity: line.quantity,
-        bundle: line.bundle,
-        price: line.price,
-      });
-    } catch (err) {
-      setOverview(before);
-      setError(errorText(err));
-    }
-  };
-
-  // Takes lines out at once, one call each: a shop holds 18, so there's no need for a batch.
-  const removeLines = async (itemIds: number[]) => {
-    const gone = new Set(itemIds);
-    setOverview(
-      (prev) => prev && { ...prev, shopList: prev.shopList.filter((e) => !gone.has(e.itemId)) },
-    );
-    try {
-      setError(null);
-      await Promise.all(itemIds.map((itemId) => window.shellApi.removeShopListEntry(itemId)));
-    } catch (err) {
-      setError(errorText(err));
-    }
-  };
   const removeLine = (itemId: number) => removeLines([itemId]);
 
   if (!overview) {

@@ -15,6 +15,7 @@ export const FRAME_MOMENTS: readonly FrameMoment[] = [
   'inventory-scroll',
   'storage',
   'slot-tooltip',
+  'slot-missed',
 ];
 
 // What the scan read is only written to a JSON file for checking by eye, so its shape isn't

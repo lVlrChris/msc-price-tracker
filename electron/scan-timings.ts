@@ -15,6 +15,7 @@ const KINDS: LookKind[] = [
   'shop-read',
   'shop-same',
   'shop-unchanged',
+  'own-shop',
   'no-shop',
   'glance',
   'fade',

@@ -26,6 +26,11 @@ describe('editsToFind', () => {
     expect(editsToFind('earring', 'arring')).toBe(1);
     expect(editsToFind('earring', 'earrjng')).toBe(1);
   });
+
+  it('counts an edit for starting inside a word', () => {
+    expect(editsToFind('opal ore', 'topaz ore')).toBe(2); // "opaz ore", from inside Topaz
+    expect(editsToFind('ore', 'topaz ore')).toBe(0);
+  });
 });
 
 describe('nameInTitle', () => {
@@ -43,11 +48,12 @@ describe('nameInTitle', () => {
     expect(nameInTitle(title, SCROLLS)).toBe('Two-handed Sword Attack Scroll: Intermediate');
   });
 
-  // In storage the cursor hides the first letter, and here that's the letter that decides: "wo"
-  // is 1 edit from Two-handed and 2 from One-Handed. Too close to call, so no answer.
-  it('gives no answer when only a hidden letter could decide', () => {
+  // In storage the cursor hides the first letter: "wo-handed" is Two-handed without its T. It used
+  // to be no answer, because One-Handed could borrow the o from inside "wo" for free; starting
+  // inside a word now costs an edit (1 against 3). A hidden O would leave "ne-Handed" instead.
+  it('names a title whose hidden first letter leaves the rest of the word', () => {
     const title = 'pW wo-handed Sword Attack Scroll: Intermediate _ [IF AW oF oF 9 dll';
-    expect(nameInTitle(title, SCROLLS)).toBeNull();
+    expect(nameInTitle(title, SCROLLS)).toBe('Two-handed Sword Attack Scroll: Intermediate');
   });
 
   it('gives no answer when the part that differs is hidden', () => {
@@ -62,5 +68,38 @@ describe('nameInTitle', () => {
 
   it('counts the same name twice as one name', () => {
     expect(nameInTitle('Candy Heart', ['Candy Heart', 'Candy Heart'])).toBe('Candy Heart');
+  });
+
+  // Your Etc tab, 2026-11-28 (session 1065): the ores, and a refined jewel's name inside one.
+  const ORES = [
+    'Topaz',
+    'Topaz Ore',
+    'Opal Ore',
+    'Emerald Ore',
+    'Sapphire Ore',
+    'Gold Ore',
+    'Garnet Ore',
+    'Amethyst Ore',
+  ];
+
+  // Read like this by OCR while hovering Topaz Ore: the cursor's noise in front, O read as Q.
+  it.each(['5 | Topaz Qre', 'Nk Topaz Qre', 'Topaz Ore'])(
+    'takes the longer name its extra letters fit, in %s',
+    (title) => {
+      expect(nameInTitle(title, ORES)).toBe('Topaz Ore');
+    },
+  );
+
+  it('keeps the shorter name when the title has no more of the longer one', () => {
+    expect(nameInTitle('Topaz', ORES)).toBe('Topaz');
+  });
+
+  it("doesn't take a longer name that needs a whole word more", () => {
+    const names = ['Scroll for Gloves for ATT', 'Dark Scroll for Gloves for ATT'];
+    expect(nameInTitle('Scroll for Gloves for ATT', names)).toBe('Scroll for Gloves for ATT');
+  });
+
+  it('gives no answer when two longer names fit alike', () => {
+    expect(nameInTitle('Topaz', ['Topaz Ore', 'Topaz Ring'])).toBeNull();
   });
 });
