@@ -56,7 +56,7 @@ M1 → M2 → M3 → M4 → R9 → R8 → R10 → R12 → R13 → T5 → T4 → 
 | R9  | useEffect: when it runs, dependencies, cleanup | done        | R2      | `src/Overlay.tsx`, `src/ItemCard.tsx`      | [Lesson](r9-use-effect.md)                 |
 | R10 | StrictMode: why effects run twice in dev       | not started | R9      | `src/main.tsx`                             |                                            |
 | R11 | useEffectEvent                                 | not started | R9      | `src/ScanSetup.tsx`                        |                                            |
-| R12 | Custom hooks                                   | queued      | R9      | `src/PriceChart.tsx` (`useWidth`), `src/use-inventory-overview.ts` |                                            |
+| R12 | Custom hooks                                   | queued      | R9      | `src/use-width.ts`, `src/use-inventory-overview.ts` |                                            |
 | R13 | useMemo and useCallback                        | done        | R9      | `src/PricesView.tsx`, `src/PriceChart.tsx` | [Lesson](r13-use-memo-and-use-callback.md) |
 | R14 | Splitting a large component                    | not started | R3, R12 | `src/ScanPanel.tsx`                        |                                            |
 | R15 | Context: sharing state without passing props   | not started | R4      | Not in the code yet                        |                                            |

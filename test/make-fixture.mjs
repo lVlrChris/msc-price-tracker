@@ -1,4 +1,4 @@
-// Turns frames the scan kept (Settings → Collect test frames) into test fixtures. For each frame
+// Turns frames the scan kept (Settings â†’ Collect test frames) into test fixtures. For each frame
 // it crops what each reader looks at (the shop, the minimap, the channel list, the inventory and
 // storage) into the right folder of test/fixtures/, and adds its expected answer to that folder's
 // expected.json. The answer starts as what the scan read; you confirm each value, or type the
@@ -32,6 +32,8 @@ const TOOLTIP_MARGIN = 100; // src/ScanPanel.tsx: OCR gets the shop and this muc
 const MINIMAP_TITLE = { x: 6, y: 7 }; // where the title label sits in the minimap crops
 const MINIMAP_CROP = { width: 240, height: 170 };
 const NAME_FROM_TITLE = 43; // src/place-reading.ts MINIMAP.textX
+const BAR_BUTTONS_WIDTH = 74; // src/assets/minimap-bar.png
+const BAR_CROP_HEIGHT = 30;
 // Around the top-left cell, with the margins the hand-made crops have (21 to 24 px, 73 to 81 px).
 const CHANNEL_CROP = { left: 24, top: 82, width: 610, height: 245 };
 const WINDOW_SIZE = {
@@ -129,6 +131,7 @@ function usedFrames() {
   add(readJson(path.join(SHOPS, 'expected.json')).shops);
   const location = readJson(path.join(LOCATION, 'expected.json'));
   add(location.minimaps);
+  add(location.bars);
   add(location.channelLists);
   add(readJson(path.join(INVENTORY, 'expected.json')).windows);
   return used;
@@ -215,9 +218,9 @@ async function makeShop(frame, shop, from) {
   entry.rows = [];
   for (const row of shop.rows) {
     const price = row.price === null ? 'price not read' : row.price.toLocaleString('en-US');
-    const sold = row.soldOut ? ' · sold out' : '';
-    const line = `Row ${row.slot + 1}: ${row.name} · ${row.bundle ?? '?'} for ${price}${sold}`;
-    const answer = (await prompt(`  ${line}  [Enter: right · e: edit] `)).trim();
+    const sold = row.soldOut ? ' Â· sold out' : '';
+    const line = `Row ${row.slot + 1}: ${row.name} Â· ${row.bundle ?? '?'} for ${price}${sold}`;
+    const answer = (await prompt(`  ${line}  [Enter: right Â· e: edit] `)).trim();
     const fixed = { slot: row.slot, name: row.name, bundle: row.bundle, price: row.price };
     let soldOut = row.soldOut;
     let onScreen = row.name;
@@ -244,11 +247,15 @@ async function makeShop(frame, shop, from) {
 }
 
 async function makeMinimap(frame, minimap, map, from) {
-  console.log(`\nMinimap: ${map?.rawName ?? 'no name read'}`);
+  // Frames kept before 2026-11-28 have no size: they were all full size.
+  const size = minimap.size ?? 'full';
+  if (size === 'bar') return makeMinimapBar(frame, minimap, map, from);
+  console.log(`
+Minimap (${size}): ${map?.rawName ?? 'no name read'}`);
   const { title, name: nameRegion } = minimap;
   const width = Math.max(
     MINIMAP_CROP.width,
-    MINIMAP_TITLE.x + NAME_FROM_TITLE + nameRegion.width + 12,
+    nameRegion ? MINIMAP_TITLE.x + NAME_FROM_TITLE + nameRegion.width + 12 : 0,
   );
   const cut = crop(
     frame,
@@ -257,17 +264,45 @@ async function makeMinimap(frame, minimap, map, from) {
     width,
     MINIMAP_CROP.height,
   );
-  const mapName = await ask("Map name, both lines' second", map?.rawName ?? '');
-  const street = await ask('Street (the first line), or - to not check it', '-');
-  const name = await askName(LOCATION, `minimap-${mapName}`);
+  // The small size shows no name, so there's nothing to read: only that none is found.
+  const mapName = nameRegion ? await ask("Map name, both lines' second", map?.rawName ?? '') : null;
+  const street = nameRegion ? await ask('Street (the first line), or - to not check it', '-') : '-';
+  const name = await askName(LOCATION, `minimap-${mapName ?? 'small'}`);
   savePng(path.join(LOCATION, `${name}.png`), cut.png);
   const file = path.join(LOCATION, 'expected.json');
   const expected = readJson(file);
   expected.minimaps[name] = {
     from,
     title: { x: title.x - cut.x, y: title.y - cut.y },
-    nameWidth: nameRegion.width,
+    nameWidth: nameRegion?.width ?? null,
     street: street === '-' ? null : street,
+    name: mapName,
+  };
+  await writeJson(file, expected);
+  console.log(`  Saved test/fixtures/location/${name}.png`);
+}
+
+// The minimized minimap: a bar with the name left of its buttons (`minimap.title`), from the
+// name's left end to past the buttons.
+async function makeMinimapBar(frame, minimap, map, from) {
+  console.log(`
+Minimap (bar): ${map?.rawName ?? 'no name read'}`);
+  const { title: buttons, name: nameRegion } = minimap;
+  const left = Math.max(0, nameRegion.x - MINIMAP_TITLE.x);
+  const top = Math.max(0, buttons.y - MINIMAP_TITLE.y);
+  const cut = crop(frame, left, top, buttons.x + BAR_BUTTONS_WIDTH + 12 - left, BAR_CROP_HEIGHT);
+  const mapName = await ask('Map name, after the colon', map?.rawName ?? '');
+  const street = await ask('Street, before the colon', 'Hidden Street');
+  const name = await askName(LOCATION, `minimap-bar-${mapName}`);
+  savePng(path.join(LOCATION, `${name}.png`), cut.png);
+  const file = path.join(LOCATION, 'expected.json');
+  const expected = readJson(file);
+  expected.bars ??= {};
+  expected.bars[name] = {
+    from,
+    buttons: { x: buttons.x - cut.x, y: buttons.y - cut.y },
+    nameWidth: nameRegion.width,
+    street,
     name: mapName,
   };
   await writeJson(file, expected);
@@ -342,10 +377,10 @@ async function makeWindow(frame, kind, window, grids, slotTooltip, from) {
       const what = read.shared
         ? `one of ${read.items.map((item) => item.name).join(' / ')}`
         : (read.item ?? 'unknown');
-      const count = read.quantity === null ? '' : ` × ${read.quantity}`;
+      const count = read.quantity === null ? '' : ` Ã— ${read.quantity}`;
       const answer = (
         await prompt(
-          `  Row ${row + 1}, column ${col + 1}: ${what}${count}  [Enter: right · e: edit] `,
+          `  Row ${row + 1}, column ${col + 1}: ${what}${count}  [Enter: right Â· e: edit] `,
         )
       ).trim();
       let item = read.item;

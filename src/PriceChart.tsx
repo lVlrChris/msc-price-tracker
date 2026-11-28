@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { ItemOverview } from '../shared/types';
 import {
   fitReferences,
@@ -8,6 +8,7 @@ import {
 } from './chart-references';
 import { formatMesos, formatMesosShort, roundMesos } from './format';
 import { niceTicks } from './scale';
+import { useWidth } from './use-width';
 
 // The chart measures its real width, so one SVG unit is one screen pixel and text
 // never scales up with the card. The height stays fixed.
@@ -95,19 +96,6 @@ function bucketName(date: Date, bucket: ItemOverview['bucket'], long: boolean): 
 
 function range(low: number, high: number): string {
   return low === high ? formatMesos(low) : `${formatMesos(low)} – ${formatMesos(high)}`;
-}
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
 }
 
 // A reference line's label: "Target 4,000", "NPC pays 400".

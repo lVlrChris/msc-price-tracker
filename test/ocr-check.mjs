@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { hoveredListing, rememberRows } from '../electron-dist/hovered-listing.js';
-import { readMapLines, readShop } from '../electron-dist/ocr.js';
+import { readMapBar, readMapLines, readShop } from '../electron-dist/ocr.js';
 import { toNativeImage } from '../electron-dist/rgba-image.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'shops');
@@ -83,7 +83,9 @@ const HOVER_SEQUENCES = [
 // width of the panel's name in each. Both reads of the name have to come out right: a second
 // read that differs leaves the room number out. A street of null isn't checked.
 const locations = path.join(import.meta.dirname, 'fixtures', 'location');
-const { minimaps } = JSON.parse(fs.readFileSync(path.join(locations, 'expected.json'), 'utf8'));
+const { minimaps, bars } = JSON.parse(
+  fs.readFileSync(path.join(locations, 'expected.json'), 'utf8'),
+);
 const NAME_FROM_TITLE = { x: 43, y: 21, height: 29 }; // src/place-reading.ts MINIMAP
 
 async function checkMinimaps() {
@@ -91,6 +93,7 @@ async function checkMinimaps() {
   for (const [name, { title, nameWidth, street: wantStreet, name: want }] of Object.entries(
     minimaps,
   )) {
+    if (nameWidth === null) continue; // the small size, which shows no name
     const image = nativeImage.createFromPath(path.join(locations, `${name}.png`));
     const crop = image.crop({
       x: title.x + NAME_FROM_TITLE.x,
@@ -105,6 +108,26 @@ async function checkMinimaps() {
     } else {
       failures++;
       console.log(`  FAIL  ${name}: expected ${want}, got ${JSON.stringify(got)}`);
+    }
+  }
+  // The minimized minimap: one line, left of its buttons (src/place-reading.ts BAR).
+  for (const [name, { buttons, nameWidth, street: wantStreet, name: want }] of Object.entries(
+    bars,
+  )) {
+    const image = nativeImage.createFromPath(path.join(locations, `${name}.png`));
+    const crop = image.crop({
+      x: buttons.x + 4 - nameWidth,
+      y: buttons.y + 3,
+      width: nameWidth,
+      height: 14,
+    });
+    const { street, name: line, check } = await readMapBar(toNativeImage(asRgba(crop)));
+    const got = [street.text, line.text, check.text];
+    if (isDeepStrictEqual(got, [wantStreet, want, want])) {
+      console.log(`  ok    ${name}: ${wantStreet} : ${want} (${Math.round(line.confidence)})`);
+    } else {
+      failures++;
+      console.log(`  FAIL  ${name}: expected ${wantStreet} : ${want}, got ${JSON.stringify(got)}`);
     }
   }
   return failures;

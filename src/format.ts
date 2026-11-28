@@ -25,6 +25,38 @@ export function formatMesos(mesos: number): string {
   return whole.format(mesos);
 }
 
+// EXP, exact ("412,300") or short like a price ("412k", "1.45m").
+export function formatExp(exp: number): string {
+  return whole.format(Math.round(exp));
+}
+
+export function formatExpShort(exp: number): string {
+  return formatMesosShort(Math.round(exp));
+}
+
+// A length of time as a clock: "4:07", "23:41", "1:05:12".
+export function formatDuration(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+// A time of day, to the minute: "14:02".
+export function formatClockTime(at: number): string {
+  return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+// A length of time in words, rounded: "8 min", "1 h 20 min".
+export function formatDurationWords(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
 // Where a shop stands, as far as it's known: "Free Market <7> · Ch. 18", or either half
 // alone. Null when neither is known. A non-breaking space keeps "Ch. 18" on one line.
 export function formatPlace(mapName: string | null, channel: number | null): string | null {

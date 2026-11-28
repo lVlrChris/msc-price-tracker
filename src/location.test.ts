@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapReading } from '../shared/types';
-import { afterFade, NO_PLACE, placeWarning, withChannel, withMap } from './location';
+import { afterFade, isMarket, NO_PLACE, placeWarning, withChannel, withMap } from './location';
 
 const room = (name: string): MapReading => ({ mapId: 1, name, rawName: name });
 const room3 = room('Free Market <3>');
@@ -84,6 +84,39 @@ describe('placeWarning', () => {
   });
 
   it('asks for both', () => {
-    expect(placeWarning(NO_PLACE)?.problem).toBe('Shops are saved without a location');
+    expect(placeWarning(NO_PLACE)).toEqual({
+      problem: 'Shops are saved without a location',
+      fix: 'Show the minimap, open the channel list',
+    });
+  });
+
+  it('asks for another minimap size when the one shown hides the map', () => {
+    expect(placeWarning(withChannel(NO_PLACE, 18), 'small')?.fix).toBe(
+      'Press + on the minimap: this size hides the map',
+    );
+    expect(placeWarning(NO_PLACE, 'small')?.fix).toBe(
+      'Press + on the minimap, open the channel list',
+    );
+  });
+
+  it("doesn't mind the size while the map is known", () => {
+    expect(placeWarning(withChannel(withMap(NO_PLACE, room3), 18), 'small')).toBeNull();
+  });
+});
+
+describe('isMarket', () => {
+  it('knows the market by its map ids, and by name when the id is unknown', () => {
+    expect(
+      isMarket({ mapId: 80002018, name: 'Free Market <18>', rawName: 'Free Market <18>' }),
+    ).toBe(true);
+    expect(isMarket({ mapId: 80002000, name: 'Free Market Entrance', rawName: 'x' })).toBe(true);
+    expect(isMarket({ mapId: null, name: 'Free Market <?>', rawName: 'Free Market <?>' })).toBe(
+      true,
+    );
+  });
+
+  it('takes anywhere else for training', () => {
+    expect(isMarket({ mapId: 100000000, name: 'Henesys', rawName: 'Henesys' })).toBe(false);
+    expect(isMarket({ mapId: null, name: 'Free Marketplace', rawName: 'x' })).toBe(false);
   });
 });

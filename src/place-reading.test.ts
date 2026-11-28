@@ -2,17 +2,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { isFade, minimapNameRegion, readChannelList, type Pixels } from './place-reading';
+import {
+  isFade,
+  minimapBarNameRegion,
+  minimapNameRegion,
+  readChannelList,
+  type Pixels,
+} from './place-reading';
 
-// Cut from real game frames. The minimap crops start 30 px below the frame's top. Most are
+// Cut from real game frames. The older minimap crops start 30 px below the frame's top. Most are
 // screenshots; minimap-stream-* is what the scan really sees, with its colours shifted.
+// minimap-small and minimap-bar-* are the minimap's two other sizes, from the frame's corner.
 const FIXTURES = path.join(import.meta.dirname, '..', 'test', 'fixtures', 'location');
 const load = (name: string): PNG =>
   PNG.sync.read(fs.readFileSync(path.join(FIXTURES, `${name}.png`)));
 
 // What each fixture shows (test/fixtures/location/expected.json).
 type Expected = {
-  minimaps: Record<string, { title: { x: number; y: number }; nameWidth: number }>;
+  minimaps: Record<string, { title: { x: number; y: number }; nameWidth: number | null }>;
+  bars: Record<string, { buttons: { x: number; y: number }; nameWidth: number }>;
   channelLists: Record<string, { yours: number; selected: number }>;
 };
 const expected: Expected = JSON.parse(
@@ -77,16 +85,38 @@ describe('minimapNameRegion', () => {
   it.each(Object.entries(expected.minimaps))(
     'follows the panel to its right edge in %s',
     (name, { title, nameWidth }) => {
-      expect(minimapNameRegion(load(name), title)).toEqual({
-        x: title.x + 43,
-        y: title.y + 21,
-        width: nameWidth,
-        height: 29,
-      });
+      expect(minimapNameRegion(load(name), title)).toEqual(
+        nameWidth === null
+          ? null // the small size: the map with no name above it
+          : { x: title.x + 43, y: title.y + 21, width: nameWidth, height: 29 },
+      );
     },
   );
 
   it('gives nothing where there is no panel', () => {
     expect(minimapNameRegion(flat(320, 180, 90), title)).toBeNull();
+  });
+});
+
+describe('minimapBarNameRegion', () => {
+  it.each(Object.entries(expected.bars))(
+    'follows the bar to its left end in %s',
+    (name, { buttons, nameWidth }) => {
+      expect(minimapBarNameRegion(load(name), buttons)).toEqual({
+        x: buttons.x + 4 - nameWidth,
+        y: buttons.y + 3,
+        width: nameWidth,
+        height: 14,
+      });
+    },
+  );
+
+  it('gives nothing where the buttons are on the full minimap', () => {
+    // Where the bar's image fits that minimap best. Its title bar is white, not the bar's grey.
+    expect(minimapBarNameRegion(load('minimap-small'), { x: 69, y: 2 })).toBeNull();
+  });
+
+  it('gives nothing where there is no bar', () => {
+    expect(minimapBarNameRegion(flat(320, 40, 90), { x: 200, y: 0 })).toBeNull();
   });
 });

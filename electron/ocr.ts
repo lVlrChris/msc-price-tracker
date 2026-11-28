@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Tesseract from 'tesseract.js';
 import type { Point, Region, ShopReading, ShopRow } from '../shared/types.js';
-import type { MapLines } from './map-matching.js';
+import { barLines, type MapLines } from './map-matching.js';
 import { cleanSellerName, cleanTooltipTitle, isEmptySlot, parsePriceLine } from './parsing.js';
 import { findTooltip, isSoldOut, LIST_BOTTOM, rowIsCovered, type Bitmap } from './pixels.js';
 import {
@@ -97,6 +97,26 @@ function isolateWhiteText(img: NativeImage, minimum = 170, ignoreBlue = false): 
   return nativeImage.createFromBitmap(out, { width: outWidth, height: height + 2 * margin });
 }
 
+// For black text on a light background (the minimized minimap's bar): the same, with the dark
+// pixels as the text. A pixel counts as dark if all three channels are below maximum.
+function isolateDarkText(img: NativeImage, maximum: number): NativeImage {
+  const { width, height } = img.getSize();
+  const src = img.toBitmap();
+  const margin = 4;
+  const outWidth = width + 2 * margin;
+  const out = Buffer.alloc(outWidth * (height + 2 * margin) * 4, 255);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (Math.max(src[i], src[i + 1], src[i + 2]) < maximum) {
+        const o = ((y + margin) * outWidth + x + margin) * 4;
+        out[o] = out[o + 1] = out[o + 2] = 0;
+      }
+    }
+  }
+  return nativeImage.createFromBitmap(out, { width: outWidth, height: height + 2 * margin });
+}
+
 // A tooltip's title is bold, and white, or orange (about 224, 160, 48) for an enhanced
 // item, so blue isn't checked. Red and green below this: the text under the see-through
 // box, which shows faintly, and the title's pale blue bullet. Lower than the white
@@ -112,9 +132,12 @@ const TOOLTIP_TITLE_MIN = 150;
 const counters = { lines: 0, cached: 0, prepMs: 0, waitMs: 0 };
 export const ocrCounters = () => ({ ...counters });
 
-function ocr(img: NativeImage): Promise<OcrResult> {
+function ocr(img: NativeImage, scale = SCALE): Promise<OcrResult> {
   const { width, height } = img.getSize();
-  const key = createHash('sha1').update(`${width}x${height}`).update(img.toBitmap()).digest('hex');
+  const key = createHash('sha1')
+    .update(`${width}x${height}x${scale}`)
+    .update(img.toBitmap())
+    .digest('hex');
   counters.lines++;
   const cached = ocrCache.get(key);
   if (cached) {
@@ -124,7 +147,7 @@ function ocr(img: NativeImage): Promise<OcrResult> {
 
   const result = (async () => {
     const prepStart = performance.now();
-    const enlarged = img.resize({ width: width * SCALE, quality: 'best' });
+    const enlarged = img.resize({ width: width * scale, quality: 'best' });
     const png = enlarged.toPNG();
     const sent = performance.now();
     counters.prepMs += sent - prepStart;
@@ -165,6 +188,24 @@ export async function readMapLines(image: NativeImage): Promise<MapLines> {
     ocr(isolateWhiteText(nameLine, MAP_CHECK_MIN)),
   ]);
   return { street, name, check };
+}
+
+// The minimized minimap's one line, "Hidden Street : Free Market <18>": black on a grey of 221.
+// Read twice at two cuts, like the full minimap's name. In a screenshot the text is pure black,
+// so both cuts see the same; in a video stream its edges blur toward the grey.
+const BAR_TEXT_MAX = 110;
+const BAR_CHECK_MAX = 60;
+// Its font is thinner than the bold name at full size. Enlarged 4 times, "<18>" read as "<18=";
+// twice read it right, a little more sure (89 against 85). Measured on one bar, 2026-11-28.
+const BAR_SCALE = 2;
+
+// `image` is the bar's name, cropped by the scan.
+export async function readMapBar(image: NativeImage): Promise<MapLines> {
+  const [line, check] = await Promise.all([
+    ocr(isolateDarkText(image, BAR_TEXT_MAX), BAR_SCALE),
+    ocr(isolateDarkText(image, BAR_CHECK_MAX), BAR_SCALE),
+  ]);
+  return barLines(line, check);
 }
 
 // The items each row's icon could be, by slot, or null when icons can't be read right now.

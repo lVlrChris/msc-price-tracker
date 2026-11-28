@@ -1,0 +1,115 @@
+# Plan: training mode
+
+Written and built 2026-11-28. Not yet tried on a real training run.
+
+## The idea
+
+While you train, the game panel tracks your EXP, the map you're in and how long you've been
+there, and shows EXP an hour now, with a graph of it over time. Each map is a session of its
+own (decided 2026-11-28: "use the map I'm in as the session"), so maps can be compared, also
+with your earlier sessions in the same map.
+
+## Where it shows
+
+In the game panel, the window the scan uses (decided 2026-11-28: training replaces the scanning
+window rather than getting one of its own). The panel picks what it shows from the map you're in,
+with no buttons (decided 2026-11-28, replacing a Scan / Train toggle built first): the shop scan
+in the Free Market, training anywhere else (`src/GamePanel.tsx`). Whichever view is up reads the
+minimap and reports each map; a map of the other kind swaps the view. A map it can't read changes
+nothing, and until one is read the panel shows the view it had last.
+
+A shop open outside the market brings the scan up too (decided 2026-11-28: players open shops in
+training maps as well). Training looks for a shop window as the scan does, with its calibration:
+where the last one opened on every look, the whole frame every 3 seconds. The scan then reports on
+every look whether one is still open, and 2 seconds after it closes the panel goes back to
+training. Your own shop counts too, and shows the selling view.
+
+Each view reads the map again every 10 seconds and reports it, even when nothing changed, so a
+failed read or a missed change catches up by itself (seen 2026-11-28: a switch back that wasn't
+noticed). After a fade with no map read since, training warns "Can't see which map you're in".
+
+What the panel knows about the game lives in one place for as long as it's open (`src/game.ts`,
+decided 2026-11-28: "it shouldn't unload things"): one capture of the game window, one place
+watcher (the map and channel), training, and the scan's session with its counts. A view is only a
+way of looking at it, so swapping keeps the channel, and the scan carries on in the same session.
+Training runs the whole time, also while a shop shows, once a second on its own grabs from the
+shared capture. The scan's fast loop runs only while the scan shows. One shared capture matters
+beyond tidiness: every capture opened costs explorer a little it never gives back
+(electron/capture-helper.ts).
+
+The main window has one button for it, **Game panel**. Switching to the game opens it too, as it
+did the scan.
+
+## Reading the EXP
+
+The status bar shows "EXP. 1,638 [2.24%]": the EXP into the current level and the percentage.
+It's one small fixed font (7 px tall, 1 px strokes, no outline), so each glyph is matched
+exactly, like the stack counts in `electron/digits.ts`, not read with OCR
+(`src/exp-reading.ts`). The bar is found by its "EXP." label (`src/assets/exp-label.png`),
+searched in the whole frame every 5 seconds until found, then only around where it was.
+
+Measured on every kept frame (2026-11-28): the bar behind the text is at most 89 bright, the
+dimmest glyph (the green brackets, on stream frames) 110, most over 160; the cut is at 105.
+The fixtures in `test/fixtures/training` cover all ten digits on both exact and stream frames.
+
+The level number isn't read: it's a second font (white on orange) and the kept frames only show
+2, 3 and 8. Nothing needs it.
+
+## Working out EXP gained
+
+- **Within a level:** the difference between readings.
+- **What a level needs:** EXP / percentage, give or take the percentage's last digit. Every
+  reading at the level narrows it: 19,248 at 56.08% and 25,583 at 74.54% both say 34,321.
+  So no EXP table is needed.
+- **Level-up:** the percentage drops by 40 points or more. EXP gained is what was left of the
+  old level plus the new reading. Only a kill worth more than 40% of a level could pass for a
+  death, which happens at the lowest levels only.
+- **Death:** a smaller drop. Counted as a death and the EXP lost, never as negative EXP.
+- A reading where EXP and percentage move opposite ways is a misreading and is skipped.
+
+## The rate
+
+EXP an hour over the last 5 minutes ("now"), and the session's average. Nothing in the first
+minute. The graph has a point every 30 seconds, each the 5 minutes before it, with the average
+as a dashed line. Time to the next level uses the rate now.
+
+## Map sessions
+
+The map comes from the minimap (`src/place-watcher.ts`, as in the scan), at any of its three
+sizes (see [map-plan.md](map-plan.md)). A fade to black starts a possible map change; the next
+map read decides it. The same map (a channel change) keeps the session. A session that started
+before the minimap was read takes the first map read.
+
+A different map doesn't end the session at once (decided 2026-11-28: "a grace period"). For
+**5 minutes** you're only away: a trip to buy potions or to sell in the market. Come back in time
+and the session goes on as if you'd stayed, with what you gained on the way. Stay away and the
+session ends where you left, and the map you're in becomes the session from when you got there.
+The panel says so in the place block: "In Henesys · back within 3:50 to keep this session".
+Leaving a map where you gained nothing (town) has no grace: the next map is the session at once.
+
+While you're away the session isn't saved: its last save, from just before you left, is where it
+ends if you don't come back.
+
+Sessions that gained nothing (walking through town) aren't saved or listed. A session with no
+map is saved without one, and the panel warns "Sessions are saved without a map" with the place
+warning band, as the scan does.
+
+## Storage
+
+`training_sessions`: map (id and the name read), start, end, EXP gained, levels, deaths, EXP
+lost. `exp_readings`: every reading that changed something, so the numbers can be worked out
+again later. A session is created once it gains EXP and saved every 10 seconds and when it
+ends; `ended_at` is always the last save, so a crash leaves a closed session.
+
+"Before here" in the panel compares with your earlier sessions in the map, from 5 minutes long:
+the best and the last one's EXP an hour.
+
+## Still to check
+
+On a real training run:
+
+1. The EXP bar at other game resolutions and with the chat box resized.
+2. A real level-up and a death, to check the 40-point rule.
+3. A channel change keeping the session, and a portal to another map starting one.
+4. Whether 5 minutes is the right grace for a potion run or a trip to the market.
+5. The panel swapping views on its own: into the market and out again.

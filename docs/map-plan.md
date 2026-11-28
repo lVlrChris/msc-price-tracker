@@ -16,7 +16,20 @@ buttons), a map icon, two lines of white bold text with a dark outline (the stre
 "Hidden Street", then the map, "Over the Wall"), and below that the map picture with dots:
 yellow for portals, red for other players, blue-ringed for you.
 
-The minimap can be **hidden** and comes in **different sizes** (the − and + buttons).
+The minimap can be **hidden** and comes in **three sizes** (the − and + buttons), seen in kept
+frames 2026-11-28:
+
+- **Full:** the title bar ("MINI MAP" and the buttons), the street and map on a panel, then the
+  map picture. What this plan was first built for.
+- **Small:** the title bar and the map picture, **no name**. The map can't be read: the panels
+  warn "Press + on the minimap: this size hides the map" while the map isn't known. A map read
+  before stays known until a fade.
+- **Bar (minimized):** only a bar, "Hidden Street : Free Market <18>" in black on grey, with −
+  (greyed out), + and WORLD at its right end. Found by those buttons
+  (`src/assets/minimap-bar.png`), only when the title label isn't on screen, since the other
+  sizes have buttons much like them. The bar grows to fit the name, so its left end is found by
+  walking its flat grey. Read with OCR at twice the size (four times read "<18>" as "<18="),
+  split at the colon, and matched like the full name.
 
 ## The map list
 
@@ -91,8 +104,8 @@ What wasn't known when a visit started is filled in when the same shop is saved 
 
 The fixtures in `test/fixtures/location` can't show these, so they need a real scan:
 
-1. **The other minimap sizes** and a hidden minimap: a size that hides the name should give
-   no map.
+1. **The other minimap sizes:** checked on kept frames 2026-11-28 (one bar, one small), not yet
+   in a real scan, and the bar only with "Free Market <18>".
 2. **Other room numbers.** Only <3> and <10> were read. If digits get mixed up, the two reads
    may not catch it when both misread the same way.
 3. **A cell under the cursor** in the channel list: hovering may change its colour.

@@ -11,6 +11,9 @@ const shellApi: ShellApi = {
   listSessions: () => ipcRenderer.invoke('sessions:list'),
   openScanPanel: () => ipcRenderer.invoke('scan:open-panel'),
   closeScanPanel: (next) => ipcRenderer.invoke('scan:close-panel', next),
+  saveTraining: (session) => ipcRenderer.invoke('training:save', session),
+  listTrainingInMap: (mapId, mapNameRaw) =>
+    ipcRenderer.invoke('training:in-map', mapId, mapNameRaw),
   setGameFocus: (config) => ipcRenderer.invoke('game-focus:set', config),
   // A message the main process sends, not a request: subscribe, and hand back the way
   // to unsubscribe (a React effect calls it in its cleanup).
@@ -51,7 +54,7 @@ const shellApi: ShellApi = {
   closeCapture: (capture) => ipcRenderer.invoke('capture:close', capture),
   scanShop: (shopImage, layoutOrigin, input) =>
     ipcRenderer.invoke('shops:scan', shopImage, layoutOrigin, input),
-  readMap: (nameImage) => ipcRenderer.invoke('ocr:read-map', nameImage),
+  readMap: (nameImage, size) => ipcRenderer.invoke('ocr:read-map', nameImage, size),
   listItems: (search) => ipcRenderer.invoke('items:list', search),
   listUnidentified: (search) => ipcRenderer.invoke('items:unidentified', search),
   getItemCandidates: (name) => ipcRenderer.invoke('items:candidates', name),

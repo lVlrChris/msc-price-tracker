@@ -170,3 +170,20 @@ export function minimapNameRegion(frame: Pixels, title: Point): Region | null {
   if (width < MINIMAP.minTextWidth) return null;
   return { x: left, y: title.y + MINIMAP.textY, width, height: MINIMAP.textHeight };
 }
+
+// The minimap at its smallest is only a bar, "Hidden Street : Free Market <18>" in black on grey,
+// with the − + WORLD buttons at its right end. Relative to src/assets/minimap-bar.png (those
+// buttons) as found in the frame. The bar grows to fit the name, so its left end is found by
+// walking along its flat grey on a line above the text.
+const BAR = { fillLine: 3, textRight: 4, textY: 3, textHeight: 14, minTextWidth: 40 };
+const BAR_FILL: Rgb = [221, 221, 221];
+
+export function minimapBarNameRegion(frame: Pixels, buttons: Point): Region | null {
+  const y = buttons.y + BAR.fillLine;
+  if (buttons.y + BAR.textY + BAR.textHeight > frame.height) return null;
+  let left = buttons.x;
+  while (left > 0 && isColor(frame, left - 1, y, BAR_FILL, COLOR_TOLERANCE)) left--;
+  const width = buttons.x + BAR.textRight - left;
+  if (width < BAR.minTextWidth) return null;
+  return { x: left, y: buttons.y + BAR.textY, width, height: BAR.textHeight };
+}

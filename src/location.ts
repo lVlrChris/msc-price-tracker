@@ -1,4 +1,4 @@
-import type { MapReading } from '../shared/types';
+import type { MapReading, MinimapSize } from '../shared/types';
 
 // Where the scan thinks you are. Both are remembered between readings, because the channel
 // list is only open for a moment and the minimap can be hidden. docs/map-plan.md has the
@@ -43,16 +43,34 @@ export function withChannel(place: Place, channel: number): Place {
   return { ...place, channel };
 }
 
+// The Free Market: its rooms and its entrance, all "Free Market …" on Hidden Street (ids 80002000
+// and up). By name too, for a reading the map list doesn't know, or a room whose number wasn't sure.
+export function isMarket(map: MapReading): boolean {
+  return (
+    (map.mapId !== null && map.mapId >= 80002000 && map.mapId < 80003000) ||
+    /^Free Market\b/.test(map.name)
+  );
+}
+
+// What to do for a map: show the minimap, or, at the size that hides the name, change its size.
+// + makes it full size, which is what you'd see most; − makes it the bar, which names it too.
+export function minimapFix(minimap: MinimapSize | null): string {
+  return minimap === 'small'
+    ? 'Press + on the minimap: this size hides the map'
+    : 'Show the minimap';
+}
+
 // What a shop saved now would be missing, and what to do about it; null when nothing is.
-// Short, because the scan panel shows each on one line.
-export function placeWarning({ map, channel }: Place): { problem: string; fix: string } | null {
+// Short, because the scan panel shows each on one line. `minimap`: its size, as last seen.
+export function placeWarning(
+  { map, channel }: Place,
+  minimap: MinimapSize | null = null,
+): { problem: string; fix: string } | null {
   if (map === null && channel === null) {
-    return {
-      problem: 'Shops are saved without a location',
-      fix: 'Show the minimap, open the channel list',
-    };
+    const fix = minimap === 'small' ? 'Press + on the minimap' : 'Show the minimap';
+    return { problem: 'Shops are saved without a location', fix: `${fix}, open the channel list` };
   }
-  if (map === null) return { problem: 'Shops are saved without a map', fix: 'Show the minimap' };
+  if (map === null) return { problem: 'Shops are saved without a map', fix: minimapFix(minimap) };
   if (channel === null) {
     return { problem: 'Shops are saved without a channel', fix: 'Open the channel list' };
   }

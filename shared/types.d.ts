@@ -181,6 +181,33 @@ export type SaveShopInput = {
   channel: number | null;
 };
 
+// The game panel's two modes: reading shops in the Free Market, training anywhere else. The
+// map you're in picks it (src/GamePanel.tsx).
+export type PanelMode = 'scan' | 'training';
+
+// The minimap's three sizes, which its − and + buttons step through. Full: the map's name on a
+// panel above the map. Small: the map alone, no name. Bar: only its title bar, with the name in
+// it ("Hidden Street : Free Market <18>").
+export type MinimapSize = 'full' | 'small' | 'bar';
+
+// One training session as the panel saves it (training:save). id null: not saved yet.
+export type TrainingSave = {
+  id: number | null;
+  mapId: number | null;
+  mapNameRaw: string | null;
+  startedAt: Date;
+  endedAt: Date;
+  expGained: number;
+  levelsGained: number;
+  deaths: number;
+  expLost: number;
+  // Only the readings not saved before.
+  readings: { at: Date; exp: number; percent: number }[];
+};
+
+// An earlier training session in a map, to compare this one with.
+export type PastTraining = { id: number; startedAt: Date; endedAt: Date; expGained: number };
+
 // The map the minimap names. A name that isn't in the map list, or a room whose number
 // isn't certain ("Free Market <?>"), has no mapId and is shown as it stands.
 export type MapReading = {
@@ -221,8 +248,9 @@ export type FrameReadings = {
     rows: Pick<ShopRow, 'slot' | 'name' | 'bundle' | 'price' | 'soldOut' | 'confidence'>[];
   } | null;
   place: { map: MapReading | null; channel: number | null };
-  // Where the minimap's title label and the map's name were last found.
-  minimap: { title: Point; name: Region } | null;
+  // The minimap as last found: its size, its title label (for the bar: its buttons) and the map's
+  // name, null at the size that hides it.
+  minimap: { size: MinimapSize; title: Point; name: Region | null } | null;
   // `at`: the list's top-left cell.
   channelList: { yours: number | null; selected: number | null; at: Point } | null;
   windows: Record<'inventory' | 'storage', { at: Point; tab: string | null } | null>;
@@ -646,8 +674,9 @@ export interface ShellApi {
     layoutOrigin: Point,
     input: ScanShopInput,
   ) => Promise<ScannedShop>;
-  // The map named in a crop of the minimap's two lines; null when they don't read as one.
-  readMap: (nameImage: RgbaImage) => Promise<MapReading | null>;
+  // The map named in a crop of the minimap's name: its two lines at full size, or the one line
+  // of the minimized bar. Null when they don't read as one.
+  readMap: (nameImage: RgbaImage, size: 'full' | 'bar') => Promise<MapReading | null>;
   readGrid: (read: GridRead) => Promise<GridResult>;
   getInventoryOverview: () => Promise<InventoryOverview>;
   getCraftingOverview: () => Promise<CraftingOverview>;
@@ -682,8 +711,13 @@ export interface ShellApi {
   startSession: (sourceWindow: string | null) => Promise<ScanSession>;
   endSession: (id: number) => Promise<ScanSession>;
   listSessions: () => Promise<ScanSessionSummary[]>;
+  // Opens the game panel in `mode`, or in the mode it had last.
   openScanPanel: () => Promise<void>;
   closeScanPanel: (next: MainView) => Promise<void>;
+  // Saves a training session and the readings it hasn't saved yet; returns its id.
+  saveTraining: (session: TrainingSave) => Promise<number>;
+  // Earlier training sessions in this map, the latest first.
+  listTrainingInMap: (mapId: number | null, mapNameRaw: string) => Promise<PastTraining[]>;
   // Main window only: the settings for bringing the panel up when you switch to the game.
   setGameFocus: (config: GameFocusConfig) => Promise<void>;
   // Main window only: called when the scan panel closes. Returns a function that stops listening.

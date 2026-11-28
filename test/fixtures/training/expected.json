@@ -1,0 +1,15 @@
+{
+  "note": "The EXP line on the status bar, checked by eye. Each crop is 160 x 24 with the EXP. label (src/assets/exp-label.png) at x 8, y 5. exact-*: a capture helper frame; stream-*: a stream frame, colours shifted. null: nothing to read. from: the kept frame it was cut from (Settings → Collect test frames).",
+  "lines": {
+    "exact-1638": { "exp": 1638, "percent": 2.24, "from": "frames/2026-11-10T15-02-15-099Z/001.png" },
+    "stream-19248": { "exp": 19248, "percent": 56.08, "from": "frames/2026-11-03T23-19-17-948Z/001.png" },
+    "stream-19248-dim-brackets": { "exp": 19248, "percent": 56.08, "from": "frames/2026-11-04T01-20-58-193Z/037.png" },
+    "stream-19276": { "exp": 19276, "percent": 56.17, "from": "frames/2026-11-04T01-20-58-193Z/080.png" },
+    "stream-19315": { "exp": 19315, "percent": 56.28, "from": "frames/2026-11-04T01-20-58-193Z/081.png" },
+    "stream-19327": { "exp": 19327, "percent": 56.31, "from": "frames/2026-11-04T01-20-58-193Z/082.png" },
+    "stream-25583": { "exp": 25583, "percent": 74.54, "from": "frames/2026-11-04T01-55-45-542Z/001.png" },
+    "stream-25629": { "exp": 25629, "percent": 74.68, "from": "frames/2026-11-04T01-55-45-542Z/063.png" },
+    "stream-25701": { "exp": 25701, "percent": 74.89, "from": "frames/2026-11-04T01-55-45-542Z/081.png" },
+    "stream-fade": { "exp": null, "percent": null, "from": "frames/2026-11-04T01-20-58-193Z/065.png" }
+  }
+}

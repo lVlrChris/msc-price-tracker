@@ -141,6 +141,9 @@ calibration through the overlay.
 - [inventory-plan.md](inventory-plan.md): read your inventory and storage by their icons.
 - [watchlist-plan.md](watchlist-plan.md): items you're looking for, marked while scanning.
 - [map-plan.md](map-plan.md): the map each shop is in, read from the minimap.
+- [training-plan.md](training-plan.md): training in the game panel, which shows it outside the
+  Free Market by itself. EXP an hour, per map with a 5-minute grace, with a graph, read from the
+  status bar. Built 2026-11-28.
 - [crafting-plan.md](crafting-plan.md): the Crafting tab. Recipes from maplestory.io, a craft list, and
   what it needs against your inventory and storage. Built 2026-11-13.
 - [selling-plan.md](selling-plan.md): selling mode. Built 2026-11-28. While your own shop is open,

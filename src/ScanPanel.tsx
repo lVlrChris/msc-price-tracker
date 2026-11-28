@@ -15,6 +15,7 @@ import type {
   CaptureSource,
   ItemRef,
   MainView,
+  MinimapSize,
   Point,
   Region,
   SavedShop,
@@ -26,7 +27,8 @@ import type {
   WatchedItem,
   WatchMatch,
 } from '../shared/types';
-import { openCapture, type CaptureStream, type PixelFrame } from './capture';
+import type { CaptureStream, PixelFrame } from './capture';
+import type { Game } from './game';
 import { formatMesos, formatMesosShort, formatPlace, roundMesos } from './format';
 import { AttachIcon, BellIcon, CoveredIcon, StopIcon, WarningIcon } from './icons';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from './image';
@@ -37,7 +39,6 @@ import { isOwnShop } from './own-shop';
 import { isUnsure, LOW_CONFIDENCE } from './ocr-confidence';
 import { createFrameKeeper } from './frame-keeper';
 import { isFade, type ChannelList } from './place-reading';
-import { createPlaceWatcher } from './place-watcher';
 import { createGridReader } from './grid-reader';
 import { createGridWatcher, windowChanges, type OpenWindows } from './grid-watcher';
 import { afterPaint, startLook, type LookTimer } from './scan-timing';
@@ -50,6 +51,7 @@ import {
 } from './scan-settings';
 import { hoverLine, type HoverState } from './hover-line';
 import { SellingView } from './SellingView';
+import { BusyBar, SkeletonShop } from './Skeleton';
 import { SoldCoin } from './SoldCoin';
 import { pricedBundle } from './stack';
 import { findShop, findShopNear, MATCH_THRESHOLD, shopArea } from './template-match';
@@ -97,6 +99,9 @@ const LOG_LENGTH = 4;
 // How long a row's mark lasts: a bell swinging or a saved row's wash (App.css, bell-ring and
 // row-fresh), plus a margin.
 const PULSE_MS = 1000;
+// A shop just opened that takes longer than this to read gets the busy bar and a placeholder
+// in its place; a quicker read just shows up, with nothing flashing first.
+const BUSY_SHOW_MS = 300;
 
 // Rows marked for a moment, by slot, and a count that keys the mark, so a second one in the
 // same slot plays again. Cleared once it's over: rows are keyed by slot, so a listing that
@@ -222,7 +227,7 @@ function announceWatch(
     try {
       new Notification(`${match.watch.name} at ${price}`, {
         body: `Your target is ${target}.
-${[reading.seller, where ?? reading.title].filter(Boolean).join(' · ')}`,
+${[reading.seller, where ?? reading.title].filter(Boolean).join(' Â· ')}`,
         silent: true,
       });
     } catch {
@@ -236,6 +241,8 @@ type Phase = 'starting' | 'scanning' | 'stopped' | 'ending';
 type ScanUi = {
   setProblem: (problem: Problem | null) => void;
   setReading: (shop: ScannedShop) => void;
+  // A shop just opened is being read, for longer than BUSY_SHOW_MS so far.
+  setReadingShop: (on: boolean) => void;
   setSession: (session: ScanSession) => void;
   setNow: (now: Date) => void;
   setPhase: Dispatch<SetStateAction<Phase>>;
@@ -246,16 +253,26 @@ type ScanUi = {
   markSaved: (slots: number[]) => void; // rows this look saved, by slot
   setSelling: (on: boolean) => void; // your own shop is open (docs/selling-plan.md)
   setHover: (hover: HoverState) => void; // a slot's tooltip, in your inventory or storage
+  setMinimapSize: (size: MinimapSize | null) => void; // as last seen; null when it isn't
+  // Whether a shop is open, yours or another's, after each look for one: outside the market the
+  // game panel shows the scan only while one is.
+  onShop: (open: boolean) => void;
 };
+
+// How long no shop has been found before the game panel is told it closed. A look can miss an
+// open shop (the cursor over its buttons), and each swap of the panel's view starts it afresh.
+const SHOP_GONE_MS = 2000;
 
 // One scan, from finding the game window to ending the session. It lives outside the
 // component: it runs for minutes or hours and only reports to the screen through `ui`.
-async function runScan(stop: AbortSignal, ui: ScanUi) {
+// `game`: what the game panel keeps across its views (src/game.ts): the capture, the map and
+// channel, and this scan's session.
+async function runScan(stop: AbortSignal, ui: ScanUi, game: Game) {
   const template = loadTemplate();
   const windowName = loadWindowName();
-  // Test data (Settings → Collect test frames), for this whole scan.
+  // Test data (Settings â†’ Collect test frames), for this whole scan.
   const keeper = loadCollectFrames() ? createFrameKeeper() : null;
-  // How long each look takes (Settings → Measure scan speed), for this whole scan.
+  // How long each look takes (Settings â†’ Measure scan speed), for this whole scan.
   const measure = loadMeasureSpeed();
   if (!template) {
     ui.setProblem({ kind: 'not-calibrated' });
@@ -286,7 +303,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     stream?.setMaxFrameRate(gameInFront ? null : AWAY_FPS).catch(() => {}); // closed meanwhile
   });
 
-  // What the scan read, for a kept frame's JSON (Settings → Collect test frames).
+  // What the scan read, for a kept frame's JSON (Settings â†’ Collect test frames).
   // `as`, not a type annotation: TypeScript would take it as always null inside the loop.
   let shopRead = null as FrameReadings['shop']; // the open shop as last read; null once it closes
   let channelList: ChannelList | null = null; // as the last look read it
@@ -368,8 +385,12 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   };
 
   let lastShopSearch = 0;
-  let saidChannel: number | null = null;
-  const watcher = createPlaceWatcher((place) => {
+  // The panel's one watcher: where you are is known already when the scan comes on screen.
+  const watcher = game.watcher;
+  ui.setPlace(watcher.current());
+  keptMap = watcher.current().map?.rawName ?? null;
+  let saidChannel: number | null = watcher.current().channel;
+  const unsubscribe = watcher.subscribe((place) => {
     ui.setPlace(place);
     if (place.channel !== null && place.channel !== saidChannel) {
       ui.addLog(`Channel ${place.channel}`);
@@ -426,6 +447,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
   const lookAround = async (pixels: ImageData, shopOpen: boolean) => {
     try {
       const list = await watcher.look(pixels, shopOpen);
+      ui.setMinimapSize(watcher.minimap()?.size ?? null);
       // Opened, or another channel selected in it.
       if (list && (!channelList || list.selected !== channelList.selected)) {
         moments.push('channel-list');
@@ -498,7 +520,7 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         let source: CaptureSource | null = null;
         try {
           source = findWindow(await window.shellApi.listWindows(), windowName);
-          if (source) stream = await openCapture(source.id);
+          if (source) stream = await game.capture.open(source.id);
         } catch {
           stream = null;
         }
@@ -513,14 +535,18 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         window.shellApi.setScanGame(source.id).catch(() => {}); // only for attaching the panel
         ui.setProblem(null);
 
-        // One scan is one session: it opens with the first look at the game and closes
-        // in the `finally` below.
+        // One game panel is one session: it opens with the scan's first look at the game and
+        // closes with the panel (Game.end, or main when the window closes). Each time the scan
+        // comes on screen again it carries on in it.
         if (!started) {
-          started = await window.shellApi.startSession(source.name);
+          lastMatchAt = Date.now(); // a shop that made the panel swap gets time to be found
+          const carried = game.scan.session;
+          started = carried ?? (await window.shellApi.startSession(source.name));
+          game.scan.session = started;
           ui.setSession(started);
           ui.setNow(new Date());
           ui.setPhase('scanning');
-          ui.addLog(`Scanning ${source.name}`);
+          if (!carried) ui.addLog(`Scanning ${source.name}`);
         }
       }
       const sessionId = started!.id;
@@ -636,6 +662,9 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
         // buttons, and on yours it scores just around the threshold (0.908 open, 0.899 before Open
         // Store), but its best spot is still your buttons. The labels decide.
         const mine = isOwnShop(pixels, match.layoutOrigin);
+        ui.onShop(
+          mine || match.score >= MATCH_THRESHOLD || Date.now() - lastMatchAt < SHOP_GONE_MS,
+        );
         if (selling !== mine) {
           ui.addLog(mine ? 'Your shop: selling' : 'Your shop closed');
           ui.setSelling(mine);
@@ -712,15 +741,27 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
             const { map, channel } = watcher.current();
             const imageHash = await hashPixels(shop);
             look?.step('prepare');
-            const scanned = await window.shellApi.scanShop(readImage, origin, {
-              sessionId,
-              capturedAt: frame.capturedAt,
-              imageHash,
-              stillOpen,
-              mapId: map?.mapId ?? null,
-              mapNameRaw: map?.rawName ?? null,
-              channel,
-            });
+            // Only a shop you just opened: rows read while you scroll update in place.
+            const slowRead = stillOpen
+              ? null
+              : setTimeout(() => ui.setReadingShop(true), BUSY_SHOW_MS);
+            const scanned = await window.shellApi
+              .scanShop(readImage, origin, {
+                sessionId,
+                capturedAt: frame.capturedAt,
+                imageHash,
+                stillOpen,
+                mapId: map?.mapId ?? null,
+                mapNameRaw: map?.rawName ?? null,
+                channel,
+              })
+              .catch((err: unknown) => {
+                ui.setReadingShop(false);
+                throw err;
+              })
+              .finally(() => clearTimeout(slowRead ?? undefined));
+            // With the reading it replaces, in the same render: no frame of the old shop between.
+            ui.setReadingShop(false);
             look?.step('scan'); // the whole request; main's own steps are in scanned.timings
             if (scanned.timings) look?.addMain(scanned.timings);
             stillOpen = true;
@@ -820,27 +861,37 @@ async function runScan(stop: AbortSignal, ui: ScanUi) {
     // Only starting the session gets here: without one there is nothing to save to.
     ui.setProblem({ kind: 'error', message: `Can't start a session: ${errorText(err)}` });
   } finally {
-    // Runs however the loop ended, so the session never stays open behind a stopped scan.
+    // Runs however the loop ended. The session stays open for the next time the scan shows:
+    // the panel ends it.
+    unsubscribe();
     stopFrontWatch();
     (stream as CaptureStream | null)?.close();
     showOverlay(null);
-    if (started) await window.shellApi.endSession(started.id).catch(() => {}); // main ends it on close too
+    ui.setReadingShop(false);
     ui.setPhase((p) => (p === 'ending' ? p : 'stopped'));
   }
 }
 
 // The scan panel: its own window beside the game (opened by Scan in the main window).
 // It starts scanning as soon as it opens and ends the scan's session when you press End.
-export function ScanPanel() {
+// `game`: what the game panel knows across its views. `onShop`: told whether a shop is open,
+// which outside the market keeps the scan up. The loop keeps the one it started with, so it has to
+// stay the same function.
+export function ScanPanel({ game, onShop }: { game: Game; onShop: (open: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>('starting');
   const [session, setSession] = useState<ScanSession | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [reading, setReading] = useState<ScannedShop | null>(null);
+  const [readingShop, setReadingShop] = useState(false); // a shop just opened, still being read
   const [visit, setVisit] = useState<Visit | null>(null);
-  const [totals, setTotals] = useState({ shops: 0, rows: 0 });
+  const [totals, setTotals] = useState(game.scan.totals); // carried across the scan's stretches
+  useEffect(() => {
+    game.scan.totals = totals;
+  }, [game, totals]);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [place, setPlace] = useState<Place>(NO_PLACE);
+  const [minimapSize, setMinimapSize] = useState<MinimapSize | null>(null);
   // Attached to the side of the game window (electron/panel-dock.ts). Main keeps the setting.
   const [docked, setDocked] = useState(false);
   // Your own shop is open (docs/selling-plan.md), and the item last hovered in your inventory or
@@ -880,7 +931,7 @@ export function ScanPanel() {
   const markSaved = (slots: number[]) => pulse(setFresh, slots);
 
   useEffect(() => {
-    document.title = 'Scanning · MapleStory Price Tracker';
+    document.title = 'Scanning Â· MapleStory Price Tracker';
   }, []);
 
   // Main switches it off when you drag the panel away.
@@ -932,32 +983,43 @@ export function ScanPanel() {
     const stop = new AbortController();
     stopRef.current = stop;
     const timer = setTimeout(() => {
-      loopRef.current = runScan(stop.signal, {
-        setProblem,
-        setReading,
-        setSession,
-        setNow,
-        setPhase,
-        addLog,
-        recordSave,
-        setPlace,
-        ringBells,
-        markSaved,
-        setSelling,
-        setHover,
-      });
+      loopRef.current = runScan(
+        stop.signal,
+        {
+          setProblem,
+          setReading,
+          setReadingShop,
+          setSession,
+          setNow,
+          setPhase,
+          addLog,
+          recordSave,
+          setPlace,
+          ringBells,
+          markSaved,
+          setSelling,
+          setHover,
+          setMinimapSize,
+          onShop,
+        },
+        game,
+      );
     }, 0);
     return () => {
       clearTimeout(timer);
       stop.abort();
     };
+    // `game` and `onShop` stay the same for as long as the panel is up (GamePanel).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Stops after the current capture, then closes the panel; `next` is what the main window shows.
+  // Stops after the current capture, then training and the session, then closes the panel;
+  // `next` is what the main window shows.
   const close = async (next: MainView) => {
     setPhase('ending');
     stopRef.current.abort();
     await loopRef.current;
+    await game.end();
     await window.shellApi.closeScanPanel(next);
   };
 
@@ -972,15 +1034,16 @@ export function ScanPanel() {
     now.getTime() - Math.max(session.startedAt.getTime(), place.fadedFrom?.at ?? 0) < SETTLE_MS;
   // With the game paused or gone, that's what needs you, and nothing can be read anyway.
   const gameAway = problem?.kind === 'frozen' || problem?.kind === 'window-lost';
-  const missing = phase === 'scanning' && !settling && !gameAway ? placeWarning(place) : null;
+  const missing =
+    phase === 'scanning' && !settling && !gameAway ? placeWarning(place, minimapSize) : null;
   const shownRows = reading ? reading.rows.length + reading.coveredSlots.length : 0;
   const status =
     phase === 'starting'
       ? problem?.kind === 'window-lost'
         ? 'Waiting for the game'
-        : 'Starting…'
+        : 'Startingâ€¦'
       : phase === 'ending'
-        ? 'Ending…'
+        ? 'Endingâ€¦'
         : phase === 'stopped'
           ? 'Stopped'
           : problem?.kind === 'frozen'
@@ -1016,6 +1079,13 @@ export function ScanPanel() {
         <button className="end" onClick={() => close('scan-ended')} disabled={phase === 'ending'}>
           <StopIcon size={14} /> End
         </button>
+        {/* Work you're waiting on: starting up (not waiting for a game that isn't there), or
+            reading a shop you just opened. */}
+        {phase === 'starting' && problem?.kind !== 'window-lost' ? (
+          <BusyBar label="Starting the scan" />
+        ) : readingShop && phase === 'scanning' ? (
+          <BusyBar label="Reading the shop" at="now" />
+        ) : null}
       </header>
       <ScanWhere
         missing={missing}
@@ -1024,13 +1094,15 @@ export function ScanPanel() {
       >
         <PlaceLine place={place} settling={settling} scanning={phase === 'scanning'} />
         <p className="scan-totals num">
-          {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} · {totals.rows}{' '}
+          {totals.shops} {totals.shops === 1 ? 'shop' : 'shops'} Â· {totals.rows}{' '}
           {totals.rows === 1 ? 'row' : 'rows'} saved
         </p>
       </ScanWhere>
 
       {selling && phase === 'scanning' ? (
         <SellingView focus={focus} hover={hover} onOpen={openInPrices} />
+      ) : readingShop && phase === 'scanning' ? (
+        <SkeletonShop />
       ) : reading ? (
         <section
           className={stale ? 'scan-shop stale' : 'scan-shop'}
@@ -1044,13 +1116,15 @@ export function ScanPanel() {
                 {stale
                   ? 'no longer open'
                   : `${shownRows} ${shownRows === 1 ? 'row' : 'rows'}` +
-                    (visitOfReading ? ` · ${visitOfReading.newRows} new` : '')}
+                    (visitOfReading ? ` Â· ${visitOfReading.newRows} new` : '')}
               </span>
             </p>
           </div>
           <ShopRows reading={reading} ring={ring} fresh={fresh} onOpen={openInPrices} />
         </section>
-      ) : phase === 'scanning' && (!problem || problem.kind === 'no-shop') ? (
+      ) : (phase === 'scanning' || phase === 'starting') &&
+        (!problem || problem.kind === 'no-shop') ? (
+        // From the start too: what to do next is the same while the scan gets going.
         <p className="scan-empty muted-text">Open a player shop and scroll through it.</p>
       ) : null}
 
@@ -1097,7 +1171,7 @@ type Band = { problem: string; fix: string };
 // mounted in the same grid cell and a class says which one shows, so the band can fade out as
 // well as in (React removing it would cut it off), and a band that goes and comes back
 // mid-fade turns around instead of jumping.
-function ScanWhere({
+export function ScanWhere({
   missing,
   known,
   cue,
@@ -1111,7 +1185,7 @@ function ScanWhere({
 }) {
   // The fix comes before the known half, so the ellipsis cuts the map name, not what to do.
   const band: Band | null = missing
-    ? { problem: missing.problem, fix: known ? `${missing.fix} · ${known}` : missing.fix }
+    ? { problem: missing.problem, fix: known ? `${missing.fix} Â· ${known}` : missing.fix }
     : null;
   // While the band fades out its text must stay what it said, not go blank or read the place
   // that just settled it. So the last band shown is kept, and updated during render when the
@@ -1297,13 +1371,13 @@ function npcPriceAbove({ row, item, context }: SettledRow): number | null {
   return belowNpcPrice(each, context) ? context.npcPrice : null;
 }
 
-// "An NPC pays 20 · 2 more", per item for a stack: "An NPC pays 20 each · 1.5 more each".
+// "An NPC pays 20 Â· 2 more", per item for a stack: "An NPC pays 20 each Â· 1.5 more each".
 // A star stack is one item, so it gets no "each".
 function npcLine({ row, item }: SettledRow, npc: number): string {
   const bundle = pricedBundle(row.bundle, item.itemId);
   const each = bundle > 1 ? ' each' : '';
   const more = roundMesos(npc - row.price! / bundle);
-  return `An NPC pays ${formatMesos(npc)}${each} · ${formatMesos(more)} more${each}`;
+  return `An NPC pays ${formatMesos(npc)}${each} Â· ${formatMesos(more)} more${each}`;
 }
 
 // Cheap or pricey: an arrow after the price, down or up, drawn like the other line icons.
@@ -1338,7 +1412,7 @@ type RowLineProps = {
 function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
   const { row, item, name, nameNote: note, watch } = settled;
   const unsure = rowIsUnsure(settled);
-  // More than one item for the price: a star stack is one, so it gets no "638 × 862".
+  // More than one item for the price: a star stack is one, so it gets no "638 Ã— 862".
   const stack = pricedBundle(row.bundle, item.itemId) > 1;
   const npc = covered ? null : npcPriceAbove(settled);
   const classes = [
@@ -1422,7 +1496,7 @@ function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
       </span>
       {/* The second line says only what needs saying; a plain good reading has none. It is
           one line, cut off if it runs long, so the tooltip holds all of it. */}
-      <span className="row-details" title={details.join(' · ') || undefined}>
+      <span className="row-details" title={details.join(' Â· ') || undefined}>
         {target ? <span className="row-say">{target}</span> : null}
         {npcSay ? <span className="row-say">{npcSay}</span> : null}
         {doubt ? (
@@ -1438,7 +1512,7 @@ function RowLine({ settled, covered, ring, fresh, onOpen }: RowLineProps) {
       </span>
       {stack && row.price !== null ? (
         <span className="row-each num">
-          {row.bundle} × {formatMesosShort(roundMesos(row.price / row.bundle!))}
+          {row.bundle} Ã— {formatMesosShort(roundMesos(row.price / row.bundle!))}
         </span>
       ) : null}
     </li>
@@ -1456,9 +1530,9 @@ function targetText(watch: WatchedItem, row: ShopRow): string | null {
 
 // Why a row is unsure, in the words the second line uses.
 function unsureReason(row: ShopRow): string {
-  if (row.price === null) return `Couldn't read the price “${row.rawPrice}”`;
+  if (row.price === null) return `Couldn't read the price â€œ${row.rawPrice}â€`;
   if (row.priceConfidence < LOW_CONFIDENCE)
-    return `Price unsure · ${Math.round(row.priceConfidence)}`;
+    return `Price unsure Â· ${Math.round(row.priceConfidence)}`;
   if (row.byIcon?.kind === 'disputed') return 'Icon is another item: hover it in the game';
   return row.truncated ? 'Name cut off: hover it in the game' : 'Item not recognised';
 }

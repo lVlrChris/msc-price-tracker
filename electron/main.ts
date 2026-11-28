@@ -38,7 +38,7 @@ import { listWindows } from './capture.js';
 import { CaptureHelper, isArea } from './capture-helper.js';
 import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
 import { mapFromLines } from './map-matching.js';
-import { ocrCounters, readMapLines, readShop } from './ocr.js';
+import { ocrCounters, readMapBar, readMapLines, readShop } from './ocr.js';
 import { isLookTiming, recordLookTiming } from './scan-timings.js';
 import { forgetIconList, useIconCache } from './icon-presence.js';
 import { iconStrip } from './shop-icons.js';
@@ -61,6 +61,7 @@ import { GameFocus, isGameFocusConfig } from './game-focus.js';
 import { GameFront } from './game-front.js';
 import { handleFromSourceId, WindowLocator } from './window-locator.js';
 import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from './window-bounds.js';
+import { isTrainingSave, listTrainingInMap, saveTraining } from './training.js';
 import { capturesFolder, keepFrame } from './captures.js';
 import { isKeptFrame } from './kept-frame.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
@@ -405,6 +406,18 @@ void app.whenReady().then(() => {
   });
 
   ipcMain.handle('scan:open-panel', () => showScanPanel());
+
+  handleDb('training:save', (_event, session: unknown) => {
+    if (!isTrainingSave(session)) throw new Error('Not a training session.');
+    return saveTraining(session);
+  });
+  handleDb('training:in-map', (_event, mapId: unknown, mapNameRaw: unknown) => {
+    if (mapId !== null && !Number.isInteger(mapId)) throw new Error('mapId must be an integer');
+    if (typeof mapNameRaw !== 'string' || mapNameRaw.length > 200) {
+      throw new Error('mapNameRaw must be a short string');
+    }
+    return listTrainingInMap(mapId as number | null, mapNameRaw);
+  });
   // The main window holds the settings; only it may change them.
   ipcMain.handle('game-focus:set', (event, config: unknown) => {
     if (event.sender !== mainWindow?.webContents) return;
@@ -589,9 +602,11 @@ void app.whenReady().then(() => {
     return recordLookTiming(sessionId as number, look);
   });
 
-  handleDb('ocr:read-map', async (_event, nameImage: unknown) => {
+  handleDb('ocr:read-map', async (_event, nameImage: unknown, size: unknown) => {
     if (!isRgbaImage(nameImage)) throw new Error('nameImage must be RGBA pixels with their size');
-    const lines = await readMapLines(toNativeImage(nameImage));
+    if (size !== 'full' && size !== 'bar') throw new Error("size must be 'full' or 'bar'");
+    const image = toNativeImage(nameImage);
+    const lines = await (size === 'bar' ? readMapBar(image) : readMapLines(image));
     return mapFromLines(lines, await getMapCatalog());
   });
 

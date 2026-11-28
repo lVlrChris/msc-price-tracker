@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMapCatalog, mapFromLines, type MapLines } from './map-matching.js';
+import { barLines, buildMapCatalog, mapFromLines, type MapLines } from './map-matching.js';
 
 const street = 'Hidden Street';
 const maps = buildMapCatalog([
@@ -72,5 +72,43 @@ describe('mapFromLines', () => {
   it('gives nothing for a poor reading', () => {
     expect(mapFromLines(lines('rraz plage', 'rraz', 30), maps)).toBeNull();
     expect(mapFromLines(lines(''), maps)).toBeNull();
+  });
+});
+
+describe('barLines', () => {
+  const read = (text: string, confidence = 90) => ({ text, confidence });
+
+  it('splits the minimized minimap at its colon', () => {
+    const bar = barLines(
+      read('Hidden Street : Free Market <3>'),
+      read('Hidden Street : Free Market <3>'),
+    );
+    expect(bar).toEqual({
+      street: read('Hidden Street'),
+      name: read('Free Market <3>'),
+      check: read('Free Market <3>'),
+    });
+    expect(mapFromLines(bar, maps)?.mapId).toBe(80002003);
+  });
+
+  it('still finds the map when the colon is lost', () => {
+    const bar = barLines(
+      read('Hidden Street Free Market <10>'),
+      read('Hidden Street Free Market <10>'),
+    );
+    expect(bar.street.text).toBe('');
+    expect(mapFromLines(bar, maps)?.mapId).toBe(80002010);
+  });
+
+  it('leaves the number out when the two cuts disagree on it', () => {
+    const bar = barLines(
+      read('Hidden Street : Free Market <3>'),
+      read('Hidden Street : Free Market <8>'),
+    );
+    expect(mapFromLines(bar, maps)).toEqual({
+      mapId: null,
+      name: 'Free Market <?>',
+      rawName: 'Free Market <?>',
+    });
   });
 });

@@ -4027,3 +4027,221 @@ td.num-col {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Training: the game panel outside the market (src/TrainingPanel.tsx) ---------- */
+
+/* The status gives way first on a narrow panel, never the clock or End. */
+.scan-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Everything between the map block and the foot scrolls; each part keeps its height as the
+   numbers arrive, so a glance from the game finds them where they were. */
+.training-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.training-figures {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* The answer, read like a ledger line: what it is on the left, the figure on the right. */
+.training-rate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 1rem;
+}
+
+.training-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.training-rate-value {
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: right;
+}
+
+.training-sub {
+  grid-column: 1 / -1;
+  justify-self: end;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.training-sub strong,
+.training-before strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.training-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.training-facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.training-facts dd {
+  margin: 0.1rem 0 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.training-events,
+.training-before {
+  margin: 0;
+  min-height: 1.35em;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.training-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.training-key {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.training-plot {
+  position: relative;
+  height: 132px;
+}
+
+.training-plot svg {
+  display: block;
+  touch-action: none;
+}
+
+.rate-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.rate-axis {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One series in Ink: EXP isn't a price, so no job colour fits, and the line needs none. */
+.rate-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.rate-dot {
+  fill: var(--ink);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+/* The session's average, a reference line like the price chart's target. */
+.rate-average {
+  stroke: var(--muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 6 4;
+}
+
+.rate-crosshair {
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+
+.rate-empty {
+  fill: var(--muted);
+  font-size: 0.85rem;
+}
+
+.rate-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0.3rem 0.55rem;
+  background: var(--ground-deep);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.rate-tooltip span {
+  display: block;
+  color: var(--muted);
+}
+
+.training-earlier ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Ledger lines: the map, then time, gained and the rate, right-aligned so rates line up. */
+.training-earlier li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.75rem 3.75rem 4.5rem;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.training-earlier li > :not(.earlier-map) {
+  text-align: right;
+}
+
+.earlier-map {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.earlier-rate {
+  font-weight: 600;
+}
+
+.training-none {
+  margin: 0;
+  font-size: 0.85rem;
+}

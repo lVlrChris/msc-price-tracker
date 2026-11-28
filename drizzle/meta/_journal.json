@@ -169,6 +169,13 @@
       "when": 1794604282442,
       "tag": "0023_craft_additive",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795840444066,
+      "tag": "0024_training",
+      "breakpoints": true
     }
   ]
 }

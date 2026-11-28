@@ -63,7 +63,7 @@ function App() {
   const inSetup = typeof view === 'object';
   useEffect(() => sendGameFocus(inSetup), [inSetup]);
 
-  // ▶ Scan goes straight to the panel when setup is done; otherwise setup asks for
+  // ▶ Game panel goes straight to the panel when setup is done; otherwise setup asks for
   // only what's missing.
   // (If listing windows fails, the window step shows that error itself.)
   const scan = async () => {
@@ -103,10 +103,15 @@ function App() {
             </button>
           ))}
         </nav>
-        {/* During setup, its Save & start is the window's one gold action. */}
-        <button className={typeof view === 'object' ? 'scan' : 'primary scan'} onClick={scan}>
+        {/* During setup, its Save & start is the window's one gold action. It opens the game
+            panel, which reads shops in the Free Market and follows training anywhere else. */}
+        <button
+          className={typeof view === 'object' ? 'scan' : 'primary scan'}
+          onClick={scan}
+          title="Shops in the Free Market, training anywhere else"
+        >
           <ScanIcon size={16} />
-          Scan
+          Game panel
         </button>
         <WindowControls />
       </header>

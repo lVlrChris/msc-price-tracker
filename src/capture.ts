@@ -46,6 +46,72 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
   const capture = await window.shellApi.openCapture(sourceId).catch((error: unknown) => {
     throw fromMain(error);
   });
+  return streamOf(capture, {
+    close: () => window.shellApi.closeCapture(capture).catch(() => {}), // closed with the helper already
+    failed: () => {},
+  });
+}
+
+// One capture of the game window for the whole game panel, shared by its loops: each opened costs
+// explorer a little that it never gives back (electron/capture-helper.ts), so swapping the panel's
+// view mustn't open another. Each `open` hands out a stream of its own over the same capture
+// (its own frame cap and timing); the capture closes when the last one does. After a whole-frame
+// grab fails, the next `open` starts a new capture: the window was lost or closed.
+export type CaptureShare = { open: (sourceId: string) => Promise<CaptureStream> };
+
+type Shared = { sourceId: string; capture: Promise<number>; users: number; failed: boolean };
+
+export function createCaptureShare(): CaptureShare {
+  let current: Shared | null = null;
+  const release = (entry: Shared) => {
+    entry.users--;
+    if (entry.users > 0) return;
+    if (current === entry) current = null;
+    entry.capture.then((capture) => window.shellApi.closeCapture(capture)).catch(() => {});
+  };
+
+  return {
+    async open(sourceId) {
+      if (!current || current.failed || current.sourceId !== sourceId) {
+        // One still in use closes when its last stream does.
+        current = {
+          sourceId,
+          capture: window.shellApi.openCapture(sourceId),
+          users: 0,
+          failed: false,
+        };
+      }
+      const entry = current;
+      entry.users++;
+      let capture: number;
+      try {
+        capture = await entry.capture;
+      } catch (error) {
+        entry.failed = true;
+        release(entry);
+        throw fromMain(error);
+      }
+      let closed = false;
+      return streamOf(capture, {
+        close: () => {
+          if (closed) return;
+          closed = true;
+          release(entry);
+        },
+        failed: () => {
+          entry.failed = true;
+        },
+      });
+    },
+  };
+}
+
+// A stream over an open capture. `failed`: a whole-frame grab failed (an area outside the window
+// doesn't count).
+function streamOf(
+  capture: number,
+  owner: { close: () => void; failed: () => void },
+): CaptureStream {
   let lastFrameAt = Date.now();
   let lastGrabAt = 0;
   let maxFps: number | null = null;
@@ -53,6 +119,7 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
   return {
     async grab(area = null) {
       const frame = await window.shellApi.grabCapture(capture, area).catch((error: unknown) => {
+        if (!area) owner.failed();
         throw fromMain(error);
       });
       if (area && (frame.width !== area.width || frame.height !== area.height)) {
@@ -86,9 +153,7 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
       maxFps = fps;
       return Promise.resolve();
     },
-    close() {
-      window.shellApi.closeCapture(capture).catch(() => {}); // closed with the helper already
-    },
+    close: owner.close,
   };
 }
 

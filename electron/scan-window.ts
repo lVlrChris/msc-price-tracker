@@ -2,7 +2,8 @@ import { BrowserWindow, screen, type Rectangle } from 'electron';
 import { windowIcon } from './app-icon.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
 
-// The scan panel: its own narrow window that sits beside the game while you scan.
+// The game panel: its own narrow window that sits beside the game while you scan shops or train
+// (src/ScanPanel.tsx, src/TrainingPanel.tsx; main.ts picks which).
 // It opens where you last put it; the first time, at the right of the screen. It can also be
 // attached to the side of the game window (panel-dock.ts).
 
@@ -71,7 +72,8 @@ export function openScanPanel({
     show: !inactive,
     minWidth: MIN_WIDTH,
     minHeight: PANEL_MIN_HEIGHT,
-    title: 'Scanning · MapleStory Price Tracker',
+    // Until its page names its mode.
+    title: 'Game panel · MapleStory Price Tracker',
     icon: windowIcon(),
     backgroundColor: '#171917',
     // No Windows title bar: the panel's header is its title bar (drag it by the header), and

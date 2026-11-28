@@ -10,6 +10,23 @@ type OcrLine = { text: string; confidence: number };
 // `check` is the name line read a second time, from a stricter cut of the same pixels.
 export type MapLines = { street: OcrLine; name: OcrLine; check: OcrLine };
 
+// The minimized minimap's line split into the full minimap's two: "Hidden Street : Free Market
+// <18>" is the street, a colon, then the map. A colon misread or missed leaves the whole line as
+// the name, which still matches, since a map is matched by street and name together.
+export function barLines(line: OcrLine, check: OcrLine): MapLines {
+  const split = ({ text, confidence }: OcrLine) => {
+    const colon = text.indexOf(':');
+    return colon < 0
+      ? { street: { text: '', confidence }, name: { text: text.trim(), confidence } }
+      : {
+          street: { text: text.slice(0, colon).trim(), confidence },
+          name: { text: text.slice(colon + 1).trim(), confidence },
+        };
+  };
+  const { street, name } = split(line);
+  return { street, name, check: split(check).name };
+}
+
 // Measured: the minimap's lines read at 80 to 96, noise at 40 and below.
 const MIN_CONFIDENCE = 60;
 
@@ -29,7 +46,7 @@ const numbersIn = (text: string) => text.match(/\d+/g)?.join() ?? '';
 // misread of the other, and that's the one mistake that sends you to the wrong room. So
 // the name's numbers have to be right, however close the rest is.
 function matchMap(street: string, name: string, maps: MapCatalog): number | null {
-  const match = matchName(`${street} ${name}`, false, maps.catalog);
+  const match = matchName(`${street} ${name}`.trim(), false, maps.catalog);
   if (!match) return null;
   return numbersIn(name) === numbersIn(maps.names.get(match.itemId)!) ? match.itemId : null;
 }

@@ -148,6 +148,39 @@ export const maps = pgTable('maps', {
   streetName: text('street_name').notNull(),
 });
 
+// One stay in one map while training (src/training.ts), saved once it gains EXP. ended_at is
+// the last reading saved, so a session cut short by a crash still ends where its data does.
+export const trainingSessions = pgTable(
+  'training_sessions',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    mapId: integer('map_id').references(() => maps.id, { onDelete: 'set null' }),
+    mapNameRaw: text('map_name_raw'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }).notNull(),
+    expGained: bigint('exp_gained', { mode: 'number' }).notNull(),
+    levelsGained: smallint('levels_gained').notNull(),
+    deaths: smallint().notNull(),
+    expLost: bigint('exp_lost', { mode: 'number' }).notNull(),
+  },
+  (table) => [index('training_sessions_map_idx').on(table.mapId)],
+);
+
+// The EXP bar each time it changed during a training session: what a session's numbers come
+// from, kept so they can be worked out again. percent_hundredths: 56.08% is 5608.
+export const expReadings = pgTable(
+  'exp_readings',
+  {
+    sessionId: bigint('session_id', { mode: 'number' })
+      .notNull()
+      .references(() => trainingSessions.id, { onDelete: 'cascade' }),
+    at: timestamp({ withTimezone: true }).notNull(),
+    exp: bigint({ mode: 'number' }).notNull(),
+    percentHundredths: smallint('percent_hundredths').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.at] })],
+);
+
 export const watchlist = pgTable('watchlist', {
   itemId: integer('item_id')
     .primaryKey()

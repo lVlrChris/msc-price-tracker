@@ -1,5 +1,5 @@
 {
-  "note": "What each fixture shows, checked by eye. minimaps: where the title label is in the crop, the width of the map's name on its panel (src/place-reading.ts minimapNameRegion), and both lines of the name; street null: not checked. channelLists: your channel and the selected one. from: the kept frame a fixture was cut from (Settings → Collect test frames).",
+  "note": "What each fixture shows, checked by eye. minimaps: where the title label is in the crop, the width of the map's name on its panel (src/place-reading.ts minimapNameRegion), null at the small size that hides it, and both lines of the name; street null: not checked. bars: the minimized minimap, where its buttons are (src/assets/minimap-bar.png) and the width of the name to their left (minimapBarNameRegion). channelLists: your channel and the selected one. from: the kept frame a fixture was cut from (Settings → Collect test frames).",
   "minimaps": {
     "minimap-entrance": {
       "title": {
@@ -56,6 +56,16 @@
       "nameWidth": 179,
       "street": null,
       "name": "Kerning City Construction Site"
+    },
+    "minimap-small": {
+      "from": "session-1065/2026-11-28T15-25-29-967Z-inventory",
+      "title": {
+        "x": 5,
+        "y": 6
+      },
+      "nameWidth": null,
+      "street": null,
+      "name": null
     }
   },
   "channelLists": {
@@ -79,6 +89,18 @@
       "from": "session-125/2026-11-10T21-33-48-403Z-channel-list",
       "yours": 5,
       "selected": 5
+    }
+  },
+  "bars": {
+    "minimap-bar-room-18": {
+      "from": "session-1031/2026-11-28T15-16-01-493Z-inventory",
+      "buttons": {
+        "x": 198,
+        "y": 0
+      },
+      "nameWidth": 198,
+      "street": "Hidden Street",
+      "name": "Free Market <18>"
     }
   }
 }

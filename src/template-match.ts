@@ -1,6 +1,8 @@
 import type { Mat } from '@techstark/opencv-js';
 import type { Point, Region, ShopMatch, ShopTemplate } from '../shared/types';
 import inventoryTitleUrl from './assets/inventory-title.png';
+import expLabelUrl from './assets/exp-label.png';
+import minimapBarUrl from './assets/minimap-bar.png';
 import minimapTitleUrl from './assets/minimap-title.png';
 import shopButtonsUrl from './assets/shop-buttons.png';
 import storageOrganizeUrl from './assets/storage-organize.png';
@@ -196,6 +198,26 @@ export function findMinimap(
   wholeFrame: boolean,
 ): Promise<Point | null> {
   return findImage(minimapTitleUrl, frame, near, wholeFrame);
+}
+
+// Finds the minimap at its smallest, a bar with the map's name, by the buttons at its right end:
+// − greyed out (it can't get smaller), +, and WORLD. Only looked for when the title label isn't
+// there, because the other sizes have the same buttons, coloured a little differently.
+export function findMinimapBar(
+  frame: ImageData,
+  near: Point | null,
+  wholeFrame: boolean,
+): Promise<Point | null> {
+  return findImage(minimapBarUrl, frame, near, wholeFrame);
+}
+
+// Finds the status bar by its "EXP." label, for the EXP line beside it (src/exp-reading.ts).
+export function findExpLabel(
+  frame: ImageData,
+  near: Point | null,
+  wholeFrame: boolean,
+): Promise<Point | null> {
+  return findImage(expLabelUrl, frame, near, wholeFrame);
 }
 
 // Finds the item inventory by its title, storage by its ORGANIZE ITEM button. Measured on real
