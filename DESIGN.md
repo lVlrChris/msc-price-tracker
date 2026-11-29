@@ -270,7 +270,7 @@ Tinted graphite neutrals with a small set of saturated job colours. Every job be
 - **Ground** (`--ground`; Ellinia #141a18, Perion #1a1716): the window background and the scan panel.
 - **Deep Ground** (`--ground-deep`; Ellinia #0f1412, Perion #141110): text inputs, code chips, the chart tooltip, window preview wells and the scan panel's foot. One step below the ground, for things that sit "in" rather than "on".
 - **Panel** (`--panel`; Ellinia #1c2421, Perion #231f1d): the top bar, the list frame, the item panel, panels, the search field and the listing drawer.
-- **Raised** (`--panel-hi`; Ellinia #26302c, Perion #2e2926): default buttons, the list's head, list row hover, skeletons and the scan panel's at-target row. Hover on a default button deepens to **Raised Hover** (`--panel-hover`; Ellinia #2f3b36, Perion #383230).
+- **Raised** (`--panel-hi`; Ellinia #26302c, Perion #2e2926): default buttons, the list's head, list row hover and the scan panel's at-target row. Loading placeholders have their own job, **Ghost** (see Loading under Components). Hover on a default button deepens to **Raised Hover** (`--panel-hover`; Ellinia #2f3b36, Perion #383230).
 - **Hairline** (`--line`; Ellinia #35443e, Perion #3d3632) and **Strong Hairline** (`--line-strong`; Ellinia #455a52, Perion #4f4741): dividers, panel borders and chart gridlines; the strong step for control borders, notices and the tooltip edge.
 - **Ink** (`--ink`; Ellinia #eef5f1, Perion #f2ece6): all primary text, including the 7-day change. **Ink Wash** (`--ink-wash`, 12% ink): the fill of the anchor box in calibration.
 - **Muted** (`--muted`; Ellinia #b2c6bc, Perion #c2b8ae): secondary text: evidence lines, ages, axis labels, table headers, inactive tabs, placeholders.
@@ -361,7 +361,7 @@ Depth is tonal and flat: Deep Ground for wells, Ground for the page, Panel for s
 
 ## Shapes
 
-Precise, gently eased corners in two steps. 6px for controls and things inside panels: buttons, tabs, inputs, the item icon tile, notices, the tooltip, skeletons, the Watchlist's rows. 8px for panels: the list's frame, the item panel, developer panels, the search field, window tiles and previews. List rows sit square inside their frame, divided by Hairlines, and the listing drawer is square against the window's edge. Borders are 1px Hairlines. Discs and dots (the live dot, the overlay badge, the window tick) are full circles.
+Precise, gently eased corners in two steps. 6px for controls and things inside panels: buttons, tabs, inputs, the item icon tile, notices, the tooltip, placeholder tiles and blocks, the Watchlist's rows (a placeholder's text line is 3px). 8px for panels: the list's frame, the item panel, developer panels, the search field, window tiles and previews. List rows sit square inside their frame, divided by Hairlines, and the listing drawer is square against the window's edge. Borders are 1px Hairlines. Discs and dots (the live dot, the overlay badge, the window tick) are full circles.
 
 Icons are line icons on a 20px grid with a 1.75 stroke and round caps; the meso drops are the only filled, multi-colour illustrations we draw. Game item icons are content, not illustration: the item's own picture, shown as the game draws it.
 
@@ -411,7 +411,7 @@ The hot path: every recent item with its price and how it's moving.
 - **Low data:** when `dataStrength` (src/data-strength.ts) says low (fewer than 5 in 7 days, or fewer than 3 sellers), a Warning 14px mark sits before the count; screen readers hear "Low data:" first, and the row's title gives the sellers. Hide low data removes these rows.
 - **Stacks:** every price is each (`price / bundle`). An item sold in stacks shows "/ea" after its list price in Muted at 400 (0.85em), and its headline reads "cheapest asking price each". Below 10 mesos a price each keeps two decimals ("0.45").
 - **Nothing this week:** the last known price goes out of live colour (Muted price, greyed drop) and the evidence reads "none this week".
-- **Loading:** 64px Raised skeleton rows at 60% opacity.
+- **Loading:** placeholder rows in the rows' shape (see Loading under Components).
 - **Watched:** a 14px filled bell in Muted right after the name, outside its ellipsis so it stays visible on a cut-off name; screen readers hear "Watched". It has no colour of its own (every colour already has a job): the bell's shape carries the meaning.
 
 ### Trend Line (signature)
@@ -551,6 +551,15 @@ A page in the main window (880px max): "Settings" at 1.3rem/650, then groups (Ap
 - **Theme (Appearance group):** a list in a plain input's well (Deep Ground, Strong Hairline, 6px radius, 14rem) with the themes from `THEMES`, and the chosen theme's one line of help below ("Green graphite with lime prices."). No action button: picking one applies it at once, here and in every open window (see Themes under Colors).
 - **Watchlist group:** "Alert sound", the same list well with Off and the bundled sounds, and a default "Play" button; picking a sound plays it. "Volume", a 14rem slider whose filled track is Accent (the chosen amount, like the checkbox's tick) with the percentage in Ink at 600; letting go plays the sound at that volume. Both go quiet (disabled) when the sound is off.
 - **Test data group:** "Collect test frames", an 18px Accent checkbox with On or Off at 600, and a default "Open folder" button; a folder it can't open says so in Warning.
+
+### Loading
+
+Added 2026-11-28 (`src/Skeleton.tsx`, the Loading block in `src/App.css`). Whatever is still loading shows as a placeholder in the shape and height of what's coming, so nothing moves when it arrives.
+
+- **Ghost** (`--ghost`, Ink at 14% over whatever is below, so it holds on Panel and Ground and follows every theme): the fill of every placeholder shape. Text lines are 0.8rem bars with a 3px radius (half a control's, so they read as lines, not pills), icon tiles are the 38px tile, and a chart is its plot on a half-strength well with Hairline gridlines.
+- **Shapes:** list rows (tile, a name of varying length, a shorter line under it, a figure at the right; 64px like item rows) in Prices, Watchlist, Inventory, Crafting (those two in the list frame), Sessions (no tile) and an unidentified name's "Could be"; the item panel below its heading (evidence line, drop and headline price, facts, chart, listings); a line in the listing drawer and in training's "Before here"; window tiles in setup. Calibration's capture well breathes while it captures.
+- **Motion:** nothing for the first 300ms, so a quick load never flashes one; then it fades in over 200ms and its shapes breathe in opacity (1 to 0.5, 1.6s ease-in-out), each row 120ms after the one above, so the wait runs down the list. Not a shimmer: a bright sweep is a glow. Under reduced motion they breathe together, slower and shallower (2.4s, to 0.65).
+- **Game panel:** a 2px **busy bar** along the header's foot while it starts (not while waiting for a game that isn't there) and while a shop you just opened is being read: a 40% Accent stroke ("live": the tracker is reading the game) running across in 1.4s, transform only, out of the layout. Under reduced motion it's the whole width, breathing. A shop that takes over 300ms to read also swaps the shop block for a placeholder of its head and six ledger lines at the rows' 4.6rem; rows read while you scroll update in place, with neither. While the scan starts, the body already says "Open a player shop and scroll through it."
 
 ### Meso Drop Glyph (signature)
 

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
 import type { CaptureFrame, CaptureSource, Region, ShopMatch, ShopTemplate } from '../shared/types';
 import { captureFrame } from './capture';
 import { CheckIcon, CloseIcon, RefreshIcon, ScanIcon, StepIcon } from './icons';
@@ -125,9 +125,12 @@ function WindowStep({
       </p>
       {error ? <p className="error">Couldn't list the open windows: {error}</p> : null}
       {windows === null ? (
-        <div className="window-grid">
+        <div className="window-grid skeleton" aria-busy="true" aria-label="Listing open windows">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="window-tile-skeleton" />
+            <div key={i} className="ghost-window" style={{ '--i': i } as CSSProperties}>
+              <span className="ghost-tile" />
+              <span className="ghost-line" />
+            </div>
           ))}
         </div>
       ) : windows.length === 0 ? (
@@ -354,7 +357,11 @@ function CalibrateStep({ source: given, purpose, onPickWindow, onDone }: Calibra
         {frame ? (
           <RegionSelector frame={frame} boxes={boxes} onDraw={onDraw} />
         ) : (
-          <div className="frame-placeholder muted-text">
+          <div
+            className={
+              capturing ? 'frame-placeholder capturing muted-text' : 'frame-placeholder muted-text'
+            }
+          >
             {capturing ? 'Capturing the window…' : null}
           </div>
         )}

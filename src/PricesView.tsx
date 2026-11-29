@@ -10,6 +10,7 @@ import { itemKey } from './item-ref';
 import { MesoGlyph } from './MesoGlyph';
 import { Sparkline } from './Sparkline';
 import { formatPercent, MIN_TREND_DAYS, priceTrend } from './trend';
+import { SkeletonRows } from './Skeleton';
 import { UnidentifiedList } from './UnidentifiedList';
 import { WatchedMark } from './WatchButton';
 
@@ -219,11 +220,7 @@ export function PricesView({ initialItem, onScan }: Props) {
               <span className="num-head">Evidence</span>
             </div>
             {items === null && !error ? (
-              <ul className="item-list" aria-busy="true">
-                {[0, 1, 2, 3].map((i) => (
-                  <li key={i} className="row-skeleton" />
-                ))}
-              </ul>
+              <SkeletonRows count={8} label="Loading prices" />
             ) : items && items.length === 0 ? (
               <p className="muted-text empty-line">
                 {emptyText(searching, unidentified.length > 0)}

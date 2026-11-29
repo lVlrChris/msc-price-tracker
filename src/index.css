@@ -33,6 +33,9 @@
   --error: #ff8f7a;
   --window-close: #c42b1c; /* the close button's hover: Windows' own red, in every theme */
   --ink-wash: rgba(238, 245, 241, 0.12);
+  /* Loading placeholders: a see-through step of Ink, so they show on Panel and Ground alike.
+     Made from --ink, so every theme gets its own without a value of its own. */
+  --ghost: color-mix(in srgb, var(--ink) 14%, transparent);
   --overlay-disc: rgba(15, 20, 18, 0.92);
 
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ScanSession, ScanSessionSummary } from '../shared/types';
+import { SkeletonRows } from './Skeleton';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -32,7 +33,11 @@ export function SessionsPanel() {
         Every scan is one session: it starts when the scan panel opens and ends when you press End.
       </p>
       {error ? <p className="error">{error}</p> : null}
-      {sessions === null ? null : sessions.length === 0 ? (
+      {sessions === null ? (
+        error ? null : (
+          <SkeletonRows count={4} icon={false} label="Loading scan history" />
+        )
+      ) : sessions.length === 0 ? (
         <p>No scans yet. Press Scan at the top to start one.</p>
       ) : (
         <table>

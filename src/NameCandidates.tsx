@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
 import { WarningIcon } from './icons';
 import { ItemIcon } from './ItemIcon';
+import { SkeletonRows } from './Skeleton';
 
 // More than this is a name too short to narrow much down: the rest is only counted.
 const MAX_SHOWN = 6;
@@ -51,7 +52,11 @@ export function NameCandidates({ name, onOpenItem }: Props) {
         </span>
       </p>
       {error ? <p className="error">{error}</p> : null}
-      {candidates === null ? null : (
+      {candidates === null ? (
+        error ? null : (
+          <SkeletonRows count={3} label="Finding items this name fits" />
+        )
+      ) : (
         <>
           <p className="muted-text">{explanation(candidates.length)}</p>
           {candidates.length > 0 ? (

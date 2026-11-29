@@ -20,6 +20,7 @@ import { LOW_CONFIDENCE } from './ocr-confidence';
 import { SoldCoin } from './SoldCoin';
 import { TargetEditor } from './TargetEditor';
 import { WatchButton } from './WatchButton';
+import { SkeletonCard, SkeletonChart, SkeletonText } from './Skeleton';
 
 // What getItemListings returns at most; at the cap, the table says so.
 const LISTINGS_CAP = 500;
@@ -149,7 +150,9 @@ export function ItemCard({
       </div>
       {error ? <p className="error">{error}</p> : null}
       {shown === null ? (
-        <div className="card-skeleton" aria-busy="true" />
+        error ? null : (
+          <SkeletonCard />
+        )
       ) : (
         <>
           {itemId === null ? (
@@ -261,7 +264,7 @@ function RangeChart({ item, week, weekAt, version, target }: RangeChartProps) {
       {error ? (
         <p className="error">{error}</p>
       ) : shown === null ? (
-        <div className="chart-skeleton" aria-busy="true" />
+        <SkeletonChart />
       ) : shown.overview.daily.length > 0 || shown.overview.soldPrices.length > 0 ? (
         <PriceChart overview={shown.overview} now={shown.at} target={target} />
       ) : (
@@ -633,7 +636,7 @@ function ListingDrawer({ listing: l, leaving, onLeft, onClose, onChanged }: List
           <dt>Visit</dt>
           <dd>
             {visit === 'loading' ? (
-              <span className="muted-text">Loading…</span>
+              <SkeletonText width="12rem" label="Loading the visit" />
             ) : visit === null ? (
               <span className="muted-text">No longer stored</span>
             ) : (

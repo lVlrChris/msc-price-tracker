@@ -143,3 +143,17 @@ and anything else that loops. In a tool used beside something else, instant usua
 Each step is checked on the offscreen scan panel with the fake game feed, never real data: the
 layout-shift recorder (no shift from any animation), both themes, 440 and 320px, and once with
 reduced motion forced on.
+
+### 6. Loading (built 2026-11-28)
+
+`src/Skeleton.tsx`, the Loading block in `src/App.css`; recorded under Loading in DESIGN.md.
+
+The second thing that loops, after the live dot, and only while you wait. Placeholders fade in
+after 300ms (a CSS `animation-delay` with `backwards` fill, so a quick load shows nothing) and
+breathe in opacity, each row 120ms after the one above. The game panel's busy bar is a stroke
+moving by `transform`. In the game panel the 300ms lives in the scan loop instead: the old shop
+must stay up until the placeholder is due, and a CSS delay would show a blank in between.
+
+- **Reduced motion:** nothing travels; shapes and bar breathe together, slower and shallower.
+- **Rejected:** a shimmer (a bright sweep is a glow, and moving a gradient repaints every frame),
+  percentage bars (none of these waits knows how far along it is).

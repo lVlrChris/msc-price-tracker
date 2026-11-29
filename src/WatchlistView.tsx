@@ -8,6 +8,7 @@ import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
 import { TargetEditor } from './TargetEditor';
 import { atOrBelowTarget, orderWatchlist } from './watchlist-order';
+import { SkeletonRows } from './Skeleton';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -139,11 +140,7 @@ export function WatchlistView({ onOpen, onGoToPrices }: Props) {
       </header>
       {error ? <p className="error">{error}</p> : null}
       {entries === null && !error ? (
-        <ul className="item-list" aria-busy="true">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="row-skeleton" />
-          ))}
-        </ul>
+        <SkeletonRows count={5} label="Loading your watchlist" />
       ) : entries && entries.length === 0 ? (
         <div className="watchlist-empty">
           <p>Nothing on your watchlist yet.</p>

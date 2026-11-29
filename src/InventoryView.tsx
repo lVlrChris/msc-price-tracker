@@ -18,6 +18,7 @@ import {
   type ShopLine,
 } from './shop-list';
 import { useInventoryOverview } from './use-inventory-overview';
+import { SkeletonRows } from './Skeleton';
 
 // A price each: two decimals below 10 mesos, whole mesos above, as the rest of the app writes them.
 const each = (mesos: number) =>
@@ -38,7 +39,15 @@ export function InventoryView({ onOpen }: Props) {
     return (
       <section className="inventory-page" aria-busy={!error}>
         <InventoryHeading count={null} tabs={[]} />
-        {error ? <p className="error">{error}</p> : <div className="row-skeleton" />}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <SkeletonRows
+            count={8}
+            label="Loading your inventory"
+            className="item-list ghost-frame"
+          />
+        )}
       </section>
     );
   }

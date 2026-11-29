@@ -16,6 +16,7 @@ import {
 import { ItemIcon } from './ItemIcon';
 import { MesoGlyph } from './MesoGlyph';
 import { findRecipes, PROFESSIONS } from './recipe-search';
+import { SkeletonRows } from './Skeleton';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -76,7 +77,11 @@ export function CraftingView({ onOpen }: Props) {
         <header className="inventory-heading">
           <h2>Crafting</h2>
         </header>
-        {error ? <p className="error">{error}</p> : <div className="row-skeleton" />}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <SkeletonRows count={8} label="Loading recipes" className="item-list ghost-frame" />
+        )}
       </section>
     );
   }
