@@ -2,7 +2,6 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { CaptureSource, MinimapSize, ScanSession } from '../shared/types';
 import { createFrameKeeper } from './frame-keeper';
 import type { Game } from './game';
-import { createGridJob, type GridJob } from './grid-job';
 import type { Place } from './location';
 import { loadCollectFrames, loadMeasureSpeed, loadTemplate } from './scan-settings';
 import { SLOW_PACE, type ScreenStatus } from './screen-watcher';
@@ -12,9 +11,10 @@ import { createTestFrames, type TestFrames } from './test-frames';
 
 // The scan, while it's on screen: its session, and the jobs it runs on what the screen watcher
 // sees (docs/game-panel-architecture.html). Selling and the shop reader are told about each look
-// for a shop, the grid reader about the open windows, test frames about each look. They start
-// with the session, which opens with the scan's first look at the game and carries on each time
-// the scan comes on screen again.
+// for a shop, test frames about each look. They start with the session, which opens with the
+// scan's first look at the game and carries on each time the scan comes on screen again. The grid
+// reader runs in either view (Game.grids): the scan attaches to it for its log, selling's
+// tooltips and test frames.
 
 export type Phase = 'starting' | 'scanning' | 'stopped' | 'ending';
 
@@ -31,7 +31,7 @@ export type ScanUi = ShopReaderUi &
 // Starts the scan; returns the way to stop it, once the look under way is done. It lives outside
 // the component: it runs for minutes or hours and only reports to the screen through `ui`.
 export function startScan(ui: ScanUi, game: Game): () => Promise<void> {
-  const { screen, watcher: place, shops } = game;
+  const { screen, watcher: place, shops, grids } = game;
   if (!loadTemplate()) {
     ui.setProblem({ kind: 'not-calibrated' });
     ui.setPhase('stopped');
@@ -48,7 +48,6 @@ export function startScan(ui: ScanUi, game: Game): () => Promise<void> {
   let lost = false; // the window went missing at some point; say so when it's back
   let placeFailed = false;
   let starting = false;
-  let grids: GridJob | null = null;
   let frames: TestFrames | null = null;
 
   // The panel's one place watcher: where you are is known already when the scan comes on screen.
@@ -94,19 +93,13 @@ export function startScan(ui: ScanUi, game: Game): () => Promise<void> {
       shops,
       moment: (moment) => frames?.moment(moment),
     });
-    const gridJob = createGridJob({
-      addLog: ui.addLog,
-      hover: selling.hover,
-      frames: () => frames,
-    });
-    grids = gridJob;
     if (keeper) {
       const testFrames = createTestFrames({
         keeper,
         session,
         place,
         shop: reader.reading,
-        grids: gridJob.describe,
+        grids: grids.describe,
         addLog: ui.addLog,
       });
       frames = testFrames;
@@ -115,7 +108,7 @@ export function startScan(ui: ScanUi, game: Game): () => Promise<void> {
     stops.push(
       screen.on('shop', selling.onShop),
       screen.on('shop', reader.onShop),
-      screen.on('windows', gridJob.onWindows),
+      grids.attach({ addLog: ui.addLog, hover: selling.hover, frames: () => frames }),
       screen.on('status', (status) => {
         if (status.kind === 'lost') reader.lost();
       }),
@@ -157,8 +150,6 @@ export function startScan(ui: ScanUi, game: Game): () => Promise<void> {
         // Where you are is extra: failing to read it mustn't stop the scan.
         if (!placeFailed) ui.addLog(`Couldn't read the map: ${errorText(error)}`, 'warn');
         placeFailed = true;
-      } else if (source === 'windows') {
-        grids?.failed(error);
       }
     }),
   );

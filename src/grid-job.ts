@@ -7,23 +7,35 @@ import { errorText, type LogTone } from './shop-reader';
 import type { TestFrames } from './test-frames';
 
 // The grid reader job: your inventory and storage, read whenever the screen watcher says which of
-// them are open. Reading runs in the background (src/grid-reader.ts); what it finds goes to main,
-// and each slot tooltip it tells to selling.
+// them are open, in either view of the game panel. Reading runs in the background
+// (src/grid-reader.ts); what it finds goes to main. While the scan shows, it attaches: what's read
+// goes to its log, each slot tooltip to selling, and the frames to its test frames.
+
+// What the scan lends the job while it's on screen.
+export type GridView = {
+  addLog: (text: string, tone?: LogTone) => void;
+  // A slot's tooltip as the reader saw it; true when it's a miss worth keeping a frame of.
+  hover: (hover: HoverState) => boolean;
+  frames: () => TestFrames | null;
+};
 
 export type GridJob = {
   onWindows: (fact: Facts['windows']) => void;
   failed: (err: unknown) => void; // looking at the windows failed
   // What was open in a frame, and the grids read there, for a kept test frame.
   describe: (pixels: ImageData) => { windows: OpenWindows; grids: FrameReadings['grids'] };
+  // The scan comes on screen; returns the way to let go. Until then, and after, what's read is
+  // said in `log`, and tooltips go nowhere.
+  attach: (view: GridView) => () => void;
 };
 
-export function createGridJob(deps: {
-  addLog: (text: string, tone?: LogTone) => void;
-  // A slot's tooltip as the reader saw it; true when it's a miss worth keeping a frame of.
-  hover: (hover: HoverState) => boolean;
-  frames: () => TestFrames | null;
-}): GridJob {
-  const { addLog, hover } = deps;
+// `log`: where what's read is said while the scan isn't on screen (training's log).
+export function createGridJob(log: (text: string, tone?: LogTone) => void): GridJob {
+  const away: GridView = { addLog: log, hover: () => false, frames: () => null };
+  let view = away;
+  const addLog = (text: string, tone?: LogTone) => view.addLog(text, tone);
+  const hover = (seen: HoverState) => view.hover(seen);
+  const frames = () => view.frames();
   let current: OpenWindows = NO_WINDOWS;
   // Each grid as last read, by its id. Its moment waits for that read: a frame kept as a window
   // opens would come without what's in its slots.
@@ -71,7 +83,7 @@ export function createGridJob(deps: {
     if (jobNamed) seenMoments.push('slot-tooltip');
     if (jobMissed) seenMoments.push('slot-missed');
     jobMissed = false;
-    deps.frames()?.offer(frame, capturedAt.get(frame) ?? new Date(), seenMoments, jobNamed);
+    frames()?.offer(frame, capturedAt.get(frame) ?? new Date(), seenMoments, jobNamed);
     jobRead = new Set();
     jobNamed = null;
   }, failed);
@@ -94,7 +106,7 @@ export function createGridJob(deps: {
       if (!windows.inventory && !windows.storage) hover({ kind: 'no-window' });
       else if (tooltip === 'none') hover({ kind: 'none' });
       else if (tooltip === 'unplaced' && hover({ kind: 'unplaced' })) {
-        deps.frames()?.moment('slot-missed');
+        frames()?.moment('slot-missed');
       }
     },
     failed,
@@ -106,6 +118,12 @@ export function createGridJob(deps: {
         return open !== null && (owner === 'storage' || tab === open.tab);
       });
       return { windows, grids };
+    },
+    attach(next) {
+      view = next;
+      return () => {
+        if (view === next) view = away;
+      };
     },
   };
 }

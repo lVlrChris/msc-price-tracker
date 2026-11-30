@@ -440,6 +440,11 @@
               for each listener, so a shop read still holds the next grab, as before. Training's
               own loop is gone: one grab serves both.
             </p>
+            <p>
+              Since 2026-11-30 <code>grid-job.ts</code> belongs to <code>game.ts</code> and runs in
+              both views, so your inventory is read while training too. The scan attaches to it
+              while it shows, for its log, selling's tooltips and test frames.
+            </p>
           </div>
         </div>
       </section>

@@ -222,7 +222,7 @@ export function createTrainingRun(): TrainingRun {
         }
       }),
       game.screen.on('error', ({ source, error }) => {
-        // What the scan reads (a shop, your inventory) is the scan's to say.
+        // A shop is the scan's to say, and your inventory the grid reader's.
         if (source !== 'exp' && source !== 'place') return;
         set({ problem: { error: errorText(error) } });
         addLog(`Couldn't read the game: ${errorText(error)}`, 'error');

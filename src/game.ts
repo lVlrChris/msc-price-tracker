@@ -1,5 +1,6 @@
 import type { PanelMode, ScanSession } from '../shared/types';
 import { createCaptureShare, type CaptureShare } from './capture';
+import { createGridJob, type GridJob } from './grid-job';
 import { createPlaceWatcher, type PlaceWatcher } from './place-watcher';
 import { createScreenWatcher, type ScreenWatcher } from './screen-watcher';
 import { createShopWatcher, type ShopWatcher } from './shop-watcher';
@@ -15,13 +16,15 @@ export type Game = {
   // The one look at the game: grabs the frames and tells each job what's on screen.
   screen: ScreenWatcher;
   training: TrainingRun; // runs the whole time
+  // Your inventory and storage, read the whole time too. The scan attaches to it while it shows.
+  grids: GridJob;
   // The scan's session and what it saved, kept across its stretches on screen. The session opens
   // with the scan's first look and closes with the panel.
   scan: { session: ScanSession | null; totals: { shops: number; rows: number } };
   showing: () => PanelMode; // the view on screen
   show: (mode: PanelMode) => void;
-  // Starts looking at the game, and training. `onShop` says whether a shop is open, yours or
-  // another's, after each look for one: the panel shows the scan while one is.
+  // Starts looking at the game, training and reading your inventory. `onShop` says whether a shop
+  // is open, yours or another's, after each look for one: the panel shows the scan while one is.
   start: (onShop: (open: boolean) => void) => void;
   // Stops looking and training (saving it), for closing the panel.
   stop: () => Promise<void>;
@@ -31,29 +34,41 @@ export type Game = {
 
 export function createGame(firstView: PanelMode): Game {
   let showing = firstView;
-  let stopShops: (() => void) | null = null;
+  let stops: (() => void)[] = [];
   const capture = createCaptureShare();
   const watcher = createPlaceWatcher();
   const shops = createShopWatcher();
+  const training = createTrainingRun();
+  const grids = createGridJob(training.note);
   const game: Game = {
     capture,
     watcher,
     shops,
     screen: createScreenWatcher({ capture, place: watcher, shops }),
-    training: createTrainingRun(),
+    training,
+    grids,
     scan: { session: null, totals: { shops: 0, rows: 0 } },
     showing: () => showing,
     show(mode) {
       showing = mode;
     },
     start(onShop) {
-      stopShops ??= game.screen.on('shop', ({ sighting }) => onShop(sighting.open));
+      if (stops.length === 0) {
+        const { screen } = game;
+        stops = [
+          screen.on('shop', ({ sighting }) => onShop(sighting.open)),
+          screen.on('windows', grids.onWindows),
+          screen.on('error', ({ source, error }) => {
+            if (source === 'windows') grids.failed(error);
+          }),
+        ];
+      }
       game.training.start({ screen: game.screen, watcher: game.watcher });
       game.screen.start();
     },
     async stop() {
-      stopShops?.();
-      stopShops = null;
+      for (const stop of stops) stop();
+      stops = [];
       // The look under way first: a shop being read is saved in the session it was read in.
       await game.screen.stop();
       await game.training.stop();
