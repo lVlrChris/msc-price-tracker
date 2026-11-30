@@ -107,8 +107,16 @@ export function CraftingView({ onOpen }: Props) {
     <CraftPlanner
       overview={overview}
       onOpen={onOpen}
-      onWatched={(itemIds) =>
-        setOverview((prev) => prev && { ...prev, watched: [...prev.watched, ...itemIds] })
+      onWatched={(itemIds, on) =>
+        setOverview(
+          (prev) =>
+            prev && {
+              ...prev,
+              watched: on
+                ? [...prev.watched, ...itemIds.filter((id) => !prev.watched.includes(id))]
+                : prev.watched.filter((id) => !itemIds.includes(id)),
+            },
+        )
       }
     />
   );
@@ -121,7 +129,7 @@ function CraftPlanner({
 }: {
   overview: CraftingOverview;
   onOpen: (item: ItemRef) => void;
-  onWatched: (itemIds: number[]) => void;
+  onWatched: (itemIds: number[], on: boolean) => void; // watched (on) or unwatched now
 }) {
   const { recipes, owned, tabs } = overview;
   // The craft list (lesson R16): every change goes through craftPlan, the reducer, which
@@ -257,6 +265,7 @@ function CraftPlanner({
                     recipe={recipe}
                     times={times}
                     additive={additive}
+                    onOpen={onOpen}
                     onTimes={(next) =>
                       dispatch({ type: 'setTimes', recipeId: recipe.id, times: next })
                     }
@@ -273,6 +282,7 @@ function CraftPlanner({
                 meso={needs.meso}
                 recipeOf={recipeOf}
                 watched={overview.watched}
+                onOpen={onOpen}
                 onCraft={(itemId, recipeId) => dispatch({ type: 'craftItself', itemId, recipeId })}
                 onGet={(itemId) => dispatch({ type: 'getIt', itemId })}
                 onWatched={onWatched}
@@ -368,6 +378,7 @@ function EntryRow({
   recipe,
   times,
   additive,
+  onOpen,
   onTimes,
   onAdditive,
   onRemove,
@@ -375,6 +386,7 @@ function EntryRow({
   recipe: Recipe;
   times: number;
   additive: boolean; // use the recipe's Additive
+  onOpen: (item: ItemRef) => void;
   onTimes: (times: number) => void;
   onAdditive: (on: boolean) => void;
   onRemove: () => void;
@@ -385,7 +397,13 @@ function EntryRow({
     <li className="craft-entry">
       <ItemIcon itemId={result.itemId} />
       <span className="item-text">
-        <span className="item-name">{result.name}</span>
+        <button
+          className="inventory-name"
+          onClick={() => onOpen({ itemId: result.itemId, name: result.name })}
+          title={`Open ${result.name} in Prices`}
+        >
+          {result.name}
+        </button>
         <span className="muted-text small">
           {professionLine(recipe)}
           {result.count > 1 ? ` · ${count(result.count)} a craft` : ''}
@@ -484,6 +502,7 @@ function NeedsList({
   meso,
   recipeOf,
   watched,
+  onOpen,
   onCraft,
   onGet,
   onWatched,
@@ -493,9 +512,10 @@ function NeedsList({
   meso: number;
   recipeOf: Map<number, Recipe>;
   watched: number[];
+  onOpen: (item: ItemRef) => void;
   onCraft: (itemId: number, recipeId: number) => void;
   onGet: (itemId: number) => void;
-  onWatched: (itemIds: number[]) => void;
+  onWatched: (itemIds: number[], on: boolean) => void;
 }) {
   const missing = lines.filter((line) => line.missing > 0);
   const fetch = lines.filter(
@@ -504,7 +524,30 @@ function NeedsList({
   const watchedSet = new Set(watched);
   const unwatched = missing.filter((line) => !watchedSet.has(line.itemId));
   const [watching, setWatching] = useState(false);
+  // Rows whose bell is waiting for its answer, so a second click can't send a second request.
+  const [toggling, setToggling] = useState<ReadonlySet<number>>(new Set());
   const [watchError, setWatchError] = useState<string | null>(null);
+
+  // One row's bell: watches it without a target, or stops watching it (target and all, as the
+  // Prices toggle does).
+  const toggleWatch = async (itemId: number) => {
+    const on = !watchedSet.has(itemId);
+    setToggling((prev) => new Set(prev).add(itemId));
+    setWatchError(null);
+    try {
+      if (on) await window.shellApi.watchItem(itemId);
+      else await window.shellApi.unwatchItem(itemId); // false: already gone, which is fine
+      onWatched([itemId], on);
+    } catch (err) {
+      setWatchError(errorText(err));
+    } finally {
+      setToggling((prev) => {
+        const next = new Set(prev);
+        next.delete(itemId);
+        return next;
+      });
+    }
+  };
 
   // Watches each missing item that isn't yet, keeping any target it had. The scan then marks it
   // in shops, as it does every watched item.
@@ -520,7 +563,7 @@ function NeedsList({
     } catch (err) {
       setWatchError(errorText(err));
     } finally {
-      onWatched(done);
+      onWatched(done, true);
       setWatching(false);
     }
   };
@@ -551,10 +594,20 @@ function NeedsList({
         <span className="num-head">Need</span>
         <span className="num-head">Have</span>
         <span className="num-head">To get</span>
+        <span aria-hidden="true" />
       </div>
       <ul className="item-list">
         {lines.map((line) => (
-          <NeedRow key={line.itemId} line={line} onCraft={onCraft} onGet={onGet} />
+          <NeedRow
+            key={line.itemId}
+            line={line}
+            watched={watchedSet.has(line.itemId)}
+            toggling={watching || toggling.has(line.itemId)}
+            onOpen={onOpen}
+            onWatch={() => void toggleWatch(line.itemId)}
+            onCraft={onCraft}
+            onGet={onGet}
+          />
         ))}
       </ul>
       {loopNames.length > 0 ? (
@@ -599,10 +652,18 @@ function NeedsList({
 
 function NeedRow({
   line,
+  watched,
+  toggling,
+  onOpen,
+  onWatch,
   onCraft,
   onGet,
 }: {
   line: NeedLine;
+  watched: boolean;
+  toggling: boolean; // a watch change is on its way
+  onOpen: (item: ItemRef) => void;
+  onWatch: () => void;
   onCraft: (itemId: number, recipeId: number) => void;
   onGet: (itemId: number) => void;
 }) {
@@ -614,7 +675,14 @@ function NeedRow({
       style={{ '--depth': depth } as React.CSSProperties}
     >
       <ItemIcon itemId={itemId} />
-      <span className="craft-need-name">{name}</span>
+      {/* The name is the way into Prices, as in the recipe list; it wraps rather than cut off. */}
+      <button
+        className="inventory-name craft-need-name"
+        onClick={() => onOpen({ itemId, name })}
+        title={`Open ${name} in Prices`}
+      >
+        {name}
+      </button>
       <span className="num craft-need-count">
         <span className="sr-only">Need </span>
         {count(need)}
@@ -636,6 +704,20 @@ function NeedRow({
           </span>
         )}
       </span>
+      {/* The Watch toggle at the row's end, so the watched ones read straight down a column: an
+          outline bell in Muted when not, filled in Ink when watched, as the item panel's Watch. */}
+      <button
+        className="icon-button craft-need-watch"
+        aria-pressed={watched}
+        aria-label={`Watch ${name}`}
+        title={
+          watched ? `Watching ${name}: click to stop` : 'Watch: marked in shops while you scan'
+        }
+        disabled={toggling}
+        onClick={onWatch}
+      >
+        <BellIcon size={16} filled={watched} />
+      </button>
       {/* The detail line, under the name and the numbers: the row's whole width, so it never
           squeezes the name. With some in storage, that count takes the line's place under Have,
           so the first line stays one line high. */}

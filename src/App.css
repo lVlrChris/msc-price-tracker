@@ -4079,11 +4079,11 @@ td.num-col {
   vertical-align: -2px;
 }
 
-/* Icon, ingredient, need, have, to get; a detail line under the name and the numbers. */
+/* Icon, ingredient, need, have, to get, watch; a detail line under the name and the numbers. */
 .craft-need-head,
 .craft-need {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 3rem 5rem 3.5rem;
+  grid-template-columns: 38px minmax(0, 1fr) 3rem 5rem 3.5rem 30px;
   align-items: center;
   column-gap: 0.7rem;
 }
@@ -4116,12 +4116,26 @@ td.num-col {
   grid-row: span 2;
 }
 
-/* Long names wrap rather than lose their end: "Two-Handed Weapon Crafting Catalyst". */
+/* Long names wrap rather than lose their end: "Two-Handed Weapon Crafting Catalyst". It's the
+   Inventory's name button, which opens Prices, but wrapping instead of ellipsised. */
 .craft-need-name {
   min-width: 0;
   font-weight: 600;
   line-height: 1.3;
+  white-space: normal;
+  overflow: visible;
   overflow-wrap: anywhere;
+}
+
+/* The row's Watch toggle: the Muted icon button, a size down to sit by the numbers; watched, the
+   bell fills in Ink, as the item panel's Watch does. */
+.craft-need-watch {
+  width: 30px;
+  height: 30px;
+}
+
+.craft-need-watch[aria-pressed='true'] {
+  color: var(--ink);
 }
 
 .craft-need-note {
