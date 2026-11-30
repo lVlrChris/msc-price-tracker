@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { MapReading } from '../shared/types';
+import type { MapReading, SavedTraining } from '../shared/types';
 import {
   addSample,
+  AWAY_GRACE_MS,
   msToLevel,
   neededExp,
   ratePerHour,
   rateSeries,
+  resumeTraining,
+  savedSession,
   settle,
   startProgress,
   startTraining,
@@ -179,5 +182,58 @@ describe('map sessions', () => {
     training = withExp(training, sample(0, 5000, 5));
     training = withMap(withFade(training, at(2)), ants, at(2));
     expect(training.earlier).toEqual([]);
+  });
+});
+
+describe('carrying on a saved session', () => {
+  const ants: MapReading = { mapId: 105050100, name: 'Ant Tunnel I', rawName: 'Ant Tunnel I' };
+  const town: MapReading = { mapId: 102000000, name: 'Perion', rawName: 'Perion' };
+  // Ten minutes in the ants with a death and a level-up, saved last at 10.
+  const samples = [
+    sample(0, 30000, 87.41),
+    sample(2, 31000, 90.32),
+    sample(4, 28000, 81.58), // a death
+    sample(6, 33000, 96.15),
+    sample(8, 400, 1.1), // a level-up
+    sample(10, 2400, 6.6),
+  ];
+  const saved: SavedTraining = {
+    id: 7,
+    map: ants,
+    startedAt: new Date(0),
+    endedAt: new Date(at(10)),
+    readings: samples.map((s) => ({ ...s, at: new Date(s.at) })),
+  };
+
+  it('comes back as it was: the same figures and the same graph', () => {
+    let live = withMap(startTraining(0), ants, 0);
+    for (const s of samples) live = withExp(live, s);
+    expect(savedSession(saved)).toEqual(live.current);
+  });
+
+  it('has nothing to carry on without readings', () => {
+    expect(savedSession({ ...saved, readings: [] })).toBeNull();
+  });
+
+  it('carries on a session that ended less than the grace ago, not one older', () => {
+    expect(resumeTraining(saved, at(10) + AWAY_GRACE_MS - 1)).not.toBeNull();
+    expect(resumeTraining(saved, at(10) + AWAY_GRACE_MS)).toBeNull();
+  });
+
+  it('goes on in the same map, counting what was gained in between', () => {
+    let training = resumeTraining(saved, at(12))!;
+    training = withMap(training, ants, at(12));
+    training = withExp(training, sample(12, 3400, 9.35));
+    expect(training.away).toBeNull();
+    expect(training.current).toMatchObject({ map: ants, startedAt: 0 });
+    expect(training.current.progress?.gained).toBe(savedSession(saved)!.progress!.gained + 1000);
+  });
+
+  it('is a trip away from when it ended, when another map is read', () => {
+    let training = withMap(resumeTraining(saved, at(12))!, town, at(12));
+    expect(training.away).toMatchObject({ since: at(10), next: { map: town } });
+    training = settle(training, at(10) + AWAY_GRACE_MS);
+    expect(training.current).toMatchObject({ map: town, startedAt: at(10) });
+    expect(training.earlier[0].map).toBe(ants);
   });
 });

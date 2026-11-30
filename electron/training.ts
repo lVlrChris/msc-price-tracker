@@ -1,4 +1,4 @@
-import type { PastTraining, TrainingSave } from '../shared/types.js';
+import type { PastTraining, SavedTraining, TrainingSave } from '../shared/types.js';
 import { inTransaction, query } from './db.js';
 
 // Training sessions: one stay in one map, with what the EXP bar read (src/training.ts). The
@@ -88,6 +88,45 @@ export function saveTraining(input: TrainingSave): Promise<number> {
     }
     return id;
   });
+}
+
+// The session saved last, with its readings in order, so a panel that reloads can carry it on
+// (src/training.ts, resumeTraining). Its map as the place watcher reads it: the map list's name
+// when the id matched, else the name read.
+export async function latestTraining(): Promise<SavedTraining | null> {
+  const { rows } = await query<{
+    id: string;
+    map_id: number | null;
+    map_name: string | null;
+    map_name_raw: string | null;
+    started_at: Date;
+    ended_at: Date;
+  }>(
+    `SELECT s.id, s.map_id, m.name AS map_name, s.map_name_raw, s.started_at, s.ended_at
+       FROM training_sessions s
+       LEFT JOIN maps m ON m.id = s.map_id
+      ORDER BY s.ended_at DESC
+      LIMIT 1`,
+  );
+  const session = rows[0];
+  if (!session) return null;
+  const readings = await query<{ at: Date; exp: string; percent_hundredths: number }>(
+    `SELECT at, exp, percent_hundredths FROM exp_readings WHERE session_id = $1 ORDER BY at`,
+    [session.id],
+  );
+  const raw = session.map_name_raw;
+  return {
+    id: Number(session.id),
+    map:
+      raw === null ? null : { mapId: session.map_id, name: session.map_name ?? raw, rawName: raw },
+    startedAt: session.started_at,
+    endedAt: session.ended_at,
+    readings: readings.rows.map((r) => ({
+      at: r.at,
+      exp: Number(r.exp),
+      percent: r.percent_hundredths / 100,
+    })),
+  };
 }
 
 // Earlier sessions in a map, the latest first: by its id when the map matched the map list,

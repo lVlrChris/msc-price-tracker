@@ -1,8 +1,10 @@
 import type { MinimapSize, MapReading } from '../shared/types';
 import type { PlaceWatcher } from './place-watcher';
 import type { ScreenWatcher } from './screen-watcher';
+import { formatClockTime } from './format';
 import {
   hasGain,
+  resumeTraining,
   settle,
   startTraining,
   withExp,
@@ -72,6 +74,11 @@ function createSaver() {
     add(sample: ExpSample) {
       pending.push(sample);
     },
+    // Carries on a session saved before: its readings are all saved already.
+    resume(savedId: number) {
+      id = savedId;
+      pending = [];
+    },
     // A new map session from `from`: readings before it belonged to the one just saved.
     reset(from: number) {
       id = null;
@@ -135,6 +142,24 @@ export function createTrainingRun(): TrainingRun {
   const saver = createSaver();
   let running: { stop: () => Promise<void> } | null = null;
 
+  // A run that hasn't trained yet carries on the session saved last, if it ended within the
+  // away grace: a reload, or the panel closed and opened again, doesn't split a session in two.
+  const resume = async () => {
+    const { current, earlier } = state.training;
+    if (current.progress || earlier.length > 0) return;
+    try {
+      const saved = await window.shellApi.latestTraining();
+      const resumed = saved && resumeTraining(saved, Date.now());
+      if (!saved || !resumed) return;
+      saver.resume(saved.id);
+      set({ training: resumed });
+      const name = resumed.current.map?.name ?? 'an unknown map';
+      addLog(`Carrying on in ${name}, since ${formatClockTime(resumed.current.startedAt)}`);
+    } catch (err) {
+      addLog(`Couldn't load the last session: ${errorText(err)}`, 'warn');
+    }
+  };
+
   // A session that ends is saved as it was when it ended: where you left its map, if you were
   // away from it.
   const publish = async (next: Training) => {
@@ -163,9 +188,12 @@ export function createTrainingRun(): TrainingRun {
     let lastSave = Date.now();
 
     // Map readings arrive inside a look at the minimap; they're applied with that look's EXP line.
+    // Nothing is applied before the last session is loaded: every fact waits for `ready`.
     let readMap: MapReading | null = null;
-    const known = game.watcher.current().map;
-    const ready = known ? publish(withMap(state.training, known, Date.now())) : Promise.resolve();
+    const ready = resume().then(async () => {
+      const known = game.watcher.current().map;
+      if (known) await publish(withMap(state.training, known, Date.now()));
+    });
 
     const stops = [
       game.watcher.subscribe((place) => {

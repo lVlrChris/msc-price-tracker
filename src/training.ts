@@ -1,4 +1,4 @@
-import type { MapReading } from '../shared/types';
+import type { MapReading, SavedTraining } from '../shared/types';
 import type { ExpReading } from './exp-reading';
 
 // Training: EXP gained over time, one session per map. Pure, so it's unit-tested; the training
@@ -266,6 +266,30 @@ export function withMap(training: Training, map: MapReading, at: number): Traini
   const next = sessionFrom(current, map, switchedAt);
   if (!hasGain(current)) return moveOn(training, current, next);
   return { ...training, fadedAt: null, away: { since: switchedAt, left: current, next } };
+}
+
+// A saved session rebuilt from its readings: each one added again in order, as it was when it was
+// read, so the figures and the graph come back as they were. Null with no readings.
+export function savedSession(saved: SavedTraining): MapSession | null {
+  const [first, ...rest] = saved.readings.map((r) => ({ ...r, at: r.at.getTime() }));
+  if (!first) return null;
+  return {
+    map: saved.map,
+    startedAt: saved.startedAt.getTime(),
+    progress: rest.reduce(addSample, startProgress(first)),
+  };
+}
+
+// Training that carries on the session saved last, when it ended less than the away grace ago:
+// a reload (or the panel closed and opened again) is then only a short trip away. Its end counts
+// as a fade, so the first map read decides as after any fade: the same map carries on, another
+// is a trip away from when it ended. Null when there's nothing to carry on.
+export function resumeTraining(saved: SavedTraining, now: number): Training | null {
+  const endedAt = saved.endedAt.getTime();
+  if (now - endedAt >= AWAY_GRACE_MS) return null;
+  const current = savedSession(saved);
+  if (!current) return null;
+  return { current, earlier: [], fadedAt: endedAt, away: null };
 }
 
 // Ends a trip that has gone on too long: the session you left ends where you left it, and the

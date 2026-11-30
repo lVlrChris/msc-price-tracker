@@ -61,7 +61,7 @@ import { GameFocus, isGameFocusConfig } from './game-focus.js';
 import { GameFront } from './game-front.js';
 import { handleFromSourceId, WindowLocator } from './window-locator.js';
 import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from './window-bounds.js';
-import { isTrainingSave, listTrainingInMap, saveTraining } from './training.js';
+import { isTrainingSave, latestTraining, listTrainingInMap, saveTraining } from './training.js';
 import { capturesFolder, keepFrame } from './captures.js';
 import { isKeptFrame } from './kept-frame.js';
 import { isRgbaImage, toNativeImage } from './rgba-image.js';
@@ -418,6 +418,7 @@ void app.whenReady().then(() => {
     }
     return listTrainingInMap(mapId as number | null, mapNameRaw);
   });
+  handleDb('training:latest', () => latestTraining());
   // The main window holds the settings; only it may change them.
   ipcMain.handle('game-focus:set', (event, config: unknown) => {
     if (event.sender !== mainWindow?.webContents) return;

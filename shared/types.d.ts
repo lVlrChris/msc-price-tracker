@@ -208,6 +208,16 @@ export type TrainingSave = {
 // An earlier training session in a map, to compare this one with.
 export type PastTraining = { id: number; startedAt: Date; endedAt: Date; expGained: number };
 
+// The last training session saved, with every reading, so a panel that reloads can carry it on
+// (training:latest). `map`: null when it was saved without one.
+export type SavedTraining = {
+  id: number;
+  map: MapReading | null;
+  startedAt: Date;
+  endedAt: Date;
+  readings: { at: Date; exp: number; percent: number }[];
+};
+
 // The map the minimap names. A name that isn't in the map list, or a room whose number
 // isn't certain ("Free Market <?>"), has no mapId and is shown as it stands.
 export type MapReading = {
@@ -718,6 +728,8 @@ export interface ShellApi {
   saveTraining: (session: TrainingSave) => Promise<number>;
   // Earlier training sessions in this map, the latest first.
   listTrainingInMap: (mapId: number | null, mapNameRaw: string) => Promise<PastTraining[]>;
+  // The last training session saved, with its readings; null when there's none.
+  latestTraining: () => Promise<SavedTraining | null>;
   // Main window only: the settings for bringing the panel up when you switch to the game.
   setGameFocus: (config: GameFocusConfig) => Promise<void>;
   // Main window only: called when the scan panel closes. Returns a function that stops listening.

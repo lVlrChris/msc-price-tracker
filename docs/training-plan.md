@@ -104,6 +104,13 @@ lost. `exp_readings`: every reading that changed something, so the numbers can b
 again later. A session is created once it gains EXP and saved every 10 seconds and when it
 ends; `ended_at` is always the last save, so a crash leaves a closed session.
 
+A reload carries the session on (built 2026-11-30, after reloads split stays in two): when the
+panel starts, the session saved last is rebuilt from its readings if it ended less than 5 minutes
+ago, the away grace, and saving goes on into the same row. Its end counts as a fade, so the first
+map read decides: the same map carries on, with what was gained in between; another map is a trip
+away from when it ended. Closing the panel with End and opening it within 5 minutes does the same.
+"Earlier this run" still starts empty.
+
 "Before here" in the panel compares with your earlier sessions in the map, from 5 minutes long:
 the best and the last one's EXP an hour.
 
