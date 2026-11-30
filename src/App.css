@@ -4318,12 +4318,29 @@ td.num-col {
   gap: 0.6rem;
 }
 
-/* The answer, read like a ledger line: what it is on the left, the figure on the right. */
+/* The answer, read like a ledger line: what it is on the left, the figure on the right, with the
+   chart of it behind (TrainingPanel.tsx RateChart). Its height is the chart's, 76px. */
 .training-rate {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
   align-items: baseline;
   column-gap: 1rem;
+  min-height: 76px;
+}
+
+/* The words over the chart: the ground colour fades out around each letter, so the line and its
+   fill stop short of the text. The No Glow rule's one exception, the user's pick (2026-11-30). */
+.training-rate > :not(.rate-backdrop) {
+  position: relative;
+  pointer-events: none;
+  text-shadow:
+    0 0 2px var(--ground),
+    0 0 3px var(--ground),
+    0 0 6px var(--ground),
+    0 0 10px var(--ground),
+    0 0 14px var(--ground);
 }
 
 .training-label {
@@ -4391,48 +4408,35 @@ td.num-col {
   font-weight: 650;
 }
 
-.training-key {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 400;
+/* The rate's chart, filling the row behind its words. */
+.rate-backdrop {
+  position: absolute;
+  inset: 0;
 }
 
-.training-plot {
-  position: relative;
-  height: 132px;
-}
-
-.training-plot svg {
+.rate-backdrop svg {
   display: block;
   touch-action: none;
 }
 
-.rate-grid {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-
-.rate-axis {
-  fill: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* One series in Ink: EXP isn't a price, so no job colour fits, and the line needs none. */
+/* One series in EXP, the yellow of the game's EXP bar: its own job, since EXP isn't a price. */
 .rate-line {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--exp);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
+/* A faint EXP fill under the line, so the shape reads as a backdrop. The No Wash rule's one
+   exception, the user's pick (2026-11-30): flat, never a gradient. */
+.rate-fill {
+  fill: var(--exp);
+  opacity: 0.14;
+}
+
 .rate-dot {
-  fill: var(--ink);
+  fill: var(--exp);
   stroke: var(--ground);
   stroke-width: 2;
 }
@@ -4449,14 +4453,11 @@ td.num-col {
   stroke-dasharray: 3 3;
 }
 
-.rate-empty {
-  fill: var(--muted);
-  font-size: 0.85rem;
-}
-
+/* Under the row, over the figures below it, so it never covers the rate. */
 .rate-tooltip {
   position: absolute;
-  top: 0;
+  top: calc(100% + 6px);
+  z-index: 2;
   transform: translateX(-50%);
   padding: 0.3rem 0.55rem;
   background: var(--ground-deep);

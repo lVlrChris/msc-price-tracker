@@ -29,6 +29,7 @@
   --up: #3a9bd6; /* a price trend going up */
   --down: #e25a78; /* a price trend going down */
   --cheap: #5fd38d; /* the scan panel's cheap arrow */
+  --exp: #f3d34a; /* EXP: the training chart's line, the game's EXP bar yellow, every theme */
   --warn: #ffb347;
   --error: #ff8f7a;
   --window-close: #c42b1c; /* the close button's hover: Windows' own red, in every theme */

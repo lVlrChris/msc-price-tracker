@@ -261,6 +261,10 @@ Tinted graphite neutrals with a small set of saturated job colours. Every job be
 - **Cheap** (`--cheap`; Ellinia #5fd38d, Perion #b7d36a): a price well under the item's usual one, or under what an NPC pays for it. Only the scan panel's and overlay's down arrows: the plain one, and the one through a floor for an NPC price.
 - Success has no colour of its own: it is Ink at 600 with a plain tick (the setup's "Shop found" line, the DB check). A good read in the scan panel is a Muted tick.
 
+### Training
+
+- **EXP** (`--exp`, #f3d34a in both themes): experience points, in the yellow of the game's own EXP bar. Only the training chart: its line, its hover dot and the 14% fill under the line. About 11:1 on Ground and Panel in both themes. It never sits beside a price, so it can be near Price and Warning in hue: the training panel shows neither in its chart.
+
 ### Meso Drop Materials
 
 - **Copper** (drop-copper), **Gold Coin** (drop-gold), **Green Bills** (drop-bills), **Burlap Sack** (drop-sack, with a gold coin badge): the fills of the four drop glyphs. They live only inside the glyph, are not UI colours, and stay the same in every theme.
@@ -296,7 +300,7 @@ Band is not one of the validated marks. It sits about 1.6:1 from Panel on purpos
 
 **The Job Names Rule.** A colour token is named for what it does, never for its hue or its theme. New colour needs start from a job. If the job exists, use its token; if it doesn't, add the job to every theme.
 
-**The One Job Rule.** Each saturated colour has one meaning. Price is price, accent is selection, focus and "live", action is the one primary button, sold is sold, up and down are a trend's direction, cheap is a price well under the usual (or under what an NPC pays), warning is data not to trust yet, error is an error. Never borrow one for decoration or for a second meaning.
+**The One Job Rule.** Each saturated colour has one meaning. Price is price, accent is selection, focus and "live", action is the one primary button, sold is sold, up and down are a trend's direction, cheap is a price well under the usual (or under what an NPC pays), EXP is experience points, warning is data not to trust yet, error is an error. Never borrow one for decoration or for a second meaning.
 
 **The Price Colour Rule.** Price appears only as the text of a price the row or panel is answering with. Supporting figures (the facts beside the headline, targets, tooltip rows) are Ink, and chart marks use Chart Price. Price is never a border, a background tint, a heading colour or an icon colour.
 
@@ -355,7 +359,7 @@ Depth is tonal and flat: Deep Ground for wells, Ground for the page, Panel for s
 
 ### Named Rules
 
-**The No Glow Rule.** No coloured shadows, halos, washes or blurs on controls, text, cards or data. The chart is drawn in opaque flat marks, and nothing in the system is blurred.
+**The No Glow Rule.** No coloured shadows, halos, washes or blurs on controls, text, cards or data. The chart is drawn in opaque flat marks, and nothing in the system is blurred. One exception, the user's pick (2026-11-30): the training panel's rate row, where the chart sits behind the words. There the words take a Ground halo (`0 0 2px`, `3px`, `6px`, `10px`, `14px`, all Ground) so the line stops short of the letters, and the line has a flat EXP fill at 14% under it. Neither goes anywhere else.
 
 **The Flat Panels Rule.** A panel is a tone and a Hairline. If it doesn't float over other content, it doesn't get a shadow.
 
@@ -493,7 +497,7 @@ Added 2026-11-28 (`src/TrainingPanel.tsx`, docs/training-plan.md). The scan pane
 - **Header:** "Training", "No EXP bar", "Paused", "Waiting for the game", "Starting…", "Ending…", "Stopped"; the clock is the whole run.
 - **Place block:** the map name in Ink and "42:04 in this map · since 14:23" in Muted, in the scan's fixed 3.6rem block. Away from the session's map, the second line says so in the same place and style: "In Henesys · back within 3:50 to keep this session". No map read: the place warning band, "Sessions are saved without a map" / "Show the minimap", or, with the minimap at the size that hides the name, "Press + on the minimap: this size hides the map" (the scan's band says the same). After a fade with no map read since, the band says "Can't see which map you're in" with the same fix.
 - **The answer:** a ledger line, "EXP an hour" in Muted on the left and the rate over the last 5 minutes at 1.75rem/650 in Ink on the right, "1,020 a minute · last 5 min" under it. EXP is not a price, so nothing here is in Price. Then four facts in a row under a Hairline (Gained here, Average here, Level %, Next level), Muted labels at 0.8rem and Ink figures at 600, and one Muted line for levels and deaths.
-- **Chart:** "EXP an hour in this map" at 0.95rem/650, 132px tall: one Ink line (2px, round joins) with an Ink dot ringed in Ground at now, Hairline gridlines at three nice ticks, Muted 12px axis labels (the start's clock time, then minutes in), the session average as a 1.25px dashed Muted reference line keyed "average" at the heading's right. At least ten minutes wide. Before the first minute only the baseline and "The line starts after the first minute" in Muted: no made-up gridlines. A dashed Muted crosshair and the chart tooltip (Deep Ground, Strong Hairline, tooltip float) follow the pointer; a screen-reader table holds the points.
+- **Chart:** behind the answer's ledger line, filling its 76px, since 2026-11-30 (the user picked it from four places: its own section, behind the rate line, behind all the figures, and in the line's empty space). Before that it had its own section, "EXP an hour in this map", 104px tall; on 2026-11-29 the user had it kept to its shape ("more simplified and clean, it doesn't need to be that detailed", line and average over line only and a bare line) and in colour (the EXP yellow over Up and Down for above and below the average, which would give them a second meaning). One EXP line (2px, round joins) with a flat EXP fill at 14% under it, scaled so its highest point meets the row's top and zero its foot; the session average as a 1.25px dashed Muted line. No baseline, gridlines, axis, labels or legend: the words over it give the rate, and the four facts the average. The words take the Ground halo, so the line breaks around them (the No Glow rule's one exception; the user tried a soft dark backing, a drop shadow, a tight halo and this wide one, with and without the fill). At least ten minutes wide. Before the first minute nothing is drawn: the line under the rate already says "after the first minute". On hover a dashed Muted crosshair, an EXP dot ringed in Ground and the chart tooltip (Deep Ground, Strong Hairline, tooltip float) under the row, over the facts: the point's rate, its time, how far in, and the average, which names the dashed line. The text lets the pointer through to the chart. A screen-reader table holds the points, in a clipped div (a table can't clip itself).
 - **Before here:** one Muted line comparing with earlier sessions in the map (5 minutes or longer): "Before here: best 140k/h · last 114k/h for 50 min · now 61.1k/h", rates in Ink at 600.
 - **Earlier this run:** ledger lines under a Hairline each: the map at 600 (ellipsised), then the time in Muted, EXP gained and the rate at 600, right-aligned so rates line up. Empty: one Muted line.
 

@@ -17,7 +17,6 @@ import {
 import type { Game } from './game';
 import { AttachIcon, StopIcon, WarningIcon } from './icons';
 import { minimapFix } from './location';
-import { niceTicks } from './scale';
 import { ScanWhere } from './ScanPanel';
 import { BusyBar, SkeletonText } from './Skeleton';
 import {
@@ -243,7 +242,6 @@ export function TrainingView({
 
       <div className="training-body">
         <SessionFigures session={current} now={now} />
-        <RateChart session={current} now={now} />
         <BeforeHere past={past} session={current} now={now} />
         <EarlierThisRun sessions={training.earlier} />
       </div>
@@ -276,6 +274,7 @@ function SessionFigures({ session, now }: { session: MapSession; now: number }) 
   return (
     <section className="training-figures" aria-label="This map">
       <div className="training-rate">
+        <RateChart session={session} now={now} />
         <span className="training-label">EXP an hour</span>
         <span className="training-rate-value num">{rate === null ? dash : formatExp(rate)}</span>
         <span className="training-sub num">
@@ -334,12 +333,15 @@ function SessionFigures({ session, now }: { session: MapSession; now: number }) 
   );
 }
 
-const CHART = { height: 132, top: 10, bottom: 22, left: 44, right: 8 };
+// The chart's height: the rate row's, which it sits behind (.training-rate's min-height).
+const CHART = { height: 76, top: 3, bottom: 1 };
 
-// EXP an hour over this map's session, each point the five minutes before it. One series, so no
-// legend: the heading names it. The session's average is a dashed reference line.
+// EXP an hour over this map's session, drawn behind the rate it explains, each point the five
+// minutes before it. Kept to its shape: the figures give the numbers, so there are no gridlines,
+// no axis and no labels, only the line, a faint fill under it and the session's average dashed.
+// The time it covers and each point's figure show on hover, in a readout under the row.
 function RateChart({ session, now }: { session: MapSession; now: number }) {
-  const [plotRef, width] = useWidth();
+  const [boxRef, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
   const progress = session.progress;
   // Recomputed every few seconds at most: the series moves with the clock.
@@ -352,28 +354,26 @@ function RateChart({ session, now }: { session: MapSession; now: number }) {
   const spent = now - session.startedAt;
   const average = progress && spent >= 60_000 ? (progress.gained * 3_600_000) / spent : null;
 
-  const plotWidth = Math.max(0, width - CHART.left - CHART.right);
   const plotHeight = CHART.height - CHART.top - CHART.bottom;
   const from = session.startedAt;
   const to = Math.max(now, from + 10 * 60_000); // at least ten minutes wide, so a start isn't squashed
   const high = Math.max(...series.map((p) => p.rate), average ?? 0);
-  // With nothing to scale yet, only the baseline: made-up gridlines would look like data.
-  const ticks = high > 0 ? niceTicks(0, high, 3) : [0];
-  const top = ticks[ticks.length - 1] || 1;
-  const x = (at: number) => CHART.left + ((at - from) / (to - from)) * plotWidth;
+  // The highest point near the top of the row.
+  const top = high > 0 ? high * 1.05 : 1;
+  const x = (at: number) => ((at - from) / (to - from)) * width;
   const y = (rate: number) => CHART.top + plotHeight - (rate / top) * plotHeight;
   const path = series
     .map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.at).toFixed(1)},${y(p.rate).toFixed(1)}`)
     .join('');
-  const minutes = (to - from) / 60_000;
-  const step = minutes <= 20 ? 5 : minutes <= 60 ? 15 : minutes <= 180 ? 30 : 60;
-  const timeTicks: number[] = [];
-  for (let m = 0; m <= minutes; m += step) timeTicks.push(m);
+  const fill =
+    series.length > 1
+      ? `${path}L${x(series[series.length - 1].at).toFixed(1)},${y(0)}L${x(series[0].at).toFixed(1)},${y(0)}Z`
+      : null;
 
   const onPointer = (event: PointerEvent<SVGSVGElement>) => {
     if (series.length === 0) return;
     const box = event.currentTarget.getBoundingClientRect();
-    const at = from + ((event.clientX - box.left - CHART.left) / plotWidth) * (to - from);
+    const at = from + ((event.clientX - box.left) / width) * (to - from);
     let best = 0;
     for (let i = 1; i < series.length; i++) {
       if (Math.abs(series[i].at - at) < Math.abs(series[best].at - at)) best = i;
@@ -383,139 +383,73 @@ function RateChart({ session, now }: { session: MapSession; now: number }) {
   const point = active === null ? null : series[active];
 
   return (
-    <section className="training-chart" aria-label="EXP an hour in this map">
-      <h2 className="training-heading">
-        EXP an hour in this map
-        {average !== null ? (
-          <span className="training-key">
-            <svg width="18" height="6" aria-hidden="true">
-              <line x1="0" y1="3" x2="18" y2="3" className="rate-average" />
-            </svg>
-            average
-          </span>
-        ) : null}
-      </h2>
-      <div className="training-plot" ref={plotRef}>
-        {width > 0 ? (
-          <svg
-            width={width}
-            height={CHART.height}
-            role="img"
-            aria-label={
-              series.length > 0
-                ? `EXP an hour, last five minutes at each point: now ${formatExp(series[series.length - 1].rate)}`
-                : 'No rate yet: it starts after the first minute'
-            }
-            onPointerMove={onPointer}
-            onPointerLeave={() => setActive(null)}
-          >
-            {ticks.map((t) => (
-              <g key={t}>
-                <line
-                  x1={CHART.left}
-                  x2={width - CHART.right}
-                  y1={y(t)}
-                  y2={y(t)}
-                  className="rate-grid"
-                />
-                <text
-                  x={CHART.left - 6}
-                  y={y(t)}
-                  className="rate-axis"
-                  textAnchor="end"
-                  dominantBaseline="middle"
-                >
-                  {formatExpShort(t)}
-                </text>
-              </g>
-            ))}
-            {timeTicks.map((m) => (
-              <text
-                key={m}
-                x={x(from + m * 60_000)}
-                y={CHART.height - 6}
-                className="rate-axis"
-                textAnchor={
-                  m === 0 ? 'start' : x(from + m * 60_000) > width - 24 ? 'end' : 'middle'
-                }
-              >
-                {m === 0 ? formatClockTime(from) : `${m}m`}
-              </text>
-            ))}
-            {average !== null ? (
+    <div className="rate-backdrop" ref={boxRef}>
+      {width > 0 ? (
+        <svg
+          width={width}
+          height={CHART.height}
+          role="img"
+          aria-label={
+            series.length > 0
+              ? `EXP an hour in this map, last five minutes at each point, since ${formatClockTime(from)}: now ${formatExp(series[series.length - 1].rate)}${average !== null ? `, average ${formatExp(average)}` : ''}`
+              : 'No rate yet: it starts after the first minute'
+          }
+          onPointerMove={onPointer}
+          onPointerLeave={() => setActive(null)}
+        >
+          {fill ? <path d={fill} className="rate-fill" /> : null}
+          {average !== null ? (
+            <line x1={0} x2={x(now)} y1={y(average)} y2={y(average)} className="rate-average" />
+          ) : null}
+          {path ? <path d={path} className="rate-line" /> : null}
+          {point ? (
+            <g>
               <line
-                x1={CHART.left}
-                x2={x(now)}
-                y1={y(average)}
-                y2={y(average)}
-                className="rate-average"
+                x1={x(point.at)}
+                x2={x(point.at)}
+                y1={0}
+                y2={CHART.height}
+                className="rate-crosshair"
               />
-            ) : null}
-            {path ? <path d={path} className="rate-line" /> : null}
-            {series.length > 0 ? (
-              <circle
-                cx={x(series[series.length - 1].at)}
-                cy={y(series[series.length - 1].rate)}
-                r={3}
-                className="rate-dot"
-              />
-            ) : null}
-            {point ? (
-              <g>
-                <line
-                  x1={x(point.at)}
-                  x2={x(point.at)}
-                  y1={CHART.top}
-                  y2={CHART.top + plotHeight}
-                  className="rate-crosshair"
-                />
-                <circle cx={x(point.at)} cy={y(point.rate)} r={4} className="rate-dot" />
-              </g>
-            ) : null}
-            {series.length === 0 ? (
-              <text
-                x={CHART.left + plotWidth / 2}
-                y={CHART.top + plotHeight / 2}
-                className="rate-empty"
-                textAnchor="middle"
-                dominantBaseline="middle"
-              >
-                The line starts after the first minute
-              </text>
-            ) : null}
-          </svg>
-        ) : null}
-        {point ? (
-          <div
-            className="rate-tooltip num"
-            style={{ left: Math.min(Math.max(x(point.at), 70), width - 70) }}
-            aria-hidden="true"
-          >
-            <strong>{formatExp(point.rate)}</strong> an hour
-            <span>
-              {formatClockTime(point.at)} · {formatDuration(point.at - from)} in
-            </span>
-          </div>
-        ) : null}
-      </div>
-      <table className="sr-only">
-        <caption>EXP an hour in this map, over the five minutes before each time</caption>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>EXP an hour</th>
-          </tr>
-        </thead>
-        <tbody>
-          {series.map((p) => (
-            <tr key={p.at}>
-              <td>{formatClockTime(p.at)}</td>
-              <td>{formatExp(p.rate)}</td>
+              <circle cx={x(point.at)} cy={y(point.rate)} r={4} className="rate-dot" />
+            </g>
+          ) : null}
+        </svg>
+      ) : null}
+      {point ? (
+        <div
+          className="rate-tooltip num"
+          style={{ left: Math.min(Math.max(x(point.at), 80), width - 80) }}
+          aria-hidden="true"
+        >
+          <strong>{formatExp(point.rate)}</strong> an hour
+          <span>
+            {formatClockTime(point.at)} · {formatDuration(point.at - from)} in
+            {average !== null ? ` · average ${formatExpShort(average)}` : ''}
+          </span>
+        </div>
+      ) : null}
+      {/* On a div: a table grows to its rows whatever its height, so it can't clip itself. */}
+      <div className="sr-only">
+        <table>
+          <caption>EXP an hour in this map, over the five minutes before each time</caption>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>EXP an hour</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+          </thead>
+          <tbody>
+            {series.map((p) => (
+              <tr key={p.at}>
+                <td>{formatClockTime(p.at)}</td>
+                <td>{formatExp(p.rate)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
