@@ -169,7 +169,7 @@ describe('sellRows', () => {
   });
 
   // From real scans: 200 next to 999 and 999. Which listing is far off is the main process's
-  // call (electron/outliers.ts); here it has left the 200 out.
+  // call (electron/prices/outliers.ts); here it has left the 200 out.
   it('warns about a listing left out far below the rest, and goes by the rest', () => {
     const [row] = sellRows([owned('Omok Set', 1, 0, [999, 999], null, 200)]);
     expect(row).toMatchObject({ oddlyCheap: true, cheapest: 999, suggested: 990, worth: 990 });

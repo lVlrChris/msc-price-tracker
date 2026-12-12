@@ -15,7 +15,7 @@ It fits answers that carry different data depending on what the answer is: "one 
 ## In your code
 
 `SlotMatch`, the icon matcher's answer for one slot
-([electron/icon-matching.ts](../../electron/icon-matching.ts)):
+([electron/reading/icon-matching.ts](../../electron/reading/icon-matching.ts)):
 
 ```ts
 export type SlotMatch =
@@ -27,11 +27,11 @@ export type SlotMatch =
 
 - **Producing one:** `matchSlot` has to give exactly the fields its `kind` needs. An `'item'`
   answer with `items` (plural) in place of `item` doesn't compile.
-- **Reading one:** `fromMatch` in [electron/inventory-slots.ts](../../electron/inventory-slots.ts)
+- **Reading one:** `fromMatch` in [electron/reading/inventory-slots.ts](../../electron/reading/inventory-slots.ts)
   checks `match.kind === 'item'` and may then use `match.item`. After that branch returns, a check
   for `'shared'` allows `match.items`. Whatever is left (`'empty'`, `'unknown'`) carries nothing to
   read.
-- **The shop rows' verdict** in [electron/row-identity.ts](../../electron/row-identity.ts) is one too:
+- **The shop rows' verdict** in [electron/catalog/row-identity.ts](../../electron/catalog/row-identity.ts) is one too:
   `'name'` (the name decides), `'icon'` (with an `itemId`: the icon narrowed the name to one item) or
   `'disputed'` (they disagree, so no item).
 

@@ -91,7 +91,7 @@ the scan panel. Icons and tooltips settle cut-off names without a person.
   Watchlist shows it under each target, and a My shop price says when an NPC pays more.
   What an NPC shop _charges_ isn't in maplestory.io (item details carry only `metaInfo.price`;
   an NPC's details only say `isShop`), so buy prices would need reading NPC shops in the game.
-- Done (2026-11-13): one outlier rule for every price (`electron/outliers.ts`), replacing the
+- Done (2026-11-13): one outlier rule for every price (`electron/prices/outliers.ts`), replacing the
   placeholder rule, the renderer's copy of it and the Inventory's "stands alone" check. On the
   real data it left out 215 of 7,148 listings across the 200 recent items, such as a 15,000
   Iron Ore among 299 to 666 and a Lemon read as 75 among 8,000s; gear like Work Gloves keeps
@@ -115,7 +115,7 @@ calibration through the overlay.
 
 - Transparent, click-through window over the game, marking rows ✓ / ⚠ / ░.
 - The game window's screen position comes from its capture handle, through the window locator
-  (`electron/window-locator.ts`).
+  (`electron/game/window-locator.ts`).
 - Calibration drags on the game through the overlay.
 
 ### 6. Finish

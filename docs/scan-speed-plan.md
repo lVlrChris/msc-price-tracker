@@ -27,7 +27,7 @@ What was built:
   unchanged shop costs a few ms: its pixels are compared and reading is skipped. With
   no shop on screen it searches once a second, because a full-frame search is slow.
 - **Raw pixels end to end.** `RgbaImage` between processes; main swaps R and B for
-  NativeImage (`electron/rgba-image.ts`). OCR gets the shop plus 100 px right and below,
+  NativeImage (`electron/game/rgba-image.ts`). OCR gets the shop plus 100 px right and below,
   for tooltips that open past its edge. `npm run test:ocr` reads the fixtures through
   the same RGBA path.
 - **Find near the last spot.** `findShop(frame, template, near)` tries the anchor's old
@@ -86,7 +86,7 @@ They solve different problems.
 - **Threads** (Web Workers in the renderer, `worker_threads` or a utility process in main)
   run computation _at the same time_ as other code.
 
-OCR already runs off-thread: Tesseract.js uses 3–4 workers (`electron/ocr.ts`). What still runs
+OCR already runs off-thread: Tesseract.js uses 3–4 workers (`electron/reading/ocr.ts`). What still runs
 on busy threads: PNG encoding and OpenCV matching in the scan panel, and decoding, cropping,
 resizing and hashing in the Electron main process, which also handles every window's IPC.
 

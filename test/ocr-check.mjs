@@ -11,9 +11,9 @@ import { app, nativeImage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { hoveredListing, rememberRows } from '../electron-dist/hovered-listing.js';
-import { readMapBar, readMapLines, readShop } from '../electron-dist/ocr.js';
-import { toNativeImage } from '../electron-dist/rgba-image.js';
+import { hoveredListing, rememberRows } from '../electron-dist/scan/hovered-listing.js';
+import { readMapBar, readMapLines, readShop } from '../electron-dist/reading/ocr.js';
+import { toNativeImage } from '../electron-dist/game/rgba-image.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'shops');
 const { origin, shops } = JSON.parse(fs.readFileSync(path.join(fixtures, 'expected.json'), 'utf8'));

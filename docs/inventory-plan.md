@@ -43,7 +43,7 @@ From screenshots on 2026-11-01 and stream frames on 2026-11-04:
 The item has to be recognised from its icon alone.
 
 1. **Score candidates, don't hash.** We already download icons from maplestory.io
-   (`electron/item-icons.ts`). Put each candidate on the slot's background colour (icons are
+   (`electron/catalog/item-icons.ts`). Put each candidate on the slot's background colour (icons are
    transparent PNGs) and score it against the slot: brightness pixel by pixel, colour in 4 px
    blocks, only above the digits. The lowest score wins, if it's under the cut-off of 12.
    If not, score again leaving out the top left corner, where the clock and the blue border's
@@ -132,7 +132,7 @@ brightness plus block colour decides. The second pass leaves out the top left co
   positions.
 - **Tight calls:** Bronze against Iron Arrows at 1.5×, Wild Boar against Fire Boar's Tooth at
   1.8×.
-- **Speed:** about 95 ms a slot against all the icons, with `electron/icon-matching.ts`. With the
+- **Speed:** about 95 ms a slot against all the icons, with `electron/reading/icon-matching.ts`. With the
   cache that's a cost per changed slot, not per look. Loading is slower: about 9 s to decode and
   prepare the icons, most of it decoding with `pngjs`. Do that once, and off any thread that
   serves the scan or the windows.
@@ -144,10 +144,10 @@ brightness plus block colour decides. The second pass leaves out the top left co
 ## Shop rows by icon, 2026-11-08
 
 Each shop row's icon is matched too, and the icon and the name narrow each other down
-(`electron/row-identity.ts`). Neither decides alone.
+(`electron/catalog/row-identity.ts`). Neither decides alone.
 
 - **Where:** the matcher's 31 × 20 window starts at (-133, 99) from the shop's origin, 40 px
-  further per row (`ICON` in `electron/shop-layout.ts`). The cell is 34 × 34 inside, wider than a
+  further per row (`ICON` in `electron/reading/shop-layout.ts`). The cell is 34 × 34 inside, wider than a
   slot. Fitted on the 105 fixture rows: 1 px either way gives the same answers.
 - **On the fixtures, against every icon:** every row named by its icon alone was the right item,
   including two the fixture's OCR misreads (Sahretooth, Aguamarine). Scrolls come back as their
@@ -167,7 +167,7 @@ Each shop row's icon is matched too, and the icon and the name narrow each other
   - The name matched an item the icon rules out: **disputed**. No item at all, not even the name's,
     until a hover tooltip settles it. Except when the matcher has no icon for that item: then the
     icon can only have matched a look-alike, so the name stands. Seen live with Evil Skull, a cash
-    item maplestory.io has no icon for (`electron/icon-presence.ts` knows which have one).
+    item maplestory.io has no icon for (`electron/reading/icon-presence.ts` knows which have one).
   - The name matched nothing: it's matched again, with the same rules, against only the icon's
     items. One answer: that item.
 - **Close calls count.** For shop rows the icon's answer is every icon within 2× of the best score,
@@ -250,7 +250,7 @@ Tested on the tooltips in the two captures, with the app's own OCR steps.
 
 ## Reading the numbers, 2026-11-04
 
-`electron/digits.ts` matches each digit exactly against a small font, kept in the code as pixel
+`electron/reading/digits.ts` matches each digit exactly against a small font, kept in the code as pixel
 art: bright fill, dark outline, and "don't care" for the holes in 0, 6, 8 and 9, which show the
 icon's art. A stack of 800 looks like 808 by eye for that reason.
 
@@ -327,7 +327,7 @@ What you have _now_ matters more than history:
 
 - `inventory_slots`: owner (`character` or `storage`), tab, slot number, state (`item`, `shared` or
   `unknown`), item, the items sharing the icon, quantity, the slot's picture, seen at. Reading a
-  slot replaces what was there, by the rules in `electron/inventory-slots.ts`.
+  slot replaces what was there, by the rules in `electron/reading/inventory-slots.ts`.
 - `inventory_tabs`: when each tab was last read, which an empty tab can't show through its slots.
 
 A second character would be another owner, so there's no `characters` table until then. Mesos
@@ -359,7 +359,7 @@ seen. Measured on kept frames (`test/fixtures/inventory`, the `*-scroll-*` crops
   where it was last seen.
 
 `src/scrollbar.ts` reads the bar and learns the rows, `src/grid-reader.ts` sends the first slot
-with each read, and `electron/inventory-read.ts` adds it to each position.
+with each read, and `electron/reading/inventory-read.ts` adds it to each position.
 
 ## Steps
 
@@ -372,16 +372,16 @@ with each read, and `electron/inventory-read.ts` adds it to each position.
    title and storage by its ORGANIZE ITEM button, near the last spot, and searches the whole frame
    every 5 s for a window that isn't open, but never with a shop open. Tested on stream frames, not
    yet in a live scan. Measure what those searches cost a look.
-4. Icon matching and quantity reading. Done: `electron/icon-matching.ts` and
-   `electron/digits.ts`, tested on the fixtures.
+4. Icon matching and quantity reading. Done: `electron/reading/icon-matching.ts` and
+   `electron/reading/digits.ts`, tested on the fixtures.
 5. Tooltips name the shared-icon slots. Done: `src/slot-tooltip.ts` finds the box and the slots it
-   could belong to, `electron/tooltip-name.ts` picks the name, and a name lasts until the slot's
+   could belong to, `electron/reading/tooltip-name.ts` picks the name, and a name lasts until the slot's
    pixels change.
 6. The tables and an Inventory screen. Reading and the tables are done: `src/grid-reader.ts` sends a
-   grid's crop when it changes, and `electron/inventory-read.ts` reads it on a worker thread
-   (`electron/icon-worker.ts`), so neither the scan nor a window waits. A first read takes about
+   grid's crop when it changes, and `electron/reading/inventory-read.ts` reads it on a worker thread
+   (`electron/reading/icon-worker.ts`), so neither the scan nor a window waits. A first read takes about
    5 s, with the icons loading once; unchanged pixels take 14 ms. What the screen needs is done too:
-   `src/sell-list.ts` (ranking and suggested prices), `electron/inventory-overview.ts` (its data,
+   `src/sell-list.ts` (ranking and suggested prices), `electron/prices/inventory-overview.ts` (its data,
    and the shop list). The screen: `src/InventoryView.tsx`, reviewed on sample data in the review
    database. A fresh install fetches the icons itself at startup, two at a time, and notes the 170
    that maplestory.io doesn't have so it doesn't ask again.

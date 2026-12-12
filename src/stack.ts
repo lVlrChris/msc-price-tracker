@@ -1,6 +1,6 @@
 // Throwing stars (207xxxx) and bullets (233xxxx) are "rechargeable": a stack of them is one item,
 // bought and sold whole, so "638 for 550,000" is one stack for 550,000, not 638 at 862 each.
-// The same rule as electron/rechargeable.ts.
+// The same rule as electron/catalog/rechargeable.ts.
 export const isRechargeable = (itemId: number | null) =>
   itemId !== null && [207, 233].includes(Math.floor(itemId / 10000));
 

@@ -18,7 +18,7 @@ has to put back whatever it still needs.
 ## In your code
 
 **The overlay puts nothing back.** It sits over the game and must never get in the way
-([overlay.ts:204-228](../../electron/overlay.ts#L204-L228)):
+([overlay.ts:204-228](../../electron/app/overlay.ts#L204-L228)):
 
 | Option                                 | Why                                                          |
 | -------------------------------------- | ------------------------------------------------------------ |

@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-// Captures windows for the app. Started by electron/capture-helper.ts, which owns it: requests
+// Captures windows for the app. Started by electron/game/capture-helper.ts, which owns it: requests
 // come in on standard input, one per line, and answers go out on standard output. It stops when
 // its input closes, which also happens when the app ends without saying so. Read-only towards the
 // windows it captures: it only receives their pixels and never sends them anything.

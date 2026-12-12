@@ -3,7 +3,7 @@ import type { SellRow } from './sell-list';
 
 // The shop you mean to set up, checked against what you have. Pure, so it's unit-tested.
 
-export const SHOP_SIZE = 18; // a player shop's slots, as electron/inventory-overview.ts enforces
+export const SHOP_SIZE = 18; // a player shop's slots, as electron/prices/inventory-overview.ts enforces
 
 export type ShopLine = ShopListItem & {
   bundles: number;

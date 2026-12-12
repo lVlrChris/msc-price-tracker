@@ -6,7 +6,7 @@ import { defineConfig } from 'drizzle-kit';
 export default defineConfig({
   dialect: 'postgresql',
   driver: 'pglite',
-  schema: './electron/schema.ts',
+  schema: './electron/db/schema.ts',
   out: './drizzle',
   // The dev app's database. Only `generate` runs without it. For studio and the others, close the
   // app first: only one process may open the folder at a time.

@@ -36,7 +36,7 @@ Screw ×18, a Two-Handed Weapon Crafting Catalyst, 6,500 mesos. All 114 ingredie
 
 - **Imported once, into two tables:** `recipes` and `recipe_ingredients` (the catalyst as an
   ingredient with a flag), downloaded at start while `recipes` is empty, like the maps
-  (`electron/crafting.ts`). It works offline after that. Fetching per recipe on demand would need
+  (`electron/prices/crafting.ts`). It works offline after that. Fetching per recipe on demand would need
   the network each time and make searching all recipes awkward. A recipe's id is ours: the
   profession, tier and place in the tier are unique, and a refresh keeps the id, so the craft list
   still points at it.
@@ -74,7 +74,7 @@ Screw ×18, a Two-Handed Weapon Crafting Catalyst, 6,500 mesos. All 114 ingredie
 
 ## Built
 
-1. Import: migration 0022, `electron/recipe-catalog.ts` (parsing, with tests), `electron/crafting.ts`.
+1. Import: migration 0022, `electron/catalog/recipe-catalog.ts` (parsing, with tests), `electron/prices/crafting.ts`.
 2. Lesson R16, then the craft list's reducer, `src/craft-plan.ts`, with tests.
 3. The needs, `src/craft-needs.ts`, with tests: totals across recipes, breakdowns, have, to get.
 4. The Crafting tab: find recipes by name or by an ingredient's name, and by profession; the craft

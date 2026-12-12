@@ -11,7 +11,7 @@ import { findSlotTooltip, hoveredSlots, type SlotTooltip } from './slot-tooltip'
 // A scrolled grid is read once it's known how far: from its scrollbar (src/scrollbar.ts).
 
 const COLUMNS = 5;
-const CROP_LEFT = 2; // a number starts just left of its slot, see electron/grid-reading.ts
+const CROP_LEFT = 2; // a number starts just left of its slot, see electron/reading/grid-reading.ts
 const CROP_WIDTH = 182;
 const CROP_HEIGHT = 204;
 

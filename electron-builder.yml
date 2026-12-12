@@ -30,7 +30,7 @@ extraResources:
   - from: capture-helper/publish/CaptureHelper.exe
     to: capture-helper/CaptureHelper.exe
 
-# Where the installed app looks for updates (electron/updater.ts): this repo's GitHub Releases.
+# Where the installed app looks for updates (electron/app/updater.ts): this repo's GitHub Releases.
 # electron-builder puts this in the app as app-update.yml and writes latest.yml (newest version
 # and the installer's checksum) and a .blockmap (lets an update download only what changed)
 # next to the installer. It uploads nothing itself (npm run package: --publish never):

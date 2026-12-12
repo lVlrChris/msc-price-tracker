@@ -21,7 +21,7 @@ window reaches the others.
 ## In your code
 
 **One app, three windows.** The main process creates each window: [the main window](../../electron/main.ts),
-[the scan panel](../../electron/scan-window.ts) and [the overlay](../../electron/overlay.ts).
+[the scan panel](../../electron/app/scan-window.ts) and [the overlay](../../electron/app/overlay.ts).
 `loadRenderer` in [main.ts](../../electron/main.ts) loads the same app into each, differing only in an
 optional hash (the `#scan` at the end of the address). Then [main.tsx](../../src/main.tsx) picks the
 screen:

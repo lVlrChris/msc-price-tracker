@@ -112,7 +112,7 @@ of its handle, 22°, −16°, 10°, −4° and still, over 650ms, once.
 ### 5. Rows saved this visit (built 2026-11-08)
 
 `src/ScanPanel.tsx` (`markSaved`, `RowLine`), `src/App.css` (`.row-fresh`),
-`electron/shop-snapshots.ts`, `shared/types.d.ts` (`SavedShop.savedSlots`).
+`electron/scan/shop-snapshots.ts`, `shared/types.d.ts` (`SavedShop.savedSlots`).
 
 A wash of 16% Accent behind a newly saved row that fades out over 700ms, once, so you see the
 tracker caught it. Opening a shop washes every row it saves; scrolling washes only the rows new

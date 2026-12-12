@@ -66,7 +66,7 @@ The card has a Watch / Watching button; a watched list line has a small bell aft
    screen (done: at-or-below-target first, cheapest per unit with seller and shop, the target
    edited inline with players' shorthand like "1.5m").
 3. A pure function `watchMatch(row, item, watchlist)` → none, maybe, seen or below target, with
-   tests (truncated names, bundles, no target set). Done, in electron/watch-match.ts: it reuses
+   tests (truncated names, bundles, no target set). Done, in electron/scan/watch-match.ts: it reuses
    the tooltip code's `nameFitsTitle`, so the scan panel gets its answers over IPC. Sold rows
    are none; a whole name without an item is none, not a guess.
 4. Scan panel marks, log lines and the notification. Done: the panel asks `watchlist:match` for

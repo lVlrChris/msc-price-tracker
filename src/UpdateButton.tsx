@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshIcon } from './icons';
 
 // Shown in the top bar once the installed app has downloaded a new version
-// (electron/updater.ts). Without it, the update still installs the next time the app quits:
+// (electron/app/updater.ts). Without it, the update still installs the next time the app quits:
 // this only lets you have it now. Under npm run dev it never shows.
 export function UpdateButton() {
   const [version, setVersion] = useState<string | null>(null);

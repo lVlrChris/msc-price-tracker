@@ -27,7 +27,7 @@ wireframe shows; the panel can use the three words and the item screen the perce
 1. **Which listings count as the same item.** Group by the item (`price_records.item_id`
    from a tooltip, else the name's match in `item_name_matches`), falling back to the
    raw name when neither exists. The Prices view does this already (`ItemRef` in
-   `shared/types.d.ts`, the `LISTINGS` join in `electron/prices.ts`); reuse it.
+   `shared/types.d.ts`, the `LISTINGS` join in `electron/prices/prices.ts`); reuse it.
 2. **Stacks.** Compare the price per unit (`price / bundle_size`), or "100 Elixirs for
    500,000" would look expensive next to single Elixirs.
 3. **Thin data.** Unless `dataStrength` (`src/data-strength.ts`) says `'enough'`, say
@@ -41,7 +41,7 @@ wireframe shows; the panel can use the three words and the item screen the perce
 
 ## Steps
 
-1. Done: `getPriceContext(items, excludeVisitId)` in `electron/price-context.ts`, written
+1. Done: `getPriceContext(items, excludeVisitId)` in `electron/prices/price-context.ts`, written
    with Drizzle. Per `ItemRef` (grouped like Prices), the for-sale listings of the last 7
    days: count, sellers, last seen, and the sorted prices per unit (float, so stacks keep
    their fractions). Point 4 above is done by leaving out the **whole current shop visit**:

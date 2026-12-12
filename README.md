@@ -77,19 +77,26 @@ two can run at a time, and it applies new database migrations on start.
 | `npm run lint`                                   | Lint (oxlint)                                                 |
 | `npx tsc -p tsconfig.app.json --noEmit`          | Type-check the screens (`tsconfig.json` alone checks nothing) |
 | `npx tsc -p tsconfig.electron.json --noEmit`     | Type-check the main process                                   |
-| `npx drizzle-kit generate --name <what changed>` | Write a migration after changing `electron/schema.ts`         |
+| `npx drizzle-kit generate --name <what changed>` | Write a migration after changing `electron/db/schema.ts`      |
 | `npm run dist`                                   | Build the installer into `release/` (not while `dev` runs)    |
 
 ### Where things are
 
-- `electron/`: the main process. Windows, IPC handlers, capture, OCR, name matching, the database
-  (`db.ts`, `db-worker.ts`, `schema.ts`) and the updater.
+- `electron/`: the main process. `main.ts` starts the app and holds the IPC handlers; the rest
+  is in folders by what it does:
+  - `app/`: windows, the overlay, the panel dock and the updater.
+  - `game/`: finding the game window and capturing it.
+  - `reading/`: OCR, pixels, icon matching and inventory grids.
+  - `catalog/`: items, maps and recipes, and matching names to them.
+  - `scan/`: shop visits, listings, scan sessions and training.
+  - `prices/`: prices, the watchlist, crafting and the inventory overview.
+  - `db/`: the database (`db.ts`, `db-worker.ts`, `schema.ts`).
 - `electron/preload.cts`: the bridge the screens call (`window.shellApi`). Its types are in
   `shared/types.d.ts`.
 - `src/`: the screens (React). The main window and the game panel are the same app; the URL hash
   picks the screen.
 - `capture-helper/`: the .NET window-capture helper.
-- `drizzle/`: migrations, generated from `electron/schema.ts`. Never edit one after it has been
+- `drizzle/`: migrations, generated from `electron/db/schema.ts`. Never edit one after it has been
   applied.
 - `test/fixtures/`: real game frames with the readings expected from them.
 - `docs/`: plans, design notes and lessons (see below).

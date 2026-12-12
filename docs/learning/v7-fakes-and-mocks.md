@@ -3,8 +3,8 @@
 Taught 2026-11-08. Needs: [V1](plan.md#testing-with-vitest).
 
 Already in the code before the lesson: `vi.fn` fakes in
-[item-icons.test.ts](../../electron/item-icons.test.ts). Built right after it: the maplestory.io
-rate-limit guard and its tests, [maplestory-api.test.ts](../../electron/maplestory-api.test.ts).
+[item-icons.test.ts](../../electron/catalog/item-icons.test.ts). Built right after it: the maplestory.io
+rate-limit guard and its tests, [maplestory-api.test.ts](../../electron/catalog/maplestory-api.test.ts).
 
 ## The idea
 
@@ -24,7 +24,7 @@ A test can only fake what the code lets it swap out.
 ## In your code
 
 The icon store takes its `fetch` as a parameter, with the real one as the default
-([item-icons.ts](../../electron/item-icons.ts), `createIconStore`):
+([item-icons.ts](../../electron/catalog/item-icons.ts), `createIconStore`):
 
 ```ts
 export function createIconStore(cacheDir: string, fetchIcon: typeof fetch = mapleFetch): IconStore {
@@ -44,7 +44,7 @@ expect(fetchIcon).toHaveBeenCalledTimes(1); // the second came from the disk cac
 Other tests change only what the fake says: a 404 ("no icon for this item"), an HTML page, or a
 slow answer that counts how many downloads run at once.
 
-The rate-limit guard ([maplestory-api.ts](../../electron/maplestory-api.ts)) takes a `fetch` and a
+The rate-limit guard ([maplestory-api.ts](../../electron/catalog/maplestory-api.ts)) takes a `fetch` and a
 `Clock` (`now()` and `sleep()`) the same way. Its tests hand it a pretend clock where sleeping moves
 time forward at once, so "wait 60 seconds" costs nothing.
 
@@ -69,7 +69,7 @@ The test asks the guard for 3 icons in a row without moving the clock. How many 
 The answer is 1, not 4: the guard doesn't retry. The first call gets the 429, and the guard notes
 "paused for 60 seconds"; the next two fail at once without calling `fetch`. Only the recording proves
 that the app stopped knocking. That's now the first test in
-[maplestory-api.test.ts](../../electron/maplestory-api.test.ts), which then moves the pretend clock
+[maplestory-api.test.ts](../../electron/catalog/maplestory-api.test.ts), which then moves the pretend clock
 60 seconds on and expects a second call.
 
 ## Remember

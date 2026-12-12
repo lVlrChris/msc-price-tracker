@@ -5,7 +5,7 @@ import type { CraftPlan } from '../shared/types';
 // each change. Each case returns new arrays and leaves the old plan as it was, so React sees
 // the change.
 
-export const MAX_TIMES = 9_999; // as electron/crafting.ts accepts
+export const MAX_TIMES = 9_999; // as electron/prices/crafting.ts accepts
 
 export type CraftAction =
   | { type: 'add'; recipeId: number } // again: one more time

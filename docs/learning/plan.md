@@ -31,12 +31,12 @@ M1 → M2 → M3 → M4 → R9 → R8 → R10 → R12 → R13 → T5 → T4 → 
 | --- | ---------------------------------------------------- | ----------- | ------ | --------------------------------------------- | --------------------------------------------- |
 | E1  | Main, renderer and preload                           | done        |        | `electron/main.ts`, `electron/preload.cts`    | Chat, Lesson 1                                |
 | E2  | IPC requests: invoke and handle                      | done        | E1     | `electron/preload.cts`, `electron/main.ts`    | Chat, Lesson 1                                |
-| E3  | Checking what arrives over IPC                       | done        | E2, T2 | `electron/captures.ts`                        | Chat, Lessons 4 and 9                         |
-| E4  | Messages from main to a window: send and subscribe   | done        | E2     | `electron/overlay.ts`, `electron/preload.cts` | Chat, 2026-11-01                              |
-| E5  | Capturing the screen with desktopCapturer            | done        | E1     | `electron/capture.ts`                         | Chat, Lesson 5                                |
+| E3  | Checking what arrives over IPC                       | done        | E2, T2 | `electron/game/captures.ts`                        | Chat, Lessons 4 and 9                         |
+| E4  | Messages from main to a window: send and subscribe   | done        | E2     | `electron/app/overlay.ts`, `electron/preload.cts` | Chat, 2026-11-01                              |
+| E5  | Capturing the screen with desktopCapturer            | done        | E1     | `electron/game/capture.ts`                         | Chat, Lesson 5                                |
 | E6  | App lifecycle: starting, a single instance, quitting | not started | E1     | `electron/main.ts`                            |                                               |
-| E7  | Several windows from one app                         | done        | E1     | `electron/scan-window.ts`, `src/main.tsx`     | [Lesson](e7-several-windows.md)               |
-| E8  | Overlay windows: transparent, click-through, on top  | done        | E7     | `electron/overlay.ts`, `electron/main.ts`     | [Lesson](e8-overlay-and-frameless-windows.md) |
+| E7  | Several windows from one app                         | done        | E1     | `electron/app/scan-window.ts`, `src/main.tsx`     | [Lesson](e7-several-windows.md)               |
+| E8  | Overlay windows: transparent, click-through, on top  | done        | E7     | `electron/app/overlay.ts`, `electron/main.ts`     | [Lesson](e8-overlay-and-frameless-windows.md) |
 | E9  | Custom protocols: how item icons are served          | not started | E1     | `electron/main.ts`                            |                                               |
 | E10 | Content-Security-Policy                              | not started | E1     | `index.html`                                  |                                               |
 | E11 | Packaging a Windows installer                        | done        | B6     | `electron-builder.yml`, `electron/main.ts`    | [Lesson](e11-packaging-an-installer.md)       |
@@ -69,11 +69,11 @@ Advanced topics only, since the basics are already comfortable.
 | ID  | Topic                                        | Status      | Needs  | In your code                                        | Lesson                               |
 | --- | -------------------------------------------- | ----------- | ------ | --------------------------------------------------- | ------------------------------------ |
 | T1  | Narrowing                                    | done        |        | `src/PricesView.tsx`                                | Chat, 2026-11-01                     |
-| T2  | Type guards: `value is X`                    | done        | T1     | `electron/captures.ts`                              | Chat, Lesson 9                       |
+| T2  | Type guards: `value is X`                    | done        | T1     | `electron/game/captures.ts`                              | Chat, Lesson 9                       |
 | T3  | Overriding TypeScript, and keeping it narrow | done        |        | `src/template-match.ts`                             | Chat, Lessons 5 and 7                |
-| T4  | Generics                                     | queued      |        | `electron/listings.ts` (`pickNewRows`)              |                                      |
-| T5  | Discriminated unions                         | done        | T1     | `electron/icon-matching.ts`, `src/headline.ts`      | [Lesson](t5-discriminated-unions.md) |
-| T6  | Utility types: Pick, Partial, Omit, Record   | not started | T4     | `electron/listings.ts`, `electron/window-bounds.ts` |                                      |
+| T4  | Generics                                     | queued      |        | `electron/scan/listings.ts` (`pickNewRows`)              |                                      |
+| T5  | Discriminated unions                         | done        | T1     | `electron/reading/icon-matching.ts`, `src/headline.ts`      | [Lesson](t5-discriminated-unions.md) |
+| T6  | Utility types: Pick, Partial, Omit, Record   | not started | T4     | `electron/scan/listings.ts`, `electron/app/window-bounds.ts` |                                      |
 | T7  | `as const` and literal types                 | not started |        | `src/PriceChart.tsx`, `electron/main.ts`            |                                      |
 | T8  | `satisfies`                                  | not started | T7     | `electron/main.ts`                                  |                                      |
 | T9  | Types from values: typeof, keyof, Parameters | not started | T4     | `electron/main.ts` (`handleDb`), `src/opencv.ts`    |                                      |
@@ -84,13 +84,13 @@ Advanced topics only, since the basics are already comfortable.
 
 | ID  | Topic                                         | Status      | Needs  | In your code                                                     | Lesson                                          |
 | --- | --------------------------------------------- | ----------- | ------ | ---------------------------------------------------------------- | ----------------------------------------------- |
-| V1  | Test anatomy: describe, it, expect            | done        |        | `electron/listings.test.ts`                                      | Chat, Lesson 15                                 |
-| V2  | One test, many inputs: `it.each`              | done        | V1     | `electron/pixels.test.ts`                                        | Chat, Lesson 16                                 |
+| V1  | Test anatomy: describe, it, expect            | done        |        | `electron/scan/listings.test.ts`                                      | Chat, Lesson 15                                 |
+| V2  | One test, many inputs: `it.each`              | done        | V1     | `electron/reading/pixels.test.ts`                                        | Chat, Lesson 16                                 |
 | V3  | Fixtures                                      | done        | V1     | `test/fixtures/`                                                 | Chat, Lesson 16                                 |
 | V4  | Unit tests and integration tests              | done        | V1     | `test/ocr-check.mjs`                                             | Chat, Lesson 17                                 |
-| V5  | What to test: keeping logic out of components | done        | V1, R1 | `src/verdict.ts`, `electron/shop-visit.ts`                       | [Lesson](v5-keeping-logic-out-of-components.md) |
-| V6  | Writing the test first                        | not started | V1     | `electron/watch-match.test.ts`                                   |                                                 |
-| V7  | Fakes and mocks: `vi.fn`, `vi.mock`           | done        | V1     | `electron/item-icons.test.ts`, `electron/maplestory-api.test.ts` | [Lesson](v7-fakes-and-mocks.md)                 |
+| V5  | What to test: keeping logic out of components | done        | V1, R1 | `src/verdict.ts`, `electron/scan/shop-visit.ts`                       | [Lesson](v5-keeping-logic-out-of-components.md) |
+| V6  | Writing the test first                        | not started | V1     | `electron/scan/watch-match.test.ts`                                   |                                                 |
+| V7  | Fakes and mocks: `vi.fn`, `vi.mock`           | done        | V1     | `electron/catalog/item-icons.test.ts`, `electron/catalog/maplestory-api.test.ts` | [Lesson](v7-fakes-and-mocks.md)                 |
 | V8  | Testing React components                      | not started | V5, R9 | Not in the code yet                                              |                                                 |
 
 ## Vite and build tooling

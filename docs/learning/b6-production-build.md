@@ -34,7 +34,7 @@ the start Vite puts on every path it writes into the build. The default `/` woul
 | --------------------------------------------------------- | ----------------------------------- |
 | `main.ts`: `path.join(__dirname, '../dist/index.html')`   | `dist/` next to `electron-dist/`    |
 | `main.ts`: `path.join(__dirname, 'preload.cjs')`          | the preload inside `electron-dist/` |
-| [db.ts](../../electron/db.ts): `'../drizzle'`             | `drizzle/` next to `electron-dist/` |
+| [db.ts](../../electron/db/db.ts): `'../drizzle'`          | `drizzle/` next to `electron-dist/` |
 | `main.ts`: `app.getAppPath()` + `capture-helper/out/…exe` | the helper inside the app folder    |
 
 So the build is really **one folder shape** the code depends on:

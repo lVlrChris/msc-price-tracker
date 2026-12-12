@@ -38,7 +38,7 @@ the scan carries on in the same session. The screen watcher (`src/screen-watcher
 that grabs frames: as fast as the game draws while the scan shows, once a second otherwise.
 Training looks at nothing itself: it's told the EXP line once a second, each fade and the map,
 also while a shop shows. One shared capture matters beyond tidiness: every capture opened costs
-explorer a little it never gives back (electron/capture-helper.ts).
+explorer a little it never gives back (electron/game/capture-helper.ts).
 
 The main window has one button for it, **Game panel**. Switching to the game opens it too, as it
 did the scan.
@@ -47,7 +47,7 @@ did the scan.
 
 The status bar shows "EXP. 1,638 [2.24%]": the EXP into the current level and the percentage.
 It's one small fixed font (7 px tall, 1 px strokes, no outline), so each glyph is matched
-exactly, like the stack counts in `electron/digits.ts`, not read with OCR
+exactly, like the stack counts in `electron/reading/digits.ts`, not read with OCR
 (`src/exp-reading.ts`). The bar is found by its "EXP." label (`src/assets/exp-label.png`),
 searched in the whole frame every 5 seconds until found, then only around where it was.
 

@@ -3383,7 +3383,7 @@ td.num-col {
   text-decoration: line-through;
 }
 
-/* Far off the rest (electron/outliers.ts): still listed, but no figure goes by it. Out of live
+/* Far off the rest (electron/prices/outliers.ts): still listed, but no figure goes by it. Out of live
    colour like an excluded reading, but not struck through: that's for the ones you left out. */
 .listing-row.far .price,
 .drawer-price.far .price {

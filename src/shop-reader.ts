@@ -23,7 +23,7 @@ import { playWatchSound } from './watch-sound';
 
 // The shop reader: someone else's shop, as the screen watcher sees it, read and saved. Each look
 // at an open shop whose pixels changed goes to main in one request, which reads the rows, saves
-// what's new and settles each row (electron/shop-visit.ts). The panel shows what comes back, the
+// what's new and settles each row (electron/scan/shop-visit.ts). The panel shows what comes back, the
 // overlay marks it on the game, and watched items are announced.
 
 // Not finding a shop for this long usually means the calibration no longer fits.
@@ -61,7 +61,7 @@ export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// The rows come settled from the main process (electron/shop-visit.ts): their item, the name to
+// The rows come settled from the main process (electron/scan/shop-visit.ts): their item, the name to
 // show, what their price is compared with and whether they're watched. The panel draws them.
 export function rowIsUnsure({ row, itemUnknown }: SettledRow): boolean {
   return isUnsure(row, itemUnknown);
@@ -214,7 +214,7 @@ export function createShopReader(deps: {
       y: match.layoutOrigin.y - readRegion.y,
     };
     // One request: the main process reads the shop, saves what's new and settles each row
-    // (electron/shop-visit.ts). Duplicates within a shop visit are skipped there.
+    // (electron/scan/shop-visit.ts). Duplicates within a shop visit are skipped there.
     const { map, channel } = place.current();
     const imageHash = await hashPixels(shop);
     timer?.step('prepare');

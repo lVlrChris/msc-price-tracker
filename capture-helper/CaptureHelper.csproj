@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The window capture helper that electron/capture-helper.ts starts. Built by
+  <!-- The window capture helper that electron/game/capture-helper.ts starts. Built by
        `npm run build:capture` into out/, which the app runs from. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

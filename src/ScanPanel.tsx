@@ -90,7 +90,7 @@ export function ScanPanel({ game }: { game: Game }) {
   const [now, setNow] = useState(() => new Date());
   const [place, setPlace] = useState<Place>(NO_PLACE);
   const [minimapSize, setMinimapSize] = useState<MinimapSize | null>(null);
-  // Attached to the side of the game window (electron/panel-dock.ts). Main keeps the setting.
+  // Attached to the side of the game window (electron/app/panel-dock.ts). Main keeps the setting.
   const [docked, setDocked] = useState(false);
   // Your own shop is open (docs/selling-plan.md), and the item last hovered in your inventory or
   // storage. It stays after the tooltip goes: you hover, drag it to the shop, then type its price.

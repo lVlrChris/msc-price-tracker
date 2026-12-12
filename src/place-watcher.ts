@@ -20,7 +20,7 @@ const MINIMAP_SEARCH_MS = 5000;
 const PICK_MS = 10_000;
 // A name already read is read again this often, and reported again: a read that failed, or a
 // change the panel missed, catches up by itself. The same pixels cost nothing to read again
-// (electron/ocr.ts keeps what it read), only a failed read is tried for real.
+// (electron/reading/ocr.ts keeps what it read), only a failed read is tried for real.
 const REREAD_MS = 10_000;
 
 // What the watcher needs from outside, passed in so a test can stand in for it.

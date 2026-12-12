@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { InventoryOverview, ShopListItem } from '../shared/types';
 
-// What you have, this week's prices for it, and your shop list (electron/inventory-overview.ts),
+// What you have, this week's prices for it, and your shop list (electron/prices/inventory-overview.ts),
 // kept up to date, with the shop list's saves. Shared by the Inventory tab and the scan panel's
 // selling view (docs/selling-plan.md), so both say the same.
 

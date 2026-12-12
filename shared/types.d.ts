@@ -146,9 +146,9 @@ export type ShopRow = {
   priceConfidence: number; // the price line's score alone
   // The items the row's icon could be: one, or several sharing that art. Empty when the icon
   // says nothing: covered, an item without an icon, or icons still loading. A sold-out row's
-  // faded icon is read too, with the fade undone (electron/shop-icons.ts).
+  // faded icon is read too, with the fade undone (electron/reading/shop-icons.ts).
   iconIds: number[];
-  // What the icon settled when the row was read, for the scan panel (electron/row-identity.ts):
+  // What the icon settled when the row was read, for the scan panel (electron/catalog/row-identity.ts):
   // the item, or that it rules out the name's match. Null: the name decides, as without icons.
   // The save works this out again from iconIds rather than trust it.
   byIcon: IconVerdict | null;
@@ -308,7 +308,7 @@ export type ScanShopInput = {
   channel: number | null;
 };
 
-// A shop row with everything the scan settled about it (electron/shop-visit.ts).
+// A shop row with everything the scan settled about it (electron/scan/shop-visit.ts).
 export type SettledRow = {
   row: ShopRow;
   // The item it's a listing of, as the Prices view groups them: the item its tooltip showed, else the
@@ -371,14 +371,14 @@ export type ItemListing = {
   price: number; // mesos for the whole bundle
   bundle: number | null; // the "100" in "100 for 500,000"; null when not shown
   // How many items `price` is for: `bundle`, or 1 for a single item and for a throwing star
-  // stack, which is one item however many it holds (electron/rechargeable.ts).
+  // stack, which is one item however many it holds (electron/catalog/rechargeable.ts).
   pricedBundle: number;
   soldOut: boolean;
   confidence: number; // OCR's 0-100 score
   rawPrice: string; // exactly what OCR read on the price line
   priceSource: 'ocr' | 'manual'; // 'manual': you corrected price or bundle; rawPrice is still OCR's
   excluded: boolean; // you left it out of the prices
-  // Its price is far off the rest this week (electron/outliers.ts), so it's left out of the
+  // Its price is far off the rest this week (electron/prices/outliers.ts), so it's left out of the
   // figures and the chart. Never set on an excluded one, which is out already.
   far: boolean;
   nameRaw: string; // exactly what OCR read as the name
@@ -407,7 +407,7 @@ export type ListingVisit = {
 export type PriceContext = ItemRef & {
   asking: DataCounts; // those listings: how many, from how many sellers
   // Their prices per unit (price / bundle), cheapest first, without the ones far off the rest
-  // (electron/outliers.ts).
+  // (electron/prices/outliers.ts).
   unitPrices: number[];
   // The cheapest of those left out below the rest: a misread or a dump. Null when none was.
   farBelow: number | null;
@@ -457,7 +457,7 @@ export type ItemOverview = ItemRef &
     // Prices each, like the figures; soldPrices too.
     daily: { day: Date; low: number; median: number; high: number; count: number }[];
     soldPrices: { at: Date; price: number }[];
-    // Listings in the window priced far off the rest (electron/outliers.ts): a misread, a troll
+    // Listings in the window priced far off the rest (electron/prices/outliers.ts): a misread, a troll
     // price or a placeholder. Every figure, `daily` and `soldPrices` leave them out; the counts
     // and the listings keep them.
     farCount: number;
@@ -500,7 +500,7 @@ export type WatchedItem = Watch & {
   category: string;
 };
 
-// What a scanned shop row means for the watchlist (watchMatch in electron/watch-match.ts):
+// What a scanned shop row means for the watchlist (watchMatch in electron/scan/watch-match.ts):
 // - none: not a watched item (or sold, so there's nothing to buy)
 // - maybe: a cut-off name with no item yet that fits one or more watched items; a hover
 //   tooltip settles it
@@ -760,7 +760,7 @@ export interface ShellApi {
   // Main window: it was maximised (true) or restored (false), by any means. Returns a function
   // that stops listening.
   onWindowMaximized: (listener: (maximized: boolean) => void) => () => void;
-  // The installed app's update (electron/updater.ts): the downloaded version waiting to
+  // The installed app's update (electron/app/updater.ts): the downloaded version waiting to
   // install when the app quits, or null.
   getUpdateReady: () => Promise<string | null>;
   // A new version finished downloading. Returns a function that stops listening.

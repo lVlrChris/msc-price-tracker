@@ -31,7 +31,7 @@ describe('median', () => {
 });
 
 // Far-off prices (placeholders among them) never get here: the main process leaves them out of
-// the context (electron/outliers.ts, tested in electron/outliers.test.ts).
+// the context (electron/prices/outliers.ts, tested in electron/prices/outliers.test.ts).
 describe('typicalPrice', () => {
   it('is the median of the prices it gets', () => {
     expect(typicalPrice([800, 1_000, 2_000])).toBe(1_000);

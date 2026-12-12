@@ -20,6 +20,6 @@ concept in a way worth understanding, not that a line of it happens to be nearby
 - Explain design and architecture choices: the options, which one was picked, why, and what the
   others would have cost. Keep it short.
 - Define a term or acronym the first time it comes up.
-- Keep [docs/data-model.html](docs/data-model.html) in step with `electron/schema.ts`: when a
+- Keep [docs/data-model.html](docs/data-model.html) in step with `electron/db/schema.ts`: when a
   change adds, removes or renames a table, column or foreign key, update the diagram in the same
   commit, in its existing style (the date in its header too).

@@ -10,62 +10,87 @@ import {
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { windowIcon } from './app-icon.js';
-import { checkDbHealth, closeDatabase, setDatabaseFolder, whenMigrated } from './db.js';
-import { fetchMissingNpcPrices, importItemsIfEmpty } from './item-import.js';
+import { windowIcon } from './app/app-icon.js';
+import { checkDbHealth, closeDatabase, setDatabaseFolder, whenMigrated } from './db/db.js';
+import { fetchMissingNpcPrices, importItemsIfEmpty } from './catalog/item-import.js';
 import {
   getCandidatesOf,
   identifyListing,
   rematchNames,
   resolveNames,
   withIconVerdicts,
-} from './item-matching.js';
+} from './catalog/item-matching.js';
 import {
   getCraftingOverview,
   importRecipesIfEmpty,
   isCraftPlan,
   saveCraftPlan,
-} from './crafting.js';
+} from './prices/crafting.js';
 import {
   getInventoryOverview,
   isShopListEntry,
   removeShopListEntry,
   setShopListEntry,
-} from './inventory-overview.js';
-import { createInventoryReader, iconItemIds, isGridRead } from './inventory-read.js';
-import { createIconStore, fetchMissingIcons, ICON_SCHEME, iconIdFromUrl } from './item-icons.js';
-import { listWindows } from './capture.js';
-import { CaptureHelper, isArea } from './capture-helper.js';
-import { getMapCatalog, importMapsIfEmpty } from './map-import.js';
-import { mapFromLines } from './map-matching.js';
-import { ocrCounters, readMapBar, readMapLines, readShop } from './ocr.js';
-import { isLookTiming, recordLookTiming } from './scan-timings.js';
-import { forgetIconList, useIconCache } from './icon-presence.js';
-import { iconStrip } from './shop-icons.js';
-import { shopReadingKey } from './shop-reading-key.js';
-import { saveShopSnapshot } from './shop-snapshots.js';
-import { createShopVisit, isScanShopInput } from './shop-visit.js';
-import { getDataSummary, getItemOverview, listItems, listUnidentified } from './prices.js';
+} from './prices/inventory-overview.js';
+import { createInventoryReader, iconItemIds, isGridRead } from './reading/inventory-read.js';
+import {
+  createIconStore,
+  fetchMissingIcons,
+  ICON_SCHEME,
+  iconIdFromUrl,
+} from './catalog/item-icons.js';
+import { listWindows } from './game/capture.js';
+import { CaptureHelper, isArea } from './game/capture-helper.js';
+import { getMapCatalog, importMapsIfEmpty } from './catalog/map-import.js';
+import { mapFromLines } from './catalog/map-matching.js';
+import { ocrCounters, readMapBar, readMapLines, readShop } from './reading/ocr.js';
+import { isLookTiming, recordLookTiming } from './scan/scan-timings.js';
+import { forgetIconList, useIconCache } from './reading/icon-presence.js';
+import { iconStrip } from './reading/shop-icons.js';
+import { shopReadingKey } from './reading/shop-reading-key.js';
+import { saveShopSnapshot } from './scan/shop-snapshots.js';
+import { createShopVisit, isScanShopInput } from './scan/shop-visit.js';
+import { getDataSummary, getItemOverview, listItems, listUnidentified } from './prices/prices.js';
 import {
   correctListing,
   getItemListings,
   getListingVisit,
   setListingExcluded,
-} from './item-listings.js';
-import { getPriceContext, isItemRef } from './price-context.js';
-import { closeStaleSessions, listSessions, startSession, endSession } from './scan-sessions.js';
-import { getScanPanel, openScanPanel, PANEL_MIN_HEIGHT, raiseScanPanel } from './scan-window.js';
-import { PanelDock } from './panel-dock.js';
-import { isOverlayScene, Overlay } from './overlay.js';
-import { GameFocus, isGameFocusConfig } from './game-focus.js';
-import { installUpdateNow, startUpdater, updateReady } from './updater.js';
-import { GameFront } from './game-front.js';
-import { handleFromSourceId, WindowLocator } from './window-locator.js';
-import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from './window-bounds.js';
-import { isTrainingSave, latestTraining, listTrainingInMap, saveTraining } from './training.js';
-import { capturesFolder, keepFrame } from './captures.js';
-import { isKeptFrame } from './kept-frame.js';
-import { isRgbaImage, toNativeImage } from './rgba-image.js';
+} from './prices/item-listings.js';
+import { getPriceContext, isItemRef } from './prices/price-context.js';
+import {
+  closeStaleSessions,
+  listSessions,
+  startSession,
+  endSession,
+} from './scan/scan-sessions.js';
+import {
+  getScanPanel,
+  openScanPanel,
+  PANEL_MIN_HEIGHT,
+  raiseScanPanel,
+} from './app/scan-window.js';
+import { PanelDock } from './app/panel-dock.js';
+import { isOverlayScene, Overlay } from './app/overlay.js';
+import { GameFocus, isGameFocusConfig } from './game/game-focus.js';
+import { installUpdateNow, startUpdater, updateReady } from './app/updater.js';
+import { GameFront } from './game/game-front.js';
+import { handleFromSourceId, WindowLocator } from './game/window-locator.js';
+import {
+  rememberBounds,
+  savedPanelDocked,
+  savedWindow,
+  savePanelDocked,
+} from './app/window-bounds.js';
+import {
+  isTrainingSave,
+  latestTraining,
+  listTrainingInMap,
+  saveTraining,
+} from './scan/training.js';
+import { capturesFolder, keepFrame } from './game/captures.js';
+import { isKeptFrame } from './game/kept-frame.js';
+import { isRgbaImage, toNativeImage } from './game/rgba-image.js';
 import type { MainView, ScannedShop } from '../shared/types.js';
 import {
   getWatchlistOverview,
@@ -73,7 +98,7 @@ import {
   MAX_MESOS,
   unwatchItem,
   watchItem,
-} from './watchlist.js';
+} from './prices/watchlist.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -386,7 +411,7 @@ void app.whenReady().then(() => {
   ipcMain.handle('window:close', (event) => asking(event)?.close());
   ipcMain.handle('window:is-maximized', (event) => asking(event)?.isMaximized() ?? false);
 
-  // Updates (electron/updater.ts): only the installed app has a version to update.
+  // Updates (electron/app/updater.ts): only the installed app has a version to update.
   ipcMain.handle('update:ready', () => updateReady());
   ipcMain.handle('update:install', async () => {
     if (updateReady() === null) return;

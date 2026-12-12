@@ -54,10 +54,10 @@ OCR, so a row and its marking appear together.
 
 **Update 2026-11-08:** the drift in the last row happened. The panel's copy of "the same listing"
 left out sold-out, so a watched row that sold out kept its "at target" mark. The memory moved to
-the main process after all, in [shop-visit.ts](../../electron/shop-visit.ts), with the cost in the
+the main process after all, in [shop-visit.ts](../../electron/scan/shop-visit.ts), with the cost in the
 second row accepted: the panel now waits for the save and draws each row once, finished. It's still
 a pure module tested on its own, with a fake database
-([shop-visit.test.ts](../../electron/shop-visit.test.ts)), so the lesson holds; only the side of
+([shop-visit.test.ts](../../electron/scan/shop-visit.test.ts)), so the lesson holds; only the side of
 the process boundary changed. See [architecture-plan.md](../architecture-plan.md) #1.
 
 ## Exercise
@@ -69,7 +69,7 @@ Elixir. Should the panel show Scroll in the hidden row?
 **Answer:** no. The rows moved, so whatever is hidden isn't Scroll any more, and showing it would
 put a believable wrong listing on screen. The panel shows the placeholder instead. It's the case
 most worth a test, because you'd never notice it going wrong while scanning. It's in
-[hovered-listing.test.ts](../../electron/hovered-listing.test.ts) now ("forgets everything after a
+[hovered-listing.test.ts](../../electron/scan/hovered-listing.test.ts) now ("forgets everything after a
 scroll"); it was in `src/slot-memory.test.ts`.
 
 ## Remember

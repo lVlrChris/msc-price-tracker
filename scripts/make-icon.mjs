@@ -1,6 +1,6 @@
 // Makes the app icon files from the drawings in build/ (npm run icon):
 //   build/icon.ico      every size Windows asks for, for the installer, the program and the
-//                       taskbar (electron-builder.yml, electron/app-icon.ts)
+//                       taskbar (electron-builder.yml, electron/app/app-icon.ts)
 //   public/favicon.svg  the big drawing, for the page and the top bar's mark
 // It runs in Electron so Chromium draws the SVGs, the same as the app would. Pass
 // `--png <folder>` to also write each size as a PNG, to look at them.

@@ -44,7 +44,7 @@ table, like `items`.
 1. **Find the minimap.** Its title bar looks the same at every size, so it's the anchor
    (template matching, like the shop's buttons). The name sits at a fixed offset from it.
    Check this with fixtures of each size; a size that hides the name gives no map.
-2. **OCR both lines** with white-text isolation (`isolateWhiteText` in `electron/ocr.ts`,
+2. **OCR both lines** with white-text isolation (`isolateWhiteText` in `electron/reading/ocr.ts`,
    already used for the seller name). The panel grows to fit the name, so its right edge is
    found by walking along its flat colour. A long name may wrap onto a third line: check one.
 3. **Match against the map list,** street and name together, the way OCR'd item names are

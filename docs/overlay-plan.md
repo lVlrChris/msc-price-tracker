@@ -41,10 +41,10 @@ marks would land on that window), or no shop is open.
 
 ## Steps
 
-1. **Done: window locator** (`electron/window-locator.ts`): the PowerShell helper, started and
+1. **Done: window locator** (`electron/game/window-locator.ts`): the PowerShell helper, started and
    stopped with the scan, and `locate(handle)` → client area, frame, in front, minimised.
    The parsing is a pure function with tests.
-2. **Done: overlay window** (`electron/overlay.ts`, `src/Overlay.tsx`): transparent, frameless, click-through
+2. **Done: overlay window** (`electron/app/overlay.ts`, `src/Overlay.tsx`): transparent, frameless, click-through
    (`setIgnoreMouseEvents`), always on top, not focusable, not in the taskbar. It follows the
    game window (asked about 4 times a second while scanning) and hides as above.
    Checked on a stand-in window: boxes land on the pixels they were sent for, follow a move,

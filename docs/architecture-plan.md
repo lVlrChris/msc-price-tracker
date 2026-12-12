@@ -21,9 +21,9 @@ Terms used below:
 
 "Which listing is this row, and which item is it?" is answered in four places during a scan:
 
-- **Four definitions of "the same listing":** `listingKey` in `electron/listings.ts`,
+- **Four definitions of "the same listing":** `listingKey` in `electron/scan/listings.ts`,
   `listingKey` in `src/ScanPanel.tsx`, `sameListing` in `src/slot-memory.ts`, and the SQL in
-  `identifyListing` (`electron/item-matching.ts`).
+  `identifyListing` (`electron/catalog/item-matching.ts`).
 - **Two slot memories:** the renderer's starts over when the seller changes; the main
   process's starts over when the visit changes.
 - **A hover result is passed between processes by slot number.**
@@ -58,7 +58,7 @@ its item, its shown name, its price context, its watch match.
 
 ### Built
 
-- `electron/shop-visit.ts` (`createShopVisit`, with a `VisitStore` seam), tested in
+- `electron/scan/shop-visit.ts` (`createShopVisit`, with a `VisitStore` seam), tested in
   `shop-visit.test.ts` with an in-memory store. The panel calls one IPC, `shops:scan`.
 - **Deleted:** `src/slot-memory.ts` and its test; the panel's `listingKey`, `rowItem`,
   `shownName` and `Names`; the IPC calls `ocr:read-shop`, `shops:save`, `items:resolve-names`,
@@ -66,7 +66,7 @@ its item, its shown name, its price context, its watch match.
   `shops:scan`). No other screen used them. Also deleted: the validators only those calls used.
 - **Bug fixed:** the panel's `listingKey` left out `soldOut`, so a watched row that sold out kept
   its key, `watchAskedFor` skipped asking again, and the "at target" mark stayed up. The module
-  uses the one `listingKey` in `electron/listings.ts`, and a test covers it.
+  uses the one `listingKey` in `electron/scan/listings.ts`, and a test covers it.
 - **Checked in play:** every scan since 2026-11-08 goes through `shops:scan`.
 
 ## 2. One IPC contract table (Strong)
@@ -90,7 +90,7 @@ IPC (inter-process communication) is the messages between windows and the main p
 
 ## 3. An icon library module, and one "read shop frame" (Strong / Worth exploring)
 
-- **Files:** `electron/main.ts` 223-235 and 321-366, `electron/inventory-read.ts` 53-148 and
+- **Files:** `electron/main.ts` 223-235 and 321-366, `electron/reading/inventory-read.ts` 53-148 and
   258, `icon-worker.ts`, `icon-presence.ts`, `shop-icons.ts`, `item-icons.ts`, and `ocr.ts`
   `readShop`.
 - **Problem:** "is the icon cache current" is three states that main must reset in the right
@@ -109,7 +109,7 @@ IPC (inter-process communication) is the messages between windows and the main p
 
 ## 4. One definition of a listing's item and price each (Worth exploring)
 
-- **Files:** `electron/item-group.ts`, `electron/prices.ts` (`ITEM_ID`, `UNIT`),
+- **Files:** `electron/catalog/item-group.ts`, `electron/prices/prices.ts` (`ITEM_ID`, `UNIT`),
   `price-context.ts`, `watchlist.ts`, `item-listings.ts`, and `rowItem` in `ScanPanel.tsx`.
 - **Problem:** the rule "disputed → none, else its own item, else the name match" is written in
   raw SQL, in Drizzle and in TypeScript, and the copies point at each other in comments.
@@ -122,8 +122,8 @@ IPC (inter-process communication) is the messages between windows and the main p
 
 ## 5. Which shop visit a capture belongs to (Worth exploring)
 
-- **Files:** `saveShopSnapshot` in `electron/shop-snapshots.ts`, and `stillSameShop`,
-  `shopMoved`, `pickNewRows` in `electron/listings.ts`.
+- **Files:** `saveShopSnapshot` in `electron/scan/shop-snapshots.ts`, and `stillSameShop`,
+  `shopMoved`, `pickNewRows` in `electron/scan/listings.ts`.
 - **Problem:** the decision runs:
   1. the open visit, if it's the same shop in the same place;
   2. else the latest visit by seller (or by title, when no seller was read) within 2 h, in the
@@ -155,7 +155,7 @@ IPC (inter-process communication) is the messages between windows and the main p
 
 ## 7. Name fitting stays inside name-matching (Speculative)
 
-- **Files:** `electron/name-matching.ts` (exports `TRUNCATION`, `CHARS_PER_EDIT`, `normalize`,
+- **Files:** `electron/catalog/name-matching.ts` (exports `TRUNCATION`, `CHARS_PER_EDIT`, `normalize`,
   `editDistance`), `nameFitsTitle` in `hovered-listing.ts`, `watch-match.ts`,
   `tooltip-name.ts`.
 - **Problem:** `hovered-listing` rebuilds the cut-off-name rule from `name-matching`'s

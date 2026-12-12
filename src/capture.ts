@@ -40,7 +40,7 @@ function fromMain(error: unknown): Error {
 }
 
 // Opens a capture of one window. The frames come from the capture helper, through main
-// (electron/capture-helper.ts): Chromium's own window capture leaks memory in explorer.exe on
+// (electron/game/capture-helper.ts): Chromium's own window capture leaks memory in explorer.exe on
 // Windows 10. Opening is the slow part, so scan mode keeps the capture open and grabs from it.
 export async function openCapture(sourceId: string): Promise<CaptureStream> {
   const capture = await window.shellApi.openCapture(sourceId).catch((error: unknown) => {
@@ -53,7 +53,7 @@ export async function openCapture(sourceId: string): Promise<CaptureStream> {
 }
 
 // One capture of the game window for the whole game panel, shared by its loops: each opened costs
-// explorer a little that it never gives back (electron/capture-helper.ts), so swapping the panel's
+// explorer a little that it never gives back (electron/game/capture-helper.ts), so swapping the panel's
 // view mustn't open another. Each `open` hands out a stream of its own over the same capture
 // (its own frame cap and timing); the capture closes when the last one does. After a whole-frame
 // grab fails, the next `open` starts a new capture: the window was lost or closed.

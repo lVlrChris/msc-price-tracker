@@ -53,10 +53,10 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
 
 ## How it's built
 
-1. **The hovered item, for every tooltip** (`electron/inventory-read.ts`). Until now a slot's
+1. **The hovered item, for every tooltip** (`electron/reading/inventory-read.ts`). Until now a slot's
    tooltip only named shared-icon slots (scrolls), to store which scroll it is. Now every tooltip
    settles the hovered item: when the slots the cursor could be on all hold the same item, without
-   reading the title (`hoverBySlots` in `electron/inventory-slots.ts`); otherwise the title picks,
+   reading the title (`hoverBySlots` in `electron/reading/inventory-slots.ts`); otherwise the title picks,
    as it did for scrolls. `GridResult.hover` carries it: an item, unsure, or null without a
    tooltip.
 2. **Your shop, found** (`src/own-shop.ts`), right after the shop finder in the scan loop
@@ -85,7 +85,7 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
    under the cursor don't fit the title, main looks for it among every item in the tab
    (`hoverInTab`), and the inventory sends a tooltip that fits no slot too (storage doesn't: its
    other grid is beside it). Only the item, never the slot, so nothing is saved from it. Two
-   matching rules came with it (`electron/tooltip-name.ts`): a name starting inside a word costs
+   matching rules came with it (`electron/reading/tooltip-name.ts`): a name starting inside a word costs
    an edit ("Opal Ore" was nearly found in "Topaz Ore"), and a longer name holding the best one
    wins when at most one edit further ("Topaz Qre" is Topaz Ore, not Topaz).
 
@@ -100,6 +100,6 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
 
 Both kept on 2026-12-12, in the backlog in [plan.md](plan.md#backlog).
 
-- Hovering a row in your own shop focuses that item too (`electron/hovered-listing.ts` reads a shop
+- Hovering a row in your own shop focuses that item too (`electron/scan/hovered-listing.ts` reads a shop
   row's tooltip).
 - Ticking off list lines as they appear in your shop.

@@ -15,7 +15,7 @@ import { UnidentifiedList } from './UnidentifiedList';
 import { WatchedMark } from './WatchButton';
 
 const SEARCH_DELAY_MS = 200;
-const LIST_LIMIT = 200; // how many items listItems sends (electron/prices.ts)
+const LIST_LIMIT = 200; // how many items listItems sends (electron/prices/prices.ts)
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

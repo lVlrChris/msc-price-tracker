@@ -19,7 +19,7 @@ export function median(sorted: number[]): number | null {
 
 // What an item typically goes for: the median of its prices. They come without the ones far off
 // the rest (placeholders, misreads, troll prices), which the main process leaves out by the one
-// rule every price uses (electron/outliers.ts).
+// rule every price uses (electron/prices/outliers.ts).
 export function typicalPrice(sorted: number[]): number | null {
   return median(sorted);
 }
