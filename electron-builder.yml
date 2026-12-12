@@ -30,6 +30,16 @@ extraResources:
   - from: capture-helper/publish/CaptureHelper.exe
     to: capture-helper/CaptureHelper.exe
 
+# Where the installed app looks for updates (electron/updater.ts): this repo's GitHub Releases.
+# electron-builder puts this in the app as app-update.yml and writes latest.yml (newest version
+# and the installer's checksum) and a .blockmap (lets an update download only what changed)
+# next to the installer. It uploads nothing itself (npm run package: --publish never):
+# release.yml attaches all three to the release.
+publish:
+  provider: github
+  owner: lVlrChris
+  repo: msc-price-tracker
+
 win:
   target: nsis
   # The program's icon, also the installer's and the uninstaller's. Made from build/icon.svg
@@ -39,6 +49,9 @@ win:
 # One-click: installs for this user only (no admin prompt) into %LOCALAPPDATA%/Programs, with a
 # Start menu entry and an uninstaller.
 nsis:
+  # No spaces: GitHub turns them into dots when the file is attached to a release, and then
+  # latest.yml would name a file that isn't there.
+  artifactName: ${name}-setup-${version}.${ext}
   oneClick: true
   perMachine: false
   # Uninstalling never deletes the data folder: it holds the database, shared with npm run dev.

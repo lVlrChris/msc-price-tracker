@@ -760,4 +760,11 @@ export interface ShellApi {
   // Main window: it was maximised (true) or restored (false), by any means. Returns a function
   // that stops listening.
   onWindowMaximized: (listener: (maximized: boolean) => void) => () => void;
+  // The installed app's update (electron/updater.ts): the downloaded version waiting to
+  // install when the app quits, or null.
+  getUpdateReady: () => Promise<string | null>;
+  // A new version finished downloading. Returns a function that stops listening.
+  onUpdateReady: (listener: (version: string) => void) => () => void;
+  // Closes the app, installs the downloaded version and starts it.
+  installUpdate: () => Promise<void>;
 }

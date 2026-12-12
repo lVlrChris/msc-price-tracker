@@ -53,8 +53,9 @@ jobs:
         with:
           name: installer
 
+      # With latest.yml, the installed app finds this release and updates itself.
       - name: Attach the installer to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag }}
-        run: gh release upload "$TAG" ./*.exe --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" ./*.exe ./*.exe.blockmap ./latest.yml --repo "$GITHUB_REPOSITORY"

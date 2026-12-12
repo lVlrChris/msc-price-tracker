@@ -13,6 +13,7 @@ import { ScanSetup, type SetupPurpose } from './ScanSetup';
 import { SessionsPanel } from './SessionsPanel';
 import { SettingsView } from './SettingsView';
 import { WatchlistView } from './WatchlistView';
+import { UpdateButton } from './UpdateButton';
 import { WindowControls } from './WindowControls';
 
 const TABS: { tab: Tab; label: string }[] = [
@@ -103,6 +104,7 @@ function App() {
             </button>
           ))}
         </nav>
+        <UpdateButton />
         {/* During setup, its Save & start is the window's one gold action. It opens the game
             panel, which reads shops in the Free Market and follows training anywhere else. */}
         <button

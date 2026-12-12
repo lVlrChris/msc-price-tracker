@@ -62,6 +62,37 @@
   margin-left: auto;
 }
 
+/* Restart to update (src/UpdateButton.tsx), once the installed app has downloaded a new
+   version. A default button at the filter buttons' size, so Game panel stays the bar's one
+   primary action. It takes the right end of the bar's free space, 0.75rem before Game panel,
+   so nothing else moves when it appears. */
+.topbar .update {
+  margin-left: auto;
+  margin-right: -1.5rem; /* the bar's 2.25rem gap, down to 0.75rem */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.topbar .update + .scan {
+  margin-left: 0;
+}
+
+/* The bar needs about 1270px with the label, and the window may be 1100px: narrower, the
+   button is its icon, and its title says the rest. */
+@media (max-width: 1279px) {
+  .topbar .update {
+    padding: 0.35rem 0.5rem;
+  }
+
+  .update-label {
+    display: none;
+  }
+}
+
 /* The main window has no Windows frame (electron/main.ts), so the top bar is its title bar:
    Windows drags the window by any of it, and double-clicking it maximises. Every press in a
    drag region goes to Windows, so its buttons opt out. */

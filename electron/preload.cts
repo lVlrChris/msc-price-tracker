@@ -92,6 +92,13 @@ const shellApi: ShellApi = {
     ipcRenderer.on('window:maximized', handler);
     return () => ipcRenderer.removeListener('window:maximized', handler);
   },
+  getUpdateReady: () => ipcRenderer.invoke('update:ready'),
+  onUpdateReady: (listener) => {
+    const handler = (_event: IpcRendererEvent, version: string) => listener(version);
+    ipcRenderer.on('update:ready', handler);
+    return () => ipcRenderer.removeListener('update:ready', handler);
+  },
+  installUpdate: () => ipcRenderer.invoke('update:install'),
 };
 
 contextBridge.exposeInMainWorld('shellApi', shellApi);

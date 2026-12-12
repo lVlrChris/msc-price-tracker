@@ -58,6 +58,7 @@ import { getScanPanel, openScanPanel, PANEL_MIN_HEIGHT, raiseScanPanel } from '.
 import { PanelDock } from './panel-dock.js';
 import { isOverlayScene, Overlay } from './overlay.js';
 import { GameFocus, isGameFocusConfig } from './game-focus.js';
+import { installUpdateNow, startUpdater, updateReady } from './updater.js';
 import { GameFront } from './game-front.js';
 import { handleFromSourceId, WindowLocator } from './window-locator.js';
 import { rememberBounds, savedPanelDocked, savedWindow, savePanelDocked } from './window-bounds.js';
@@ -384,6 +385,24 @@ void app.whenReady().then(() => {
   });
   ipcMain.handle('window:close', (event) => asking(event)?.close());
   ipcMain.handle('window:is-maximized', (event) => asking(event)?.isMaximized() ?? false);
+
+  // Updates (electron/updater.ts): only the installed app has a version to update.
+  ipcMain.handle('update:ready', () => updateReady());
+  ipcMain.handle('update:install', async () => {
+    if (updateReady() === null) return;
+    // The installer force-closes the app soon after it starts, so the database closes first.
+    await closeDatabase().catch((error: unknown) => console.error(error));
+    databaseClosed = true;
+    installUpdateNow();
+  });
+  if (app.isPackaged) {
+    startUpdater({
+      onReady: (version) => mainWindow?.webContents.send('update:ready', version),
+      // The database is already closed, so the app can't go on: quit, and the update
+      // installs on quit, or at the next start's check.
+      onRestartFailed: () => app.quit(),
+    });
+  }
 
   // Arguments from the renderer are untrusted input: check them before use.
   handleDb('sessions:start', async (event, sourceWindow: unknown) => {

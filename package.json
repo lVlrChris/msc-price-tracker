@@ -28,6 +28,7 @@
     "@electric-sql/pglite": "0.5.11",
     "@tesseract.js-data/eng": "^1.0.0",
     "drizzle-orm": "^0.45.4",
+    "electron-updater": "6.8.12",
     "pngjs": "^7.0.0",
     "tesseract.js": "^7.0.0"
   },

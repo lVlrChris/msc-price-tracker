@@ -93,6 +93,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: installer
-          path: release/*.exe
+          # latest.yml and the .blockmap are what the installed app's updater reads.
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
           if-no-files-found: error
           retention-days: 7
