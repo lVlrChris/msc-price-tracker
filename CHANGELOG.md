@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.1.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.0.0...v1.1.0) (2026-12-12)
+
+
+### Features
+
+* a reload carries the training session on instead of starting a new one ([e6e68c2](https://github.com/lVlrChris/msc-price-tracker/commit/e6e68c2d249104cda815348d17cde00b6cb3cf32))
+* alerts close together climb in pitch like a game combo instead of being dropped ([fd4472c](https://github.com/lVlrChris/msc-price-tracker/commit/fd4472ceada1c65cc37b26cdb02f8125e181ca93))
+* craft list names open Prices, and each ingredient has its own Watch ([986c6cc](https://github.com/lVlrChris/msc-price-tracker/commit/986c6cce39876a121d0b92ff55dc716ad36b25b0))
+* loading shows as placeholders shaped like what's coming, and the game panel says when it reads a shop ([9a0cb7f](https://github.com/lVlrChris/msc-price-tracker/commit/9a0cb7fa623dc74cf2d88f4f7207b47094072351))
+* scrolled inventory tabs and storage are read at their real slots ([8fe5caa](https://github.com/lVlrChris/msc-price-tracker/commit/8fe5caac0609dcdd573e41d915853c9d37de5b3e))
+* selling mode: your own shop turns the scan panel into a selling view ([cb9eab7](https://github.com/lVlrChris/msc-price-tracker/commit/cb9eab752251e128f09ac0adeed07618a44ddb86))
+* the installed app updates itself from GitHub Releases ([a162a92](https://github.com/lVlrChris/msc-price-tracker/commit/a162a922c65718a4618406c3930aeed28979708b))
+* the training chart sits behind the EXP rate, simpler and in EXP yellow ([26b2272](https://github.com/lVlrChris/msc-price-tracker/commit/26b22720c3d4c3212b1fd39364791c6302feb102))
+* training mode, and a game panel that follows the game ([aa7f4cb](https://github.com/lVlrChris/msc-price-tracker/commit/aa7f4cbc11597882a59e11b15363c9a38620636c))
+
+
+### Bug Fixes
+
+* garbled middle dots in the fixture maker's prompts ([c79eb99](https://github.com/lVlrChris/msc-price-tracker/commit/c79eb995c70c714924fc903136220dda23f88505))
+* storage is found again after the game restyled it ([e309664](https://github.com/lVlrChris/msc-price-tracker/commit/e309664426b2661910556c01f6c1b972c56713c2))
+* your inventory is read while training too ([c31a9c6](https://github.com/lVlrChris/msc-price-tracker/commit/c31a9c63943bd85a3c2d3681ea4bd3fb2e50d497))
+
 ## 1.0.0 (2026-11-14)
 
 
