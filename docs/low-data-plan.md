@@ -16,7 +16,8 @@ Every figure says how much it's based on, and it's marked **Low data** when that
   price is the honest "you could buy it for" number. The median asking price is context.
 - **Nothing recent:** show the last known figures with their date ("last seen 12 Oct").
 
-Sales come from greyed rows now and from stock drops later ([stock-sales-plan.md](stock-sales-plan.md)).
+Sales come from greyed rows. Stock drops ([stock-sales-plan.md](stock-sales-plan.md)) were dropped
+on 2026-12-12.
 
 ## What counts as "enough"
 

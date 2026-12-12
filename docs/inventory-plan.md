@@ -187,11 +187,12 @@ Each shop row's icon is matched too, and the icon and the name narrow each other
   settled row shows the full name with "Full name from its icon"; a disputed one is unsure, with
   "Icon is another item: hover it in the game". Price verdicts and the watchlist use the same item.
 - **Not yet:** a row first saved without its icon (while icons loaded, or before sold rows were
-  read) isn't looked at again later.
+  read) isn't looked at again later. In the backlog ([plan.md](plan.md#backlog)).
 
-### To explore: should this run in the background?
+### To explore: should this run in the background? (dropped 2026-12-12)
 
-Asked for 2026-11-08: icons shouldn't slow the scan down.
+Asked for 2026-11-08: icons shouldn't slow the scan down. Dropped 2026-12-12. The numbers stay
+here in case the scan feels slow again.
 
 `readShop` waits for the icons before it returns, and the scan doesn't look at the game while a read
 runs. Matching runs on the icon worker's thread, at the same time as OCR, but it's the slower of

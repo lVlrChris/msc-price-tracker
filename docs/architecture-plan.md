@@ -3,7 +3,8 @@
 Written 2026-11-08, from an architecture review of the working tree (the
 `improve-codebase-architecture` skill). Seven ways to make modules **deep**: a small interface
 with a lot of behaviour behind it, so that one concept is understood, changed and tested in
-one place. #1 is built; the rest wait here.
+one place. #1 and #6 are built. The rest were kept on 2026-12-12 and are in the backlog in
+[plan.md](plan.md#backlog).
 
 Terms used below:
 
@@ -66,8 +67,7 @@ its item, its shown name, its price context, its watch match.
 - **Bug fixed:** the panel's `listingKey` left out `soldOut`, so a watched row that sold out kept
   its key, `watchAskedFor` skipped asking again, and the "at target" mark stayed up. The module
   uses the one `listingKey` in `electron/listings.ts`, and a test covers it.
-- **Not checked in a real scan yet.** The tests cover the module; the panel and `shops:scan` need
-  a scan of real shops.
+- **Checked in play:** every scan since 2026-11-08 goes through `shops:scan`.
 
 ## 2. One IPC contract table (Strong)
 

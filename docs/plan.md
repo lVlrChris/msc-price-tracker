@@ -62,7 +62,8 @@ OCR confidence and price outliers are nearly all right), so what needs a person 
 item a cut-off name is. Done: spaced thousands and empty slots, per-unit prices for stacks,
 correct or exclude a reading (from the listing drawer). Parked as too manual: picking the item
 for a cut-off name one listing at a time, and the To fix list that would mostly hold those. Row
-crops wait until a misread needs one.
+crops wait until a misread needs one. Dropped 2026-12-12: those two, row crops and fixing from
+the scan panel. Icons and tooltips settle cut-off names without a person.
 
 ### 3. Item names
 
@@ -95,13 +96,13 @@ crops wait until a misread needs one.
   real data it left out 215 of 7,148 listings across the 200 recent items, such as a 15,000
   Iron Ore among 299 to 666 and a Lemon read as 75 among 8,000s; gear like Work Gloves keeps
   its 1k to 500k range. The chart also draws your target and what an NPC pays as lines.
-- Confirm a truncated name once and remember the match.
+- Dropped 2026-12-12: confirming a truncated name once and remembering the match (too manual).
 
 ### 4. Scan panel
 
 - Done, with changes from the wireframes: the panel is its own window and the main window stays
   open; setup and calibration live in the main window (and Settings).
-- Left: the To fix count, which needs step 2.
+- Dropped 2026-12-12: the To fix count, with the To fix list.
 - Dropped: a session summary after End (not wanted).
 - Done: a Look up button on each read row opens the item in the main window's Prices tab.
 
@@ -113,27 +114,27 @@ the game, hides when it's covered) and its marks (unsure, cheap, watched, at tar
 calibration through the overlay.
 
 - Transparent, click-through window over the game, marking rows ✓ / ⚠ / ░.
-- Needs the game window's screen position (captures only give image pixels): find a way to read
-  window bounds on Windows.
+- The game window's screen position comes from its capture handle, through the window locator
+  (`electron/window-locator.ts`).
 - Calibration drags on the game through the overlay.
 
 ### 6. Finish
 
-- Design pass with the impeccable skill: done for Prices, the scan panel, setup and Settings;
-  the Sessions table is still plain.
-- Log file for scan problems.
+- Design pass with the impeccable skill: done for Prices, the scan panel, setup and Settings.
+  Dropped 2026-12-12: a pass on the Sessions table, and a log file for scan problems.
 - GitHub Actions: done (`.github/workflows/build.yml`). Lint, type-check and tests on every push;
   the installer on request. Releases by release-please (`release.yml`): merging its release PR
   tags, creates the GitHub Release and attaches the installer. The format check is left out until
   the committed files are formatted.
 - Windows installer: done (`npm run dist`, `electron-builder.yml`), ~170 MB. No database, Docker or
-  .NET needed. Still to do: an app icon (it uses Electron's), and code signing if SmartScreen's
-  warning becomes a problem.
+  .NET needed. The app has its own icon (2026-11-13, `build/icon.svg`, `npm run icon`). Still to
+  do: code signing if SmartScreen's warning becomes a problem.
 
 ## Planned in their own files
 
 - [scan-speed-plan.md](scan-speed-plan.md): scan as fast as you scroll. Done: ~14 looks a second.
 - [stock-sales-plan.md](stock-sales-plan.md): sales from stock that dropped between looks.
+  Dropped 2026-12-12: sales stay the greyed-out rows.
 - [overlay-plan.md](overlay-plan.md): marks on the game window while scanning.
 - [to-fix-plan.md](to-fix-plan.md): corrections, cut-off names and the To fix list.
 - [low-data-plan.md](low-data-plan.md): which figure leads, and the Low data mark.
@@ -151,12 +152,31 @@ calibration through the overlay.
 
 ## Backlog
 
-Not ordered, not planned yet. Empty for now.
+Not ordered. Kept in the review of 2026-12-12; each is described where it's linked.
+
+Features:
+
+- Equipment stats from the tooltip, so gear with better stats isn't an outlier among plain ones
+  ([to-fix-plan.md](to-fix-plan.md#later), [tooltip-plan.md](tooltip-plan.md#5-later)).
+- Calibration through the overlay, drawn at the game's real size
+  ([overlay-plan.md](overlay-plan.md#steps), step 4).
+- Code signing for the installer, so SmartScreen doesn't warn (step 6 above).
+- Rows first saved without their icon looked at again, so more listings are identified by
+  themselves ([inventory-plan.md](inventory-plan.md#shop-rows-by-icon-2026-11-08)).
+- Selling: hovering a row in your own shop focuses its item, and My shop lines are ticked off as
+  they appear in your shop ([selling-plan.md](selling-plan.md#later-maybe)).
+
+Code ([architecture-plan.md](architecture-plan.md)):
+
+- #2, one IPC contract table.
+- #3, an icon library module.
+- #4, one definition of a listing's item and price each, with database tests on PGlite.
+- #5, which shop visit a capture belongs to, as a step that can be tested.
+- #7, name fitting stays inside name-matching.
 
 ## Open questions
 
 - Sold-out rows: tag per listing, or their own "sold at" headline figure (start with tags).
-- How the overlay gets the game window's screen bounds.
 - When a reading counts as "needs fixing" (decide from real scan data).
 - Stopping `npm run dev` takes two Ctrl+C presses, also with `node --run dev`; next step is to
   see which process is still running after the first one.

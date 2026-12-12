@@ -41,9 +41,9 @@ indicator (step 7). Reading no longer holds the scan up. Measure again if the in
 or minimap detection makes a look much slower.
 
 **2026-11-08: shop-row icons slow reading down again.** Matching a new row's icon takes about
-280 ms, and `readShop` waits for it. Whether it should move to the background is an open
-question, with the numbers and options in
-[inventory-plan.md](inventory-plan.md#to-explore-should-this-run-in-the-background).
+280 ms, and `readShop` waits for it. Moving it to the background was dropped on 2026-12-12; the
+numbers and options are in
+[inventory-plan.md](inventory-plan.md#to-explore-should-this-run-in-the-background-dropped-2026-12-12).
 
 The rest of this file is the plan as written before building.
 

@@ -55,9 +55,10 @@ Each step is one commit with its tests.
   fractions and prices too big to store. The Watchlist's own query is the watchlist
   session's to switch over.
 
-### 4. Pick the item for a cut-off name (parked)
+### 4. Pick the item for a cut-off name (dropped)
 
-Parked on 2026-11-03: picking items one listing at a time is too manual. In the real scans it
+Dropped 2026-12-12, after being parked on 2026-11-03: picking items one listing at a time is
+too manual. In the real scans it
 would be about 100 listings under 30 names, nearly all scrolls where the four grades (Chaos,
 Greater, Intermediate, Lesser) fit the visible part. The less manual route is hovering while
 scanning: tooltips already identify a listing, and the scan panel could point out the rows that
@@ -70,9 +71,9 @@ need a hover (tooltip plan, step 5 "Later"). The design as it stood:
   different item in another shop, so the default is this listing only, with an option for
   every unidentified listing of that name.
 
-### 5. The To fix list (parked with step 4)
+### 5. The To fix list (dropped with step 4)
 
-Its readings would be mostly the listings step 4 fixes, so it waits with it.
+Its readings would be mostly the listings step 4 fixes, so it went with it (2026-12-12).
 
 - Readings that need you: listings with no item, and any unparsed price left after step 1.
   Newest first, grouped by name, each opening the drawer's fixer.
@@ -80,10 +81,8 @@ Its readings would be mostly the listings step 4 fixes, so it waits with it.
 
 ### Later
 
-- **Row crops** (`bytea`, flagged rows only). Without unparsed prices they matter less:
-  picking among cut-off names needs the candidates, not the picture. Revisit if misreads
-  show up that can't be judged without seeing the row.
-- **Fixing live in the scan panel** (wireframe B). The main window first; the panel's ⚠
-  rows could open the same fixer later.
-- **Stats in the price**: equipment outliers are real prices for better items. Reading the
+- Dropped 2026-12-12: **row crops** (`bytea`, flagged rows only) and **fixing live in the scan
+  panel** (wireframe B).
+- **Stats in the price** (kept, in the backlog in [plan.md](plan.md#backlog)): equipment
+  outliers are real prices for better items. Reading the
   tooltip's stats (tooltip plan, later) would let them be compared with like items.

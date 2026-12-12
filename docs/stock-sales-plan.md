@@ -1,7 +1,8 @@
 # Plan: sales from dropped stock
 
 Inspired by MesoWatch, which counts "a row whose stock dropped between visits" as a sale.
-Written 2026-11-01. Not built yet.
+Written 2026-11-01. Not built. **Dropped 2026-12-12:** sales stay the greyed-out rows. Kept for
+the record; the digit reader it planned (`electron/digits.ts`) was built for the inventory.
 
 ## The idea
 

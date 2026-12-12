@@ -58,9 +58,9 @@ marks would land on that window), or no shop is open.
    same table OCR reads by), and the overlay draws 20px dark badges at each line's right end
    (DESIGN.md, Overlay). Checked end to end on a stand-in window showing a shop fixture: the
    cheap, at-target and watched badges land on their rows.
-4. **Parked (2026-11-03, not important for now): calibration through the overlay** (wireframe
-   setup step 2): drag the boxes at the game's real size instead of on the shrunken capture in
-   setup. Nothing is built. The idea, if it comes back:
+4. **In the backlog: calibration through the overlay** (wireframe setup step 2), parked
+   2026-11-03 and kept 2026-12-12: drag the boxes at the game's real size instead of on the
+   shrunken capture in setup. Nothing is built. The idea:
    - Show an opaque still of the capture exactly over the game, not a see-through overlay on
      the live game. The anchor box is dragged over BUY ITEM and LEAVE STORE, so a click leaking
      through would reach the game. A still also works with the main window over the game, and

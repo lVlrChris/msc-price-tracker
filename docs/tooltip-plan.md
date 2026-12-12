@@ -122,9 +122,9 @@ Each step is one commit with its tests.
 - The scan panel marks ambiguous rows ("hover to identify") and shows a tick once a
   tooltip identified them.
 - Store the tooltip's description text, for stats that change the price (scroll
-  success rates are in the name already; equipment stats are not).
-- Use tooltips to confirm fuzzy matches too: a tooltip that agrees with a fuzzy match
-  could promote it to certain.
+  success rates are in the name already; equipment stats are not). Kept, in the backlog in
+  [plan.md](plan.md#backlog).
+- Dropped 2026-12-12: using tooltips to confirm fuzzy matches.
 
 ## What you need to do
 

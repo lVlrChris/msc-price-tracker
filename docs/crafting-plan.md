@@ -83,4 +83,5 @@ Screw ×18, a Two-Handed Weapon Crafting Catalyst, 6,500 mesos. All 114 ingredie
 ## Open questions
 
 - Does crafting take items from storage? Only the inventory, by the look of the journal.
-- Mesos aren't read from the inventory, so the meso cost is shown, not checked.
+- Mesos aren't read from the inventory, so the meso cost is shown, not checked. Reading them was
+  dropped on 2026-12-12.

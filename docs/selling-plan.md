@@ -98,6 +98,8 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
 
 ## Later, maybe
 
+Both kept on 2026-12-12, in the backlog in [plan.md](plan.md#backlog).
+
 - Hovering a row in your own shop focuses that item too (`electron/hovered-listing.ts` reads a shop
   row's tooltip).
 - Ticking off list lines as they appear in your shop.
