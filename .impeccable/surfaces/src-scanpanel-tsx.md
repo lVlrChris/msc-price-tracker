@@ -11,7 +11,7 @@ Mode: Operate. A narrow ordinary window beside the windowed game (raised above i
 
 ## Direction contract
 
-THESIS: The scan as a quiet companion strip, per docs/wireframes.md "Scan panel A/D": what the tracker sees right now, in shop order, and whether anything needs you. Refuses the developer capture screen (raw frame, buttons, tables) it replaces.
+THESIS: The scan as a quiet companion strip, per the first wireframes' "Scan panel A/D" (removed 2026-12-12; the shipped panel is now the reference): what the tracker sees right now, in shop order, and whether anything needs you. Refuses the developer capture screen (raw frame, buttons, tables) it replaces.
 
 OWN-WORLD: Market Graphite as DESIGN.md records it: graphite ground and panels, Ink and Muted text, Price only on prices, Accent for the live/selection state, Sold for sold, Warning for problems, Cheap only on the cheap arrow. Row marks are drawn SVG, not glyph characters.
 

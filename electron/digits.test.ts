@@ -26,7 +26,7 @@ function loadImage(file: string): RgbaImage {
   return { width, height, data };
 }
 
-// Where a shop row's stock starts, from the shop's origin. For stock-sales-plan.md.
+// Where a shop row's stock starts, from the shop's origin: the same digit reader reads it.
 const STOCK = { x: -135, y: 120, pitch: 40 };
 
 function readStock(fixture: string): (number | null)[] {

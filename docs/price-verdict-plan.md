@@ -6,7 +6,7 @@ Asked for while testing the scan panel. Written 2026-11-01. Built; step 4 droppe
 
 While you scroll a shop, each row in the scan panel says how its price compares with
 what the same item usually goes for: **cheap**, **typical** or **pricey**. The item
-detail screen's "Is this a good price?" check (wireframes, Item detail) needs the same
+detail screen's "Is this a good price?" check (in the first wireframes) needs the same
 comparison, so both should share one piece of code.
 
 ## What "usually" means

@@ -30,7 +30,7 @@ From screenshots on 2026-11-01 and stream frames on 2026-11-04:
 - **Windows move.** You can drag both, and the item inventory stays open next to storage, so
   several grids can be on screen at once. Other windows can cover them.
 - **No names**, only icons. The quantity starts in the icon's bottom left corner, in the same
-  digit font as a shop row's stock ([stock-sales-plan.md](stock-sales-plan.md)), so one digit
+  digit font as a shop row's stock, so one digit
   reader serves both. Three digits already span most of the slot's width. Equipment shows a 1.
 - A **selected** slot is tinted pink. Its icon won't match: leave it unknown, like rows covered
   by the cursor.
@@ -257,7 +257,7 @@ icon's art. A stack of 800 looks like 808 by eye for that reason.
 - **204 of the 206 slots read,** all as checked by eye. The other 2 are the cursor over an empty
   slot and the pink selected slot, and they give no number, as they should.
 - **Shop rows read too,** with no changes: stock starts 135 px left of and 120 px below the shop's
-  origin. See [stock-sales-plan.md](stock-sales-plan.md).
+  origin.
 - **The left storage grid draws its numbers 1 px higher** than every other grid.
 - **Known limit:** a digit with a little of it covered gives no reading, but one that's mostly
   hidden looks like art, so 1000 can read as 100. In the inventory that fixes itself as soon as

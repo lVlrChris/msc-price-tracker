@@ -1,7 +1,7 @@
 # Plan
 
-What's built and what's next. Product decisions are in [PRODUCT.md](../PRODUCT.md), screens in
-[wireframes.md](wireframes.md). This replaces the first plan (2026-10-25), which assumed automatic
+What's built and what's next. Product decisions are in [PRODUCT.md](../PRODUCT.md), the look in
+[DESIGN.md](../DESIGN.md). This replaces the first plan (2026-10-25), which assumed automatic
 pagination and an overlay-only UI.
 
 ## Built
@@ -57,7 +57,7 @@ chart, data bar) is done, and the card now holds the whole item.
 
 ### 2. Corrections and "To fix"
 
-Planned in [to-fix-plan.md](to-fix-plan.md), from the real scans: misread prices are rare (low
+Planned from the real scans: misread prices are rare (low
 OCR confidence and price outliers are nearly all right), so what needs a person is mostly which
 item a cut-off name is. Done: spaced thousands and empty slots, per-unit prices for stacks,
 correct or exclude a reading (from the listing drawer). Parked as too manual: picking the item
@@ -89,7 +89,7 @@ the scan panel. Icons and tooltips settle cut-off names without a person.
 - Done (2026-11-13): the NPC price in more places. The item card has an "NPC pays" fact (shown
   even when nothing was listed this week), the target panel offers "What an NPC pays", the
   Watchlist shows it under each target, and a My shop price says when an NPC pays more.
-  What an NPC shop *charges* isn't in maplestory.io (item details carry only `metaInfo.price`;
+  What an NPC shop _charges_ isn't in maplestory.io (item details carry only `metaInfo.price`;
   an NPC's details only say `isShop`), so buy prices would need reading NPC shops in the game.
 - Done (2026-11-13): one outlier rule for every price (`electron/outliers.ts`), replacing the
   placeholder rule, the renderer's copy of it and the Inventory's "stands alone" check. On the
@@ -100,7 +100,7 @@ the scan panel. Icons and tooltips settle cut-off names without a person.
 
 ### 4. Scan panel
 
-- Done, with changes from the wireframes: the panel is its own window and the main window stays
+- Done, with changes from the first wireframes: the panel is its own window and the main window stays
   open; setup and calibration live in the main window (and Settings).
 - Dropped 2026-12-12: the To fix count, with the To fix list.
 - Dropped: a session summary after End (not wanted).
@@ -133,10 +133,7 @@ calibration through the overlay.
 ## Planned in their own files
 
 - [scan-speed-plan.md](scan-speed-plan.md): scan as fast as you scroll. Done: ~14 looks a second.
-- [stock-sales-plan.md](stock-sales-plan.md): sales from stock that dropped between looks.
-  Dropped 2026-12-12: sales stay the greyed-out rows.
 - [overlay-plan.md](overlay-plan.md): marks on the game window while scanning.
-- [to-fix-plan.md](to-fix-plan.md): corrections, cut-off names and the To fix list.
 - [low-data-plan.md](low-data-plan.md): which figure leads, and the Low data mark.
 - [price-verdict-plan.md](price-verdict-plan.md): cheap / typical / pricey on scanned prices.
 - [inventory-plan.md](inventory-plan.md): read your inventory and storage by their icons.
@@ -156,8 +153,8 @@ Not ordered. Kept in the review of 2026-12-12; each is described where it's link
 
 Features:
 
-- Equipment stats from the tooltip, so gear with better stats isn't an outlier among plain ones
-  ([to-fix-plan.md](to-fix-plan.md#later), [tooltip-plan.md](tooltip-plan.md#5-later)).
+- Equipment stats from the tooltip, so gear with better stats isn't an outlier among plain ones:
+  most price outliers are real prices for better items ([tooltip-plan.md](tooltip-plan.md#5-later)).
 - Calibration through the overlay, drawn at the game's real size
   ([overlay-plan.md](overlay-plan.md#steps), step 4).
 - Code signing for the installer, so SmartScreen doesn't warn (step 6 above).

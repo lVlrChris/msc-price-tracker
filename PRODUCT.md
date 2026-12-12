@@ -36,7 +36,6 @@ The data comes from the user's own scans of live player shops, not from a shared
   - **Main window** (full size): prices, item detail with trends, sessions, setup.
   - **Scan panel**: while setting up and scanning, the app becomes a narrow vertical panel placed beside the game window.
   - **Transparent overlay** on the game window that shows what was detected, so the user can verify that a scan read the items correctly. During calibration it also takes the user's drags, so boxes are drawn on the game itself rather than on a shrunken frame in the panel.
-- Wireframes for all screens: [docs/wireframes.md](docs/wireframes.md).
 - OCR is imperfect. Readings carry confidence scores, and low-confidence captures need to be visible and filterable rather than silently mixed in.
 
 ## Capabilities and Constraints

@@ -38,7 +38,7 @@ type Props = {
   onOpenItem: (item: ItemRef) => void; // one of the items a name with no item could be
 };
 
-// The Prices answer card: everything about one item (docs/wireframes.md, Item detail) on
+// The Prices answer card: everything about one item on
 // one screen beside the list: its figures, the chart, and every listing behind them. PricesView keys it by item, so another item starts it fresh.
 export function ItemCard({
   item,
@@ -513,7 +513,7 @@ type ListingDrawerProps = {
   onChanged: () => void; // after a correction or exclusion was saved
 };
 
-// Where one listing came from (docs/wireframes.md, Listing provenance): what OCR read, how
+// Where one listing came from: what OCR read, how
 // the name became the item, the shop, the scan and the visit. And the two fixes for a bad
 // reading: correct its price, or leave it out of the prices.
 function ListingDrawer({ listing: l, leaving, onLeft, onClose, onChanged }: ListingDrawerProps) {
