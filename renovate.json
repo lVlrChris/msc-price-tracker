@@ -1,5 +1,22 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":semanticCommits", "group:allNonMajor", "schedule:weekly"],
-  "minimumReleaseAge": "3 days"
+  "extends": ["config:recommended", ":semanticCommits", "schedule:weekly"],
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "One weekly PR for every patch update.",
+      "matchPackageNames": ["*"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "Minor updates in that same PR, except a 0.x package's (PGlite 0.5 → 0.6, drizzle 0.45 → 0.46): below 1.0 a minor version may break things, so each gets its own PR, like a major update.",
+      "matchPackageNames": ["*"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "!/^0\\./",
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    }
+  ]
 }
