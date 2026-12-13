@@ -3,6 +3,10 @@
 // build and the Vite build can import it without either one compiling it.
 
 export type ShellInfo = {
+  // This app's version, from package.json (app.getVersion()).
+  version: string;
+  // False under npm run dev: only the installed app updates itself.
+  packaged: boolean;
   electron: string;
   chrome: string;
   node: string;

@@ -388,6 +388,8 @@ void app.whenReady().then(() => {
 
   ipcMain.handle('app:get-shell-info', () => {
     return {
+      version: app.getVersion(),
+      packaged: app.isPackaged,
       electron: process.versions.electron,
       chrome: process.versions.chrome,
       node: process.versions.node,
