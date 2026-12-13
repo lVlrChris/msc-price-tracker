@@ -5,6 +5,7 @@
 // Restart now (the top bar) installs it at once. Only in the installed app: under npm run dev
 // there is nothing to update.
 import updater from 'electron-updater';
+import type { UpdateCheck } from '../../shared/types.js';
 
 // electron-updater is CommonJS and defines autoUpdater with a getter, which Node can't see
 // as a named export from ESM: hence the default import.
@@ -45,6 +46,23 @@ export function startUpdater(hooks: UpdaterHooks) {
 // The downloaded version waiting to install, if any.
 export function updateReady(): string | null {
   return readyVersion;
+}
+
+// Check for updates in Settings: the same check as the timed one, now. A check already under way
+// (the timed one, or an earlier click) is shared, not started twice: electron-updater does that.
+export async function checkForUpdateNow(): Promise<UpdateCheck> {
+  if (readyVersion !== null) return { kind: 'ready', version: readyVersion };
+  try {
+    const result = await autoUpdater.checkForUpdates();
+    // null: the updater is off, which it is outside the installed app.
+    if (result === null) return { kind: 'failed' };
+    if (!result.isUpdateAvailable) return { kind: 'up-to-date' };
+    // A small update can finish downloading while the check returns.
+    if (readyVersion !== null) return { kind: 'ready', version: readyVersion };
+    return { kind: 'downloading', version: result.updateInfo.version };
+  } catch {
+    return { kind: 'failed' }; // logged by 'error'
+  }
 }
 
 // Runs the downloaded installer silently and starts the new version after it. The caller

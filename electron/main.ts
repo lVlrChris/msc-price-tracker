@@ -73,7 +73,7 @@ import {
 import { PanelDock } from './app/panel-dock.js';
 import { isOverlayScene, Overlay } from './app/overlay.js';
 import { GameFocus, isGameFocusConfig } from './game/game-focus.js';
-import { installUpdateNow, startUpdater, updateReady } from './app/updater.js';
+import { checkForUpdateNow, installUpdateNow, startUpdater, updateReady } from './app/updater.js';
 import { GameFront } from './game/game-front.js';
 import { handleFromSourceId, WindowLocator } from './game/window-locator.js';
 import {
@@ -415,6 +415,9 @@ void app.whenReady().then(() => {
 
   // Updates (electron/app/updater.ts): only the installed app has a version to update.
   ipcMain.handle('update:ready', () => updateReady());
+  ipcMain.handle('update:check', () =>
+    app.isPackaged ? checkForUpdateNow() : ({ kind: 'failed' } as const),
+  );
   ipcMain.handle('update:install', async () => {
     if (updateReady() === null) return;
     // The installer force-closes the app soon after it starts, so the database closes first.

@@ -13,6 +13,17 @@ export type ShellInfo = {
   platform: string;
 };
 
+// What Check for updates found (electron/app/updater.ts).
+export type UpdateCheck =
+  // The newest version is the one running.
+  | { kind: 'up-to-date' }
+  // A newer version is downloading; onUpdateReady fires when it's done.
+  | { kind: 'downloading'; version: string }
+  // A newer version is downloaded and installs when the app quits.
+  | { kind: 'ready'; version: string }
+  // Offline, GitHub down, or not the installed app. The details are in the main process's log.
+  | { kind: 'failed' };
+
 export type DbHealthResult = {
   ok: boolean;
   serverTime?: string;
@@ -769,6 +780,9 @@ export interface ShellApi {
   getUpdateReady: () => Promise<string | null>;
   // A new version finished downloading. Returns a function that stops listening.
   onUpdateReady: (listener: (version: string) => void) => () => void;
+  // Looks for a newer version now, instead of at the next check (on start, then every 4 hours).
+  // A newer one starts downloading.
+  checkForUpdate: () => Promise<UpdateCheck>;
   // Closes the app, installs the downloaded version and starts it.
   installUpdate: () => Promise<void>;
 }

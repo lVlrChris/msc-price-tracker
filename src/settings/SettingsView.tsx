@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { CaptureSource, ShellInfo } from '../../shared/types';
+import type { CaptureSource } from '../../shared/types';
+import { AboutSettings } from './AboutSettings';
 import { DevPanel } from './DevPanel';
 import { GAME_FOCUS_MODES, loadGameFocus, saveGameFocus } from '../game/game-focus';
 import {
@@ -32,7 +33,6 @@ export function SettingsView({ onSetup }: Props) {
   const windowName = loadWindowName();
   const calibrated = loadTemplate() !== null;
   const [windows, setWindows] = useState<CaptureSource[] | null>(null);
-  const [shellInfo, setShellInfo] = useState<ShellInfo | null>(null);
   const [theme, setTheme] = useState(loadTheme);
   const [gameFocus, setGameFocus] = useState(loadGameFocus);
   const [collectFrames, setCollectFrames] = useState(loadCollectFrames);
@@ -48,13 +48,6 @@ export function SettingsView({ onSetup }: Props) {
       .listWindows()
       .then(setWindows)
       .catch(() => setWindows([]));
-  }, []);
-
-  useEffect(() => {
-    window.shellApi
-      .getShellInfo()
-      .then(setShellInfo)
-      .catch(() => {}); // the row keeps its placeholder
   }, []);
 
   const gameOpen = windows === null ? null : findWindow(windows, windowName) !== null;
@@ -296,22 +289,7 @@ export function SettingsView({ onSetup }: Props) {
         </div>
       </dl>
 
-      <h3>About</h3>
-      <dl className="settings-list">
-        <div className="setting">
-          <dt>Version</dt>
-          <dd>
-            <span className="setting-value num">{shellInfo?.version ?? '…'}</span>
-            <span className="setting-help">
-              {shellInfo === null
-                ? 'Reading the version…'
-                : shellInfo.packaged
-                  ? 'New versions download on their own and install when you quit.'
-                  : 'Running from source (npm run dev). Only the installed app updates itself.'}
-            </span>
-          </dd>
-        </div>
-      </dl>
+      <AboutSettings />
 
       <details className="dev-details">
         <summary>Developer checks</summary>
