@@ -1,6 +1,6 @@
 # Plan: a crafting helper
 
-Written and built 2026-11-13: the Crafting tab (`src/CraftingView.tsx`).
+Written and built 2026-11-13: the Crafting tab (`src/crafting/CraftingView.tsx`).
 
 ## The idea
 
@@ -40,7 +40,7 @@ Screw ×18, a Two-Handed Weapon Crafting Catalyst, 6,500 mesos. All 114 ingredie
   the network each time and make searching all recipes awkward. A recipe's id is ours: the
   profession, tier and place in the tier are unique, and a refresh keeps the id, so the craft list
   still points at it.
-- **The needs are worked out in the renderer** (`src/craft-needs.ts`), not in SQL as first
+- **The needs are worked out in the renderer** (`src/crafting/craft-needs.ts`), not in SQL as first
   planned: breaking ingredients down is recursive, and it's 366 recipes. Main sends the recipes,
   what the last reads counted per item (inventory and storage apart), and the plan.
 - **Have** comes from `inventory_slots`: inventory and storage counted separately, with when each
@@ -67,7 +67,7 @@ Screw ×18, a Two-Handed Weapon Crafting Catalyst, 6,500 mesos. All 114 ingredie
   never uses one.
 - **Watch missing:** one button adds every missing item to the Watchlist, so the scan marks it in
   shops.
-- **The craft list's state** uses `useReducer` (lesson R16, `src/craft-plan.ts`): adding a
+- **The craft list's state** uses `useReducer` (lesson R16, `src/crafting/craft-plan.ts`): adding a
   recipe, changing how many times, removing it, crafting an ingredient yourself or not. It's saved
   (`craft_list`, `craft_itself`): the page sends the whole plan after each change, outside the
   reducer, so the reducer stays pure.
@@ -75,8 +75,8 @@ Screw ×18, a Two-Handed Weapon Crafting Catalyst, 6,500 mesos. All 114 ingredie
 ## Built
 
 1. Import: migration 0022, `electron/catalog/recipe-catalog.ts` (parsing, with tests), `electron/prices/crafting.ts`.
-2. Lesson R16, then the craft list's reducer, `src/craft-plan.ts`, with tests.
-3. The needs, `src/craft-needs.ts`, with tests: totals across recipes, breakdowns, have, to get.
+2. Lesson R16, then the craft list's reducer, `src/crafting/craft-plan.ts`, with tests.
+3. The needs, `src/crafting/craft-needs.ts`, with tests: totals across recipes, breakdowns, have, to get.
 4. The Crafting tab: find recipes by name or by an ingredient's name, and by profession; the craft
    list; what you need; Watch missing; the meso cost of all the crafts.
 

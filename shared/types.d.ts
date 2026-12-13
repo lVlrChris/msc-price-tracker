@@ -66,7 +66,7 @@ export type CapturedPixels = {
   helperMs: number; // how long main waited for the helper's answer, for timing a grab
 };
 
-// What one pass of the scan loop did (src/scan-timing.ts).
+// What one pass of the scan loop did (src/game/scan-timing.ts).
 export type LookKind =
   | 'shop-read' // the shop changed, so it was read
   | 'shop-same' // the shop was open and unchanged
@@ -186,7 +186,7 @@ export type SaveShopInput = {
 };
 
 // The game panel's two modes: reading shops in the Free Market, training anywhere else. The
-// map you're in picks it (src/GamePanel.tsx).
+// map you're in picks it (src/game/GamePanel.tsx).
 export type PanelMode = 'scan' | 'training';
 
 // The minimap's three sizes, which its − and + buttons step through. Full: the map's name on a
@@ -230,7 +230,7 @@ export type MapReading = {
   rawName: string; // what's stored with the visit
 };
 
-// Why the scan kept a frame for test data (Settings → Collect test frames, src/frame-keeper.ts).
+// Why the scan kept a frame for test data (Settings → Collect test frames, src/game/frame-keeper.ts).
 // Some come from a reader's answer; the fades don't need any reader, so they also catch frames
 // a reader got wrong.
 export type FrameMoment =
@@ -360,7 +360,7 @@ export type ItemRef = {
 };
 
 // What one price figure rests on, for deciding whether to trust it (dataStrength in
-// src/data-strength.ts). For an asking price these are for-sale listings, for "Sold
+// src/prices/data-strength.ts). For an asking price these are for-sale listings, for "Sold
 // for" they are sales.
 export type DataCounts = {
   count: number; // listings or sales in the recent window
@@ -424,7 +424,7 @@ export type PriceContext = ItemRef & {
 export type ChartRange = '24h' | '7d' | '30d';
 
 // An item's price figures over the recent window (7 days). The Prices list and the item
-// card both get them, so both lead with the same number (headline() in src/headline.ts).
+// card both get them, so both lead with the same number (headline() in src/prices/headline.ts).
 // Prices are each: 100 Elixirs for 500,000 count as 5,000.
 export type PriceFigures = {
   asking: DataCounts; // for-sale listings
@@ -675,7 +675,7 @@ export type CraftingOverview = {
 // The contract between preload (which implements it) and renderer (which calls it).
 export interface ShellApi {
   listWindows: () => Promise<CaptureSource[]>;
-  // Capturing a window (src/capture.ts): open a capture of a capture source, grab its latest
+  // Capturing a window (src/game/capture.ts): open a capture of a capture source, grab its latest
   // frame, wait for a newer one (true) or not within ms (false), close it.
   openCapture: (sourceId: string) => Promise<number>;
   // `area`: only that part of the window, in its pixels; fails when it's outside the window.

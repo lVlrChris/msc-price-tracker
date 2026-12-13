@@ -299,7 +299,7 @@ A new top-bar tab, in two columns. Built after the slot reading, so it's designe
 - **Checking a match:** Show captured puts each slot's picture next to its matched icon.
 - **Type filter and this week's prices** (asked for 2026-11-08): filter buttons by type (Equip, Use,
   Set Up, Etc), and cheapest, typical asking and sold for beside each suggestion. A shop line's price
-  is picked like a watch target, from those prices, with the same control (`src/PriceEditor.tsx`).
+  is picked like a watch target, from those prices, with the same control (`src/prices/PriceEditor.tsx`).
 - **Items that can't be traded** aren't filtered out: you just don't tick them.
 - **Trust:** the Low data mark stays, and a suggestion still shows. If the cheapest listing stands
   alone, under 60% of the next one, the row says so and the suggestion goes by the next one, because
@@ -358,7 +358,7 @@ seen. Measured on kept frames (`test/fixtures/inventory`, the `*-scroll-*` crops
   isn't read either. A tooltip's fill is blue like a handle, so while one is open the grid is
   where it was last seen.
 
-`src/scrollbar.ts` reads the bar and learns the rows, `src/grid-reader.ts` sends the first slot
+`src/vision/scrollbar.ts` reads the bar and learns the rows, `src/vision/grid-reader.ts` sends the first slot
 with each read, and `electron/reading/inventory-read.ts` adds it to each position.
 
 ## Steps
@@ -368,21 +368,21 @@ with each read, and `electron/reading/inventory-read.ts` adds it to each positio
    `npm run fixture`. Screenshots won't do: they differ from the scan's frames in small ways.
 2. The exactness test from step 1 of matching. Done, see above.
 3. Detect the inventory and storage windows in the scan loop next to the shop, and which tab is
-   open. Done: `src/grid-watcher.ts` and `src/inventory-window.ts`. It finds the inventory by its
+   open. Done: `src/vision/grid-watcher.ts` and `src/vision/inventory-window.ts`. It finds the inventory by its
    title and storage by its ORGANIZE ITEM button, near the last spot, and searches the whole frame
    every 5 s for a window that isn't open, but never with a shop open. Tested on stream frames, not
    yet in a live scan. Measure what those searches cost a look.
 4. Icon matching and quantity reading. Done: `electron/reading/icon-matching.ts` and
    `electron/reading/digits.ts`, tested on the fixtures.
-5. Tooltips name the shared-icon slots. Done: `src/slot-tooltip.ts` finds the box and the slots it
+5. Tooltips name the shared-icon slots. Done: `src/vision/slot-tooltip.ts` finds the box and the slots it
    could belong to, `electron/reading/tooltip-name.ts` picks the name, and a name lasts until the slot's
    pixels change.
-6. The tables and an Inventory screen. Reading and the tables are done: `src/grid-reader.ts` sends a
+6. The tables and an Inventory screen. Reading and the tables are done: `src/vision/grid-reader.ts` sends a
    grid's crop when it changes, and `electron/reading/inventory-read.ts` reads it on a worker thread
    (`electron/reading/icon-worker.ts`), so neither the scan nor a window waits. A first read takes about
    5 s, with the icons loading once; unchanged pixels take 14 ms. What the screen needs is done too:
-   `src/sell-list.ts` (ranking and suggested prices), `electron/prices/inventory-overview.ts` (its data,
-   and the shop list). The screen: `src/InventoryView.tsx`, reviewed on sample data in the review
+   `src/inventory/sell-list.ts` (ranking and suggested prices), `electron/prices/inventory-overview.ts` (its data,
+   and the shop list). The screen: `src/inventory/InventoryView.tsx`, reviewed on sample data in the review
    database. A fresh install fetches the icons itself at startup, two at a time, and notes the 170
    that maplestory.io doesn't have so it doesn't ask again.
 7. Done: **sell list.** Items you have, each with its lowest asking price, Low data mark

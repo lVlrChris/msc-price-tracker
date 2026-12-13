@@ -1,7 +1,7 @@
 import type { PastTraining, SavedTraining, TrainingSave } from '../../shared/types.js';
 import { inTransaction, query } from '../db/db.js';
 
-// Training sessions: one stay in one map, with what the EXP bar read (src/training.ts). The
+// Training sessions: one stay in one map, with what the EXP bar read (src/training/training.ts). The
 // panel saves a session every few seconds while it gains EXP; each save brings only the new
 // readings.
 
@@ -91,7 +91,7 @@ export function saveTraining(input: TrainingSave): Promise<number> {
 }
 
 // The session saved last, with its readings in order, so a panel that reloads can carry it on
-// (src/training.ts, resumeTraining). Its map as the place watcher reads it: the map list's name
+// (src/training/training.ts, resumeTraining). Its map as the place watcher reads it: the map list's name
 // when the id matched, else the name read.
 export async function latestTraining(): Promise<SavedTraining | null> {
   const { rows } = await query<{

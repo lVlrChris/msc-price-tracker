@@ -37,7 +37,7 @@ A first guess, to tune on real data:
 | No data        | never seen                                                 |
 
 One shared, unit-tested function `dataStrength(counts)` decides this. It replaces the
-listings-only `THIN_DATA = 5` in `src/PricesView.tsx` and the "thin data" rule in
+listings-only `THIN_DATA = 5` in `src/prices/PricesView.tsx` and the "thin data" rule in
 [price-verdict-plan.md](price-verdict-plan.md), so every screen agrees on what "low" means.
 
 ## Showing it
@@ -51,7 +51,7 @@ listings-only `THIN_DATA = 5` in `src/PricesView.tsx` and the "thin data" rule i
 
 ## Steps
 
-1. Done: `dataStrength(counts)` in `src/data-strength.ts`, with tests. It returns `'enough'`,
+1. Done: `dataStrength(counts)` in `src/prices/data-strength.ts`, with tests. It returns `'enough'`,
    `'low'`, `'stale'` (nothing recent) or `'none'`. In `src/`, not `shared/`: the Electron
    build only compiles `electron/` (its `rootDir`), so `shared/` holds types only. Both
    windows that need it (Prices, and the scan panel for the verdict) are renderer code.
@@ -61,7 +61,7 @@ listings-only `THIN_DATA = 5` in `src/PricesView.tsx` and the "thin data" rule i
    list says "N listings", "N · too few", "none this week" or "only sold"; the card's note
    names listings and sellers. On the real data (559 lines): 51 enough, 428 low, 80 only
    sold; 3 items with 5+ listings were low because they came from 1 or 2 sellers.
-3. Done, with the impeccable skill: `headline()` in `src/headline.ts` (tested) picks the
+3. Done, with the impeccable skill: `headline()` in `src/prices/headline.ts` (tested) picks the
    figure for both the list row and the card, from `PriceFigures` (`shared/types.d.ts`),
    which `listItems` and `getItemOverview` both return, so the two always agree:
    - enough sales: "Sold for" (median) leads, with cheapest and typical asking beside it;

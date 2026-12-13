@@ -25,10 +25,10 @@ The right column still matters. You check it by looking at the screen.
 
 ## In your code
 
-[verdict.ts](../../src/verdict.ts) holds the decision: `verdict(unitPrice, context)` has no React
-and no IPC. `VerdictArrow` in [ScanPanel.tsx](../../src/ScanPanel.tsx) calls it and draws the arrow.
+[verdict.ts](../../src/prices/verdict.ts) holds the decision: `verdict(unitPrice, context)` has no React
+and no IPC. `VerdictArrow` in [ScanPanel.tsx](../../src/scan/ScanPanel.tsx) calls it and draws the arrow.
 
-That makes [verdict.test.ts](../../src/verdict.test.ts) short: it checks the exact boundary, 304 is
+That makes [verdict.test.ts](../../src/prices/verdict.test.ts) short: it checks the exact boundary, 304 is
 cheap and 305 is typical, without rendering anything.
 
 The split pays off twice, because `overlayRows` calls `verdict` too. The panel and the overlay share

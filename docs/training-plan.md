@@ -14,13 +14,13 @@ with your earlier sessions in the same map.
 In the game panel, the window the scan uses (decided 2026-11-28: training replaces the scanning
 window rather than getting one of its own). The panel picks what it shows from the map you're in,
 with no buttons (decided 2026-11-28, replacing a Scan / Train toggle built first): the shop scan
-in the Free Market, training anywhere else (`src/GamePanel.tsx`). Whichever view is up reads the
+in the Free Market, training anywhere else (`src/game/GamePanel.tsx`). Whichever view is up reads the
 minimap and reports each map; a map of the other kind swaps the view. A map it can't read changes
 nothing, and until one is read the panel shows the view it had last.
 
 A shop open outside the market brings the scan up too (decided 2026-11-28: players open shops in
 training maps as well). Whether a shop is open, whose and where is the shop watcher's job
-(`src/shop-watcher.ts`), with the scan's calibration: where the last one opened on every look, the
+(`src/scan/shop-watcher.ts`), with the scan's calibration: where the last one opened on every look, the
 whole frame every 3 seconds while training shows and every second while the scan does. The panel
 is told after every look for one, and 2 seconds after it closes goes back to training. Your own
 shop counts too, and shows the selling view.
@@ -29,11 +29,11 @@ Each view reads the map again every 10 seconds and reports it, even when nothing
 failed read or a missed change catches up by itself (seen 2026-11-28: a switch back that wasn't
 noticed). After a fade with no map read since, training warns "Can't see which map you're in".
 
-What the panel knows about the game lives in one place for as long as it's open (`src/game.ts`,
+What the panel knows about the game lives in one place for as long as it's open (`src/game/game.ts`,
 decided 2026-11-28: "it shouldn't unload things"): one capture of the game window, one place
 watcher (the map and channel), one shop watcher, one screen watcher, training, and the scan's
 session with its counts. A view is only a way of looking at it, so swapping keeps the channel, and
-the scan carries on in the same session. The screen watcher (`src/screen-watcher.ts`, built
+the scan carries on in the same session. The screen watcher (`src/game/screen-watcher.ts`, built
 2026-11-29, see [game-panel-architecture.html](game-panel-architecture.html)) is the only thing
 that grabs frames: as fast as the game draws while the scan shows, once a second otherwise.
 Training looks at nothing itself: it's told the EXP line once a second, each fade and the map,
@@ -48,7 +48,7 @@ did the scan.
 The status bar shows "EXP. 1,638 [2.24%]": the EXP into the current level and the percentage.
 It's one small fixed font (7 px tall, 1 px strokes, no outline), so each glyph is matched
 exactly, like the stack counts in `electron/reading/digits.ts`, not read with OCR
-(`src/exp-reading.ts`). The bar is found by its "EXP." label (`src/assets/exp-label.png`),
+(`src/training/exp-reading.ts`). The bar is found by its "EXP." label (`src/assets/exp-label.png`),
 searched in the whole frame every 5 seconds until found, then only around where it was.
 
 Measured on every kept frame (2026-11-28): the bar behind the text is at most 89 bright, the
@@ -78,7 +78,7 @@ as a dashed line. Time to the next level uses the rate now.
 
 ## Map sessions
 
-The map comes from the minimap (`src/place-watcher.ts`, as in the scan), at any of its three
+The map comes from the minimap (`src/vision/place-watcher.ts`, as in the scan), at any of its three
 sizes (see [map-plan.md](map-plan.md)). A fade to black starts a possible map change; the next
 map read decides it. The same map (a channel change) keeps the session. A session that started
 before the minimap was read takes the first map read.

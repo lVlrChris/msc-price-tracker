@@ -31,7 +31,7 @@ pagination and an overlay-only UI.
 The hot path: "what does this item go for?" Prices (search, item list, item card with a 7-day
 chart, data bar) is done, and the card now holds the whole item.
 
-- Done: everything about an item on the Prices card, beside the list (`src/ItemCard.tsx`): the
+- Done: everything about an item on the Prices card, beside the list (`src/prices/ItemCard.tsx`): the
   figures plus the 7-day range, the chart with 24h / 7d / 30d, and a listings table with
   For sale / Sold / Low confidence filters (`getItemListings`). Built first as a separate
   item screen; merged into the card because two screens for one item was too much.

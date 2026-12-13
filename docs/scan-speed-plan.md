@@ -55,7 +55,7 @@ shop on screen, so you scroll, stop, and wait for it.
 
 ## Why it's slow now
 
-One look at the game in `runScan` (`src/ScanPanel.tsx`) does these steps, one after the other:
+One look at the game in `runScan` (`src/scan/ScanPanel.tsx`) does these steps, one after the other:
 
 1. **Grab:** draw the whole window onto a canvas and encode it as a PNG (`toDataURL`).
 2. **Find the shop:** decode that PNG again, decode the anchor, slide the anchor over the
@@ -99,7 +99,7 @@ and **not waiting on a timer**, not from moving the same work elsewhere. Step 1 
    names) and write the times to the console or the event log. Scroll a real shop at normal
    speed. The order of the next steps is a guess until these numbers exist.
 2. **Look when the picture changes, not on a timer.** The capture already notices every new
-   frame the window sends (`requestVideoFrameCallback` in `src/capture.ts`). Compare a cheap
+   frame the window sends (`requestVideoFrameCallback` in `src/game/capture.ts`). Compare a cheap
    fingerprint of the shop's list area (a small downscaled sample) with the previous one and
    read only when it changed. The interval turns into a minimum gap between looks (e.g.
    100 ms) to protect the game, not a wait after each read.

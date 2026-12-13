@@ -237,7 +237,7 @@ function createWindow() {
     title: 'MapleStory Price Tracker',
     icon: windowIcon(),
     // No Windows title bar or buttons: the top bar is the title bar, with the app's own
-    // minimise, maximise and close (src/WindowControls.tsx). Resizing, the shadow, snapping
+    // minimise, maximise and close (src/ui/WindowControls.tsx). Resizing, the shadow, snapping
     // and double-click to maximise still come from Windows. See
     // docs/learning/e8-overlay-and-frameless-windows.md.
     frame: false,
@@ -500,7 +500,7 @@ void app.whenReady().then(() => {
     if (error) throw new Error(error);
   });
 
-  // A whole frame the scan keeps for test data (src/frame-keeper.ts). The scan sends the pixels
+  // A whole frame the scan keeps for test data (src/game/frame-keeper.ts). The scan sends the pixels
   // back rather than main keeping its last frames: the inventory's tooltip is named seconds after
   // its frame, and holding every frame that long would take hundreds of MB.
   ipcMain.handle('captures:keep-frame', async (_event, image: unknown, frame: unknown) => {

@@ -116,7 +116,7 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
 <p>The scan had a loop in <code>runScan</code>, inside <code>ScanPanel.tsx</code>. Training had its own loop in <code>training-run.ts</code>. Both had to answer the same question on every frame: <em>is a shop open?</em> Training needed it to know when to hand over to the scan. The scan needed it to know what to read.</p>
 <p>So the question was answered twice. Here is training's copy:</p>
 <figure>
-  <div class="file">src/training-run.ts, before</div>
+  <div class="file">src/training/training-run.ts, before</div>
 <pre><code><span class="k">if</span> (template &amp;&amp; !game.scanShowing()) {
   <span class="k">const</span> whole = now - lastShopSearch &gt;= SHOP_SEARCH_MS;
   <span class="k">if</span> (whole) lastShopSearch = now;
@@ -135,9 +135,9 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
 <p>The plan was two steps. Step 1: move "is a shop open, whose, and where" into one module that both loops use. Step 2: replace the two loops with one, and let each job listen for the facts it needs.</p>
 
 <h2>Step 1: one shop watcher</h2>
-<p>The new module is <code>src/shop-watcher.ts</code>. You give it a frame, and it tells you what it saw:</p>
+<p>The new module is <code>src/scan/shop-watcher.ts</code>. You give it a frame, and it tells you what it saw:</p>
 <figure>
-  <div class="file">src/shop-watcher.ts</div>
+  <div class="file">src/scan/shop-watcher.ts</div>
 <pre><code><span class="k">export type</span> ShopSighting = {
   <span class="c">// 'mine': your own shop; 'theirs': someone else's; null: no shop at the best spot.</span>
   whose: <span class="s">'mine'</span> | <span class="s">'theirs'</span> | <span class="k">null</span>;
@@ -172,7 +172,7 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
 
 <p>Here's the whole <code>look</code> function. It's short enough to read in one go:</p>
 <figure>
-  <div class="file">src/shop-watcher.ts</div>
+  <div class="file">src/scan/shop-watcher.ts</div>
 <pre><code><span class="k">async</span> look(frame, template, { area, wholeEvery }) {
   <span class="k">const</span> wholeDue = !area &amp;&amp; (theirs || now() - lastWhole &gt;= wholeEvery);
   <span class="k">if</span> (wholeDue) lastWhole = now();
@@ -211,7 +211,7 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
 </div>
 <p>The tests run the real OpenCV matching on real screenshots from <code>test/fixtures/shops</code>. This one pins down rule 2:</p>
 <figure>
-  <div class="file">src/shop-watcher.test.ts</div>
+  <div class="file">src/scan/shop-watcher.test.ts</div>
 <pre><code>it(<span class="s">'counts your own shop whatever its score'</span>, <span class="k">async</span> () =&gt; {
   <span class="k">const</span> sighting = <span class="k">await</span> shops.look(load(<span class="s">'shops'</span>, <span class="s">'own-shop-open'</span>), TEMPLATE, WHOLE);
   expect(sighting?.match.score).toBeLessThan(MATCH_THRESHOLD);
@@ -224,9 +224,9 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
 <h2>Step 2: one watcher, many listeners</h2>
 <p>With the shop question in one place, the next problem was the two loops themselves. The fix is a pattern called <strong>publish/subscribe</strong>.</p>
 <div class="term"><b>publish/subscribe</b>One piece of code (the publisher) works something out and announces it. Any number of others (subscribers, or <em>listeners</em>) have said in advance "tell me when that happens". The publisher doesn't know or care who they are.</div>
-<p>The publisher is the new <code>src/screen-watcher.ts</code>. It's now the only code that grabs frames. After each look it announces what it found as <strong>facts</strong>. Each fact has a name and a shape:</p>
+<p>The publisher is the new <code>src/game/screen-watcher.ts</code>. It's now the only code that grabs frames. After each look it announces what it found as <strong>facts</strong>. Each fact has a name and a shape:</p>
 <figure>
-  <div class="file">src/screen-watcher.ts (trimmed)</div>
+  <div class="file">src/game/screen-watcher.ts (trimmed)</div>
 <pre><code><span class="k">export type</span> Facts = {
   status: ScreenStatus;                              <span class="c">// watching, lost, frozen</span>
   fade: { frame: PixelFrame; at: <span class="k">number</span> };          <span class="c">// the screen went dark: changing maps</span>
@@ -264,7 +264,7 @@ stop();</code></pre>
 
 <p>Here's a whole job, start to finish. The selling job only cares whether the shop is yours:</p>
 <figure>
-  <div class="file">src/selling-job.ts (onShop)</div>
+  <div class="file">src/inventory/selling-job.ts (onShop)</div>
 <pre><code>onShop({ sighting }) {
   <span class="k">const</span> mine = sighting.whose === <span class="s">'mine'</span>;
   <span class="k">if</span> (selling === mine) <span class="k">return</span>;
@@ -275,7 +275,7 @@ stop();</code></pre>
 </figure>
 <p>No grabbing, no template matching, no timers. It gets a fact and reacts. Training's loop became the same kind of thing, a list of subscriptions:</p>
 <figure>
-  <div class="file">src/training-run.ts (trimmed)</div>
+  <div class="file">src/training/training-run.ts (trimmed)</div>
 <pre><code><span class="k">const</span> stops = [
   game.watcher.subscribe((place) =&gt; { <span class="k">if</span> (place.map) readMap = place.map; }),
   game.screen.on(<span class="s">'status'</span>, (status) =&gt; { <span class="c">/* lost, frozen, watching */</span> }),
@@ -287,7 +287,7 @@ stop();</code></pre>
 <h3>Each listener is waited for</h3>
 <p>When the watcher announces a fact, it calls each listener in turn and <em>waits</em> for it to finish before the next one and before the next grab:</p>
 <figure>
-  <div class="file">src/screen-watcher.ts</div>
+  <div class="file">src/game/screen-watcher.ts</div>
 <pre><code><span class="c">// Tells each listener in turn, waiting for each; one that throws doesn't stop the others.</span>
 <span class="k">async function</span> emit&lt;K <span class="k">extends keyof</span> Facts&gt;(name: K, fact: Facts[K]): Promise&lt;<span class="k">unknown</span>[]&gt; {
   <span class="k">const</span> said: <span class="k">unknown</span>[] = [];
@@ -419,7 +419,7 @@ stop();</code></pre>
 <h2>Testing timing without the game</h2>
 <p>The speed rules ("a whole frame at most every 500 ms", "about 14 looks a second") can't be tested on screenshots: they're about time. So <code>screen-watcher.test.ts</code> builds a fake game that "draws" a frame every 70 ms on a fake clock:</p>
 <figure>
-  <div class="file">src/screen-watcher.test.ts (trimmed)</div>
+  <div class="file">src/game/screen-watcher.test.ts (trimmed)</div>
 <pre><code><span class="k">let</span> time = 0;
 <span class="k">const</span> stream: CaptureStream = {
   <span class="k">async</span> grab(area = <span class="k">null</span>) {

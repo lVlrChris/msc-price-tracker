@@ -1,4 +1,4 @@
-// Sums up one scan's timings (Settings → Measure scan speed, src/scan-timing.ts).
+// Sums up one scan's timings (Settings → Measure scan speed, src/game/scan-timing.ts).
 //
 //   npm run timings              the newest session
 //   npm run timings -- 12        session 12

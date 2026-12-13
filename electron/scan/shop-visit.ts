@@ -61,7 +61,7 @@ function newVisit(id: number | null): VisitMemory {
   };
 }
 
-// Tells items apart: an item, or a raw name with no item. As src/item-ref.ts does.
+// Tells items apart: an item, or a raw name with no item. As src/prices/item-ref.ts does.
 function itemKey(item: ItemRef): string {
   return item.itemId !== null ? `item:${item.itemId}` : `name:${item.name}`;
 }

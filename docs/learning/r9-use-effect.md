@@ -46,7 +46,7 @@ useEffect(() => {
 }, []);
 ```
 
-**[PricesView.tsx](../../src/PricesView.tsx)**, the full case: the search box.
+**[PricesView.tsx](../../src/prices/PricesView.tsx)**, the full case: the search box.
 
 ```tsx
 useEffect(() => {
@@ -70,7 +70,7 @@ debounce: there's no other code for it.
 
 Each run of the effect has its own `current` (a closure, as in R7). A request already sent can't be
 cancelled, and its answer could arrive after a newer one, so the cleanup marks that run as outdated
-and its late answer is ignored. [ItemCard.tsx](../../src/ItemCard.tsx) uses the same pattern.
+and its late answer is ignored. [ItemCard.tsx](../../src/prices/ItemCard.tsx) uses the same pattern.
 
 ## The choices
 

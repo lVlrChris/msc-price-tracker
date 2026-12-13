@@ -35,9 +35,9 @@ can call it directly ([V5](v5-keeping-logic-out-of-components.md)).
 ## In your code
 
 The nearest thing today is the Watchlist's `entries`, which changes three ways, each working out
-its own list: setting a target ([WatchlistView.tsx:38-41](../../src/WatchlistView.tsx#L38-L41)),
-removing ([line 63](../../src/WatchlistView.tsx#L63)) and Undo
-([lines 89-91](../../src/WatchlistView.tsx#L89-L91)).
+its own list: setting a target ([WatchlistView.tsx:38-41](../../src/watchlist/WatchlistView.tsx#L38-L41)),
+removing ([line 63](../../src/watchlist/WatchlistView.tsx#L63)) and Undo
+([lines 89-91](../../src/watchlist/WatchlistView.tsx#L89-L91)).
 
 The craft list as a reducer:
 
@@ -71,7 +71,7 @@ which fields exist in each `case`.
 - **Craft list: `useReducer`.** Four changes that touch each other (add, amount, remove, break an
   ingredient down). The list is saved (decided after the lesson): the Crafting screen dispatches,
   then saves the new plan, so the reducer stays pure. See
-  [src/craft-plan.ts](../../src/craft-plan.ts).
+  [src/crafting/craft-plan.ts](../../src/crafting/craft-plan.ts).
 - **Watchlist: `useState`.** A reducer must be **pure**: only old state plus action in, new state
   out; no `await`, no database, no errors. Each Watchlist change starts with a database write that
   can fail, so a reducer couldn't hold the part that matters. If the craft list is ever saved, the

@@ -1,5 +1,5 @@
 /* Market Graphite: tinted graphite in clear steps. Every colour has one job, and a theme is
-   only a set of values for those jobs. Ellinia is the default; src/theme.ts sets
+   only a set of values for those jobs. Ellinia is the default; src/settings/theme.ts sets
    data-theme on <html> for the others. Chart and trend colours were checked for contrast
    and colour-blind separation, so run them through a validator before changing them. */
 :root {

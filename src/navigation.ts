@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
-import type { SetupPurpose, SetupStep } from './ScanSetup';
+import type { SetupPurpose, SetupStep } from './game/ScanSetup';
 
 export type Tab = 'prices' | 'watchlist' | 'inventory' | 'crafting' | 'sessions' | 'settings';
 export type View = Tab | { setup: SetupStep; purpose: SetupPurpose };

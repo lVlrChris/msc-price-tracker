@@ -86,7 +86,7 @@ const locations = path.join(import.meta.dirname, 'fixtures', 'location');
 const { minimaps, bars } = JSON.parse(
   fs.readFileSync(path.join(locations, 'expected.json'), 'utf8'),
 );
-const NAME_FROM_TITLE = { x: 43, y: 21, height: 29 }; // src/place-reading.ts MINIMAP
+const NAME_FROM_TITLE = { x: 43, y: 21, height: 29 }; // src/vision/place-reading.ts MINIMAP
 
 async function checkMinimaps() {
   let failures = 0;
@@ -110,7 +110,7 @@ async function checkMinimaps() {
       console.log(`  FAIL  ${name}: expected ${want}, got ${JSON.stringify(got)}`);
     }
   }
-  // The minimized minimap: one line, left of its buttons (src/place-reading.ts BAR).
+  // The minimized minimap: one line, left of its buttons (src/vision/place-reading.ts BAR).
   for (const [name, { buttons, nameWidth, street: wantStreet, name: want }] of Object.entries(
     bars,
   )) {

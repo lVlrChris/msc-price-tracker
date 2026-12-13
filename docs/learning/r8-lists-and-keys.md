@@ -25,7 +25,7 @@ item, or gets wiped when it shouldn't.
 The app uses three kinds of key:
 
 - **The thing's own id:** the scan log uses `key={entry.id}`
-  ([ScanPanel.tsx](../../src/ScanPanel.tsx)). New entries go on top, so older ones move down, and
+  ([ScanPanel.tsx](../../src/scan/ScanPanel.tsx)). New entries go on top, so older ones move down, and
   the id tells React they only moved.
 - **The position in the list:** the overlay rows use `key={i}`
   ([Overlay.tsx](../../src/Overlay.tsx)). Usually a bad idea, but harmless here: the rows have no
@@ -35,7 +35,7 @@ The app uses three kinds of key:
 
 The scan rows use `key={line.slot}`, the row's place on screen. A listing moves to another slot
 when you scroll, so the same row component gets a different listing as props. That's why
-[ItemIcon.tsx](../../src/ItemIcon.tsx) remembers _which_ id failed to load, not just that one did:
+[ItemIcon.tsx](../../src/ui/ItemIcon.tsx) remembers _which_ id failed to load, not just that one did:
 a new item gets its own try even in a reused component.
 
 Keys also work outside lists. [App.tsx](../../src/App.tsx) puts one on a single `PricesView`:
@@ -62,7 +62,7 @@ with one attribute?
 **Answer:** the old Elixir picture, next to the new item's name. React keeps the same `<img>` and
 only changes its `src`, and a browser keeps showing the old picture until the new one has loaded.
 That's confidently wrong, and an empty well would be more honest. The fix, added to
-[ItemIcon.tsx](../../src/ItemIcon.tsx):
+[ItemIcon.tsx](../../src/ui/ItemIcon.tsx):
 
 ```tsx
 <img

@@ -38,7 +38,7 @@ No hash means `screenFor` is undefined, and `<App />` renders.
   [preload.cts](../../electron/preload.cts). Main receives `prices:open-item` and forwards it with
   `webContents.send`. Windows never talk directly: main relays, because it knows every window.
 - **Through `localStorage`.** Setup in the main window writes the shop template, and the scan panel
-  reads it when it starts ([scan-settings.ts](../../src/scan-settings.ts)). This is a shared
+  reads it when it starts ([scan-settings.ts](../../src/game/scan-settings.ts)). This is a shared
   notebook rather than a message: nobody tells the panel that something changed.
 
 ## The choices

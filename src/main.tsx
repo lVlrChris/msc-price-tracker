@@ -4,8 +4,8 @@ import './index.css';
 import './App.css';
 import App from './App.tsx';
 import { Overlay } from './Overlay.tsx';
-import { GamePanel } from './GamePanel.tsx';
-import { followTheme } from './theme.ts';
+import { GamePanel } from './game/GamePanel.tsx';
+import { followTheme } from './settings/theme.ts';
 
 followTheme();
 

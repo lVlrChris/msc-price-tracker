@@ -148,7 +148,7 @@ export const maps = pgTable('maps', {
   streetName: text('street_name').notNull(),
 });
 
-// One stay in one map while training (src/training.ts), saved once it gains EXP. ended_at is
+// One stay in one map while training (src/training/training.ts), saved once it gains EXP. ended_at is
 // the last reading saved, so a session cut short by a crash still ends where its data does.
 export const trainingSessions = pgTable(
   'training_sessions',

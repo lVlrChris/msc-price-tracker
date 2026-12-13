@@ -23,7 +23,7 @@ import {
 } from '../db/schema.js';
 
 // The crafting helper's side in main: the recipes, what you have, and your craft list.
-// Working out what the list needs happens in the renderer (src/craft-needs.ts), where the
+// Working out what the list needs happens in the renderer (src/crafting/craft-needs.ts), where the
 // list changes: it's a few hundred recipes, and breaking an ingredient down is recursive,
 // which reads better in TypeScript than in SQL.
 

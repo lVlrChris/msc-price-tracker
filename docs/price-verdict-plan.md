@@ -30,7 +30,7 @@ wireframe shows; the panel can use the three words and the item screen the perce
    `shared/types.d.ts`, the `LISTINGS` join in `electron/prices/prices.ts`); reuse it.
 2. **Stacks.** Compare the price per unit (`price / bundle_size`), or "100 Elixirs for
    500,000" would look expensive next to single Elixirs.
-3. **Thin data.** Unless `dataStrength` (`src/data-strength.ts`) says `'enough'`, say
+3. **Thin data.** Unless `dataStrength` (`src/prices/data-strength.ts`) says `'enough'`, say
    nothing rather than guess. The panel shows no word; the item screen says "too few".
 4. **Leave this listing out.** The row being judged was just saved, so it is already in
    the data. With little data, it would pull the median toward itself.
@@ -48,7 +48,7 @@ wireframe shows; the panel can use the three words and the item screen the perce
    the row just saved, and also a seller's other identical listings in that shop, which
    would otherwise judge each other. So the cache is per shop visit, not per scan: one
    query per shop for the items it hasn't seen yet (point 6).
-2. Done: `verdict(unitPrice, context)` and `median()` in `src/verdict.ts`, with tests for
+2. Done: `verdict(unitPrice, context)` and `median()` in `src/prices/verdict.ts`, with tests for
    the 80% / 125% edges, stacks, too few listings and too few sellers (`dataStrength`).
 3. Done, with the impeccable skill. The user chose no word, just an arrow, "maybe colour
    too": a 16px drawn arrow after the price, down in a new Cheap Green (`--cheap`,

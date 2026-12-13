@@ -1,7 +1,7 @@
 import { handleFromSourceId, type ForegroundWindow } from './window-locator.js';
 
 // Whether the game the scan is capturing is the window in front, so the scan panel can capture
-// it slowly while you're in another window (src/capture.ts says why that matters). Read-only like
+// it slowly while you're in another window (src/game/capture.ts says why that matters). Read-only like
 // the overlay: it only asks Windows which window is in front.
 
 // How often to look. Back in the game, the scan is at full speed again within about this long.

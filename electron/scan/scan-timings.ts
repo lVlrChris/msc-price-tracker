@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { LookKind, LookTiming } from '../../shared/types.js';
 
-// How long each look of a scan took (Settings → Measure scan speed, src/scan-timing.ts), one
+// How long each look of a scan took (Settings → Measure scan speed, src/game/scan-timing.ts), one
 // JSON line per look, a file per session: scan-timings/session-12.jsonl. `npm run timings`
 // sums one up. Outside the repo, like kept frames.
 

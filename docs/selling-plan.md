@@ -25,7 +25,7 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
   and colours. So until now your own shop was read and saved like anyone's: that frame's scan
   saved your 6 rows with seller Chrisen.
 - **Only the labels differ:** SOLD ITEMS / OPEN STORE / CLOSE STORE. The middle one is greyed once
-  the shop is open, so it isn't used. `src/own-shop.ts` compares the top and bottom labels, as
+  the shop is open, so it isn't used. `src/scan/own-shop.ts` compares the top and bottom labels, as
   light pixels, with both sets of labels kept in the code as pixel art, and takes the closer
   one. Light means every channel over 140: the peach labels of stream frames pass, the button
   fills don't. Tested on all 31 shop fixtures: 30 visitor shops (stream and exact frames), 1 own.
@@ -46,7 +46,7 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
   pays, the Low data mark, and the suggested price each. Under that, its line on your list with
   the Inventory tab's price control, or Add to shop (everything you have, at the suggested price,
   as ticking it in the Inventory tab does).
-- **Your list:** the Inventory tab's My shop list (`shop_list`, `src/shop-list.ts`) as ledger lines:
+- **Your list:** the Inventory tab's My shop list (`shop_list`, `src/inventory/shop-list.ts`) as ledger lines:
   what to type in ("2 × 100", "20 items"), the price per bundle, and a line that has left your
   inventory or waits in storage. The focused item's line is marked and scrolled into view. The
   heading says how many of 18 and what the shop earns if everything sells.
@@ -59,20 +59,20 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
    reading the title (`hoverBySlots` in `electron/reading/inventory-slots.ts`); otherwise the title picks,
    as it did for scrolls. `GridResult.hover` carries it: an item, unsure, or null without a
    tooltip.
-2. **Your shop, found** (`src/own-shop.ts`), right after the shop finder in the scan loop
-   (`src/ScanPanel.tsx`). Your shop is never sent to main, so nothing is read or saved and there's
+2. **Your shop, found** (`src/scan/own-shop.ts`), right after the shop finder in the scan loop
+   (`src/scan/ScanPanel.tsx`). Your shop is never sent to main, so nothing is read or saved and there's
    no OCR cost. To the rest of the loop it's no shop: whole frames keep coming and your inventory
    is looked for (the grid watcher doesn't search while a shop is open). Measure scan speed counts
    those looks as `own-shop`.
-3. **The selling view** (`src/SellingView.tsx`), in place of the shop's rows, with "Selling" in the
-   header. Its data comes from `useInventoryOverview` (`src/use-inventory-overview.ts`), which the
+3. **The selling view** (`src/inventory/SellingView.tsx`), in place of the shop's rows, with "Selling" in the
+   header. Its data comes from `useInventoryOverview` (`src/inventory/use-inventory-overview.ts`), which the
    Inventory tab now uses too. Main sends `inventory:changed` to the scan panel as well as the main
    window, so it reloads when a scan saves a slot.
 4. Reviewed on sample data in a harness page (both themes, 520 and 440 px, every state).
 5. **Why a hover didn't take** (2026-11-28, after the first live try missed some hovers). A line
-   above the focused item says what the scan makes of the tooltip right now (`src/hover-line.ts`):
+   above the focused item says what the scan makes of the tooltip right now (`src/vision/hover-line.ts`):
    no window open, no tooltip in sight, the item, or a miss and why. Misses: the tooltip was seen
-   but not which slot it's for (`TooltipSeen` from `src/grid-reader.ts`; a grid's first look, before
+   but not which slot it's for (`TooltipSeen` from `src/vision/grid-reader.ts`; a grid's first look, before
    its scrollbar was seen, can't place one), the slot under it isn't read yet (`unread`), or the
    title read fits none of the items there (`no-match`, with what was read). While selling, each
    miss is logged once, and with Collect test frames on its frame is kept as `slot-missed`, at

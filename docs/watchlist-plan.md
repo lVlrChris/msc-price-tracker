@@ -23,7 +23,7 @@ names still count once they're matched.
 
 - A watch toggle on Item detail and in the Prices results. Once watched, the card's heading also
   sets the target (added 2026-11-07). Both use one panel: this week's prices as buttons
-  (`src/target-presets.ts`), a box to type a price, and Clear.
+  (`src/prices/target-presets.ts`), a box to type a price, and Clear.
 - From the scan panel: a row you see while scanning can be watched with one click.
 - A Watchlist screen: each item with its target, lowest asking price now, where it was last
   seen (seller, shop title, when), sold median, and the Low data mark
@@ -74,7 +74,7 @@ The card has a Watch / Watching button; a watched list line has a small bell aft
    name, lifts at-target rows with "at your target (900)", logs once per listing, visit and
    kind, and raises a silent notification at or below target. The watchlist is read on each
    ask, so watching an item mid-scan counts from the next shop or newly read row.
-5. Sound and its settings. Done (src/watch-sound.ts, Settings → Watchlist).
+5. Sound and its settings. Done (src/watchlist/watch-sound.ts, Settings → Watchlist).
 
 ## Later, with the inventory
 

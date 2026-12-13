@@ -42,7 +42,7 @@ Built as below, with three changes:
   replace it, which replays its keyframe animation (the M1 exercise). The Web Animations API
   (M5) could replay it from an effect instead, but that is more code for the same result.
 
-`src/ScanPanel.tsx` (`PlaceWarning`, the `.scan-where` block), `src/App.css`.
+`src/scan/ScanPanel.tsx` (`PlaceWarning`, the `.scan-where` block), `src/App.css`.
 
 - **Arrives:** fades in over 160ms and drops 4px into place. Its Warning wash starts strong and
   settles to its usual 14% over about 700ms, once.
@@ -57,7 +57,7 @@ Built as below, with three changes:
 
 ### 2. The listing drawer closing (built 2026-11-08)
 
-`src/ItemCard.tsx` (`ListingDrawer`), `src/App.css` (`.listing-drawer`).
+`src/prices/ItemCard.tsx` (`ListingDrawer`), `src/App.css` (`.listing-drawer`).
 
 It used to slide in over 180ms and vanish on close, because React removed it at once. Now it
 slides out over 120ms ease-in.
@@ -89,7 +89,7 @@ quieter version of step 1. The user didn't want it: they keep popping in and out
 
 ### 4. A watched item at its target (built 2026-11-08)
 
-`src/ScanPanel.tsx` (`ringBells`, `WatchBell`), `src/App.css` (`.row-bell.ring`).
+`src/scan/ScanPanel.tsx` (`ringBells`, `WatchBell`), `src/App.css` (`.row-bell.ring`).
 
 The one moment the panel truly needs you, so the bell swings with the alert sound: from the top
 of its handle, 22°, −16°, 10°, −4° and still, over 650ms, once.
@@ -111,7 +111,7 @@ of its handle, 22°, −16°, 10°, −4° and still, over 650ms, once.
 
 ### 5. Rows saved this visit (built 2026-11-08)
 
-`src/ScanPanel.tsx` (`markSaved`, `RowLine`), `src/App.css` (`.row-fresh`),
+`src/scan/ScanPanel.tsx` (`markSaved`, `RowLine`), `src/App.css` (`.row-fresh`),
 `electron/scan/shop-snapshots.ts`, `shared/types.d.ts` (`SavedShop.savedSlots`).
 
 A wash of 16% Accent behind a newly saved row that fades out over 700ms, once, so you see the
@@ -146,7 +146,7 @@ reduced motion forced on.
 
 ### 6. Loading (built 2026-11-28)
 
-`src/Skeleton.tsx`, the Loading block in `src/App.css`; recorded under Loading in DESIGN.md.
+`src/ui/Skeleton.tsx`, the Loading block in `src/App.css`; recorded under Loading in DESIGN.md.
 
 The second thing that loops, after the live dot, and only while you wait. Placeholders fade in
 after 300ms (a CSS `animation-delay` with `backwards` fill, so a quick load shows nothing) and

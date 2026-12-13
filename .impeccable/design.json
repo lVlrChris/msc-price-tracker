@@ -1193,7 +1193,7 @@
     "themes": {
       "default": "ellinia",
       "source": "src/index.css",
-      "registry": "src/theme.ts",
+      "registry": "src/settings/theme.ts",
       "storageKey": "theme",
       "attribute": "data-theme on <html>",
       "list": [
@@ -1213,7 +1213,7 @@
         "--warn",
         "--error"
       ],
-      "addingATheme": "Supply values for the same variables in a :root[data-theme='...'] block in src/index.css, register the theme in THEMES (and the Theme type) in src/theme.ts, and validate its chart and trend colours.",
+      "addingATheme": "Supply values for the same variables in a :root[data-theme='...'] block in src/index.css, register the theme in THEMES (and the Theme type) in src/settings/theme.ts, and validate its chart and trend colours.",
       "following": "Every window calls followTheme() as it starts. Open windows hear a change through the storage event; it never fires in the window that made the change, so saveTheme() applies the theme there itself."
     },
     "dataviz": {
@@ -1456,7 +1456,7 @@
     ],
     "dos": [
       "**Do** name a new colour for its job, and give it a value in every theme.",
-      "**Do** add a theme by supplying the same variables in `src/index.css` and registering it in `src/theme.ts`.",
+      "**Do** add a theme by supplying the same variables in `src/index.css` and registering it in `src/settings/theme.ts`.",
       "**Do** re-validate Up, Down, Chart Price and Sold for contrast and colour-blind separation whenever one changes or a theme is added.",
       "**Do** write the prices a screen answers with in Price with tabular figures, and put the meso drop immediately to the left.",
       "**Do** pick the drop by tier: copper under 1,000, gold coin under 100,000, bills under 10,000,000, sack above.",

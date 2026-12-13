@@ -1,0 +1,94 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { PNG } from 'pngjs';
+import { describe, expect, it } from 'vitest';
+import type { Region } from '../../shared/types';
+import { findSlotTooltip, hoveredSlots } from './slot-tooltip';
+
+// Crops that start at the window's corner, from real stream frames.
+const FIXTURES = path.join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'inventory');
+const load = (name: string): PNG =>
+  PNG.sync.read(fs.readFileSync(path.join(FIXTURES, `${name}.png`)));
+
+// The grid area, where a tooltip can start.
+const INVENTORY: Region = { x: 0, y: 45, width: 207, height: 212 };
+const STORAGE: Region = { x: 0, y: 120, width: 415, height: 212 };
+const STORAGE_LEFT = { x: 6, y: 126 };
+const STORAGE_RIGHT = { x: 214, y: 125 };
+const INVENTORY_GRID = { x: 7, y: 50 };
+
+// Each crop's window, and the item its tooltip names (test/fixtures/inventory/expected.json).
+const { windows }: { windows: Record<string, { kind: string; tooltip?: string }> } = JSON.parse(
+  fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'),
+);
+
+describe('findSlotTooltip', () => {
+  it('finds the tooltip in each fixture that shows one', () => {
+    for (const [name, { kind, tooltip }] of Object.entries(windows)) {
+      if (!tooltip) continue;
+      const found = findSlotTooltip(load(name), kind === 'storage' ? STORAGE : INVENTORY);
+      expect(found, name).not.toBeNull();
+    }
+  });
+
+  it.each(['inventory-use', 'inventory-etc', 'inventory-setup'])('finds none in %s', (name) => {
+    expect(findSlotTooltip(load(name), INVENTORY)).toBeNull();
+  });
+
+  it.each(['storage-equip', 'storage-etc-2'])('finds none in %s', (name) => {
+    expect(findSlotTooltip(load(name), STORAGE)).toBeNull();
+  });
+
+  it('finds the box across the bright strip between the storage grids', () => {
+    const tooltip = findSlotTooltip(load('storage-tooltip-cape-scroll'), STORAGE);
+    expect(tooltip).toMatchObject({ x: 125, y: 146 });
+  });
+
+  it('ends the title region at the end of the letters, not at the crop', () => {
+    const frame = load('storage-tooltip-cape-scroll');
+    const { title } = findSlotTooltip(frame, STORAGE)!;
+    expect(title.width).toBeGreaterThan(180);
+    expect(title.x + title.width).toBeLessThan(frame.width);
+  });
+
+  it('finds a tooltip in the inventory', () => {
+    const tooltip = findSlotTooltip(load('inventory-use-tooltip-bronze-arrows'), INVENTORY);
+    expect(tooltip).toMatchObject({ x: 58, y: 118 });
+  });
+});
+
+describe('hoveredSlots', () => {
+  const box = (x: number, y: number) => ({ x, y, title: { x, y, width: 1, height: 1 } });
+
+  // Slots read by eye from the same frames, and the box each tooltip really had.
+  it.each([
+    ['Cape Weapon Def. Scroll', box(125, 146), 0, 3],
+    ['Blue Mushroom Cap', box(154, 181), 1, 4],
+  ])('includes the slot under %s in storage', (_name, tooltip, row, col) => {
+    expect(hoveredSlots(tooltip, 'storage', STORAGE_LEFT)).toContainEqual({ row, col });
+  });
+
+  it.each([
+    ['White Potion', box(307, 209), 2, 2],
+    ['Cake', box(323, 247), 3, 3],
+  ])('includes the slot under %s in the right grid', (_name, tooltip, row, col) => {
+    expect(hoveredSlots(tooltip, 'storage', STORAGE_RIGHT)).toContainEqual({ row, col });
+  });
+
+  it.each([
+    ['Fried Chicken', box(122, 210), 4, 3],
+    ['Spool of Thread', box(101, 246), 5, 2],
+    ['Bronze Arrows', box(58, 118), 1, 1],
+    ['Horny Mushroom Cap', box(14, 230), 4, 0],
+  ])('includes the slot under %s in the inventory', (_name, tooltip, row, col) => {
+    expect(hoveredSlots(tooltip, 'inventory', INVENTORY_GRID)).toContainEqual({ row, col });
+  });
+
+  it('narrows it down to a few slots', () => {
+    expect(hoveredSlots(box(58, 118), 'inventory', INVENTORY_GRID).length).toBeLessThanOrEqual(4);
+  });
+
+  it('gives no slots for a box outside the grid', () => {
+    expect(hoveredSlots(box(900, 900), 'inventory', INVENTORY_GRID)).toEqual([]);
+  });
+});

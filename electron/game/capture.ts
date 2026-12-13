@@ -3,7 +3,7 @@ import type { CaptureSource } from '../../shared/types.js';
 
 // Thumbnails are only good for a picker: they're resized to the requested size
 // and show whatever is on screen over the window. Real captures use the video
-// stream in the renderer (src/capture.ts).
+// stream in the renderer (src/game/capture.ts).
 // `excludeIds` leaves out the app's own windows: scanning those makes no sense.
 export async function listWindows(excludeIds: string[] = []): Promise<CaptureSource[]> {
   const sources = await desktopCapturer.getSources({

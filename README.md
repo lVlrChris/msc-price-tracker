@@ -93,8 +93,15 @@ two can run at a time, and it applies new database migrations on start.
   - `db/`: the database (`db.ts`, `db-worker.ts`, `schema.ts`).
 - `electron/preload.cts`: the bridge the screens call (`window.shellApi`). Its types are in
   `shared/types.d.ts`.
-- `src/`: the screens (React). The main window and the game panel are the same app; the URL hash
-  picks the screen.
+- `src/`: the screens (React). The main window, the game panel and the overlay are the same app;
+  the URL hash picks the screen (`main.tsx`). `App.tsx` is the main window; the rest is in folders
+  by feature, each view next to its own logic and tests:
+  - `prices/`, `watchlist/`, `inventory/` (with the selling panel), `crafting/`, `settings/`: the
+    main window's views.
+  - `game/`: the game panel, the scan setup, and watching the screen.
+  - `scan/`: the scan panel and reading shops. `training/`: the training panel.
+  - `vision/`: OpenCV, template matching, and reading places and inventory grids.
+  - `ui/`: small pieces every view uses (icons, number formats, the meso glyph).
 - `capture-helper/`: the .NET window-capture helper.
 - `drizzle/`: migrations, generated from `electron/db/schema.ts`. Never edit one after it has been
   applied.

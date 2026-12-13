@@ -19,7 +19,7 @@ export function focusAction(config: GameFocusConfig, panelOpen: boolean): FocusA
 }
 
 // Is the answer from the locator the game? The game is known by its title, the way the
-// scan finds it again (src/scan-settings.ts).
+// scan finds it again (src/game/scan-settings.ts).
 export function isGame(title: string | null, config: GameFocusConfig): boolean {
   return title !== null && config.windowName !== null && title === config.windowName;
 }

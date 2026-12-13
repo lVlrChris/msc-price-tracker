@@ -29,7 +29,7 @@ prop and redraws anyway. `useCallback` is what keeps such a function the same.
 
 ## In your code
 
-**`memo` on the list rows.** [PricesView.tsx](../../src/PricesView.tsx) has `ItemRow`, one line of
+**`memo` on the list rows.** [PricesView.tsx](../../src/prices/PricesView.tsx) has `ItemRow`, one line of
 the list, wrapped in `memo`. Each prop stays the same between clicks:
 
 - `item` is the same object from the list's state.
@@ -40,7 +40,7 @@ the list, wrapped in `memo`. Each prop stays the same between clicks:
 - `selected` is a plain `true` or `false`. It changes only on the row you leave and the row you
   pick, so only those two redraw.
 
-**`useMemo` in the chart.** [PriceChart.tsx](../../src/PriceChart.tsx): `days` is built with
+**`useMemo` in the chart.** [PriceChart.tsx](../../src/prices/PriceChart.tsx): `days` is built with
 `useMemo(() => buildDays(overview, now), [overview, now])`. Moving the pointer over the chart changes
 `active` and re-renders the chart, but the days only change with a new item or a fresh load.
 

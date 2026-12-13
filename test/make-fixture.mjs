@@ -28,10 +28,10 @@ const LOCATION = path.join(FIXTURES, 'location');
 const INVENTORY = path.join(FIXTURES, 'inventory');
 
 // The app's own layout, which the crops have to match.
-const TOOLTIP_MARGIN = 100; // src/ScanPanel.tsx: OCR gets the shop and this much right and below
+const TOOLTIP_MARGIN = 100; // src/scan/ScanPanel.tsx: OCR gets the shop and this much right and below
 const MINIMAP_TITLE = { x: 6, y: 7 }; // where the title label sits in the minimap crops
 const MINIMAP_CROP = { width: 240, height: 170 };
-const NAME_FROM_TITLE = 43; // src/place-reading.ts MINIMAP.textX
+const NAME_FROM_TITLE = 43; // src/vision/place-reading.ts MINIMAP.textX
 const BAR_BUTTONS_WIDTH = 74; // src/assets/minimap-bar.png
 const BAR_CROP_HEIGHT = 30;
 // Around the top-left cell, with the margins the hand-made crops have (21 to 24 px, 73 to 81 px).
@@ -39,7 +39,7 @@ const CHANNEL_CROP = { left: 24, top: 82, width: 610, height: 245 };
 const WINDOW_SIZE = {
   inventory: { width: 207, height: 290 },
   storage: { width: 415, height: 360 },
-}; // src/inventory-window.ts SIZE
+}; // src/vision/inventory-window.ts SIZE
 const TOOLTIP_ROOM = { right: 200, below: 150 }; // a slot's tooltip can open past the window
 const COLUMNS = 5;
 

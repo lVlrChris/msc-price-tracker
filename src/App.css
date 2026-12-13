@@ -62,7 +62,7 @@
   margin-left: auto;
 }
 
-/* Restart to update (src/UpdateButton.tsx), once the installed app has downloaded a new
+/* Restart to update (src/ui/UpdateButton.tsx), once the installed app has downloaded a new
    version. A default button at the filter buttons' size, so Game panel stays the bar's one
    primary action. It takes the right end of the bar's free space, 0.75rem before Game panel,
    so nothing else moves when it appears. */
@@ -585,7 +585,7 @@ input::placeholder {
   flex: none;
 }
 
-/* ---------- Loading (src/Skeleton.tsx) ----------
+/* ---------- Loading (src/ui/Skeleton.tsx) ----------
    Placeholders take the shape of what's coming and its height, so nothing moves when it
    arrives. A quick load shows nothing: each placeholder stays invisible for 300ms, then fades
    in. While it waits, its shapes breathe in opacity (the live dot's motion, not a shimmer: a
@@ -4337,7 +4337,7 @@ td.num-col {
   }
 }
 
-/* ---------- Training: the game panel outside the market (src/TrainingPanel.tsx) ---------- */
+/* ---------- Training: the game panel outside the market (src/training/TrainingPanel.tsx) ---------- */
 
 /* The status gives way first on a narrow panel, never the clock or End. */
 .scan-status {

@@ -69,7 +69,7 @@ For the scan panel's place warning ([motion-plan.md](../motion-plan.md), step 1)
 
 The drawer is open on one listing. Without closing it, you click a different listing row. Does
 it slide in again, or does its content just change? The drawer is rendered with
-`key={open.id}` ([ItemCard.tsx](../../src/ItemCard.tsx), `ListingDrawer`).
+`key={open.id}` ([ItemCard.tsx](../../src/prices/ItemCard.tsx), `ListingDrawer`).
 
 Answer (the user's, correct): it slides in again. A new `key` makes React remove the old drawer and
 add a new one, and a keyframe animation runs when an element appears. Without the key React would

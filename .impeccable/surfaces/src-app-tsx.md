@@ -2,7 +2,7 @@
 version: 1
 slug: "src-app-tsx"
 primary_target: "src/App.tsx"
-related_targets: ["src/PricesView.tsx","src/ItemCard.tsx","src/App.css","src/index.css","src/theme.ts"]
+related_targets: ["src/prices/PricesView.tsx","src/prices/ItemCard.tsx","src/App.css","src/index.css","src/settings/theme.ts"]
 ---
 
 # Main window (Prices, Watchlist, Sessions, Settings)
@@ -27,7 +27,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Decisions
 
-- Theme is a setting (`src/theme.ts`), stored in localStorage; other windows follow through the `storage` event, and the window that changes it applies it itself.
+- Theme is a setting (`src/settings/theme.ts`), stored in localStorage; other windows follow through the `storage` event, and the window that changes it applies it itself.
 - Search stays at the top of the list column, not in the top bar as the sketch shows, because it only means something on Prices.
 - A trend needs at least 3 days with listings; otherwise the row says "too few days", with the reason in its title.
 - Scan panel layout is a separate later piece of work.

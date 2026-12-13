@@ -22,7 +22,7 @@ Terms used below:
 "Which listing is this row, and which item is it?" is answered in four places during a scan:
 
 - **Four definitions of "the same listing":** `listingKey` in `electron/scan/listings.ts`,
-  `listingKey` in `src/ScanPanel.tsx`, `sameListing` in `src/slot-memory.ts`, and the SQL in
+  `listingKey` in `src/scan/ScanPanel.tsx`, `sameListing` in `src/slot-memory.ts`, and the SQL in
   `identifyListing` (`electron/catalog/item-matching.ts`).
 - **Two slot memories:** the renderer's starts over when the seller changes; the main
   process's starts over when the visit changes.
@@ -140,7 +140,7 @@ IPC (inter-process communication) is the messages between windows and the main p
 
 ## 6. A shop watcher, like the grid and place watchers (Worth exploring)
 
-- **Files:** `runScan` in `src/ScanPanel.tsx` (about 370 lines, about 20 mutable variables).
+- **Files:** `runScan` in `src/scan/ScanPanel.tsx` (about 370 lines, about 20 mutable variables).
   For comparison: `grid-watcher.ts`, `grid-reader.ts`, `place-watcher.ts`.
 - **Problem:** the grid and place steps each have a module with an `Io` seam (a game adapter
   and a test adapter). The shop step, the core of the app, is inline in a React file and can't
@@ -148,9 +148,9 @@ IPC (inter-process communication) is the messages between windows and the main p
   open visit, the resets on close or visit change, the overlay, and keeping captures.
 - **Idea:** a shop watcher with an `Io` seam. `runScan` keeps only the window and the session.
 - **Do it after #1,** or it inherits #1's per-visit state.
-- **Done 2026-11-29**, differently: `src/shop-watcher.ts` says whether a shop is open, whose and
-  where (with an `Io` seam and tests on the shop fixtures), and `src/screen-watcher.ts` runs the
-  one loop. `runScan` is gone: reading a shop is `src/shop-reader.ts`, one job among several
+- **Done 2026-11-29**, differently: `src/scan/shop-watcher.ts` says whether a shop is open, whose and
+  where (with an `Io` seam and tests on the shop fixtures), and `src/game/screen-watcher.ts` runs the
+  one loop. `runScan` is gone: reading a shop is `src/scan/shop-reader.ts`, one job among several
   ([game-panel-architecture.html](game-panel-architecture.html)).
 
 ## 7. Name fitting stays inside name-matching (Speculative)

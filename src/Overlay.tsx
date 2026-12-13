@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { OverlayMarkKind, PlacedMark } from '../shared/types';
-import { BellIcon, QuestionIcon } from './icons';
-import { VerdictMark } from './VerdictMark';
+import { BellIcon, QuestionIcon } from './ui/icons';
+import { VerdictMark } from './prices/VerdictMark';
 
 // The overlay window over the game (docs/overlay-plan.md): transparent and click-through,
 // it only draws the marks the main process places for it, in its own pixels. Each marked

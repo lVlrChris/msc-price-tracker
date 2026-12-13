@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { KeptFrame, RgbaImage } from '../../shared/types.js';
 import { toNativeImage } from './rgba-image.js';
 
-// Test data the scan collects (Settings → Collect test frames, src/frame-keeper.ts): now and
+// Test data the scan collects (Settings → Collect test frames, src/game/frame-keeper.ts): now and
 // then a whole frame of the game as the scan saw it, as a PNG, and a JSON file with why it was
 // kept and what the scan read from it, to check by eye and crop into test/fixtures/. Kept
 // outside the repo: a whole frame shows your character and mesos.

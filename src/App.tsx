@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ItemRef } from '../shared/types';
-import { sendGameFocus } from './game-focus';
+import { sendGameFocus } from './game/game-focus';
 // The app icon's 16-24px drawing: the big one's detail blurs at the mark's 24px.
 import appMark from '../build/icon-small.svg';
-import { ScanIcon } from './icons';
-import { PricesView } from './PricesView';
-import { CraftingView } from './CraftingView';
-import { InventoryView } from './InventoryView';
+import { ScanIcon } from './ui/icons';
+import { PricesView } from './prices/PricesView';
+import { CraftingView } from './crafting/CraftingView';
+import { InventoryView } from './inventory/InventoryView';
 import { usePlace, type Tab, type View } from './navigation';
-import { findWindow, loadTemplate, loadWindowName } from './scan-settings';
-import { ScanSetup, type SetupPurpose } from './ScanSetup';
-import { SessionsPanel } from './SessionsPanel';
-import { SettingsView } from './SettingsView';
-import { WatchlistView } from './WatchlistView';
-import { UpdateButton } from './UpdateButton';
-import { WindowControls } from './WindowControls';
+import { findWindow, loadTemplate, loadWindowName } from './game/scan-settings';
+import { ScanSetup, type SetupPurpose } from './game/ScanSetup';
+import { SessionsPanel } from './scan/SessionsPanel';
+import { SettingsView } from './settings/SettingsView';
+import { WatchlistView } from './watchlist/WatchlistView';
+import { UpdateButton } from './ui/UpdateButton';
+import { WindowControls } from './ui/WindowControls';
 
 const TABS: { tab: Tab; label: string }[] = [
   { tab: 'prices', label: 'Prices' },

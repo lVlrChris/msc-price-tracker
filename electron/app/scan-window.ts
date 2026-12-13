@@ -3,7 +3,7 @@ import { windowIcon } from './app-icon.js';
 import { rememberBounds, savedWindow } from './window-bounds.js';
 
 // The game panel: its own narrow window that sits beside the game while you scan shops or train
-// (src/ScanPanel.tsx, src/TrainingPanel.tsx; main.ts picks which).
+// (src/scan/ScanPanel.tsx, src/training/TrainingPanel.tsx; main.ts picks which).
 // It opens where you last put it; the first time, at the right of the screen. It can also be
 // attached to the side of the game window (panel-dock.ts).
 

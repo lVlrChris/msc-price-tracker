@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "src-scanpanel-tsx"
-primary_target: "src/ScanPanel.tsx"
-related_targets: ["src/ScanSetup.tsx"]
+primary_target: "src/scan/ScanPanel.tsx"
+related_targets: ["src/game/ScanSetup.tsx"]
 ---
 
 # Scan panel (its own window) and Scan setup (main window)
