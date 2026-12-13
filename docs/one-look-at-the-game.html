@@ -1,123 +1,378 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>One Look at the Game</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<style>
-/* Layout: one reading column (~68ch) with code and diagrams allowed to run a little wider; graphite palette from the app's own Market Graphite. */
-:root {
-  --bg: #f3f6f4;
-  --surface: #e6ece9;
-  --code-bg: #e9efec;
-  --fg: #17201c;
-  --muted: #52625b;
-  --line: #c8d3ce;
-  --accent: #0f8f78;
-  --accent-wash: rgba(15, 143, 120, 0.12);
-  --price: #6d7f12;
-  --warn: #a35d00;
-  --comment: #6c7d76;
-  --kw: #0f6f8f;
-  --str: #8a5a12;
-  --font-body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
-  --font-head: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #141a18; --surface: #1c2421; --code-bg: #0f1412; --fg: #eef5f1; --muted: #a9bdb3;
-    --line: #35443e; --accent: #2fc7a8; --accent-wash: rgba(47, 199, 168, 0.14); --price: #dcf36b;
-    --warn: #ffb347; --comment: #7f958b; --kw: #6cc4e8; --str: #e8c27a; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #141a18; --surface: #1c2421; --code-bg: #0f1412; --fg: #eef5f1; --muted: #a9bdb3;
-  --line: #35443e; --accent: #2fc7a8; --accent-wash: rgba(47, 199, 168, 0.14); --price: #dcf36b;
-  --warn: #ffb347; --comment: #7f958b; --kw: #6cc4e8; --str: #e8c27a; color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body { margin: 0; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body);
-  font-size: 17px; line-height: 1.65;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0 4rem;
-}
-main { max-width: 46rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.1rem; }
-header.post { padding-block: 3.5rem 1.5rem; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.8rem; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-h1 { font-family: var(--font-head); font-size: clamp(2.1rem, 6vw, 3.1rem); line-height: 1.05; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
-.dek { font-size: 1.2rem; color: var(--muted); margin: 0; max-width: 40rem; text-wrap: pretty; }
-.meta { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
-h2 { font-family: var(--font-head); font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; margin: 2.2rem 0 0; text-wrap: balance; }
-h3 { font-size: 1.12rem; margin: 1rem 0 0; }
-p, ul, ol { margin: 0; }
-ul, ol { padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.35rem; }
-a { color: var(--accent); }
-code { font-family: var(--font-mono); font-size: 0.86em; background: var(--accent-wash); padding: 0.08em 0.3em; border-radius: 4px; }
-pre {
-  margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
-  padding: 0.95rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6;
-}
-pre code { background: none; padding: 0; font-size: inherit; }
-.c { color: var(--comment); }
-.k { color: var(--kw); }
-.s { color: var(--str); }
-.hl { background: var(--accent-wash); display: inline-block; width: 100%; }
-figure { margin: 0.4rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
-figcaption { font-size: 0.88rem; color: var(--muted); }
-.file { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
-.term { border-left: 3px solid var(--accent); padding: 0.55rem 0.9rem; background: var(--surface); border-radius: 0 6px 6px 0; font-size: 0.95rem; }
-.term b { font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; margin-right: 0.3rem; }
-.choice { border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.95rem; }
-.choice .label { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--warn); }
-.scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
-td.n { text-align: right; font-family: var(--font-mono); font-size: 0.85rem; }
-.flow { display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
-.flow .box { border: 1px solid var(--line); border-radius: 8px; padding: 0.7rem 0.9rem; background: var(--surface); min-width: 0; }
-.flow .box b { display: block; font-family: var(--font-mono); font-size: 0.82rem; }
-.flow .box span { font-size: 0.86rem; color: var(--muted); }
-.flow .src { border-color: var(--accent); }
-.jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.6rem; }
-.arrow { text-align: center; font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); }
-.facts { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; }
-.facts code { font-size: 0.78rem; }
-svg text { font-family: var(--font-mono); }
-.timeline { min-width: 640px; }
-footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); display: flex; flex-direction: column; gap: 0.4rem; }
-@media (max-width: 520px) { body { font-size: 16px; } pre { font-size: 0.74rem; } }
-</style>
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>One Look at the Game</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    />
+    <style>
+      /* Layout: one reading column (~68ch) with code and diagrams allowed to run a little wider; graphite palette from the app's own Market Graphite. */
+      :root {
+        --bg: #f3f6f4;
+        --surface: #e6ece9;
+        --code-bg: #e9efec;
+        --fg: #17201c;
+        --muted: #52625b;
+        --line: #c8d3ce;
+        --accent: #0f8f78;
+        --accent-wash: rgba(15, 143, 120, 0.12);
+        --price: #6d7f12;
+        --warn: #a35d00;
+        --comment: #6c7d76;
+        --kw: #0f6f8f;
+        --str: #8a5a12;
+        --font-body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+        --font-head: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141a18;
+          --surface: #1c2421;
+          --code-bg: #0f1412;
+          --fg: #eef5f1;
+          --muted: #a9bdb3;
+          --line: #35443e;
+          --accent: #2fc7a8;
+          --accent-wash: rgba(47, 199, 168, 0.14);
+          --price: #dcf36b;
+          --warn: #ffb347;
+          --comment: #7f958b;
+          --kw: #6cc4e8;
+          --str: #e8c27a;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141a18;
+        --surface: #1c2421;
+        --code-bg: #0f1412;
+        --fg: #eef5f1;
+        --muted: #a9bdb3;
+        --line: #35443e;
+        --accent: #2fc7a8;
+        --accent-wash: rgba(47, 199, 168, 0.14);
+        --price: #dcf36b;
+        --warn: #ffb347;
+        --comment: #7f958b;
+        --kw: #6cc4e8;
+        --str: #e8c27a;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-body);
+        font-size: 17px;
+        line-height: 1.65;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: 0 4rem;
+      }
+      main {
+        max-width: 46rem;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+      }
+      header.post {
+        padding-block: 3.5rem 1.5rem;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        font-family: var(--font-head);
+        font-size: clamp(2.1rem, 6vw, 3.1rem);
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        margin: 0;
+        text-wrap: balance;
+      }
+      .dek {
+        font-size: 1.2rem;
+        color: var(--muted);
+        margin: 0;
+        max-width: 40rem;
+        text-wrap: pretty;
+      }
+      .meta {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      h2 {
+        font-family: var(--font-head);
+        font-size: 1.6rem;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        margin: 2.2rem 0 0;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 1.12rem;
+        margin: 1rem 0 0;
+      }
+      p,
+      ul,
+      ol {
+        margin: 0;
+      }
+      ul,
+      ol {
+        padding-left: 1.3rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.86em;
+        background: var(--accent-wash);
+        padding: 0.08em 0.3em;
+        border-radius: 4px;
+      }
+      pre {
+        margin: 0;
+        background: var(--code-bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.95rem 1.1rem;
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        line-height: 1.6;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        font-size: inherit;
+      }
+      .c {
+        color: var(--comment);
+      }
+      .k {
+        color: var(--kw);
+      }
+      .s {
+        color: var(--str);
+      }
+      .hl {
+        background: var(--accent-wash);
+        display: inline-block;
+        width: 100%;
+      }
+      figure {
+        margin: 0.4rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      figcaption {
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      .file {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .term {
+        border-left: 3px solid var(--accent);
+        padding: 0.55rem 0.9rem;
+        background: var(--surface);
+        border-radius: 0 6px 6px 0;
+        font-size: 0.95rem;
+      }
+      .term b {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--accent);
+        font-weight: 600;
+        margin-right: 0.3rem;
+      }
+      .choice {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.9rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        font-size: 0.95rem;
+      }
+      .choice .label {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--warn);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.92rem;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.45rem 0.7rem;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      td.n {
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.6rem;
+      }
+      .flow .box {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.7rem 0.9rem;
+        background: var(--surface);
+        min-width: 0;
+      }
+      .flow .box b {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+      }
+      .flow .box span {
+        font-size: 0.86rem;
+        color: var(--muted);
+      }
+      .flow .src {
+        border-color: var(--accent);
+      }
+      .jobs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+        gap: 0.6rem;
+      }
+      .arrow {
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--accent);
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        justify-content: center;
+      }
+      .facts code {
+        font-size: 0.78rem;
+      }
+      svg text {
+        font-family: var(--font-mono);
+      }
+      .timeline {
+        min-width: 640px;
+      }
+      footer {
+        margin-top: 2.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+        font-size: 0.88rem;
+        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+      @media (max-width: 520px) {
+        body {
+          font-size: 16px;
+        }
+        pre {
+          font-size: 0.74rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="post">
+        <div class="eyebrow">ms-price-tracker · refactor notes · 29 Nov 2026</div>
+        <h1>One look at the game</h1>
+        <p class="dek">
+          How the price tracker's game panel went from two loops and a 1,585-line component to one
+          watcher that looks at the game and tells each job what it sees.
+        </p>
+        <div class="meta">Commits 5c65f17 (step 1) and 21bbbf9 (step 2)</div>
+      </header>
 
-<main>
-<header class="post">
-  <div class="eyebrow">ms-price-tracker · refactor notes · 29 Nov 2026</div>
-  <h1>One look at the game</h1>
-  <p class="dek">How the price tracker's game panel went from two loops and a 1,585-line component to one watcher that looks at the game and tells each job what it sees.</p>
-  <div class="meta">Commits 5c65f17 (step 1) and 21bbbf9 (step 2)</div>
-</header>
+      <p>
+        The price tracker watches the MapleStory window while you scroll through other players'
+        shops. It reads the prices it sees and saves them. It never clicks, types or sends anything
+        to the game: it only looks.
+      </p>
+      <p>
+        Since the training mode came in, the game panel has two views. The
+        <strong>scan</strong> reads shops. <strong>Training</strong> counts EXP (experience points)
+        while you hunt. The panel swaps between them by itself: open a shop and the scan comes up,
+        close it and training comes back.
+      </p>
+      <p>
+        That worked, but under the hood two separate pieces of code were each looking at the game.
+        This post walks through how they became one, in two steps, with the real code.
+      </p>
 
-<p>The price tracker watches the MapleStory window while you scroll through other players' shops. It reads the prices it sees and saves them. It never clicks, types or sends anything to the game: it only looks.</p>
-<p>Since the training mode came in, the game panel has two views. The <strong>scan</strong> reads shops. <strong>Training</strong> counts EXP (experience points) while you hunt. The panel swaps between them by itself: open a shop and the scan comes up, close it and training comes back.</p>
-<p>That worked, but under the hood two separate pieces of code were each looking at the game. This post walks through how they became one, in two steps, with the real code.</p>
-
-<h2>The problem: two loops asking the same question</h2>
-<p>A <strong>loop</strong> here is a piece of code that runs over and over while the panel is open: grab a picture of the game window, work out what's on it, wait, repeat. Each picture is a <strong>frame</strong>, and taking one is a <strong>grab</strong>.</p>
-<p>The scan had a loop in <code>runScan</code>, inside <code>ScanPanel.tsx</code>. Training had its own loop in <code>training-run.ts</code>. Both had to answer the same question on every frame: <em>is a shop open?</em> Training needed it to know when to hand over to the scan. The scan needed it to know what to read.</p>
-<p>So the question was answered twice. Here is training's copy:</p>
-<figure>
-  <div class="file">src/training/training-run.ts, before</div>
-<pre><code><span class="k">if</span> (template &amp;&amp; !game.scanShowing()) {
+      <h2>The problem: two loops asking the same question</h2>
+      <p>
+        A <strong>loop</strong> here is a piece of code that runs over and over while the panel is
+        open: grab a picture of the game window, work out what's on it, wait, repeat. Each picture
+        is a <strong>frame</strong>, and taking one is a <strong>grab</strong>.
+      </p>
+      <p>
+        The scan had a loop in <code>runScan</code>, inside <code>ScanPanel.tsx</code>. Training had
+        its own loop in <code>training-run.ts</code>. Both had to answer the same question on every
+        frame: <em>is a shop open?</em> Training needed it to know when to hand over to the scan.
+        The scan needed it to know what to read.
+      </p>
+      <p>So the question was answered twice. Here is training's copy:</p>
+      <figure>
+        <div class="file">src/training/training-run.ts, before</div>
+        <pre><code><span class="k">if</span> (template &amp;&amp; !game.scanShowing()) {
   <span class="k">const</span> whole = now - lastShopSearch &gt;= SHOP_SEARCH_MS;
   <span class="k">if</span> (whole) lastShopSearch = now;
   <span class="k">const</span> near = shopAnchor &amp;&amp; (<span class="k">await</span> findShopNear(pixels, template, shopAnchor));
@@ -127,53 +382,125 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
     game.onShop(<span class="k">true</span>);
   }
 }</code></pre>
-</figure>
-<p>The scan's copy, about 1,000 lines further into <code>ScanPanel.tsx</code>, did the same with a few more rules, including a 2-second grace before calling a shop closed. Two copies of one rule tend to drift apart. Each loop also grabbed its own frames, so while the scan ran, training was still taking a whole 8 MB picture of the window every second.</p>
+      </figure>
+      <p>
+        The scan's copy, about 1,000 lines further into <code>ScanPanel.tsx</code>, did the same
+        with a few more rules, including a 2-second grace before calling a shop closed. Two copies
+        of one rule tend to drift apart. Each loop also grabbed its own frames, so while the scan
+        ran, training was still taking a whole 8 MB picture of the window every second.
+      </p>
 
-<div class="term"><b>template matching</b>The way the app finds a shop. It has a small picture of the shop window's buttons (the <em>template</em>), slides it over the frame, and scores every position from 0 to 1 for how well it fits. The spot where it fits is the <strong>anchor</strong>. A score of 0.9 or more (<code>MATCH_THRESHOLD</code>) counts as a shop.</div>
+      <div class="term">
+        <b>template matching</b>The way the app finds a shop. It has a small picture of the shop
+        window's buttons (the <em>template</em>), slides it over the frame, and scores every
+        position from 0 to 1 for how well it fits. The spot where it fits is the
+        <strong>anchor</strong>. A score of 0.9 or more (<code>MATCH_THRESHOLD</code>) counts as a
+        shop.
+      </div>
 
-<p>The plan was two steps. Step 1: move "is a shop open, whose, and where" into one module that both loops use. Step 2: replace the two loops with one, and let each job listen for the facts it needs.</p>
+      <p>
+        The plan was two steps. Step 1: move "is a shop open, whose, and where" into one module that
+        both loops use. Step 2: replace the two loops with one, and let each job listen for the
+        facts it needs.
+      </p>
 
-<h2>Step 1: one shop watcher</h2>
-<p>The new module is <code>src/scan/shop-watcher.ts</code>. You give it a frame, and it tells you what it saw:</p>
-<figure>
-  <div class="file">src/scan/shop-watcher.ts</div>
-<pre><code><span class="k">export type</span> ShopSighting = {
+      <h2>Step 1: one shop watcher</h2>
+      <p>
+        The new module is <code>src/scan/shop-watcher.ts</code>. You give it a frame, and it tells
+        you what it saw:
+      </p>
+      <figure>
+        <div class="file">src/scan/shop-watcher.ts</div>
+        <pre><code><span class="k">export type</span> ShopSighting = {
   <span class="c">// 'mine': your own shop; 'theirs': someone else's; null: no shop at the best spot.</span>
   whose: <span class="s">'mine'</span> | <span class="s">'theirs'</span> | <span class="k">null</span>;
   match: ShopMatch; <span class="c">// where the shop is, or the best spot there was</span>
   open: <span class="k">boolean</span>;    <span class="c">// a shop, or one seen less than SHOP_GONE_MS ago</span>
   wholeDue: <span class="k">boolean</span>; <span class="c">// a search of the whole frame was due</span>
 };</code></pre>
-</figure>
-<p>The scan had three rules about shops that mattered, and the watcher keeps all three. Each one is easiest to see with an example.</p>
+      </figure>
+      <p>
+        The scan had three rules about shops that mattered, and the watcher keeps all three. Each
+        one is easiest to see with an example.
+      </p>
 
-<h3>Rule 1: look near the last spot first</h3>
-<p>Searching the whole frame for the template takes about 165 ms. Checking a small patch around where the last shop was takes 1 to 2 ms. In the market, shops open in the same spot almost every time (13 of 14 in one count), so the watcher checks the last spot on every look, and searches the whole frame only now and then (<code>wholeEvery</code>).</p>
-<p>Example: the scan looks every 100 ms and searches the whole frame once a second. In one second that's 9 cheap checks and 1 expensive search, about 180 ms of work, instead of 10 searches and 1,650 ms.</p>
+      <h3>Rule 1: look near the last spot first</h3>
+      <p>
+        Searching the whole frame for the template takes about 165 ms. Checking a small patch around
+        where the last shop was takes 1 to 2 ms. In the market, shops open in the same spot almost
+        every time (13 of 14 in one count), so the watcher checks the last spot on every look, and
+        searches the whole frame only now and then (<code>wholeEvery</code>).
+      </p>
+      <p>
+        Example: the scan looks every 100 ms and searches the whole frame once a second. In one
+        second that's 9 cheap checks and 1 expensive search, about 180 ms of work, instead of 10
+        searches and 1,650 ms.
+      </p>
 
-<h3>Rule 2: your own shop counts whatever its score</h3>
-<p>The template is a picture of the buttons a <em>visitor</em> sees. Your own shop has different buttons, so it scores just around the line: 0.908 once it's open and 0.899 before you press Open Store. With the 0.9 threshold, your shop would flicker between "shop" and "no shop". So the watcher always reads the button labels at the best spot (<code>isOwn</code>), and they decide.</p>
+      <h3>Rule 2: your own shop counts whatever its score</h3>
+      <p>
+        The template is a picture of the buttons a <em>visitor</em> sees. Your own shop has
+        different buttons, so it scores just around the line: 0.908 once it's open and 0.899 before
+        you press Open Store. With the 0.9 threshold, your shop would flicker between "shop" and "no
+        shop". So the watcher always reads the button labels at the best spot (<code>isOwn</code>),
+        and they decide.
+      </p>
 
-<h3>Rule 3: a shop is closed only after 2 seconds without one</h3>
-<p>A single look can miss an open shop, for example when the cursor is over its buttons. So <code>open</code> stays true until no shop has been seen for <code>SHOP_GONE_MS</code> (2,000 ms):</p>
-<div class="scroll">
-<table>
-  <thead><tr><th>Time</th><th>What's on screen</th><th><code>whose</code></th><th><code>open</code></th></tr></thead>
-  <tbody>
-    <tr><td class="n">0.0 s</td><td>Someone's shop</td><td><code>'theirs'</code></td><td>true</td></tr>
-    <tr><td class="n">0.3 s</td><td>Same shop, cursor over the buttons</td><td><code>null</code></td><td>true (seen 0.3 s ago)</td></tr>
-    <tr><td class="n">0.4 s</td><td>Shop again</td><td><code>'theirs'</code></td><td>true</td></tr>
-    <tr><td class="n">1.0 s</td><td>You closed it</td><td><code>null</code></td><td>true (seen 0.6 s ago)</td></tr>
-    <tr><td class="n">2.5 s</td><td>Still closed</td><td><code>null</code></td><td>false</td></tr>
-  </tbody>
-</table>
-</div>
+      <h3>Rule 3: a shop is closed only after 2 seconds without one</h3>
+      <p>
+        A single look can miss an open shop, for example when the cursor is over its buttons. So
+        <code>open</code> stays true until no shop has been seen for
+        <code>SHOP_GONE_MS</code> (2,000 ms):
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>What's on screen</th>
+              <th><code>whose</code></th>
+              <th><code>open</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="n">0.0 s</td>
+              <td>Someone's shop</td>
+              <td><code>'theirs'</code></td>
+              <td>true</td>
+            </tr>
+            <tr>
+              <td class="n">0.3 s</td>
+              <td>Same shop, cursor over the buttons</td>
+              <td><code>null</code></td>
+              <td>true (seen 0.3 s ago)</td>
+            </tr>
+            <tr>
+              <td class="n">0.4 s</td>
+              <td>Shop again</td>
+              <td><code>'theirs'</code></td>
+              <td>true</td>
+            </tr>
+            <tr>
+              <td class="n">1.0 s</td>
+              <td>You closed it</td>
+              <td><code>null</code></td>
+              <td>true (seen 0.6 s ago)</td>
+            </tr>
+            <tr>
+              <td class="n">2.5 s</td>
+              <td>Still closed</td>
+              <td><code>null</code></td>
+              <td>false</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-<p>Here's the whole <code>look</code> function. It's short enough to read in one go:</p>
-<figure>
-  <div class="file">src/scan/shop-watcher.ts</div>
-<pre><code><span class="k">async</span> look(frame, template, { area, wholeEvery }) {
+      <p>Here's the whole <code>look</code> function. It's short enough to read in one go:</p>
+      <figure>
+        <div class="file">src/scan/shop-watcher.ts</div>
+        <pre><code><span class="k">async</span> look(frame, template, { area, wholeEvery }) {
   <span class="k">const</span> wholeDue = !area &amp;&amp; (theirs || now() - lastWhole &gt;= wholeEvery);
   <span class="k">if</span> (wholeDue) lastWhole = now();
   <span class="k">const</span> offset = area ?? { x: 0, y: 0 };
@@ -194,40 +521,80 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
   <span class="c">// Rule 3: still open if one was seen less than 2 s ago.</span>
   <span class="k">return</span> { whose, match, open: whose !== <span class="k">null</span> || at - seenAt &lt; SHOP_GONE_MS, wholeDue };
 }</code></pre>
-</figure>
-<p>One more detail: <code>area</code>. Sometimes the frame is only part of the window (more on why in step 2). Positions in that part start at its own top-left corner, so the watcher shifts them by <code>offset</code>, and always stores the anchor in whole-window coordinates.</p>
+      </figure>
+      <p>
+        One more detail: <code>area</code>. Sometimes the frame is only part of the window (more on
+        why in step 2). Positions in that part start at its own top-left corner, so the watcher
+        shifts them by <code>offset</code>, and always stores the anchor in whole-window
+        coordinates.
+      </p>
 
-<h3>Making it testable: pass the outside world in</h3>
-<p>The watcher needs four things from outside: two template-matching functions, the own-shop check, and the clock. Instead of importing them directly, it takes them as an object, with the real ones as defaults:</p>
-<pre><code><span class="k">export function</span> createShopWatcher(io: Partial&lt;ShopWatcherIo&gt; = {}): ShopWatcher {
+      <h3>Making it testable: pass the outside world in</h3>
+      <p>
+        The watcher needs four things from outside: two template-matching functions, the own-shop
+        check, and the clock. Instead of importing them directly, it takes them as an object, with
+        the real ones as defaults:
+      </p>
+      <pre><code><span class="k">export function</span> createShopWatcher(io: Partial&lt;ShopWatcherIo&gt; = {}): ShopWatcher {
   <span class="k">const</span> { findNear, findBest, isOwn, now } = { ...GAME, ...io };
   ...</code></pre>
-<div class="term"><b>dependency injection</b>Giving a piece of code the things it depends on, instead of it reaching out for them itself. Here it's the <code>io</code> object. The app passes nothing and gets the real functions; a test passes a fake clock it can move forward by hand.</div>
-<div class="choice">
-  <div class="label">Design choice</div>
-  <p><strong>Options:</strong> pass an <code>io</code> object, mock the imported modules in each test (<code>vi.mock</code>), or write the watcher as a class with methods to override.</p>
-  <p><strong>Picked:</strong> the <code>io</code> object. The place watcher and grid watcher already work this way, and a test can see at a glance what it's replacing.</p>
-  <p><strong>Cost of the others:</strong> module mocks are spread across the file and break silently when an import moves. A class adds <code>this</code> and inheritance for no gain.</p>
-</div>
-<p>The tests run the real OpenCV matching on real screenshots from <code>test/fixtures/shops</code>. This one pins down rule 2:</p>
-<figure>
-  <div class="file">src/scan/shop-watcher.test.ts</div>
-<pre><code>it(<span class="s">'counts your own shop whatever its score'</span>, <span class="k">async</span> () =&gt; {
+      <div class="term">
+        <b>dependency injection</b>Giving a piece of code the things it depends on, instead of it
+        reaching out for them itself. Here it's the <code>io</code> object. The app passes nothing
+        and gets the real functions; a test passes a fake clock it can move forward by hand.
+      </div>
+      <div class="choice">
+        <div class="label">Design choice</div>
+        <p>
+          <strong>Options:</strong> pass an <code>io</code> object, mock the imported modules in
+          each test (<code>vi.mock</code>), or write the watcher as a class with methods to
+          override.
+        </p>
+        <p>
+          <strong>Picked:</strong> the <code>io</code> object. The place watcher and grid watcher
+          already work this way, and a test can see at a glance what it's replacing.
+        </p>
+        <p>
+          <strong>Cost of the others:</strong> module mocks are spread across the file and break
+          silently when an import moves. A class adds <code>this</code> and inheritance for no gain.
+        </p>
+      </div>
+      <p>
+        The tests run the real OpenCV matching on real screenshots from
+        <code>test/fixtures/shops</code>. This one pins down rule 2:
+      </p>
+      <figure>
+        <div class="file">src/scan/shop-watcher.test.ts</div>
+        <pre><code>it(<span class="s">'counts your own shop whatever its score'</span>, <span class="k">async</span> () =&gt; {
   <span class="k">const</span> sighting = <span class="k">await</span> shops.look(load(<span class="s">'shops'</span>, <span class="s">'own-shop-open'</span>), TEMPLATE, WHOLE);
   expect(sighting?.match.score).toBeLessThan(MATCH_THRESHOLD);
   expect(sighting?.match.score).toBeGreaterThan(0.85);
   expect(sighting?.whose).toBe(<span class="s">'mine'</span>);
 });</code></pre>
-</figure>
-<p>39 tests in all: every shop fixture, your own shop before and after Open Store, a frame with no shop, a shop that moved, a cropped part of the window, and the 2-second grace.</p>
+      </figure>
+      <p>
+        39 tests in all: every shop fixture, your own shop before and after Open Store, a frame with
+        no shop, a shop that moved, a cropped part of the window, and the 2-second grace.
+      </p>
 
-<h2>Step 2: one watcher, many listeners</h2>
-<p>With the shop question in one place, the next problem was the two loops themselves. The fix is a pattern called <strong>publish/subscribe</strong>.</p>
-<div class="term"><b>publish/subscribe</b>One piece of code (the publisher) works something out and announces it. Any number of others (subscribers, or <em>listeners</em>) have said in advance "tell me when that happens". The publisher doesn't know or care who they are.</div>
-<p>The publisher is the new <code>src/game/screen-watcher.ts</code>. It's now the only code that grabs frames. After each look it announces what it found as <strong>facts</strong>. Each fact has a name and a shape:</p>
-<figure>
-  <div class="file">src/game/screen-watcher.ts (trimmed)</div>
-<pre><code><span class="k">export type</span> Facts = {
+      <h2>Step 2: one watcher, many listeners</h2>
+      <p>
+        With the shop question in one place, the next problem was the two loops themselves. The fix
+        is a pattern called <strong>publish/subscribe</strong>.
+      </p>
+      <div class="term">
+        <b>publish/subscribe</b>One piece of code (the publisher) works something out and announces
+        it. Any number of others (subscribers, or <em>listeners</em>) have said in advance "tell me
+        when that happens". The publisher doesn't know or care who they are.
+      </div>
+      <p>
+        The publisher is the new <code>src/game/screen-watcher.ts</code>. It's now the only code
+        that grabs frames. After each look it announces what it found as <strong>facts</strong>.
+        Each fact has a name and a shape:
+      </p>
+      <figure>
+        <div class="file">src/game/screen-watcher.ts (trimmed)</div>
+        <pre><code><span class="k">export type</span> Facts = {
   status: ScreenStatus;                              <span class="c">// watching, lost, frozen</span>
   fade: { frame: PixelFrame; at: <span class="k">number</span> };          <span class="c">// the screen went dark: changing maps</span>
   shop: ShopFact;                                    <span class="c">// a sighting, yours or someone else's</span>
@@ -236,59 +603,90 @@ footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line
   error: { source: <span class="s">'shop'</span> | <span class="s">'place'</span> | <span class="s">'windows'</span> | <span class="s">'exp'</span>; error: <span class="k">unknown</span> };
   looked: { frame: PixelFrame; kind: LookKind; ... }; <span class="c">// a look is over</span>
 };</code></pre>
-</figure>
-<p>A job subscribes with <code>on</code>, and gets back a function that unsubscribes:</p>
-<pre><code><span class="k">const</span> stop = screen.on(<span class="s">'exp'</span>, ({ reading, at }) =&gt; { ... });
+      </figure>
+      <p>A job subscribes with <code>on</code>, and gets back a function that unsubscribes:</p>
+      <pre><code><span class="k">const</span> stop = screen.on(<span class="s">'exp'</span>, ({ reading, at }) =&gt; { ... });
 <span class="c">// later</span>
 stop();</code></pre>
-<p>The type of <code>on</code> ties the name to the shape. Subscribe to <code>'exp'</code> and TypeScript knows the listener gets <code>{ reading, at }</code>. Misspell the name, or read a field the fact doesn't have, and it won't compile:</p>
-<pre><code>on: &lt;K <span class="k">extends keyof</span> Facts&gt;(fact: K, listener: (fact: Facts[K]) =&gt; <span class="k">unknown</span>) =&gt; () =&gt; <span class="k">void</span>;</code></pre>
+      <p>
+        The type of <code>on</code> ties the name to the shape. Subscribe to <code>'exp'</code> and
+        TypeScript knows the listener gets <code>{ reading, at }</code>. Misspell the name, or read
+        a field the fact doesn't have, and it won't compile:
+      </p>
+      <pre><code>on: &lt;K <span class="k">extends keyof</span> Facts&gt;(fact: K, listener: (fact: Facts[K]) =&gt; <span class="k">unknown</span>) =&gt; () =&gt; <span class="k">void</span>;</code></pre>
 
-<figure>
-  <div class="flow">
-    <div class="box src"><b>screen-watcher.ts</b><span>grabs frames, asks the shop watcher, place watcher, grid watcher and EXP reader</span></div>
-    <div class="arrow">publishes</div>
-    <div class="facts"><code>status</code><code>fade</code><code>shop</code><code>windows</code><code>exp</code><code>error</code><code>looked</code></div>
-    <div class="arrow">to the jobs that subscribed</div>
-    <div class="jobs">
-      <div class="box"><b>shop-reader.ts</b><span>shop → reads and saves someone else's shop</span></div>
-      <div class="box"><b>selling-job.ts</b><span>shop → your own shop turns on the selling view</span></div>
-      <div class="box"><b>grid-job.ts</b><span>windows → reads your inventory and storage</span></div>
-      <div class="box"><b>test-frames.ts</b><span>fade, looked → keeps test frames</span></div>
-      <div class="box"><b>training-run.ts</b><span>exp, fade, status → counts EXP</span></div>
-      <div class="box"><b>game.ts</b><span>shop → swaps the panel's view</span></div>
-    </div>
-  </div>
-  <figcaption>Who listens to what. Training and the panel's view listen the whole time; the scan's jobs listen only while the scan shows.</figcaption>
-</figure>
+      <figure>
+        <div class="flow">
+          <div class="box src">
+            <b>screen-watcher.ts</b
+            ><span
+              >grabs frames, asks the shop watcher, place watcher, grid watcher and EXP reader</span
+            >
+          </div>
+          <div class="arrow">publishes</div>
+          <div class="facts">
+            <code>status</code><code>fade</code><code>shop</code><code>windows</code><code>exp</code
+            ><code>error</code><code>looked</code>
+          </div>
+          <div class="arrow">to the jobs that subscribed</div>
+          <div class="jobs">
+            <div class="box">
+              <b>shop-reader.ts</b><span>shop → reads and saves someone else's shop</span>
+            </div>
+            <div class="box">
+              <b>selling-job.ts</b><span>shop → your own shop turns on the selling view</span>
+            </div>
+            <div class="box">
+              <b>grid-job.ts</b><span>windows → reads your inventory and storage</span>
+            </div>
+            <div class="box">
+              <b>test-frames.ts</b><span>fade, looked → keeps test frames</span>
+            </div>
+            <div class="box"><b>training-run.ts</b><span>exp, fade, status → counts EXP</span></div>
+            <div class="box"><b>game.ts</b><span>shop → swaps the panel's view</span></div>
+          </div>
+        </div>
+        <figcaption>
+          Who listens to what. Training and the panel's view listen the whole time; the scan's jobs
+          listen only while the scan shows.
+        </figcaption>
+      </figure>
 
-<p>Here's a whole job, start to finish. The selling job only cares whether the shop is yours:</p>
-<figure>
-  <div class="file">src/inventory/selling-job.ts (onShop)</div>
-<pre><code>onShop({ sighting }) {
+      <p>
+        Here's a whole job, start to finish. The selling job only cares whether the shop is yours:
+      </p>
+      <figure>
+        <div class="file">src/inventory/selling-job.ts (onShop)</div>
+        <pre><code>onShop({ sighting }) {
   <span class="k">const</span> mine = sighting.whose === <span class="s">'mine'</span>;
   <span class="k">if</span> (selling === mine) <span class="k">return</span>;
   ui.addLog(mine ? <span class="s">'Your shop: selling'</span> : <span class="s">'Your shop closed'</span>);
   ui.setSelling(mine);
   selling = mine;
 },</code></pre>
-</figure>
-<p>No grabbing, no template matching, no timers. It gets a fact and reacts. Training's loop became the same kind of thing, a list of subscriptions:</p>
-<figure>
-  <div class="file">src/training/training-run.ts (trimmed)</div>
-<pre><code><span class="k">const</span> stops = [
+      </figure>
+      <p>
+        No grabbing, no template matching, no timers. It gets a fact and reacts. Training's loop
+        became the same kind of thing, a list of subscriptions:
+      </p>
+      <figure>
+        <div class="file">src/training/training-run.ts (trimmed)</div>
+        <pre><code><span class="k">const</span> stops = [
   game.watcher.subscribe((place) =&gt; { <span class="k">if</span> (place.map) readMap = place.map; }),
   game.screen.on(<span class="s">'status'</span>, (status) =&gt; { <span class="c">/* lost, frozen, watching */</span> }),
   game.screen.on(<span class="s">'fade'</span>, <span class="k">async</span> ({ at }) =&gt; { <span class="c">/* a map change is on its way */</span> }),
   game.screen.on(<span class="s">'exp'</span>, <span class="k">async</span> ({ reading, at }) =&gt; { <span class="c">/* count it, save every 10 s */</span> }),
 ];</code></pre>
-</figure>
+      </figure>
 
-<h3>Each listener is waited for</h3>
-<p>When the watcher announces a fact, it calls each listener in turn and <em>waits</em> for it to finish before the next one and before the next grab:</p>
-<figure>
-  <div class="file">src/game/screen-watcher.ts</div>
-<pre><code><span class="c">// Tells each listener in turn, waiting for each; one that throws doesn't stop the others.</span>
+      <h3>Each listener is waited for</h3>
+      <p>
+        When the watcher announces a fact, it calls each listener in turn and <em>waits</em> for it
+        to finish before the next one and before the next grab:
+      </p>
+      <figure>
+        <div class="file">src/game/screen-watcher.ts</div>
+        <pre><code><span class="c">// Tells each listener in turn, waiting for each; one that throws doesn't stop the others.</span>
 <span class="k">async function</span> emit&lt;K <span class="k">extends keyof</span> Facts&gt;(name: K, fact: Facts[K]): Promise&lt;<span class="k">unknown</span>[]&gt; {
   <span class="k">const</span> said: <span class="k">unknown</span>[] = [];
   <span class="k">for</span> (<span class="k">const</span> listener <span class="k">of</span> [...listeners[name]]) {
@@ -300,69 +698,136 @@ stop();</code></pre>
   }
   <span class="k">return</span> said;
 }</code></pre>
-</figure>
-<p>Example: you scroll a shop, so its pixels change. The shop reader sends the frame to be read, which takes a few tens of milliseconds. Because the watcher waits, the next grab comes after the reading is done. There is never more than one reading of the same shop in flight.</p>
-<p>Listeners can also answer. The shop reader returns what it made of the look, such as <code>{ kind: 'shop-unchanged' }</code> for the speed log or <code>{ kind: 'error', wait: 1000 }</code> after an error so a lasting problem can't flood the log. That's why <code>emit</code> collects what each listener returns.</p>
-<div class="choice">
-  <div class="label">Design choice</div>
-  <p><strong>Options:</strong> wait for each listener (picked), or fire and forget: call them all and grab the next frame straight away.</p>
-  <p><strong>Why:</strong> waiting keeps the scan's old behaviour exactly. A read finishes before the next grab, and readings are saved in the order they were seen.</p>
-  <p><strong>Cost of the other:</strong> fire and forget could look slightly faster, but readings of the same shop would overlap and could finish out of order. Fixing that needs a queue, which is just waiting by another name. The cost of waiting is that a slow listener slows every look, so listeners must stay quick.</p>
-</div>
+      </figure>
+      <p>
+        Example: you scroll a shop, so its pixels change. The shop reader sends the frame to be
+        read, which takes a few tens of milliseconds. Because the watcher waits, the next grab comes
+        after the reading is done. There is never more than one reading of the same shop in flight.
+      </p>
+      <p>
+        Listeners can also answer. The shop reader returns what it made of the look, such as
+        <code>{ kind: 'shop-unchanged' }</code> for the speed log or
+        <code>{ kind: 'error', wait: 1000 }</code> after an error so a lasting problem can't flood
+        the log. That's why <code>emit</code> collects what each listener returns.
+      </p>
+      <div class="choice">
+        <div class="label">Design choice</div>
+        <p>
+          <strong>Options:</strong> wait for each listener (picked), or fire and forget: call them
+          all and grab the next frame straight away.
+        </p>
+        <p>
+          <strong>Why:</strong> waiting keeps the scan's old behaviour exactly. A read finishes
+          before the next grab, and readings are saved in the order they were seen.
+        </p>
+        <p>
+          <strong>Cost of the other:</strong> fire and forget could look slightly faster, but
+          readings of the same shop would overlap and could finish out of order. Fixing that needs a
+          queue, which is just waiting by another name. The cost of waiting is that a slow listener
+          slows every look, so listeners must stay quick.
+        </p>
+      </div>
 
-<div class="choice">
-  <div class="label">Design choice</div>
-  <p><strong>Options:</strong> one loop with a pace setting (picked), or keep two loops and share only the frames.</p>
-  <p><strong>Why:</strong> one loop means one capture of the game and one place that decides when to grab. The view sets the pace with <code>setPace</code>: fast while the scan shows, once a second otherwise.</p>
-  <p><strong>Cost of the other:</strong> two loops sharing frames would still need to agree on who grabs when, and training would go on grabbing whole frames while the scan grabbed parts.</p>
-</div>
+      <div class="choice">
+        <div class="label">Design choice</div>
+        <p>
+          <strong>Options:</strong> one loop with a pace setting (picked), or keep two loops and
+          share only the frames.
+        </p>
+        <p>
+          <strong>Why:</strong> one loop means one capture of the game and one place that decides
+          when to grab. The view sets the pace with <code>setPace</code>: fast while the scan shows,
+          once a second otherwise.
+        </p>
+        <p>
+          <strong>Cost of the other:</strong> two loops sharing frames would still need to agree on
+          who grabs when, and training would go on grabbing whole frames while the scan grabbed
+          parts.
+        </p>
+      </div>
 
-<h2>Keeping 14 looks a second</h2>
-<p>The game draws a new frame about every 70 ms, so the scan can look about 14 times a second. Most of a look's time goes on sending the picture across: a whole frame of the window is about 8 MB. While someone else's shop is open, the only thing changing that matters is the shop. So the watcher grabs just the shop's part of the window (plus 100 px to the right and below, where a row's tooltip can spill over), and grabs the whole window only every 500 ms (<code>WHOLE_FRAME_MS</code>). The whole frames are still needed for the map, the inventory windows and the EXP line.</p>
+      <h2>Keeping 14 looks a second</h2>
+      <p>
+        The game draws a new frame about every 70 ms, so the scan can look about 14 times a second.
+        Most of a look's time goes on sending the picture across: a whole frame of the window is
+        about 8 MB. While someone else's shop is open, the only thing changing that matters is the
+        shop. So the watcher grabs just the shop's part of the window (plus 100 px to the right and
+        below, where a row's tooltip can spill over), and grabs the whole window only every 500 ms
+        (<code>WHOLE_FRAME_MS</code>). The whole frames are still needed for the map, the inventory
+        windows and the EXP line.
+      </p>
 
-<figure>
-  <div class="scroll">
-  <svg class="timeline" viewBox="0 0 720 170" role="img" aria-labelledby="tl-title">
-    <title id="tl-title">One second of looks with a shop open: whole-window grabs at 0 and 560 ms, a shop-sized grab on every other look</title>
-    <!-- x = 40 + t * 0.6 ; bar height = MB * 7.2 (8.3 MB → 60 px, 1.4 MB → 10 px); baseline y = 110 -->
-    <line x1="40" y1="110" x2="690" y2="110" stroke="var(--line)" stroke-width="1"/>
-    <g fill="var(--muted)" font-size="11" text-anchor="middle">
-      <text x="40" y="130">0</text><text x="190" y="130">250</text><text x="340" y="130">500</text><text x="490" y="130">750</text><text x="640" y="130">1000 ms</text>
-    </g>
-    <g stroke="var(--line)" stroke-width="1">
-      <line x1="40" y1="110" x2="40" y2="116"/><line x1="190" y1="110" x2="190" y2="116"/><line x1="340" y1="110" x2="340" y2="116"/><line x1="490" y1="110" x2="490" y2="116"/><line x1="640" y1="110" x2="640" y2="116"/>
-    </g>
-    <!-- whole grabs at 0 and 560 ms -->
-    <g fill="var(--accent)">
-      <rect x="36" y="50" width="12" height="60"/>
-      <rect x="372" y="50" width="12" height="60"/>
-    </g>
-    <!-- area grabs at 70..490 and 630..1050 -->
-    <g fill="var(--price)">
-      <rect x="78" y="100" width="12" height="10"/><rect x="120" y="100" width="12" height="10"/><rect x="162" y="100" width="12" height="10"/>
-      <rect x="204" y="100" width="12" height="10"/><rect x="246" y="100" width="12" height="10"/><rect x="288" y="100" width="12" height="10"/>
-      <rect x="330" y="100" width="12" height="10"/>
-      <rect x="414" y="100" width="12" height="10"/><rect x="456" y="100" width="12" height="10"/><rect x="498" y="100" width="12" height="10"/>
-      <rect x="540" y="100" width="12" height="10"/><rect x="582" y="100" width="12" height="10"/><rect x="624" y="100" width="12" height="10"/>
-      <rect x="666" y="100" width="12" height="10"/>
-    </g>
-    <g font-size="11" fill="var(--fg)">
-      <text x="56" y="44">whole window, ~8 MB</text>
-      <text x="392" y="44">whole again at 560 ms</text>
-      <text x="94" y="90" fill="var(--muted)">the shop's part only, ~1.4 MB each</text>
-    </g>
-    <g font-size="11" fill="var(--muted)">
-      <rect x="40" y="148" width="10" height="10" fill="var(--accent)"/><text x="56" y="157">whole grab</text>
-      <rect x="150" y="148" width="10" height="10" fill="var(--price)"/><text x="166" y="157">shop-sized grab</text>
-      <text x="300" y="157">bar height = size sent</text>
-    </g>
-  </svg>
-  </div>
-  <figcaption>One second with someone else's shop open, a look every 70 ms. Two of the 16 looks send the whole window; the rest send about a sixth as much. Sizes are rough: about 8 MB for the window and 1.4 MB for a 630 × 570 px shop part.</figcaption>
-</figure>
+      <figure>
+        <div class="scroll">
+          <svg class="timeline" viewBox="0 0 720 170" role="img" aria-labelledby="tl-title">
+            <title id="tl-title">
+              One second of looks with a shop open: whole-window grabs at 0 and 560 ms, a shop-sized
+              grab on every other look
+            </title>
+            <!-- x = 40 + t * 0.6 ; bar height = MB * 7.2 (8.3 MB → 60 px, 1.4 MB → 10 px); baseline y = 110 -->
+            <line x1="40" y1="110" x2="690" y2="110" stroke="var(--line)" stroke-width="1" />
+            <g fill="var(--muted)" font-size="11" text-anchor="middle">
+              <text x="40" y="130">0</text>
+              <text x="190" y="130">250</text>
+              <text x="340" y="130">500</text>
+              <text x="490" y="130">750</text>
+              <text x="640" y="130">1000 ms</text>
+            </g>
+            <g stroke="var(--line)" stroke-width="1">
+              <line x1="40" y1="110" x2="40" y2="116" />
+              <line x1="190" y1="110" x2="190" y2="116" />
+              <line x1="340" y1="110" x2="340" y2="116" />
+              <line x1="490" y1="110" x2="490" y2="116" />
+              <line x1="640" y1="110" x2="640" y2="116" />
+            </g>
+            <!-- whole grabs at 0 and 560 ms -->
+            <g fill="var(--accent)">
+              <rect x="36" y="50" width="12" height="60" />
+              <rect x="372" y="50" width="12" height="60" />
+            </g>
+            <!-- area grabs at 70..490 and 630..1050 -->
+            <g fill="var(--price)">
+              <rect x="78" y="100" width="12" height="10" />
+              <rect x="120" y="100" width="12" height="10" />
+              <rect x="162" y="100" width="12" height="10" />
+              <rect x="204" y="100" width="12" height="10" />
+              <rect x="246" y="100" width="12" height="10" />
+              <rect x="288" y="100" width="12" height="10" />
+              <rect x="330" y="100" width="12" height="10" />
+              <rect x="414" y="100" width="12" height="10" />
+              <rect x="456" y="100" width="12" height="10" />
+              <rect x="498" y="100" width="12" height="10" />
+              <rect x="540" y="100" width="12" height="10" />
+              <rect x="582" y="100" width="12" height="10" />
+              <rect x="624" y="100" width="12" height="10" />
+              <rect x="666" y="100" width="12" height="10" />
+            </g>
+            <g font-size="11" fill="var(--fg)">
+              <text x="56" y="44">whole window, ~8 MB</text>
+              <text x="392" y="44">whole again at 560 ms</text>
+              <text x="94" y="90" fill="var(--muted)">the shop's part only, ~1.4 MB each</text>
+            </g>
+            <g font-size="11" fill="var(--muted)">
+              <rect x="40" y="148" width="10" height="10" fill="var(--accent)" />
+              <text x="56" y="157">whole grab</text>
+              <rect x="150" y="148" width="10" height="10" fill="var(--price)" />
+              <text x="166" y="157">shop-sized grab</text>
+              <text x="300" y="157">bar height = size sent</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          One second with someone else's shop open, a look every 70 ms. Two of the 16 looks send the
+          whole window; the rest send about a sixth as much. Sizes are rough: about 8 MB for the
+          window and 1.4 MB for a 630 × 570 px shop part.
+        </figcaption>
+      </figure>
 
-<p>The scan already did this before the refactor. The work was keeping it once the shop check moved into the screen watcher. A look takes the shop's part only when all of these are true:</p>
-<pre><code><span class="k">if</span> (
+      <p>
+        The scan already did this before the refactor. The work was keeping it once the shop check
+        moved into the screen watcher. A look takes the shop's part only when all of these are true:
+      </p>
+      <pre><code><span class="k">if</span> (
   area &amp;&amp;                                 <span class="c">// someone else's shop was open last look</span>
   template &amp;&amp;
   !pace.wholeOnly &amp;&amp;                      <span class="c">// not while collecting test frames (those are whole)</span>
@@ -371,56 +836,147 @@ stop();</code></pre>
 ) {
   frame = <span class="k">await</span> live.grab(area).catch(() =&gt; <span class="k">null</span>);
 }</code></pre>
-<p>If the shop isn't in its part any more (you closed it, or it moved), the same look grabs the whole window straight away and searches it. Closing a shop is noticed on the very next frame, not up to half a second later.</p>
+      <p>
+        If the shop isn't in its part any more (you closed it, or it moved), the same look grabs the
+        whole window straight away and searches it. Closing a shop is noticed on the very next
+        frame, not up to half a second later.
+      </p>
 
-<p>The two paces:</p>
-<div class="scroll">
-<table>
-  <thead><tr><th></th><th>Fast (scan showing)</th><th>Slow (training showing)</th></tr></thead>
-  <tbody>
-    <tr><td>Looks</td><td>As fast as the game draws with a shop open; every 100 ms without one</td><td>Once a second</td></tr>
-    <tr><td>Whole-frame shop search</td><td>Every second</td><td>Every 3 seconds</td></tr>
-    <tr><td>EXP line</td><td>Once a second, on a whole frame</td><td>Every look</td></tr>
-    <tr><td>Inventory windows</td><td>Every whole frame</td><td>Not looked for (no one listens)</td></tr>
-  </tbody>
-</table>
-</div>
-<p>The last row is a small trick: the watcher only looks for inventory windows while someone subscribes to <code>windows</code> (<code>listeners.windows.size &gt; 0</code>). That search costs about 165 ms, and training doesn't need it.</p>
+      <p>The two paces:</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Fast (scan showing)</th>
+              <th>Slow (training showing)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Looks</td>
+              <td>As fast as the game draws with a shop open; every 100 ms without one</td>
+              <td>Once a second</td>
+            </tr>
+            <tr>
+              <td>Whole-frame shop search</td>
+              <td>Every second</td>
+              <td>Every 3 seconds</td>
+            </tr>
+            <tr>
+              <td>EXP line</td>
+              <td>Once a second, on a whole frame</td>
+              <td>Every look</td>
+            </tr>
+            <tr>
+              <td>Inventory windows</td>
+              <td>Every whole frame</td>
+              <td>Not looked for (no one listens)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The last row is a small trick: the watcher only looks for inventory windows while someone
+        subscribes to <code>windows</code> (<code>listeners.windows.size &gt; 0</code>). That search
+        costs about 165 ms, and training doesn't need it.
+      </p>
 
-<h2>Splitting runScan</h2>
-<p><code>runScan</code> was one function doing everything: grabbing, searching, reading shops, selling, the inventory, test frames, the speed log. With the grabbing gone to the screen watcher, what was left split along the facts each part needs:</p>
-<div class="scroll">
-<table>
-  <thead><tr><th>File</th><th>What it does</th><th>Lines</th></tr></thead>
-  <tbody>
-    <tr><td><code>screen-watcher.ts</code></td><td>The one look at the game</td><td class="n">514</td></tr>
-    <tr><td><code>shop-watcher.ts</code></td><td>Is a shop open, whose, where</td><td class="n">96</td></tr>
-    <tr><td><code>shop-reader.ts</code></td><td>Reads and saves someone else's shop, draws the overlay</td><td class="n">345</td></tr>
-    <tr><td><code>selling-job.ts</code></td><td>Your own shop: the selling view</td><td class="n">48</td></tr>
-    <tr><td><code>grid-job.ts</code></td><td>Your inventory and storage</td><td class="n">111</td></tr>
-    <tr><td><code>test-frames.ts</code></td><td>Keeps frames for tests (Settings → Collect test frames)</td><td class="n">120</td></tr>
-    <tr><td><code>scan-run.ts</code></td><td>Starts the session and wires the jobs to the facts</td><td class="n">177</td></tr>
-    <tr><td><code>ScanPanel.tsx</code></td><td>The React component: only what's on screen</td><td class="n">1,585 → 780</td></tr>
-  </tbody>
-</table>
-</div>
-<p>All of these are plain TypeScript, not React. Each is a <code>createX(...)</code> function that returns an object. The component starts the scan in an effect and hands it its state setters (simplified here):</p>
-<pre><code>useEffect(() =&gt; {
+      <h2>Splitting runScan</h2>
+      <p>
+        <code>runScan</code> was one function doing everything: grabbing, searching, reading shops,
+        selling, the inventory, test frames, the speed log. With the grabbing gone to the screen
+        watcher, what was left split along the facts each part needs:
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>What it does</th>
+              <th>Lines</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>screen-watcher.ts</code></td>
+              <td>The one look at the game</td>
+              <td class="n">514</td>
+            </tr>
+            <tr>
+              <td><code>shop-watcher.ts</code></td>
+              <td>Is a shop open, whose, where</td>
+              <td class="n">96</td>
+            </tr>
+            <tr>
+              <td><code>shop-reader.ts</code></td>
+              <td>Reads and saves someone else's shop, draws the overlay</td>
+              <td class="n">345</td>
+            </tr>
+            <tr>
+              <td><code>selling-job.ts</code></td>
+              <td>Your own shop: the selling view</td>
+              <td class="n">48</td>
+            </tr>
+            <tr>
+              <td><code>grid-job.ts</code></td>
+              <td>Your inventory and storage</td>
+              <td class="n">111</td>
+            </tr>
+            <tr>
+              <td><code>test-frames.ts</code></td>
+              <td>Keeps frames for tests (Settings → Collect test frames)</td>
+              <td class="n">120</td>
+            </tr>
+            <tr>
+              <td><code>scan-run.ts</code></td>
+              <td>Starts the session and wires the jobs to the facts</td>
+              <td class="n">177</td>
+            </tr>
+            <tr>
+              <td><code>ScanPanel.tsx</code></td>
+              <td>The React component: only what's on screen</td>
+              <td class="n">1,585 → 780</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        All of these are plain TypeScript, not React. Each is a <code>createX(...)</code> function
+        that returns an object. The component starts the scan in an effect and hands it its state
+        setters (simplified here):
+      </p>
+      <pre><code>useEffect(() =&gt; {
   <span class="k">const</span> stop = startScan({ setProblem, setReading, addLog, <span class="c">/* … */</span> }, game);
   <span class="k">return</span> () =&gt; <span class="k">void</span> stop();
 }, [game]);</code></pre>
-<div class="choice">
-  <div class="label">Design choice</div>
-  <p><strong>Options:</strong> plain modules outside React (picked), or custom hooks such as <code>useShopReader()</code>.</p>
-  <p><strong>Why:</strong> the scan runs for hours and must keep going while the component re-renders many times a second. Outside React, a re-render can't restart it or hand it stale values, and every job can be tested without rendering anything.</p>
-  <p><strong>Cost of the other:</strong> hooks would keep the jobs' state in React, so each fact would go through re-renders and effect dependencies. That's the kind of bug a long-running loop is most prone to.</p>
-</div>
+      <div class="choice">
+        <div class="label">Design choice</div>
+        <p>
+          <strong>Options:</strong> plain modules outside React (picked), or custom hooks such as
+          <code>useShopReader()</code>.
+        </p>
+        <p>
+          <strong>Why:</strong> the scan runs for hours and must keep going while the component
+          re-renders many times a second. Outside React, a re-render can't restart it or hand it
+          stale values, and every job can be tested without rendering anything.
+        </p>
+        <p>
+          <strong>Cost of the other:</strong> hooks would keep the jobs' state in React, so each
+          fact would go through re-renders and effect dependencies. That's the kind of bug a
+          long-running loop is most prone to.
+        </p>
+      </div>
 
-<h2>Testing timing without the game</h2>
-<p>The speed rules ("a whole frame at most every 500 ms", "about 14 looks a second") can't be tested on screenshots: they're about time. So <code>screen-watcher.test.ts</code> builds a fake game that "draws" a frame every 70 ms on a fake clock:</p>
-<figure>
-  <div class="file">src/game/screen-watcher.test.ts (trimmed)</div>
-<pre><code><span class="k">let</span> time = 0;
+      <h2>Testing timing without the game</h2>
+      <p>
+        The speed rules ("a whole frame at most every 500 ms", "about 14 looks a second") can't be
+        tested on screenshots: they're about time. So <code>screen-watcher.test.ts</code> builds a
+        fake game that "draws" a frame every 70 ms on a fake clock:
+      </p>
+      <figure>
+        <div class="file">src/game/screen-watcher.test.ts (trimmed)</div>
+        <pre><code><span class="k">let</span> time = 0;
 <span class="k">const</span> stream: CaptureStream = {
   <span class="k">async</span> grab(area = <span class="k">null</span>) {
     grabs.push({ at: time, area });                   <span class="c">// record what was grabbed, and when</span>
@@ -433,9 +989,13 @@ stop();</code></pre>
   },
   ...
 };</code></pre>
-</figure>
-<p>There are no real pixels. What's on the fake screen is a flag (<code>screen.shop = 'theirs'</code>), and the fake shop watcher answers from it. A test then checks the record of grabs:</p>
-<pre><code>it(<span class="s">"grabs only an open shop's part of the window, and the whole of it every 500 ms"</span>, <span class="k">async</span> () =&gt; {
+      </figure>
+      <p>
+        There are no real pixels. What's on the fake screen is a flag (<code
+          >screen.shop = 'theirs'</code
+        >), and the fake shop watcher answers from it. A test then checks the record of grabs:
+      </p>
+      <pre><code>it(<span class="s">"grabs only an open shop's part of the window, and the whole of it every 500 ms"</span>, <span class="k">async</span> () =&gt; {
   game.screen.shop = <span class="s">'theirs'</span>;
   <span class="k">const</span> { looked } = <span class="k">await</span> game.run(140, FAST);
   <span class="k">const</span> whole = game.grabs.filter((grab) =&gt; !grab.area);
@@ -444,43 +1004,99 @@ stop();</code></pre>
   }
   expect(looked.length / (game.time() / 1000)).toBeGreaterThan(13);
 });</code></pre>
-<p>Writing these tests turned up two bugs worth knowing about.</p>
-<h3>Bug 1: a clock that starts at zero</h3>
-<p>The real clock is <code>Date.now()</code>, which is about 1.8 trillion. The fake clock starts at 0. The code said "a whole search is due if <code>now() - lastWhole &gt;= wholeEvery</code>", with <code>lastWhole = 0</code> at the start. On the real clock the first look is always due. On the fake one, 0 − 0 = 0, which is less than 1,000, so the first look searched nothing. The fix is to start at <code>-Infinity</code>, which says what was meant: there has been no search yet.</p>
-<pre><code><span class="k">let</span> lastWhole = -Infinity; <span class="c">// the first look searches the whole frame</span></code></pre>
-<h3>Bug 2: <code>?.</code> skips the arguments too</h3>
-<p>The test helper counted looks like this:</p>
-<pre><code>during?.(++looks);</code></pre>
-<p>When <code>during</code> is undefined, optional chaining stops the whole call, <em>including working out its arguments</em>. So <code>++looks</code> never ran, the count stayed at 0, and the test never finished. It ran until it was out of memory. The fix is to count first:</p>
-<pre><code>looks++;
+      <p>Writing these tests turned up two bugs worth knowing about.</p>
+      <h3>Bug 1: a clock that starts at zero</h3>
+      <p>
+        The real clock is <code>Date.now()</code>, which is about 1.8 trillion. The fake clock
+        starts at 0. The code said "a whole search is due if
+        <code>now() - lastWhole &gt;= wholeEvery</code>", with <code>lastWhole = 0</code> at the
+        start. On the real clock the first look is always due. On the fake one, 0 − 0 = 0, which is
+        less than 1,000, so the first look searched nothing. The fix is to start at
+        <code>-Infinity</code>, which says what was meant: there has been no search yet.
+      </p>
+      <pre><code><span class="k">let</span> lastWhole = -Infinity; <span class="c">// the first look searches the whole frame</span></code></pre>
+      <h3>Bug 2: <code>?.</code> skips the arguments too</h3>
+      <p>The test helper counted looks like this:</p>
+      <pre><code>during?.(++looks);</code></pre>
+      <p>
+        When <code>during</code> is undefined, optional chaining stops the whole call,
+        <em>including working out its arguments</em>. So <code>++looks</code> never ran, the count
+        stayed at 0, and the test never finished. It ran until it was out of memory. The fix is to
+        count first:
+      </p>
+      <pre><code>looks++;
 during?.(looks);</code></pre>
 
-<h2>Did it stay fast?</h2>
-<p>Settings → Measure scan speed records how long each look takes. I ran the new code in a test copy of the app (its own copy of the database, watching only) for 20 seconds with no shop open and compared it with earlier sessions. The <strong>median</strong> (p50) is the middle value: half the looks were quicker, half slower.</p>
-<div class="scroll">
-<table>
-  <thead><tr><th>Kind of look</th><th>Before (median)</th><th>After (median)</th></tr></thead>
-  <tbody>
-    <tr><td>Glance (only the last shop spot checked)</td><td class="n">150 ms</td><td class="n">151 ms</td></tr>
-    <tr><td>No shop (a whole-frame search found none)</td><td class="n">248 ms</td><td class="n">262 ms</td></tr>
-    <tr><td>Shop open, unchanged</td><td class="n">46–59 ms</td><td class="n">not measured yet</td></tr>
-  </tbody>
-</table>
-</div>
-<p>The number that matters most is the last row, and it's still missing. Measuring it needs someone else's shop open in the game, and the app never sends input, so that run has to be done by hand. The fake-game test says the rate holds above 13 looks a second; the real game has the final word.</p>
+      <h2>Did it stay fast?</h2>
+      <p>
+        Settings → Measure scan speed records how long each look takes. I ran the new code in a test
+        copy of the app (its own copy of the database, watching only) for 20 seconds with no shop
+        open and compared it with earlier sessions. The <strong>median</strong> (p50) is the middle
+        value: half the looks were quicker, half slower.
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Kind of look</th>
+              <th>Before (median)</th>
+              <th>After (median)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Glance (only the last shop spot checked)</td>
+              <td class="n">150 ms</td>
+              <td class="n">151 ms</td>
+            </tr>
+            <tr>
+              <td>No shop (a whole-frame search found none)</td>
+              <td class="n">248 ms</td>
+              <td class="n">262 ms</td>
+            </tr>
+            <tr>
+              <td>Shop open, unchanged</td>
+              <td class="n">46–59 ms</td>
+              <td class="n">not measured yet</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The number that matters most is the last row, and it's still missing. Measuring it needs
+        someone else's shop open in the game, and the app never sends input, so that run has to be
+        done by hand. The fake-game test says the rate holds above 13 looks a second; the real game
+        has the final word.
+      </p>
 
-<h2>What changed on purpose</h2>
-<p>A refactor should keep behaviour the same, and these are the few places it doesn't, all intended:</p>
-<ul>
-  <li><strong>The scan and training share what they know about shops.</strong> One shop watcher means training's sighting of a shop outside the market tells the scan where to look first.</li>
-  <li><strong>Training reads EXP from the scan's frames</strong> while the scan shows, once a second, instead of grabbing its own.</li>
-  <li><strong>Training's log no longer shows shop-search errors.</strong> Those are the scan's to report.</li>
-  <li><strong>When the game un-freezes</strong>, the scan's warning clears at once.</li>
-</ul>
+      <h2>What changed on purpose</h2>
+      <p>
+        A refactor should keep behaviour the same, and these are the few places it doesn't, all
+        intended:
+      </p>
+      <ul>
+        <li>
+          <strong>The scan and training share what they know about shops.</strong> One shop watcher
+          means training's sighting of a shop outside the market tells the scan where to look first.
+        </li>
+        <li>
+          <strong>Training reads EXP from the scan's frames</strong> while the scan shows, once a
+          second, instead of grabbing its own.
+        </li>
+        <li>
+          <strong>Training's log no longer shows shop-search errors.</strong> Those are the scan's
+          to report.
+        </li>
+        <li><strong>When the game un-freezes</strong>, the scan's warning clears at once.</li>
+      </ul>
 
-<footer>
-  <p>Design notes: <code>docs/game-panel-architecture.html</code> and the "Where it shows" section of <code>docs/training-plan.md</code>. Learning-plan topics this touches, R12 (custom hooks) and R14 (splitting a large component), are queued for lessons.</p>
-</footer>
-</main>
-</body>
+      <footer>
+        <p>
+          Design notes: <code>docs/game-panel-architecture.html</code> and the "Where it shows"
+          section of <code>docs/training-plan.md</code>. Learning-plan topics this touches, R12
+          (custom hooks) and R14 (splitting a large component), are queued for lessons.
+        </p>
+      </footer>
+    </main>
+  </body>
 </html>

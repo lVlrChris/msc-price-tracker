@@ -1,11 +1,6 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { ItemOverview } from '../../shared/types';
-import {
-  fitReferences,
-  labelEnd,
-  placeReferences,
-  type ChartReference,
-} from './chart-references';
+import { fitReferences, labelEnd, placeReferences, type ChartReference } from './chart-references';
 import { formatMesos, formatMesosShort, roundMesos } from '../ui/format';
 import { niceTicks } from '../ui/scale';
 import { useWidth } from '../ui/use-width';
@@ -274,9 +269,7 @@ export function PriceChart({ overview, now, target = null }: PriceChartProps) {
             ) : null,
           )}
 
-          {bridge ? (
-            <path key={`gap${overview.name}`} className="median-gap" d={bridge} />
-          ) : null}
+          {bridge ? <path key={`gap${overview.name}`} className="median-gap" d={bridge} /> : null}
           <path key={overview.name} className="median-line" d={line} pathLength={1} />
 
           {days.map((d, i) => {

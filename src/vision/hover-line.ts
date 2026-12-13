@@ -4,10 +4,7 @@ import type { SlotHover } from '../../shared/types';
 // panel saw before asking. `none`: no tooltip in sight. `unplaced`: a tooltip, but not which slot
 // it's for. `no-window`: neither your inventory nor storage is open.
 export type HoverState =
-  | SlotHover
-  | { kind: 'none' }
-  | { kind: 'unplaced' }
-  | { kind: 'no-window' };
+  SlotHover | { kind: 'none' } | { kind: 'unplaced' } | { kind: 'no-window' };
 
 // The hover line, and whether it's a miss: a tooltip seen but not told. The scan's log says the
 // misses in the same words.

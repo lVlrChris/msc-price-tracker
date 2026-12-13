@@ -51,9 +51,7 @@ export function SellingView({ focus, hover, onOpen }: Props) {
           <span className="num">
             {lines.length} of {SHOP_SIZE} on your list
           </span>
-          {earns > 0 ? (
-            <span className="num">{formatMesos(earns)} if everything sells</span>
-          ) : null}
+          {earns > 0 ? <span className="num">{formatMesos(earns)} if everything sells</span> : null}
         </p>
       </div>
       <HoverLine hover={hover} />
@@ -277,7 +275,11 @@ function AddLine({
   return (
     <>
       <span className="sell-listed muted-text">{why ?? (comes ? `Comes in as ${comes}` : '')}</span>
-      <button disabled={why !== null} title={why ?? undefined} onClick={() => entry && onSave(entry)}>
+      <button
+        disabled={why !== null}
+        title={why ?? undefined}
+        onClick={() => entry && onSave(entry)}
+      >
         Add to shop
       </button>
     </>
@@ -344,7 +346,9 @@ function ListLine({
           </span>
         ) : null}
       </span>
-      <span className="row-each">{line.price !== null && line.bundle > 1 ? per(line.bundle) : ''}</span>
+      <span className="row-each">
+        {line.price !== null && line.bundle > 1 ? per(line.bundle) : ''}
+      </span>
     </li>
   );
 }

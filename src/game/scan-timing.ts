@@ -61,7 +61,9 @@ export function startLook(
         sinceLastGrabMs: previousGrab === null ? null : round(startedAt - previousGrab),
         steps,
         ...(main ? { main } : {}),
-        ...(shown !== undefined ? { shownMs: shown === null ? null : round(shown - startedAt) } : {}),
+        ...(shown !== undefined
+          ? { shownMs: shown === null ? null : round(shown - startedAt) }
+          : {}),
       };
     },
   };

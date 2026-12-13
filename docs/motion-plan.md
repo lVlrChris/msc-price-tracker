@@ -125,7 +125,7 @@ to the visit.
   for a second with the same `Pulse` helper as the bell.
 - **How:** a layer of its own in the row, keyed by the pulse count, so it plays when it appears
   and the row is never replaced. The row is a stacking context (`position: relative;
-  z-index: 0`) and the layer sits at `z-index: -1`: above the row's background, including the
+z-index: 0`) and the layer sits at `z-index: -1`: above the row's background, including the
   at-target lift, under its content.
 - **Reduced motion:** the same, being opacity only.
 - **Checked** on a copy of the state on the real row classes and stylesheet: the fade over time,

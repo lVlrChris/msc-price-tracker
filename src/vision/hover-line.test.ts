@@ -21,7 +21,7 @@ describe('hoverLine', () => {
     });
     expect(hoverLine({ kind: 'unread' }).miss).toBe(true);
     expect(hoverLine({ kind: 'no-match', title: 'Brwn Jack Boot' }).text).toBe(
-      'Read “Brwn Jack Boot”, but can\'t tell which item',
+      "Read “Brwn Jack Boot”, but can't tell which item",
     );
     expect(hoverLine({ kind: 'no-match', title: '' }).text).toBe(
       "Couldn't read the tooltip's name",
