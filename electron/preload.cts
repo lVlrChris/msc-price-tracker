@@ -98,6 +98,7 @@ const shellApi: ShellApi = {
     ipcRenderer.on('update:ready', handler);
     return () => ipcRenderer.removeListener('update:ready', handler);
   },
+  checkForUpdate: () => ipcRenderer.invoke('update:check'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
 };
 
