@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.1.0...v1.2.0) (2026-12-13)
+
+
+### Features
+
+* the app version in Settings ([a55d3a2](https://github.com/lVlrChris/msc-price-tracker/commit/a55d3a29fd9d80e4ca42d188d19ce3455874198f))
+
 ## [1.1.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.0.0...v1.1.0) (2026-12-12)
 
 
