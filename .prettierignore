@@ -8,3 +8,6 @@ drizzle/meta/
 .diagram-design/
 
 package-lock.json
+
+# Written by release-please on every release PR; its format isn't ours to keep.
+CHANGELOG.md

@@ -1,9 +1,11 @@
 name: Build
 
-# Every push and pull request: lint, type-check and test.
+# Every push and pull request: lint, format check, type-check, unit tests and the OCR test.
 # The Windows installer as well: when you ask for it (Actions tab → Build → Run workflow), as a
 # download on that run, and when release.yml calls this for a new release (package: true).
-# Not on every push: the free plan stores 500 MB of run downloads, and one installer is ~170 MB.
+# On release-please's PR it's built too but not kept, so a broken installer shows up before the
+# release is made. Not on every push: the free plan stores 500 MB of run downloads, and one
+# installer is ~170 MB.
 on:
   push:
     branches: [main]
@@ -32,7 +34,10 @@ jobs:
     # Windows: the capture helper (C#, Windows.Graphics.Capture) only builds there.
     runs-on: windows-latest
     env:
-      PACKAGE: ${{ github.event_name == 'workflow_dispatch' || inputs.package == true }}
+      # Build the installer: a manual run, a release, or release-please's PR (its branch).
+      PACKAGE: ${{ github.event_name == 'workflow_dispatch' || inputs.package == true || startsWith(github.head_ref, 'release-please--') }}
+      # Keep it as a download only when someone will use it: not for the release PR's check.
+      KEEP_INSTALLER: ${{ github.event_name == 'workflow_dispatch' || inputs.package == true }}
     steps:
       - uses: actions/checkout@v7
 
@@ -51,6 +56,10 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
 
+      - name: Format check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+
       # tsconfig.json alone checks nothing: the app and the main process each have their own.
       - name: Type-check the screens
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -63,6 +72,13 @@ jobs:
       - name: Test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
+
+      # The integration test: the real OCR pipeline (Electron images + Tesseract) on every shop,
+      # minimap and hover fixture in test/fixtures. Tesseract's language data comes from npm,
+      # so it needs no network. Exits with 1 if any reading differs from expected.json.
+      - name: OCR test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:ocr
 
       # The installer, in the same parts as `npm run dist`, minus the type-check done above. Only
       # when every check passed: an `if` without !cancelled() also needs every step before it to
@@ -88,8 +104,15 @@ jobs:
         if: env.PACKAGE == 'true'
         run: npm run package
 
+      # When it isn't kept, check here what the upload below would have: every file the updater
+      # needs is there.
+      - name: Check the installer's files
+        if: env.PACKAGE == 'true' && env.KEEP_INSTALLER != 'true'
+        shell: bash
+        run: ls release/*.exe release/*.exe.blockmap release/latest.yml
+
       - name: Keep the installer
-        if: env.PACKAGE == 'true'
+        if: env.KEEP_INSTALLER == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: installer

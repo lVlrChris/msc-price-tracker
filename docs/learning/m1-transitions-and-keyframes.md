@@ -35,7 +35,10 @@ A transition reacts to a change; a keyframe animation plays a script.
   animation: drawer-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 
   @keyframes drawer-in {
-    from { transform: translateX(24px); opacity: 0; }
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
   }
   ```
 
