@@ -22,6 +22,17 @@
       "description": "Node stays on the version Electron runs inside the app (Electron 45 → Node 24): the tests run on CI's Node and the code is typed with @types/node, so both should match the app's runtime. When Electron moves to a newer Node, raise this limit.",
       "matchDepNames": ["node", "@types/node"],
       "allowedVersions": "<25"
+    },
+    {
+      "description": "PGlite and pglite-tools in one PR of their own: pglite-tools asks for exactly the PGlite version it was built with, so updating one without the other fails to install.",
+      "matchPackageNames": ["@electric-sql/pglite", "@electric-sql/pglite-tools"],
+      "groupName": "PGlite",
+      "groupSlug": "pglite"
+    },
+    {
+      "description": "pglite-pg18 is PGlite 0.5 under another name, kept only to read a PostgreSQL 18 folder once (electron/db/upgrade.ts). It must stay PostgreSQL 18, so it's never updated.",
+      "matchDepNames": ["pglite-pg18"],
+      "enabled": false
     }
   ]
 }
