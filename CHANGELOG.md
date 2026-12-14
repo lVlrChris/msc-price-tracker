@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* PGlite 0.6 (PostgreSQL 19), upgrading the database on first start ([#18](https://github.com/lVlrChris/msc-price-tracker/issues/18)) ([3ba2d00](https://github.com/lVlrChris/msc-price-tracker/commit/3ba2d003e3d12bc5931d3422a5a9d411c96885ec))
+
+
+### Bug Fixes
+
+* **capture:** build the capture helper on .NET 10 LTS ([#17](https://github.com/lVlrChris/msc-price-tracker/issues/17)) ([a84ebc6](https://github.com/lVlrChris/msc-price-tracker/commit/a84ebc6300753cf00fd84ffcbf5905f83520d45c))
+
 ## [1.3.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.2.0...v1.3.0) (2026-12-13)
 
 
