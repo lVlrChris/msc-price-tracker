@@ -2,6 +2,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { PGlite, type ParserOptions, type Transaction } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import type { DbErrorInfo, DbRequest, DbResponse, DbRows } from './db-messages.js';
+import { upgradeIfOld } from './upgrade.js';
 
 // The database itself, in a worker thread (db.ts starts it). PGlite runs Postgres as WebAssembly
 // on the thread that calls it, so a slow query here doesn't stall the main process: windows,
@@ -31,6 +32,9 @@ function parseArray(text: string): (string | null)[] {
   return inner.split(',').map((item) => (item === 'NULL' ? null : item));
 }
 
+// A folder from PGlite 0.5 (PostgreSQL 18) is upgraded first, once. Requests that come in
+// meanwhile wait: the port only hands them over once the listener at the bottom is attached.
+await upgradeIfOld(folder);
 const pg = new PGlite(folder, { extensions: { pg_trgm }, parsers });
 // Times in plain SQL come back in UTC, as on the Postgres server before. Queries run in the
 // order they're sent, so this one is first.
