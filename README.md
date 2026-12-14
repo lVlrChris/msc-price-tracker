@@ -59,7 +59,8 @@ Built with Electron, React, TypeScript, Vite and Drizzle ORM.
 ## Development
 
 You need Windows, [Node.js](https://nodejs.org) 24 and the
-[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (for the capture helper).
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (for the capture helper; `global.json`
+pins the major version, so CI and local builds use the same one).
 
 ```powershell
 npm install

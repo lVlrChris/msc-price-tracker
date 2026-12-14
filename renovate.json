@@ -33,6 +33,11 @@
       "description": "pglite-pg18 is PGlite 0.5 under another name, kept only to read a PostgreSQL 18 folder once (electron/db/upgrade.ts). It must stay PostgreSQL 18, so it's never updated.",
       "matchDepNames": ["pglite-pg18"],
       "enabled": false
+    },
+    {
+      "description": "The .NET SDK in global.json: long-term-support majors only (even numbers: 10, 12, ...). The installer bundles this runtime, so each odd short-term release would be one more move for no gain.",
+      "matchPackageNames": ["dotnet-sdk"],
+      "allowedVersions": "/^\\d*[02468]\\./"
     }
   ]
 }
