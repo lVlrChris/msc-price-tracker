@@ -17,6 +17,11 @@
       "matchCurrentVersion": "!/^0\\./",
       "groupName": "all non-major dependencies",
       "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "Node stays on the version Electron runs inside the app (Electron 45 → Node 24): the tests run on CI's Node and the code is typed with @types/node, so both should match the app's runtime. When Electron moves to a newer Node, raise this limit.",
+      "matchDepNames": ["node", "@types/node"],
+      "allowedVersions": "<25"
     }
   ]
 }
