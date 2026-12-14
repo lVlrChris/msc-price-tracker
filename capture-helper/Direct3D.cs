@@ -37,8 +37,7 @@ static unsafe class Direct3D
     {
         Check(D3D11CreateDevice(IntPtr.Zero, HardwareDriver, IntPtr.Zero, BgraSupport, IntPtr.Zero, 0,
             SdkVersion, out var device, out _, out var context), "create a Direct3D device");
-        var dxgiId = DxgiDeviceId;
-        Check(Marshal.QueryInterface(device, ref dxgiId, out var dxgi), "get the DXGI device");
+        Check(Marshal.QueryInterface(device, in DxgiDeviceId, out var dxgi), "get the DXGI device");
         Check(CreateDirect3D11DeviceFromDXGIDevice(dxgi, out var inspectable), "wrap the device");
         Marshal.Release(dxgi);
         Device = device;
@@ -50,8 +49,7 @@ static unsafe class Direct3D
         // lock while it hands us a frame. With a lock of our own as well, a grab holding ours and
         // waiting for Direct3D's, and the pool holding Direct3D's and waiting for ours, would wait
         // for each other forever. So there's one lock, Direct3D's: protection on, and Hold takes it.
-        var multithreadId = MultithreadId;
-        Check(Marshal.QueryInterface(context, ref multithreadId, out multithread), "get the device lock");
+        Check(Marshal.QueryInterface(context, in MultithreadId, out multithread), "get the device lock");
         // ID3D11Multithread: Enter, Leave, SetMultithreadProtected are its 4th to 6th functions.
         ((delegate* unmanaged[Stdcall]<IntPtr, int, int>)Vtable(multithread)[5])(multithread, 1);
     }
