@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb, query } from '../db/db.js';
-import type { ResolvedName, ShopRow } from '../../shared/types.js';
+import type { ItemRef, ResolvedName, ShopRow } from '../../shared/types.js';
 import type { ItemOf, Listing } from '../scan/listings.js';
 import {
   buildCatalog,
@@ -142,13 +142,13 @@ export async function rematchNames(): Promise<number> {
 // A hover tooltip showed this listing's full name: store its item on the listing's
 // records in this visit (usually saved by an earlier capture, before you hovered).
 // Records that already have an item from a tooltip keep it; one from the icon, or a
-// dispute, gives way, because a tooltip names the item outright. Returns the item, or
-// null when the title matches no item.
+// dispute, gives way, because a tooltip names the item outright. Returns the item, under its
+// name in the item list, or null when the title matches no item.
 export async function identifyListing(
   visitId: number,
   listing: Listing,
   title: string,
-): Promise<number | null> {
+): Promise<(ItemRef & { itemId: number }) | null> {
   const current = await getCatalog();
   if (!current) return null;
   const match = matchName(withoutEnhancement(title), false, current);
@@ -177,7 +177,7 @@ export async function identifyListing(
         eq(priceRecords.soldOut, listing.soldOut),
       ),
     );
-  return match.itemId;
+  return { itemId: match.itemId, name: current.byId.get(match.itemId)!.items[0].name };
 }
 
 // Which item each of these scanned names means, for the scan panel to show the full or corrected

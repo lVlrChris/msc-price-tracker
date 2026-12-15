@@ -38,3 +38,10 @@ const ENHANCEMENT = /\s*[({]?\+\d+[)}]?$/;
 export function withoutEnhancement(title: string): string {
   return title.replace(ENHANCEMENT, '');
 }
+
+// An item's own name with the level its tooltip's title ends in, "Cat's Eye (+5)": the title
+// itself can have a misread letter ("Bronze Qre").
+export function withEnhancementOf(title: string, itemName: string): string {
+  const level = title.match(ENHANCEMENT)?.[0].match(/\d+/)?.[0];
+  return level === undefined ? itemName : `${itemName} (+${level})`;
+}

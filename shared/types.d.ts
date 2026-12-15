@@ -329,7 +329,7 @@ export type SettledRow = {
   // The item it's a listing of, as the Prices view groups them: the item its tooltip showed, else the
   // one its icon settled, else its name's match, else its raw name.
   item: ItemRef;
-  name: string; // to show: the tooltip's or the item's full name, or what OCR read
+  name: string; // to show: the item's name in the item list, or what OCR read when it has none
   nameNote: string | null; // where `name` came from, when it isn't what OCR read
   itemUnknown: boolean; // the name was looked up and no item fits it (or the icon disputes it)
   context: PriceContext | null; // what its price is compared with; null when not compared
@@ -339,7 +339,7 @@ export type SettledRow = {
 // What happened in this look that the panel tells you about.
 export type ShopEvent =
   | { kind: 'visit'; newVisit: boolean; title: string } // into a shop: new, or back at one
-  | { kind: 'hovered'; slot: number; title: string } // a tooltip named a row
+  | { kind: 'hovered'; slot: number; name: string } // a tooltip named a row: its item's name
   | { kind: 'watch'; match: Exclude<WatchMatch, { kind: 'none' }>; row: ShopRow }; // once a visit
 
 // The shop as one look saw it, every row settled.
