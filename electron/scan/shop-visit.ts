@@ -19,6 +19,7 @@ import type {
   WatchedItem,
   WatchMatch,
 } from '../../shared/types.js';
+import { withEnhancementOf } from '../reading/parsing.js';
 import { hoveredListing, rememberRows } from './hovered-listing.js';
 import { listingKey, type Listing } from './listings.js';
 import { watchMatch } from './watch-match.js';
@@ -26,7 +27,11 @@ import { watchMatch } from './watch-match.js';
 export type VisitStore = {
   save: (input: SaveShopInput) => Promise<SavedShop>;
   // Gives the listing's records in this visit the item a tooltip named; null when no item fits.
-  identifyListing: (visitId: number, listing: Listing, title: string) => Promise<number | null>;
+  identifyListing: (
+    visitId: number,
+    listing: Listing,
+    title: string,
+  ) => Promise<(ItemRef & { itemId: number }) | null>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>; // unmatched names are left out
   // Leaves out the visit's own listings, so a row isn't compared with itself.
   priceContext: (items: ItemRef[], excludeVisitId: number) => Promise<PriceContext[]>;
@@ -43,7 +48,8 @@ export type ShopVisit = {
 // What one shop visit has settled, kept until the scan saves to another visit.
 type VisitMemory = {
   id: number | null;
-  hovered: Map<string, { title: string; itemId: number | null }>; // per listingKey
+  // Per listingKey: the tooltip's title as OCR read it, and the item it named.
+  hovered: Map<string, { title: string; item: ItemRef | null }>;
   contexts: Map<string, PriceContext>; // per itemKey
   watches: Map<string, WatchMatch>; // per listingKey
   watchAskedFor: Map<string, string>; // the itemKey each listing was last matched with
@@ -88,7 +94,7 @@ export function createShopVisit(store: VisitStore): ShopVisit {
   // icon that rules out the name's match leaves the raw name, as the Prices view does.
   const itemOf = (row: ShopRow): ItemRef => {
     const tooltip = visit.hovered.get(listingKey(row));
-    if (tooltip?.itemId != null) return { itemId: tooltip.itemId, name: tooltip.title };
+    if (tooltip?.item) return tooltip.item;
     if (row.byIcon?.kind === 'icon') return { itemId: row.byIcon.itemId, name: row.byIcon.name };
     if (row.byIcon?.kind === 'disputed') return { itemId: null, name: row.name };
     const match = matched.get(row.name);
@@ -96,19 +102,25 @@ export function createShopVisit(store: VisitStore): ShopVisit {
     return { itemId: null, name: row.name };
   };
 
-  // The name to show, and where it came from when it isn't exactly what OCR read.
+  // The name to show, and where it came from when it isn't exactly what OCR read. An item goes by
+  // its name in the item list; what OCR read shows only while no item is known.
   const shownName = (row: ShopRow): { name: string; note: string | null } => {
-    const tooltip = visit.hovered.get(listingKey(row))?.title;
-    if (tooltip)
-      return { name: tooltip, note: row.truncated ? 'Full name from the tooltip' : null };
+    const tooltip = visit.hovered.get(listingKey(row));
+    const fromTooltip = row.truncated ? 'Full name from the tooltip' : null;
+    if (tooltip?.item) {
+      return { name: withEnhancementOf(tooltip.title, tooltip.item.name), note: fromTooltip };
+    }
     if (row.byIcon?.kind === 'icon') {
       const note = row.truncated ? 'Full name from its icon' : `OCR read “${row.name}”`;
       return { name: row.byIcon.name, note };
     }
-    // A disputed row shows as unsure instead: it has no item.
-    if (row.byIcon?.kind === 'disputed') return { name: row.name, note: null };
-    const match = matched.get(row.name);
-    if (!match || match.itemName === row.name) return { name: row.name, note: null };
+    // A disputed row has no item, whatever its name matched: it shows as unsure.
+    const match = row.byIcon?.kind === 'disputed' ? undefined : matched.get(row.name);
+    if (!match) {
+      // A tooltip that fits no item still has the whole name, which the row may cut off.
+      return tooltip ? { name: tooltip.title, note: fromTooltip } : { name: row.name, note: null };
+    }
+    if (match.itemName === row.name) return { name: row.name, note: null };
     // A cut-off name completed from the item list needs no note: only one item fits it.
     return {
       name: match.itemName,
@@ -194,9 +206,10 @@ export function createShopVisit(store: VisitStore): ShopVisit {
           const { title } = reading.tooltip;
           if (visit.hovered.get(key)?.title !== title) {
             try {
-              const itemId = await store.identifyListing(visitId, listing, title);
-              visit.hovered.set(key, { title, itemId });
-              events.push({ kind: 'hovered', slot: listing.slot, title });
+              const item = await store.identifyListing(visitId, listing, title);
+              visit.hovered.set(key, { title, item });
+              const name = item ? withEnhancementOf(title, item.name) : title;
+              events.push({ kind: 'hovered', slot: listing.slot, name });
             } catch (error) {
               warnings.push(`Couldn't store the hovered item: ${errorText(error)}`);
             }

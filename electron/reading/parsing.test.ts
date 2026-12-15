@@ -4,6 +4,7 @@ import {
   isEmptySlot,
   cleanSellerName,
   cleanTooltipTitle,
+  withEnhancementOf,
   withoutEnhancement,
 } from './parsing.js';
 
@@ -110,5 +111,14 @@ describe('withoutEnhancement', () => {
   it('keeps names without one', () => {
     expect(withoutEnhancement('Black Pao (M)')).toBe('Black Pao (M)');
     expect(withoutEnhancement('Return Scroll to Sleepywood')).toBe('Return Scroll to Sleepywood');
+  });
+});
+
+describe('withEnhancementOf', () => {
+  it('puts the level a tooltip shows after the name from the item list', () => {
+    expect(withEnhancementOf('Emerald Earrlngs {+3}', 'Emerald Earrings')).toBe(
+      'Emerald Earrings (+3)',
+    );
+    expect(withEnhancementOf('Bronze Qre', 'Bronze Ore')).toBe('Bronze Ore');
   });
 });

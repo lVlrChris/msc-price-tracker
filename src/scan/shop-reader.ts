@@ -283,7 +283,7 @@ export function createShopReader(deps: {
       if (event.kind === 'visit') {
         ui.addLog(`${event.newVisit ? 'New shop' : 'Back at'}: ${event.title || 'untitled shop'}`);
       } else if (event.kind === 'hovered') {
-        ui.addLog(`Row ${event.slot + 1} is ${event.title}`);
+        ui.addLog(`Row ${event.slot + 1} is ${event.name}`);
       } else {
         const where = formatPlace(map?.name ?? null, channel);
         announceWatch(event.match, event.row, scanned, where, ui);

@@ -92,7 +92,9 @@ function fakeStore(
     },
     async identifyListing(_visitId, _listing, title) {
       asked.identify++;
-      return items[title] ?? null;
+      // Forgiving like the real match: a Q read for an O, and the level left off.
+      const name = title.replace('Qre', 'Ore').replace(/ \(\+\d+\)$/, '');
+      return name in items ? { itemId: items[name], name } : null;
     },
     async resolveNames(names): Promise<ResolvedName[]> {
       asked.names.push(...names);
@@ -156,7 +158,7 @@ describe('the open shop visit', () => {
       look(),
       reading([row(0, 'Metal Wand')], { coveredSlots: [1], tooltip }),
     );
-    expect(hovered.events).toContainEqual({ kind: 'hovered', slot: 1, title: tooltip.title });
+    expect(hovered.events).toContainEqual({ kind: 'hovered', slot: 1, name: tooltip.title });
     expect(hovered.coveredRows[0]).toMatchObject({
       name: 'Gloves Accuracy Scroll: Greater',
       item: { itemId: 7 },
@@ -169,6 +171,38 @@ describe('the open shop visit', () => {
       nameNote: 'Full name from the tooltip',
     });
     expect(asked.identify).toBe(1);
+  });
+
+  // One look at the shop, then a second with the row under its own tooltip.
+  async function hover(items: Record<string, number>, name: string, title: string) {
+    const visit = createShopVisit(fakeStore(items).store);
+    await visit.record(look({ stillOpen: false }), reading([row(0, name)]));
+    return visit.record(
+      look(),
+      reading([row(1, 'Metal Wand')], { coveredSlots: [0], tooltip: { title, slots: [0] } }),
+    );
+  }
+
+  it("shows a hovered row's item by its name in the item list, not as the tooltip read", async () => {
+    const shop = await hover({ 'Bronze Ore': 9 }, 'Bronze Ore', 'Bronze Qre');
+    expect(shop.coveredRows[0]).toMatchObject({
+      name: 'Bronze Ore',
+      item: { itemId: 9, name: 'Bronze Ore' },
+    });
+    expect(shop.events).toContainEqual({ kind: 'hovered', slot: 0, name: 'Bronze Ore' });
+  });
+
+  it("keeps the level a hovered row's tooltip shows, beside the item's own name", async () => {
+    const shop = await hover({ "Cat's Eye": 3 }, "Cat's Eye", "Cat's Eye (+5)");
+    expect(shop.coveredRows[0]).toMatchObject({
+      name: "Cat's Eye (+5)",
+      item: { itemId: 3, name: "Cat's Eye" },
+    });
+  });
+
+  it("keeps the item a row's name matched when its tooltip fits none", async () => {
+    const shop = await hover({ 'Bronze Ore': 9 }, 'Bronze Ore', 'Bronze Orc');
+    expect(shop.coveredRows[0]).toMatchObject({ name: 'Bronze Ore', item: { itemId: 9 } });
   });
 
   it('keeps hidden rows while the seller is misread, and forgets them once the shop closed', async () => {
