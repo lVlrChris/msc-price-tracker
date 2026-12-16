@@ -41,7 +41,7 @@ import {
 } from './catalog/item-icons.js';
 import { listWindows } from './game/capture.js';
 import { CaptureHelper, isArea } from './game/capture-helper.js';
-import { getMapCatalog, importMapsIfEmpty } from './catalog/map-import.js';
+import { getMapCatalog, importMapsIfEmpty, rematchTrainingMaps } from './catalog/map-import.js';
 import { mapFromLines } from './catalog/map-matching.js';
 import { ocrCounters, readMapBar, readMapLines, readShop } from './reading/ocr.js';
 import { isLookTiming, recordLookTiming } from './scan/scan-timings.js';
@@ -343,7 +343,7 @@ function whenStaleSessionsClosed(): Promise<void> {
 }
 
 // Brings the schema up to date, closes leftover sessions, downloads the item and map lists
-// on the first start, and matches scanned names that don't have an item yet.
+// on the first start, and matches scanned names without an item, and training without a map.
 async function prepareDatabase() {
   await whenMigrated();
   await whenStaleSessionsClosed();
@@ -362,6 +362,8 @@ async function prepareDatabase() {
   // Without the map list shops still save, with the map names as read: it tries again next start.
   const importedMaps = await importMapsIfEmpty().catch((error) => console.error(error));
   if (importedMaps) console.log(`Imported ${importedMaps} maps from maplestory.io`);
+  const mapped = await rematchTrainingMaps();
+  if (mapped > 0) console.log(`Matched ${mapped} saved training sessions to maps again`);
   // The recipes need the items (their ingredients are items). Without them only Crafting is empty.
   const importedRecipes = await importRecipesIfEmpty().catch((error) => console.error(error));
   if (importedRecipes) console.log(`Imported ${importedRecipes} recipes from maplestory.io`);
