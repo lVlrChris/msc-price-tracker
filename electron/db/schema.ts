@@ -162,6 +162,8 @@ export const trainingSessions = pgTable(
     levelsGained: smallint('levels_gained').notNull(),
     deaths: smallint().notNull(),
     expLost: bigint('exp_lost', { mode: 'number' }).notNull(),
+    // From the messages at the bottom right of the game. Null: none were read.
+    mesosGained: bigint('mesos_gained', { mode: 'number' }),
   },
   (table) => [index('training_sessions_map_idx').on(table.mapId)],
 );
@@ -177,8 +179,25 @@ export const expReadings = pgTable(
     at: timestamp({ withTimezone: true }).notNull(),
     exp: bigint({ mode: 'number' }).notNull(),
     percentHundredths: smallint('percent_hundredths').notNull(),
+    // Picked up in the session by then, for the graph. Null: no message had been read.
+    mesos: bigint({ mode: 'number' }),
   },
   (table) => [primaryKey({ columns: [table.sessionId, table.at] })],
+);
+
+// What a training session picked up, a row per item, from the same messages. name is the item
+// list's, or as it was read when it isn't on there (an event item, say); item_id is null then.
+export const trainingLoot = pgTable(
+  'training_loot',
+  {
+    sessionId: bigint('session_id', { mode: 'number' })
+      .notNull()
+      .references(() => trainingSessions.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    itemId: integer('item_id').references(() => items.id, { onDelete: 'set null' }),
+    count: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.name] })],
 );
 
 export const watchlist = pgTable('watchlist', {

@@ -4,6 +4,7 @@ import {
   candidatesFor,
   editDistance,
   matchName,
+  namedItems,
   type CatalogItem,
 } from './name-matching.js';
 
@@ -148,5 +149,17 @@ describe('candidatesFor', () => {
   it('lists nothing for junk or a prefix too short to mean anything', () => {
     expect(names('zzqqxxkk')).toEqual([]);
     expect(names('Re...')).toEqual([]);
+  });
+});
+
+describe('namedItems', () => {
+  it('gives a name several items share once, with the item a scanned name gets', () => {
+    const shared = buildCatalog([
+      { id: 2000008, name: 'Blue Potion', isCash: false },
+      { id: 2000003, name: 'Blue Potion', isCash: false },
+      { id: 1000001, name: 'Blue Potion', isCash: true },
+    ]);
+    expect(namedItems(shared)).toEqual([{ id: 2000003, name: 'Blue Potion' }]);
+    expect(matchName('Blue Potion', false, shared)?.itemId).toBe(2000003);
   });
 });

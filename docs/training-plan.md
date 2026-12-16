@@ -58,6 +58,50 @@ The fixtures in `test/fixtures/training` cover all ten digits on both exact and 
 The level number isn't read: it's a second font (white on orange) and the kept frames only show
 2, 3 and 8. Nothing needs it.
 
+## Reading the loot messages
+
+Added 2026-12-15, to find out whether the messages at the bottom right ("You received EXP (+6)",
+"Mushroom Spore x1 earned. (Etc)") can be read well enough to use. `npm run check:messages` reads
+them while you play, and checks itself: the EXP in them should add up to what the EXP bar rose by.
+
+They're Arial, 12 px, drawn by Windows without smoothing, on a black shadow and mixed with the game
+behind as they fade. Your own EXP, mesos and items are white; EXP from a party member's kill and
+"Bonus EXP for PARTY (+4)" are yellow. Names wider than about 97 px are cut off ("Arrows for
+Cros..."). At most six lines show. `scripts/make-message-font.ps1` draws the same pixels, and
+`src/training/message-reading.ts` scores whole sentences against them: fixed words, a number, and a
+name from the item list. Not OCR, which has to guess at shapes we know exactly, and not letter by
+letter, which got about half the lines wrong over bright scenery.
+
+`message-log.ts` works out which lines are new since the last look. In a party the same two lines
+come again and again, so the text can't tell. All lines fade by the same amount at once, though, so
+the stack has moved by however many rows makes that true.
+
+How well it does (2026-12-16, real play in a party), the EXP in the messages against what the bar
+rose by:
+
+| Run                      | EXP read | Bursts of kills that add up exactly |
+| ------------------------ | -------- | ----------------------------------- |
+| 10 min, before the fixes | 78%      | not measured                        |
+| 8 min, after them        | 98.4%    | 113 of 125                          |
+| 4 min                    | 100%     | 25 of 25                            |
+
+What the first run missed: yellow text, the party bonus, cut-off names, and guesses at lines almost
+faded. What's left is mostly several kills at once, with the same lines stacked up.
+
+In the app since 2026-12-16, for mesos and items only: EXP still comes from the bar, which is exact.
+
+- The screen watcher looks at the messages' corner every 200 ms, beside its other looks, and not
+  while a shop is open: you pick nothing up then, and the scan needs the time.
+- What's on screen at the first look isn't counted: after a reload it was counted already.
+- A line the reader isn't sure of isn't counted: a wrong digit can make 60 mesos into millions.
+- While you're away from the session's map, loot counts only for the map you're in, unlike EXP: in
+  town it's what you buy and sell. Come back in time and it's forgotten.
+- "Has been lost" isn't taken off: dropping an item doesn't undo having found it.
+
+Still to see: equipment's sentence and tab name, other kinds of bonus EXP, and whether buying and
+selling write these messages too. Positions are for 1920x1080; at another size nothing may be read,
+and the panel keeps its dashes.
+
 ## Working out EXP gained
 
 - **Within a level:** the difference between readings.
@@ -74,7 +118,8 @@ The level number isn't read: it's a second font (white on orange) and the kept f
 
 EXP an hour over the last 5 minutes ("now"), and the session's average. Nothing in the first
 minute. The graph has a point every 30 seconds, each the 5 minutes before it, with the average
-as a dashed line. Time to the next level uses the rate now.
+as a dashed line. It shows the last 2 hours at most (decided 2026-12-16); the figures cover the
+whole session. Mesos have the same rate and graph. Time to the next level uses the rate now.
 
 ## Map sessions
 
@@ -101,7 +146,10 @@ warning band, as the scan does.
 
 `training_sessions`: map (id and the name read), start, end, EXP gained, levels, deaths, EXP
 lost. `exp_readings`: every reading that changed something, so the numbers can be worked out
-again later. A session is created once it gains EXP and saved every 10 seconds and when it
+again later. `training_sessions.mesos_gained` and `training_loot`, a row per item: what the messages
+said you picked up (null mesos: none were read). `exp_readings.mesos` is the mesos picked up by each
+reading, so the mesos graph survives a reload too: a column there rather than a table of its own,
+since a reading comes with nearly every kill anyway. A session is created once it gains EXP and saved every 10 seconds and when it
 ends; `ended_at` is always the last save, so a crash leaves a closed session.
 
 A reload carries the session on (built 2026-11-30, after reloads split stays in two): when the

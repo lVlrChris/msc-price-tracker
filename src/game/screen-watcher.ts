@@ -8,6 +8,7 @@ import type {
 } from '../../shared/types';
 import type { CaptureShare, CaptureStream, PixelFrame } from './capture';
 import { readExpLine, type ExpReading } from '../training/exp-reading';
+import { createMessageReader, messageArea, type MessageLine } from '../training/message-reading';
 import {
   createGridWatcher,
   type GridWatcher,
@@ -23,7 +24,8 @@ import { findExpLabel, shopArea } from '../vision/template-match';
 
 // The game panel's one look at the game (docs/game-panel-architecture.html). It grabs the frames,
 // works out what's on screen with the watchers and readers, and tells each job the facts it asked
-// for: someone else's shop or yours, a fade, the open inventory windows, the EXP line. The jobs
+// for: someone else's shop or yours, a fade, the open inventory windows, the EXP line, the messages
+// at the bottom right. The jobs
 // (the shop reader, selling, the grid reader, training, the panel's view) never grab or search a
 // frame themselves. The game is only ever watched.
 //
@@ -31,6 +33,9 @@ import { findExpLabel, shopArea } from '../vision/template-match';
 // while someone else's shop is open it grabs only the shop's part of the window, a whole frame only
 // every WHOLE_FRAME_MS: that's what makes the scan quick. Otherwise it looks once a second, which is
 // plenty for EXP and for a shop opening.
+//
+// The messages are gone within a few seconds and tell new from old by how they fade, so they get
+// quick looks of their own beside the others, at only their corner of the window.
 
 // While a shop is open, how often a look still grabs the whole window: the place, the open windows
 // and the EXP line are looked at this often. The other looks grab only the shop's part, a fraction
@@ -58,6 +63,11 @@ const ERROR_WAIT_MS = 1000;
 const EXP_LOOK_MS = 1000;
 // A status bar not where it was is searched for in the whole frame this rarely (~165 ms each).
 const LABEL_SEARCH_MS = 5000;
+// How often to look at the messages' corner: what the live test (test/message-check.mjs) was
+// measured at. About 11 ms each.
+const MESSAGE_LOOK_MS = 200;
+// How long until the item names are asked for again after that failed.
+const NAMES_RETRY_MS = 30_000;
 
 // The two paces. Fast, while the scan shows: with no shop open, the whole window is searched for
 // one every second (about 165 ms), and in between every look checks only where the last shop was,
@@ -103,7 +113,9 @@ export type Facts = {
   // Each time the open windows were looked at, with what they were before when that changed.
   windows: { windows: OpenWindows; before: OpenWindows | null; frame: PixelFrame };
   exp: { reading: ExpReading | null; at: number }; // a look at the EXP line, once a second
-  error: { source: 'shop' | 'place' | 'windows' | 'exp'; error: unknown };
+  // A look at the messages at the bottom right, newest first. `at`: when the game drew them.
+  messages: { lines: MessageLine[]; at: number };
+  error: { source: 'shop' | 'place' | 'windows' | 'exp' | 'messages'; error: unknown };
   // A look is over, the wait after it included. `lookedAround`: the place was looked at (a whole
   // frame), with the channel list it read, if any.
   looked: {
@@ -129,6 +141,8 @@ export type ScreenWatcher = {
   idle: () => Promise<void>;
 };
 
+type ReadMessages = (area: Pixels) => MessageLine[];
+
 // What the watcher needs from outside, passed in so a test can stand in for it.
 export type ScreenIo = {
   findGame: () => Promise<CaptureSource | null>;
@@ -151,6 +165,7 @@ export type ScreenIo = {
     wholeFrame: boolean,
   ) => Promise<Point | null>;
   readExpLine: (frame: Pixels, label: Point) => ExpReading | null;
+  messageReader: () => Promise<ReadMessages>; // needs the item names, so it takes a moment
   grids?: GridWatcherIo; // the grid watcher's, when a test stands in for it
   startLook: (previousGrab: number | null) => LookTimer;
 };
@@ -184,6 +199,11 @@ const GAME: ScreenIo = {
   shopArea,
   findExpLabel,
   readExpLine,
+  messageReader: async () => {
+    const items = await window.shellApi.listItemNames();
+    if (items.length === 0) throw new Error("the item list isn't there yet");
+    return createMessageReader(items);
+  },
   startLook,
 };
 
@@ -218,6 +238,7 @@ export function createScreenWatcher(
     shop: new Set(),
     windows: new Set(),
     exp: new Set(),
+    messages: new Set(),
     error: new Set(),
     looked: new Set(),
   };
@@ -265,6 +286,8 @@ export function createScreenWatcher(
     let label: Point | null = null; // where the EXP. label was last found
     let lastLabelSearch = -Infinity;
     let lastExp = -Infinity;
+    let anyShop = false; // someone else's or yours
+    let over = false; // the loop below has ended
 
     // Main says when the game comes to the front or leaves it, and again for each new capture
     // (after setGame). Until it has, full speed.
@@ -279,6 +302,37 @@ export function createScreenWatcher(
         wake = resolve;
         void io.sleep(ms, stop).then(resolve);
       });
+
+    // The messages' own looks, beside the loop below. None while a shop is open: you pick nothing up
+    // then, and the scan needs the time.
+    const watchMessages = async () => {
+      let read: ReadMessages | null = null;
+      let lastFrameAt = 0;
+      let failing = false;
+      while (!stop.aborted && !over) {
+        await io.sleep(MESSAGE_LOOK_MS, stop);
+        if (stop.aborted || !stream || !wholeSize || anyShop) continue;
+        const corner = messageArea(wholeSize);
+        if (corner.x < 0 || corner.y < 0) continue;
+        try {
+          read ??= await io.messageReader();
+          // Fails when the window was just resized or lost: the loop below finds out.
+          const frame = await stream?.grab(corner).catch(() => null);
+          if (!frame) continue;
+          // The game may not have drawn a new one since.
+          const drawnAt = frame.capturedAt.getTime() - frame.ageMs;
+          if (drawnAt - lastFrameAt < MESSAGE_LOOK_MS / 4) continue;
+          lastFrameAt = drawnAt;
+          await emit('messages', { lines: read(frame.pixels), at: drawnAt });
+          failing = false;
+        } catch (error) {
+          if (!failing) await emit('error', { source: 'messages', error });
+          failing = true;
+          await io.sleep(read ? ERROR_WAIT_MS : NAMES_RETRY_MS, stop);
+        }
+      }
+    };
+    const messages = listeners.messages.size > 0 ? watchMessages() : null;
 
     const lose = async () => {
       stream?.close();
@@ -436,6 +490,8 @@ export function createScreenWatcher(
           await emit('error', { source: 'shop', error });
         }
 
+        anyShop = Boolean(sighting?.whose);
+
         // The place and the windows need the whole window; while a shop is open they look only
         // every half second anyway. Not after an error: the next look tries again.
         const around = !frame.area && kind !== 'error';
@@ -476,7 +532,9 @@ export function createScreenWatcher(
         await finish(frame, kind, wait, around);
       }
     } finally {
+      over = true;
       stopFrontWatch();
+      await messages;
       (stream as CaptureStream | null)?.close();
     }
   }

@@ -205,6 +205,20 @@ export type PanelMode = 'scan' | 'training';
 // it ("Hidden Street : Free Market <18>").
 export type MinimapSize = 'full' | 'small' | 'bar';
 
+// An item's name as the messages at the bottom right of the game can show it (items:names), once
+// each, with the item it means.
+export type NamedItem = { id: number; name: string };
+
+// What a training session picked up, read from those messages.
+export type Loot = {
+  mesos: number;
+  items: { itemId: number | null; name: string; count: number }[]; // one a name
+};
+
+// The EXP bar at one moment, with the mesos the session had picked up by then (null: no message had
+// been read).
+export type TrainingReading = { at: Date; exp: number; percent: number; mesos: number | null };
+
 // One training session as the panel saves it (training:save). id null: not saved yet.
 export type TrainingSave = {
   id: number | null;
@@ -216,8 +230,9 @@ export type TrainingSave = {
   levelsGained: number;
   deaths: number;
   expLost: number;
+  loot: Loot | null; // so far, in all; null: no message was read yet
   // Only the readings not saved before.
-  readings: { at: Date; exp: number; percent: number }[];
+  readings: TrainingReading[];
 };
 
 // An earlier training session in a map, to compare this one with.
@@ -230,7 +245,8 @@ export type SavedTraining = {
   map: MapReading | null;
   startedAt: Date;
   endedAt: Date;
-  readings: { at: Date; exp: number; percent: number }[];
+  loot: Loot | null;
+  readings: TrainingReading[];
 };
 
 // The map the minimap names. A name that isn't in the map list, or a room whose number
@@ -745,6 +761,8 @@ export interface ShellApi {
   listTrainingInMap: (mapId: number | null, mapNameRaw: string) => Promise<PastTraining[]>;
   // The last training session saved, with its readings; null when there's none.
   latestTraining: () => Promise<SavedTraining | null>;
+  // Every item's name, for reading the loot messages.
+  listItemNames: () => Promise<NamedItem[]>;
   // Main window only: the settings for bringing the panel up when you switch to the game.
   setGameFocus: (config: GameFocusConfig) => Promise<void>;
   // Main window only: called when the scan panel closes. Returns a function that stops listening.

@@ -42,6 +42,14 @@ function preferred(a: CatalogItem, b: CatalogItem): number {
   return Number(a.isCash) - Number(b.isCash) || a.id - b.id;
 }
 
+// Every name as it's written, with its preferred item. Names that differ only in capitals are one
+// entry, but stay two names here.
+export function namedItems({ entries }: Catalog): { id: number; name: string }[] {
+  return entries.flatMap(({ items }) =>
+    [...new Set(items.map((item) => item.name))].map((name) => ({ id: items[0].id, name })),
+  );
+}
+
 export function buildCatalog(items: CatalogItem[]): Catalog {
   const byKey = new Map<string, Entry>();
   for (const item of items) {

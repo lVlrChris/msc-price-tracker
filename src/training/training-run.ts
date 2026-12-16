@@ -2,7 +2,9 @@ import type { MinimapSize, MapReading } from '../../shared/types';
 import type { PlaceWatcher } from '../vision/place-watcher';
 import type { ScreenWatcher } from '../game/screen-watcher';
 import { formatClockTime } from '../ui/format';
+import { createMessageLog } from './message-log';
 import {
+  gainedAt,
   hasGain,
   resumeTraining,
   settle,
@@ -10,6 +12,7 @@ import {
   withExp,
   withFade,
   withMap,
+  withMessages,
   type ExpSample,
   type MapSession,
   type Training,
@@ -18,8 +21,8 @@ import {
 // Training for as long as the game panel is open, whichever view it shows: EXP keeps counting
 // while a shop is open, and the sessions are there when training shows again. It lives outside
 // any component; the training view subscribes to what it says (`state`, `subscribe`). It looks at
-// nothing itself: the screen watcher tells it the EXP line once a second, each fade, and whether
-// the game window is there, and the place watcher tells it the map.
+// nothing itself: the screen watcher tells it the EXP line once a second, the messages at the
+// bottom right, each fade, and whether the game window is there, and the place watcher tells it the map.
 
 // No EXP bar for this long, outside a fade: say so.
 const NO_BAR_MS = 5000;
@@ -85,7 +88,7 @@ function createSaver() {
       pending = pending.filter((reading) => reading.at >= from);
     },
     async save(session: MapSession, endedAt: number, log: Log) {
-      const progress = session.progress;
+      const { progress, loot } = session;
       if (!progress || !hasGain(session)) return;
       const due = pending.filter((reading) => reading.at <= endedAt);
       const readings = id === null ? [progress.start, ...due] : due;
@@ -100,7 +103,13 @@ function createSaver() {
           levelsGained: progress.levels,
           deaths: progress.deaths,
           expLost: progress.lost,
-          readings: readings.map((r) => ({ at: new Date(r.at), exp: r.exp, percent: r.percent })),
+          loot: loot && { mesos: loot.mesos, items: loot.items },
+          readings: readings.map((r) => ({
+            at: new Date(r.at),
+            exp: r.exp,
+            percent: r.percent,
+            mesos: loot && gainedAt(loot.points, r.at),
+          })),
         });
         pending = pending.filter((reading) => reading.at > endedAt);
         if (failing) log('Saving works again');
@@ -181,11 +190,14 @@ export function createTrainingRun(): TrainingRun {
   };
 
   // From `start` to `stop`; returns the way to stop. The screen watcher tells one fact at a time
-  // and waits for each listener, so these never overlap.
+  // and waits for each listener, so these never overlap. Only messages can come in between: that
+  // listener does all it does at once.
   function listen(game: TrainingGame): () => Promise<void> {
     let lost = false;
     let barSeenAt = Date.now();
     let lastSave = Date.now();
+    const messages = createMessageLog();
+    let firstLook = true;
 
     // Map readings arrive inside a look at the minimap; they're applied with that look's EXP line.
     // Nothing is applied before the last session is loaded: every fact waits for `ready`.
@@ -249,7 +261,18 @@ export function createTrainingRun(): TrainingRun {
           await saver.save(state.training.current, at, addLog);
         }
       }),
+      game.screen.on('messages', async ({ lines, at }) => {
+        await ready;
+        // What's on screen at the first look was there before: a reload counted it already.
+        const fresh = messages.add(lines, at);
+        if (lines.length > 0) {
+          set({ training: withMessages(state.training, firstLook ? [] : fresh, at) });
+        }
+        firstLook = false;
+      }),
       game.screen.on('error', ({ source, error }) => {
+        // Training goes on without loot.
+        if (source === 'messages') addLog(`Couldn't read the loot: ${errorText(error)}`, 'warn');
         // A shop is the scan's to say, and your inventory the grid reader's.
         if (source !== 'exp' && source !== 'place') return;
         set({ problem: { error: errorText(error) } });

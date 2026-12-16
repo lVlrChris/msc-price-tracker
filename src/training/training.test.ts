@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapReading, SavedTraining } from '../../shared/types';
+import type { MessageLine } from './message-reading';
 import {
   addSample,
   AWAY_GRACE_MS,
@@ -15,6 +16,7 @@ import {
   withExp,
   withFade,
   withMap,
+  withMessages,
   type ExpSample,
 } from './training';
 
@@ -94,6 +96,11 @@ describe('ratePerHour', () => {
   it('gives a point per step for the graph, and one at the end', () => {
     const series = rateSeries(steady, at(10.5), 5 * MINUTE, MINUTE);
     expect(series.map((p) => p.at / MINUTE)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10.5]);
+  });
+
+  it('can start the graph later, on the same points', () => {
+    const series = rateSeries(steady, at(10.5), 5 * MINUTE, MINUTE, at(7.3));
+    expect(series.map((p) => p.at / MINUTE)).toEqual([8, 9, 10, 10.5]);
   });
 
   it('says how long to the next level', () => {
@@ -202,13 +209,31 @@ describe('carrying on a saved session', () => {
     map: ants,
     startedAt: new Date(0),
     endedAt: new Date(at(10)),
-    readings: samples.map((s) => ({ ...s, at: new Date(s.at) })),
+    loot: null,
+    readings: samples.map((s) => ({ ...s, at: new Date(s.at), mesos: null })),
   };
 
   it('comes back as it was: the same figures and the same graph', () => {
     let live = withMap(startTraining(0), ants, 0);
     for (const s of samples) live = withExp(live, s);
     expect(savedSession(saved)).toEqual(live.current);
+  });
+
+  it('has its mesos over time back, also what came after the last reading', () => {
+    const mesos = [0, 0, 120, 120, 300];
+    const { loot } = savedSession({
+      ...saved,
+      loot: { mesos: 360, items: [] },
+      endedAt: new Date(at(11)),
+      readings: saved.readings.slice(0, 5).map((r, i) => ({ ...r, mesos: mesos[i] })),
+    })!;
+    expect(loot!.points.map((p) => p.gained)).toEqual([0, 120, 300, 360]);
+    expect(loot!.points.at(-1)!.at).toBe(at(11));
+  });
+
+  it('has no mesos rate from before they were saved over time', () => {
+    const { loot } = savedSession({ ...saved, loot: { mesos: 5852, items: [] } })!;
+    expect(ratePerHour(loot!, at(12), 5 * MINUTE)).toBe(0);
   });
 
   it('has nothing to carry on without readings', () => {
@@ -235,5 +260,68 @@ describe('carrying on a saved session', () => {
     training = settle(training, at(10) + AWAY_GRACE_MS);
     expect(training.current).toMatchObject({ map: town, startedAt: at(10) });
     expect(training.earlier[0].map).toBe(ants);
+  });
+});
+
+describe('withMessages', () => {
+  const ants: MapReading = { mapId: 1, name: 'Ant Tunnel', rawName: 'Ant Tunnel' };
+  const town: MapReading = { mapId: 2, name: 'Henesys', rawName: 'Henesys' };
+  const message = (over: Partial<MessageLine>): MessageLine => ({
+    kind: 'mesos',
+    amount: 60,
+    name: null,
+    itemId: null,
+    tab: null,
+    text: '',
+    row: 0,
+    opacity: 1,
+    listed: true,
+    sure: true,
+    ...over,
+  });
+  const tooth = message({ kind: 'item', amount: 1, name: "Fire Boar's Tooth", itemId: 9 });
+  const start = withMap(startTraining(0), ants, 0);
+
+  it('adds up mesos and items, in the order they first dropped', () => {
+    const ore = message({ kind: 'item', amount: 2, name: 'Iron Ore', itemId: 3 });
+    const training = withMessages(
+      withMessages(start, [message({}), tooth], at(1)),
+      [ore, tooth, message({ amount: 15 })],
+      at(2),
+    );
+    expect(training.current.loot).toEqual({
+      mesos: 75,
+      items: [
+        { itemId: 9, name: "Fire Boar's Tooth", count: 2 },
+        { itemId: 3, name: 'Iron Ore', count: 2 },
+      ],
+      points: [
+        { at: at(1), gained: 0 },
+        { at: at(1), gained: 60 },
+        { at: at(2), gained: 75 },
+      ],
+    });
+  });
+
+  it('leaves out what the reader is unsure of, what you lose, and EXP', () => {
+    const doubtful = message({ amount: 8219214, sure: false });
+    const training = withMessages(
+      start,
+      [doubtful, { ...tooth, kind: 'lost' }, message({ kind: 'exp' })],
+      at(1),
+    );
+    expect(training.current.loot).toMatchObject({ mesos: 0, items: [] });
+    expect(withMessages(training, [message({ kind: 'exp' })], at(2))).toBe(training);
+  });
+
+  it("keeps a trip's buying and selling out of the session you left", () => {
+    let training = withExp(withMessages(start, [tooth], at(0)), LEVEL_23[0]);
+    training = withMap(withExp(training, LEVEL_23[1]), town, at(2));
+    training = withMessages(training, [message({ amount: 5000 })], at(2.5));
+    expect(withMap(training, ants, at(3)).current.loot).toMatchObject({ mesos: 0 });
+    // Stay, and it belongs to the map you're in.
+    const stayed = settle(training, at(2) + AWAY_GRACE_MS);
+    expect(stayed.current.loot).toMatchObject({ mesos: 5000, items: [] });
+    expect(stayed.earlier[0].loot?.items).toHaveLength(1);
   });
 });
