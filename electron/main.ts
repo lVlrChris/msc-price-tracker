@@ -15,6 +15,7 @@ import { checkDbHealth, closeDatabase, setDatabaseFolder, whenMigrated } from '.
 import { fetchMissingNpcPrices, importItemsIfEmpty } from './catalog/item-import.js';
 import {
   getCandidatesOf,
+  listItemNames,
   identifyListing,
   rematchNames,
   resolveNames,
@@ -470,6 +471,7 @@ void app.whenReady().then(() => {
     return listTrainingInMap(mapId as number | null, mapNameRaw);
   });
   handleDb('training:latest', () => latestTraining());
+  handleDb('items:names', () => listItemNames());
   // The main window holds the settings; only it may change them.
   ipcMain.handle('game-focus:set', (event, config: unknown) => {
     if (event.sender !== mainWindow?.webContents) return;

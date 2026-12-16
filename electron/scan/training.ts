@@ -1,4 +1,5 @@
 import type { PastTraining, SavedTraining, TrainingSave } from '../../shared/types.js';
+import { listItemNames } from '../catalog/item-matching.js';
 import { inTransaction, query } from '../db/db.js';
 
 // Training sessions: one stay in one map, with what the EXP bar read (src/training/training.ts). The
@@ -6,6 +7,7 @@ import { inTransaction, query } from '../db/db.js';
 // readings.
 
 const MAX_READINGS = 10_000;
+const MAX_LOOT = 1000; // different items in one session
 const MAX_EXP = 1e15; // far above any level's EXP, and still exact as a JavaScript number
 
 // Checks a session sent by the panel (training:save): untrusted until then.
@@ -23,7 +25,26 @@ export function isTrainingSave(value: unknown): value is TrainingSave {
       count(r.exp, MAX_EXP) &&
       typeof r.percent === 'number' &&
       r.percent >= 0 &&
-      r.percent < 100
+      r.percent < 100 &&
+      (r.mesos === null || count(r.mesos, MAX_EXP))
+    );
+  };
+  const item = (v: unknown) => {
+    if (typeof v !== 'object' || v === null) return false;
+    const i = v as Record<string, unknown>;
+    return (
+      (i.itemId === null || count(i.itemId, 2 ** 31 - 1)) &&
+      typeof i.name === 'string' &&
+      i.name.length <= 200 &&
+      count(i.count, 2 ** 31 - 1)
+    );
+  };
+  const loot = (v: unknown) => {
+    if (v === null) return true;
+    if (typeof v !== 'object') return false;
+    const { mesos, items } = v as Record<string, unknown>;
+    return (
+      count(mesos, MAX_EXP) && Array.isArray(items) && items.length <= MAX_LOOT && items.every(item)
     );
   };
   return (
@@ -37,6 +58,7 @@ export function isTrainingSave(value: unknown): value is TrainingSave {
     count(input.levelsGained, 1000) &&
     count(input.deaths, 1000) &&
     count(input.expLost, MAX_EXP) &&
+    loot(input.loot) &&
     Array.isArray(input.readings) &&
     input.readings.length <= MAX_READINGS &&
     input.readings.every(reading)
@@ -56,13 +78,15 @@ export function saveTraining(input: TrainingSave): Promise<number> {
       input.levelsGained,
       input.deaths,
       input.expLost,
+      input.loot?.mesos ?? null,
     ];
     let id = input.id;
     if (id === null) {
       const created = await tx.query<{ id: string }>(
         `INSERT INTO training_sessions
-           (map_id, map_name_raw, started_at, ended_at, exp_gained, levels_gained, deaths, exp_lost)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           (map_id, map_name_raw, started_at, ended_at, exp_gained, levels_gained, deaths, exp_lost,
+            mesos_gained)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING id`,
         values,
       );
@@ -72,7 +96,7 @@ export function saveTraining(input: TrainingSave): Promise<number> {
         `UPDATE training_sessions
             SET map_id = COALESCE(map_id, $2), map_name_raw = COALESCE(map_name_raw, $3),
                 started_at = $4, ended_at = $5, exp_gained = $6, levels_gained = $7,
-                deaths = $8, exp_lost = $9
+                deaths = $8, exp_lost = $9, mesos_gained = COALESCE($10, mesos_gained)
           WHERE id = $1`,
         [id, ...values],
       );
@@ -80,10 +104,19 @@ export function saveTraining(input: TrainingSave): Promise<number> {
     }
     for (const reading of input.readings) {
       await tx.query(
-        `INSERT INTO exp_readings (session_id, at, exp, percent_hundredths)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO exp_readings (session_id, at, exp, percent_hundredths, mesos)
+         VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT DO NOTHING`,
-        [id, reading.at, reading.exp, Math.round(reading.percent * 100)],
+        [id, reading.at, reading.exp, Math.round(reading.percent * 100), reading.mesos],
+      );
+    }
+    for (const { itemId, name, count } of input.loot?.items ?? []) {
+      await tx.query(
+        `INSERT INTO training_loot (session_id, name, item_id, count)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (session_id, name) DO UPDATE
+           SET count = EXCLUDED.count, item_id = COALESCE(EXCLUDED.item_id, training_loot.item_id)`,
+        [id, name, itemId, count],
       );
     }
     return id;
@@ -101,8 +134,10 @@ export async function latestTraining(): Promise<SavedTraining | null> {
     map_name_raw: string | null;
     started_at: Date;
     ended_at: Date;
+    mesos_gained: string | null;
   }>(
-    `SELECT s.id, s.map_id, m.name AS map_name, s.map_name_raw, s.started_at, s.ended_at
+    `SELECT s.id, s.map_id, m.name AS map_name, s.map_name_raw, s.started_at, s.ended_at,
+            s.mesos_gained
        FROM training_sessions s
        LEFT JOIN maps m ON m.id = s.map_id
       ORDER BY s.ended_at DESC
@@ -110,10 +145,23 @@ export async function latestTraining(): Promise<SavedTraining | null> {
   );
   const session = rows[0];
   if (!session) return null;
-  const readings = await query<{ at: Date; exp: string; percent_hundredths: number }>(
-    `SELECT at, exp, percent_hundredths FROM exp_readings WHERE session_id = $1 ORDER BY at`,
+  const readings = await query<{
+    at: Date;
+    exp: string;
+    percent_hundredths: number;
+    mesos: string | null;
+  }>(
+    `SELECT at, exp, percent_hundredths, mesos FROM exp_readings WHERE session_id = $1 ORDER BY at`,
     [session.id],
   );
+  const items = await query<{ item_id: number | null; name: string; count: number }>(
+    `SELECT item_id, name, count FROM training_loot
+      WHERE session_id = $1 ORDER BY count DESC, name`,
+    [session.id],
+  );
+  // One saved without its item gets it once the item list knows the name.
+  const names = items.rows.some((item) => item.item_id === null) ? await listItemNames() : [];
+  const idOf = (name: string) => names.find((item) => item.name === name)?.id ?? null;
   const raw = session.map_name_raw;
   return {
     id: Number(session.id),
@@ -121,10 +169,22 @@ export async function latestTraining(): Promise<SavedTraining | null> {
       raw === null ? null : { mapId: session.map_id, name: session.map_name ?? raw, rawName: raw },
     startedAt: session.started_at,
     endedAt: session.ended_at,
+    loot:
+      session.mesos_gained === null
+        ? null
+        : {
+            mesos: Number(session.mesos_gained),
+            items: items.rows.map(({ item_id, name, count }) => ({
+              itemId: item_id ?? idOf(name),
+              name,
+              count,
+            })),
+          },
     readings: readings.rows.map((r) => ({
       at: r.at,
       exp: Number(r.exp),
       percent: r.percent_hundredths / 100,
+      mesos: r.mesos === null ? null : Number(r.mesos),
     })),
   };
 }

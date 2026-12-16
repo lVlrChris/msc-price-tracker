@@ -88,6 +88,7 @@ function fakeGame() {
       shopArea: async () => SHOP_PART,
       findExpLabel: async () => ({ x: 10, y: 700 }),
       readExpLine: () => ({ exp: 1638, percent: 2.24 }),
+      messageReader: async () => () => [],
       grids: { findAnchor: async () => null, now: () => time },
       startLook: () => {
         throw new Error('not measuring');
@@ -123,7 +124,7 @@ function fakeGame() {
     return told;
   }
 
-  return { screen, grabs, searches, run, time: () => time };
+  return { screen, grabs, searches, run, watcher, time: () => time };
 }
 
 describe('the screen watcher', () => {
@@ -187,6 +188,24 @@ describe('the screen watcher', () => {
     expect(game.searches.whole).toBe(4); // at 0, 3, 6 and 9 seconds
     expect(shop).toHaveLength(4);
     expect(exp).toHaveLength(12); // the EXP line on every look
+  });
+
+  it('looks at the messages about 5 times a second, only their corner, but not with a shop open', async () => {
+    const game = fakeGame();
+    const told: Facts['messages'][] = [];
+    const stop = game.watcher.on('messages', (fact) => void told.push(fact));
+    await game.run(10, SLOW_PACE);
+    const corners = game.grabs.filter((grab) => grab.area !== null);
+    expect(corners.length).toBeGreaterThan(5);
+    expect(corners.every((grab) => grab.area!.width < 500 && grab.area!.height < 100)).toBe(true);
+    expect(told.length).toBeGreaterThan(5);
+
+    const shopping = fakeGame();
+    shopping.screen.shop = 'mine';
+    shopping.watcher.on('messages', () => {});
+    await shopping.run(20, FAST);
+    expect(shopping.grabs.filter((grab) => grab.area !== null).length).toBeLessThanOrEqual(1);
+    stop();
   });
 
   it('reads the EXP line once a second while the scan looks fast', async () => {

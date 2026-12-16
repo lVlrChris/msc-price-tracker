@@ -13,18 +13,23 @@ import {
   formatDurationWords,
   formatExp,
   formatExpShort,
+  formatMesos,
 } from '../ui/format';
 import type { Game } from '../game/game';
 import { AttachIcon, StopIcon, WarningIcon } from '../ui/icons';
 import { minimapFix } from '../game/location';
 import { ScanWhere } from '../scan/ScanPanel';
+import { ItemIcon } from '../ui/ItemIcon';
+import { MesoGlyph } from '../ui/MesoGlyph';
 import { BusyBar, SkeletonText } from '../ui/Skeleton';
 import {
   AWAY_GRACE_MS,
+  MIN_RATE_MS,
   msToLevel,
   neededExp,
   ratePerHour,
   rateSeries,
+  type GainPoint,
   type MapSession,
   type Training,
 } from './training';
@@ -36,6 +41,9 @@ import { useWidth } from '../ui/use-width';
 const RATE_WINDOW_MS = 5 * 60_000;
 // The graph's points: one every 30 seconds.
 const GRAPH_STEP_MS = 30_000;
+// How far back the graphs go, at most: longer, and what's happening now is squashed into a corner
+// (the user's pick, 2026-12-16). The figures still cover the whole session.
+const GRAPH_SPAN_MS = 2 * 3_600_000;
 // Sessions shorter than this don't count in "Before here": a few minutes' rate swings too much.
 const PAST_MIN_MS = 5 * 60_000;
 // After a fade or the start, how long before the panel warns about a missing map.
@@ -243,6 +251,7 @@ export function TrainingView({
       <div className="training-body">
         <SessionFigures session={current} now={now} />
         <BeforeHere past={past} session={current} now={now} />
+        <LootHere session={current} now={now} />
         <EarlierThisRun sessions={training.earlier} />
       </div>
 
@@ -273,24 +282,7 @@ function SessionFigures({ session, now }: { session: MapSession; now: number }) 
 
   return (
     <section className="training-figures" aria-label="This map">
-      <div className="training-rate">
-        <RateChart session={session} now={now} />
-        <span className="training-label">EXP an hour</span>
-        <span className="training-rate-value num">{rate === null ? dash : formatExp(rate)}</span>
-        <span className="training-sub num">
-          {rate === null ? (
-            progress ? (
-              'after the first minute'
-            ) : (
-              'waiting for the EXP bar'
-            )
-          ) : (
-            <>
-              <strong>{formatExp(rate / 60)}</strong> a minute · last 5 min
-            </>
-          )}
-        </span>
-      </div>
+      <RateRow of="EXP" gains={progress} session={session} now={now} waiting="the EXP bar" />
       <dl className="training-facts num">
         <div>
           <dt>Gained here</dt>
@@ -333,29 +325,64 @@ function SessionFigures({ session, now }: { session: MapSession; now: number }) 
   );
 }
 
+// What a rate row is about: EXP, or mesos.
+type Gains = { points: GainPoint[] };
+type RateRowProps = { of: 'EXP' | 'Mesos'; gains: Gains | null; session: MapSession; now: number };
+
+// A rate an hour over the last five minutes, with the graph of it behind. `waiting`: what has to be
+// read first.
+function RateRow({ waiting, ...row }: RateRowProps & { waiting: string }) {
+  const { of, gains, now } = row;
+  const rate = gains ? ratePerHour(gains, now, RATE_WINDOW_MS) : null;
+  return (
+    <div className={of === 'EXP' ? 'training-rate' : 'training-rate mesos'}>
+      <RateChart {...row} />
+      <span className="training-label">{of} an hour</span>
+      <span className="training-rate-value num">
+        {rate === null ? <span className="muted-text">—</span> : formatExp(rate)}
+      </span>
+      <span className="training-sub num">
+        {rate === null ? (
+          gains ? (
+            'after the first minute'
+          ) : (
+            `waiting for ${waiting}`
+          )
+        ) : (
+          <>
+            <strong>{formatExp(rate / 60)}</strong> a minute · last 5 min
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
 // The chart's height: the rate row's, which it sits behind (.training-rate's min-height).
 const CHART = { height: 76, top: 3, bottom: 1 };
+// Half the widest tooltip: how close its middle may come to the chart's ends.
+const TOOLTIP_REACH = 125;
 
-// EXP an hour over this map's session, drawn behind the rate it explains, each point the five
-// minutes before it. Kept to its shape: the figures give the numbers, so there are no gridlines,
+// EXP or mesos an hour over this map's session, the last two hours of it at most, drawn behind the
+// rate it explains, each point the five minutes before it. Kept to its shape: the figures give the numbers, so there are no gridlines,
 // no axis and no labels, only the line, a faint fill under it and the session's average dashed.
 // The time it covers and each point's figure show on hover, in a readout under the row.
-function RateChart({ session, now }: { session: MapSession; now: number }) {
+function RateChart({ of, gains, session, now }: RateRowProps) {
   const [boxRef, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
-  const progress = session.progress;
   // Recomputed every few seconds at most: the series moves with the clock.
   const minute = Math.floor(now / 5000);
   const series = useMemo(
-    () => (progress ? rateSeries(progress, now, RATE_WINDOW_MS, GRAPH_STEP_MS) : []),
+    () => (gains ? rateSeries(gains, now, RATE_WINDOW_MS, GRAPH_STEP_MS, now - GRAPH_SPAN_MS) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [progress, minute],
+    [gains, minute],
   );
   const spent = now - session.startedAt;
-  const average = progress && spent >= 60_000 ? (progress.gained * 3_600_000) / spent : null;
+  const gained = gains?.points[gains.points.length - 1].gained ?? 0;
+  const average = gains && spent >= MIN_RATE_MS ? sessionRate(gained, spent) : null;
 
   const plotHeight = CHART.height - CHART.top - CHART.bottom;
-  const from = session.startedAt;
+  const from = Math.max(session.startedAt, now - GRAPH_SPAN_MS);
   const to = Math.max(now, from + 10 * 60_000); // at least ten minutes wide, so a start isn't squashed
   const high = Math.max(...series.map((p) => p.rate), average ?? 0);
   // The highest point near the top of the row.
@@ -391,7 +418,7 @@ function RateChart({ session, now }: { session: MapSession; now: number }) {
           role="img"
           aria-label={
             series.length > 0
-              ? `EXP an hour in this map, last five minutes at each point, since ${formatClockTime(from)}: now ${formatExp(series[series.length - 1].rate)}${average !== null ? `, average ${formatExp(average)}` : ''}`
+              ? `${of} an hour in this map, last five minutes at each point, since ${formatClockTime(from)}: now ${formatExp(series[series.length - 1].rate)}${average !== null ? `, average ${formatExp(average)}` : ''}`
               : 'No rate yet: it starts after the first minute'
           }
           onPointerMove={onPointer}
@@ -419,12 +446,12 @@ function RateChart({ session, now }: { session: MapSession; now: number }) {
       {point ? (
         <div
           className="rate-tooltip num"
-          style={{ left: Math.min(Math.max(x(point.at), 80), width - 80) }}
+          style={{ left: Math.min(Math.max(x(point.at), TOOLTIP_REACH), width - TOOLTIP_REACH) }}
           aria-hidden="true"
         >
           <strong>{formatExp(point.rate)}</strong> an hour
           <span>
-            {formatClockTime(point.at)} · {formatDuration(point.at - from)} in
+            {formatClockTime(point.at)} · {formatDuration(point.at - session.startedAt)} in
             {average !== null ? ` · average ${formatExpShort(average)}` : ''}
           </span>
         </div>
@@ -432,11 +459,11 @@ function RateChart({ session, now }: { session: MapSession; now: number }) {
       {/* On a div: a table grows to its rows whatever its height, so it can't clip itself. */}
       <div className="sr-only">
         <table>
-          <caption>EXP an hour in this map, over the five minutes before each time</caption>
+          <caption>{of} an hour in this map, over the five minutes before each time</caption>
           <thead>
             <tr>
               <th>Time</th>
-              <th>EXP an hour</th>
+              <th>{of} an hour</th>
             </tr>
           </thead>
           <tbody>
@@ -496,6 +523,74 @@ function BeforeHere({
     );
   }
   return <p className="training-before">{text}</p>;
+}
+
+// An hour's worth of something counted: a rare drop's keeps a decimal, so one in 40 minutes doesn't
+// read as two an hour.
+function formatAnHour(count: number, ms: number): string {
+  const rate = sessionRate(count, ms);
+  return rate > 0 && rate < 10 ? rate.toFixed(1) : formatExpShort(rate);
+}
+
+// What you picked up in this map: mesos, then each item in the order it first dropped, so a line
+// stays where it is and a new one joins at the end.
+function LootHere({ session, now }: { session: MapSession; now: number }) {
+  const { loot } = session;
+  const spent = now - session.startedAt;
+  const anHour = (count: number) =>
+    spent >= MIN_RATE_MS ? formatAnHour(count, spent) : <span className="muted-text">—</span>;
+
+  return (
+    <section className="training-loot" aria-label="Loot in this map">
+      <RateRow of="Mesos" gains={loot} session={session} now={now} waiting="the first message" />
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" className="training-heading">
+              Loot here
+            </th>
+            <th scope="col">So far</th>
+            <th scope="col">An hour</th>
+          </tr>
+        </thead>
+        <tbody className="num">
+          <tr>
+            <th scope="row">
+              <span className="loot-name">
+                <span className="item-icon" aria-hidden="true">
+                  <MesoGlyph mesos={loot?.mesos ?? 0} size={24} />
+                </span>
+                <span className="item-name">Mesos</span>
+              </span>
+            </th>
+            <td>{loot ? formatMesos(loot.mesos) : <span className="muted-text">—</span>}</td>
+            <td>{loot ? anHour(loot.mesos) : <span className="muted-text">—</span>}</td>
+          </tr>
+          {loot?.items.map((item) => (
+            <tr key={item.name}>
+              <th scope="row">
+                <span className="loot-name">
+                  <ItemIcon itemId={item.itemId} />
+                  <span className="item-name" title={item.name}>
+                    {item.name}
+                  </span>
+                </span>
+              </th>
+              <td>{formatMesos(item.count)}</td>
+              <td>{anHour(item.count)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {loot && loot.items.length > 0 ? null : (
+        <p className="muted-text training-none">
+          {loot
+            ? 'No items picked up here yet.'
+            : 'Read from the messages at the bottom right of the game.'}
+        </p>
+      )}
+    </section>
+  );
 }
 
 // The maps trained in earlier in this run, the latest first.

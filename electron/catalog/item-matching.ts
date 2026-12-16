@@ -1,11 +1,12 @@
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb, query } from '../db/db.js';
-import type { ItemRef, ResolvedName, ShopRow } from '../../shared/types.js';
+import type { ItemRef, NamedItem, ResolvedName, ShopRow } from '../../shared/types.js';
 import type { ItemOf, Listing } from '../scan/listings.js';
 import {
   buildCatalog,
   candidatesFor,
   matchName,
+  namedItems,
   type Catalog,
   type CatalogItem,
   type NameMatch,
@@ -192,4 +193,12 @@ export async function resolveNames(names: string[]): Promise<ResolvedName[]> {
     const { name: itemName } = current.byId.get(match.itemId)!.items[0];
     return [{ nameRaw: name, itemId: match.itemId, itemName, method: match.method }];
   });
+}
+
+// Every item's name once, for reading the loot messages. Several items can share one (there are two
+// Blue Potions): the one a scanned name would get too, so loot and prices mean the same item.
+// Empty while the item list isn't imported.
+export async function listItemNames(): Promise<NamedItem[]> {
+  const current = await getCatalog();
+  return current ? namedItems(current) : [];
 }

@@ -1,5 +1,6 @@
-import type { MapReading, SavedTraining } from '../../shared/types';
+import type { Loot, MapReading, SavedTraining } from '../../shared/types';
 import type { ExpReading } from './exp-reading';
+import type { MessageLine } from './message-reading';
 
 // Training: EXP gained over time, one session per map. Pure, so it's unit-tested; the training
 // loop (TrainingPanel.tsx) holds the state and feeds it what it reads. docs/training-plan.md has
@@ -29,10 +30,13 @@ export type Progress = {
   deaths: number;
   lost: number; // EXP lost to deaths
   needed: Needed;
-  // EXP gained so far at each reading that changed it, from 0 at `start`: what the rate is
-  // worked out from.
-  points: { at: number; gained: number }[];
+  points: GainPoint[]; // EXP gained so far, from 0 at `start`
 };
+
+// How much had been gained at a moment. One for each time that changed, the first from the start:
+// what a rate is worked out from, of EXP or of mesos.
+export type GainPoint = { at: number; gained: number };
+type Gains = { points: GainPoint[] };
 
 function neededFrom({ exp, percent }: ExpReading): Needed {
   const high = percent > PERCENT_SLACK ? (exp * 100) / (percent - PERCENT_SLACK) : Infinity;
@@ -116,8 +120,8 @@ export function addSample(progress: Progress, sample: ExpSample): Progress {
 
 const HOUR_MS = 3_600_000;
 
-// EXP gained by `at`: the last point at or before it.
-function gainedAt(points: Progress['points'], at: number): number {
+// Gained by `at`: the last point at or before it.
+export function gainedAt(points: GainPoint[], at: number): number {
   let gained = 0;
   for (const point of points) {
     if (point.at > at) break;
@@ -126,31 +130,35 @@ function gainedAt(points: Progress['points'], at: number): number {
   return gained;
 }
 
-// EXP an hour over the `windowMs` before `at` (or since the start, when that's shorter).
+// What was gained an hour over the `windowMs` before `at` (or since the start, when that's shorter).
 // Null in the first minute: one kill in ten seconds says nothing about an hour.
 export const MIN_RATE_MS = 60_000;
 
-export function ratePerHour(progress: Progress, at: number, windowMs: number): number | null {
-  const from = Math.max(progress.start.at, at - windowMs);
+export function ratePerHour({ points }: Gains, at: number, windowMs: number): number | null {
+  const from = Math.max(points[0].at, at - windowMs);
   const span = at - from;
   if (span < MIN_RATE_MS) return null;
-  const gained = gainedAt(progress.points, at) - gainedAt(progress.points, from);
+  const gained = gainedAt(points, at) - gainedAt(points, from);
   return (gained * HOUR_MS) / span;
 }
 
-// The rate at every `stepMs` from the start to `to`, for the graph.
+// The rate at every `stepMs` up to `to`, for the graph: from the start, or only from `from` on. The
+// steps count from the start either way, so the points stay put while the graph moves along.
 export function rateSeries(
-  progress: Progress,
+  gains: Gains,
   to: number,
   windowMs: number,
   stepMs: number,
+  from = -Infinity,
 ): { at: number; rate: number }[] {
   const series: { at: number; rate: number }[] = [];
-  for (let at = progress.start.at + MIN_RATE_MS; at <= to; at += stepMs) {
-    const rate = ratePerHour(progress, at, windowMs);
+  const first = gains.points[0].at + MIN_RATE_MS;
+  const skipped = Math.max(0, Math.ceil((from - first) / stepMs));
+  for (let at = first + skipped * stepMs; at <= to; at += stepMs) {
+    const rate = ratePerHour(gains, at, windowMs);
     if (rate !== null) series.push({ at, rate });
   }
-  const rate = ratePerHour(progress, to, windowMs);
+  const rate = ratePerHour(gains, to, windowMs);
   if (rate !== null && series.at(-1)?.at !== to) series.push({ at: to, rate });
   return series;
 }
@@ -167,7 +175,11 @@ export type MapSession = {
   map: MapReading | null;
   startedAt: number;
   progress: Progress | null; // null until the EXP bar has been read
+  loot: SessionLoot | null; // null until a message at the bottom right has been read
 };
+
+// `points`: the mesos over time.
+export type SessionLoot = Loot & { points: GainPoint[] };
 
 // You left the session's map. For a while that's only a trip (to buy potions, to sell in the
 // market): come back in time and the session goes on as if you'd stayed. Stay away and it ends
@@ -194,7 +206,7 @@ export type Training = {
 
 export function startTraining(at: number): Training {
   return {
-    current: { map: null, startedAt: at, progress: null },
+    current: { map: null, startedAt: at, progress: null, loot: null },
     earlier: [],
     fadedAt: null,
     away: null,
@@ -213,6 +225,45 @@ export function withExp(training: Training, sample: ExpSample): Training {
   return { ...training, current, away: away && { ...away, next: withSample(away.next, sample) } };
 }
 
+const noLoot = (at: number): SessionLoot => ({
+  mesos: 0,
+  items: [],
+  points: [{ at, gained: 0 }],
+});
+
+// Adds what new messages say was picked up. Lines the reader isn't sure of don't count: a wrong
+// digit can make 60 mesos into millions. Nor does what you lose: dropping an item doesn't undo
+// having found it.
+export function addLoot(loot: SessionLoot, messages: MessageLine[], at: number): SessionLoot {
+  let { mesos, items, points } = loot;
+  for (const { kind, amount, name, itemId, listed, sure } of messages) {
+    if (listed && !sure) continue;
+    if (kind === 'mesos') mesos += amount;
+    if (kind !== 'item' || name === null) continue;
+    items = items.some((item) => item.name === name)
+      ? items.map((item) => (item.name === name ? { ...item, count: item.count + amount } : item))
+      : [...items, { itemId, name, count: amount }];
+  }
+  if (mesos === loot.mesos && items === loot.items) return loot;
+  if (mesos !== loot.mesos) {
+    // A message is drawn a little before it's read, so it can be from just before the last point.
+    points = [...points, { at: Math.max(at, points[points.length - 1].at), gained: mesos }];
+  }
+  return { mesos, items, points };
+}
+
+// New messages. Unlike EXP, what comes in while you're away counts only for the map you're in: in
+// a town or the market it's what you buy and sell, not loot.
+export function withMessages(training: Training, messages: MessageLine[], at: number): Training {
+  const session = training.away?.next ?? training.current;
+  const loot = addLoot(session.loot ?? noLoot(at), messages, at);
+  if (loot === session.loot) return training;
+  const next = { ...session, loot };
+  return training.away
+    ? { ...training, away: { ...training.away, next } }
+    : { ...training, current: next };
+}
+
 export function withFade(training: Training, at: number): Training {
   return training.fadedAt === null ? { ...training, fadedAt: at } : training;
 }
@@ -227,7 +278,12 @@ export function hasGain(session: MapSession): boolean {
 
 // A new session in `map` from `at`, carrying on from what the bar last showed.
 function sessionFrom(from: MapSession, map: MapReading, at: number): MapSession {
-  return { map, startedAt: at, progress: from.progress && restartProgress(from.progress, at) };
+  return {
+    map,
+    startedAt: at,
+    progress: from.progress && restartProgress(from.progress, at),
+    loot: from.loot && noLoot(at),
+  };
 }
 
 // `next` becomes the session; `ended` is kept among the earlier ones if it gained anything.
@@ -271,13 +327,35 @@ export function withMap(training: Training, map: MapReading, at: number): Traini
 // A saved session rebuilt from its readings: each one added again in order, as it was when it was
 // read, so the figures and the graph come back as they were. Null with no readings.
 export function savedSession(saved: SavedTraining): MapSession | null {
-  const [first, ...rest] = saved.readings.map((r) => ({ ...r, at: r.at.getTime() }));
+  const [first, ...rest] = saved.readings.map(({ at, exp, percent }) => ({
+    at: at.getTime(),
+    exp,
+    percent,
+  }));
   if (!first) return null;
   return {
     map: saved.map,
     startedAt: saved.startedAt.getTime(),
     progress: rest.reduce(addSample, startProgress(first)),
+    loot: savedLoot(saved),
   };
+}
+
+// The loot, with the mesos over time from the readings. What came in after the last reading, or in a
+// session saved without them, is there from the end: it's no part of any rate after that.
+function savedLoot({ loot, readings, startedAt, endedAt }: SavedTraining): SessionLoot | null {
+  if (!loot) return null;
+  const known = readings.filter((r) => r.mesos !== null);
+  if (known.length === 0) {
+    return { ...loot, points: [{ at: endedAt.getTime(), gained: loot.mesos }] };
+  }
+  const points: GainPoint[] = [{ at: startedAt.getTime(), gained: 0 }];
+  const add = (at: number, gained: number) => {
+    if (gained > points[points.length - 1].gained) points.push({ at, gained });
+  };
+  for (const { at, mesos } of known) add(at.getTime(), mesos!);
+  add(endedAt.getTime(), loot.mesos);
+  return { ...loot, points };
 }
 
 // Training that carries on the session saved last, when it ended less than the away grace ago:

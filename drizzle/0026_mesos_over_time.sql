@@ -1,0 +1,1 @@
+ALTER TABLE "exp_readings" ADD COLUMN "mesos" bigint;

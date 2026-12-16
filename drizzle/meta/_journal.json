@@ -176,6 +176,20 @@
       "when": 1795840444066,
       "tag": "0024_training",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797380383529,
+      "tag": "0025_loot",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797382703927,
+      "tag": "0026_mesos_over_time",
+      "breakpoints": true
     }
   ]
 }

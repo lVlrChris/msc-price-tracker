@@ -1,0 +1,34 @@
+{
+  "frames": {
+    "six-lines": [
+      "Mushroom Spore x1 earned. (Etc)",
+      "Squishy Liquid x1 earned. (Etc)",
+      "You have gained mesos (+16)",
+      "You received EXP (+6)",
+      "You received EXP (+6)"
+    ],
+    "six-lines-later": [
+      "Mushroom Spore x1 earned. (Etc)",
+      "Squishy Liquid x1 earned. (Etc)",
+      "You have gained mesos (+16)",
+      "You received EXP (+6)"
+    ],
+    "nearly-gone": [],
+    "none-stones": [],
+    "none-grass": [],
+    "party-cut-name": [
+      "You have gained mesos (+53)",
+      "Arrows for Cros... x13 earned. (Use)",
+      "Bonus EXP for PARTY (+4)",
+      "You received EXP (+35)"
+    ],
+    "party-on-clouds": [
+      "Bonus EXP for PARTY (+4)",
+      "You received EXP (+12)",
+      "Bonus EXP for PARTY (+4)",
+      "You received EXP (+12)",
+      "Bonus EXP for PARTY (+7)",
+      "You received EXP (+24)"
+    ]
+  }
+}
