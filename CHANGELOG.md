@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.5.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.4.0...v1.5.0) (2026-12-16)
+
+
+### Features
+
+* **training:** redesign the panel around pace, level and loot worth ([#25](https://github.com/lVlrChris/msc-price-tracker/issues/25)) ([d077e40](https://github.com/lVlrChris/msc-price-tracker/commit/d077e402c21a66d6a4ce56f208d83263241ae9ad))
+* **training:** show mesos and loot per map, read from the game's messages ([#24](https://github.com/lVlrChris/msc-price-tracker/issues/24)) ([85d617c](https://github.com/lVlrChris/msc-price-tracker/commit/85d617c22d15fc49748379980b935720492c3e8e))
+
+
+### Bug Fixes
+
+* **scan:** show a hovered row's item by its database name ([#21](https://github.com/lVlrChris/msc-price-tracker/issues/21)) ([8267368](https://github.com/lVlrChris/msc-price-tracker/commit/82673683f18a16e6bbd08aa7541998ecf2eef373))
+* **training:** match maps that end in a Roman numeral ([#23](https://github.com/lVlrChris/msc-price-tracker/issues/23)) ([512ad56](https://github.com/lVlrChris/msc-price-tracker/commit/512ad56e90e0c9bb7120f940e7dd174299d84d46))
+
 ## [1.4.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.3.0...v1.4.0) (2026-12-14)
 
 
