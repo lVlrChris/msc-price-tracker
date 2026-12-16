@@ -116,10 +116,35 @@ and the panel keeps its dashes.
 
 ## The rate
 
-EXP an hour over the last 5 minutes ("now"), and the session's average. Nothing in the first
-minute. The graph has a point every 30 seconds, each the 5 minutes before it, with the average
-as a dashed line. It shows the last 2 hours at most (decided 2026-12-16); the figures cover the
-whole session. Mesos have the same rate and graph. Time to the next level uses the rate now.
+EXP an hour over the last 5 minutes ("now"). Nothing in the first minute. The graph has a point every
+30 seconds, each the 5 minutes before it, and shows the last 2 hours at most (decided 2026-12-16).
+Mesos have the same rate and graph. Time to the next level uses the rate now. The rate is compared
+with your average in the map: all your earlier sessions there of 5 minutes or longer, together.
+
+## The last hour
+
+What the level bar gained in the last hour (`src/training/last-hour.ts`, decided 2026-12-16), across
+map changes, so it's kept beside the sessions rather than in one. An hour on the clock: a break
+makes it show less. It remembers where the bar was every 10 seconds. A level-up starts the bar
+again, so for an hour after one the panel says when it was instead. After a reload it's worked out
+again from the saved readings, also those of the maps before.
+
+## What loot is worth
+
+`src/training/loot-worth.ts`, built 2026-12-16. Each item's price is the one the Prices view leads with
+(`headline`), so the two never disagree, or what an NPC pays when that's more. The main process sends
+the figures (`training:loot-figures`) and the panel picks, so the rule is tested without a database.
+An item's price is asked for once, when it first drops.
+
+A lone listing decides a lot here, since it's multiplied by how many you found. On the user's own loot
+one arrow listed at 227,273 made 109 of them worth 24.8 million. So a price that rests on one listing,
+or an old one, doesn't count when it's over 1,000 times what an NPC pays, and nor does a thinly backed
+one for arrows, which an NPC pays nothing for. Scrolls are left alone: the game gives every one an NPC
+price of 1. With this, the same loot came to 18,856.
+
+A name cut off in the messages ("Orange Mushro...") can fit several items. The message also names
+the inventory tab it went to, and an item's id says its tab, so that settles most that drop: only
+the cap goes to Etc. What still fits several keeps its cut-off name and has no price.
 
 ## Map sessions
 
@@ -159,8 +184,8 @@ map read decides: the same map carries on, with what was gained in between; anot
 away from when it ended. Closing the panel with End and opening it within 5 minutes does the same.
 "Earlier this run" still starts empty.
 
-"Before here" in the panel compares with your earlier sessions in the map, from 5 minutes long:
-the best and the last one's EXP an hour.
+When a save fails the panel says so until one works again. A session that ended in the meantime is
+kept, and saved before the next one.
 
 ## Still to check
 
@@ -171,3 +196,4 @@ On a real training run:
 3. A channel change keeping the session, and a portal to another map starting one.
 4. Whether 5 minutes is the right grace for a potion run or a trip to the market.
 5. The panel swapping views on its own: into the market and out again.
+6. Throwing stars: a drop counts as one stack, whatever number the message gives.

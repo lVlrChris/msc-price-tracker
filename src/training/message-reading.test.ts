@@ -101,6 +101,23 @@ describe('readMessages', () => {
     }
   });
 
+  // What's on screen is the same; the tab it went to says which one it is.
+  it.each([
+    ['Etc', { name: 'Orange Mushroom Cap', itemId: 4000009 }],
+    ['Equip', { name: 'Orange Mushroom T-Shirt', itemId: 1042001 }],
+    ['Use', { name: 'Orange Mushro...', itemId: null }],
+  ])('tells names cut off to the same text apart by the %s tab', (tab, item) => {
+    const readCaps = createMessageReader([
+      { id: 4000009, name: 'Orange Mushroom Cap' },
+      { id: 1042001, name: 'Orange Mushroom T-Shirt' },
+      { id: 2100001, name: 'Orange Mushroom Summoning Sack' },
+      { id: 2100002, name: 'Orange Mushroom Summoning Scroll' },
+    ]);
+    const png = load('none-grass');
+    draw(png, `Orange Mushro... x2 earned. (${tab})`, 0, 1);
+    expect(readCaps(png)).toMatchObject([{ ...item, tab, amount: 2, sure: true }]);
+  });
+
   it('spells out a name that is not on the list, and is not sure of it', () => {
     const png = load('none-grass');
     draw(png, 'Orange Mushroom Cap x2 earned. (Etc)', 0, 1);

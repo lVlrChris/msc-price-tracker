@@ -1,5 +1,6 @@
 import type {
   DataSummary,
+  ItemFigures,
   ItemOverview,
   ItemRef,
   ItemSummary,
@@ -73,6 +74,27 @@ function toFigures(r: FiguresRow): PriceFigures {
     lastKnown,
     stacked: r.stacked,
   };
+}
+
+// The price figures of these items, for what loot is worth (training:loot-figures). An item no shop
+// listed still comes back, with what an NPC pays.
+export async function getItemFigures(itemIds: number[], days = 7): Promise<ItemFigures[]> {
+  const ids = [...new Set(itemIds)];
+  if (ids.length === 0) return [];
+  const [{ rows }, npcPrices] = await Promise.all([
+    query<FiguresRow & { item_id: number }>(
+      `WITH l AS (${groupedListings('$2', `${ITEM_ID} = ANY($1::int[])`)})
+       SELECT l.item_id, ${FIGURES} FROM l GROUP BY l.item_id`,
+      [ids, days],
+    ),
+    getNpcPrices(ids),
+  ]);
+  const figures = new Map(rows.map((row) => [row.item_id, toFigures(row)]));
+  return ids.map((itemId) => ({
+    itemId,
+    figures: figures.get(itemId) ?? null,
+    npcPrice: npcPrices.get(itemId) ?? null,
+  }));
 }
 
 // How close a name must come to a search to be found without containing it, from 0

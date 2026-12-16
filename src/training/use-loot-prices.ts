@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import type { Loot } from '../../shared/types';
+import { lootPrice, type LootPrices } from './loot-worth';
+
+// What each item picked up is worth, by item id: asked for once, when it first drops. Prices change
+// when you scan a shop, and the training view starts anew after that. Null until the first answer.
+export function useLootPrices(
+  items: Loot['items'] | undefined,
+  onError: (error: unknown) => void,
+): LootPrices | null {
+  const [prices, setPrices] = useState<LootPrices | null>(null);
+  const ids = (items ?? []).flatMap(({ itemId }) => (itemId === null ? [] : [itemId]));
+  const missing = ids.filter((id) => !prices?.has(id));
+  const key = missing.join();
+
+  useEffect(() => {
+    if (key === '') return;
+    let current = true;
+    window.shellApi
+      .getLootFigures(key.split(',').map(Number))
+      .then((figures) => {
+        if (!current) return;
+        setPrices((known) => {
+          const next = new Map(known);
+          for (const item of figures) next.set(item.itemId, lootPrice(item));
+          return next;
+        });
+      })
+      .catch((error) => {
+        if (current) onError(error);
+      });
+    return () => {
+      current = false;
+    };
+    // Not for a new onError: that's a new function on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  return prices;
+}

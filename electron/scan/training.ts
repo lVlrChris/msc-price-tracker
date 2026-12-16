@@ -159,6 +159,13 @@ export async function latestTraining(): Promise<SavedTraining | null> {
       WHERE session_id = $1 ORDER BY count DESC, name`,
     [session.id],
   );
+  // What the last hour gained goes across maps, so the sessions before it count too.
+  const before = await query<{ at: Date; exp: string; percent_hundredths: number }>(
+    `SELECT at, exp, percent_hundredths FROM exp_readings
+      WHERE session_id <> $1 AND at >= $2::timestamptz - interval '1 hour' AND at < $3
+      ORDER BY at`,
+    [session.id, session.ended_at, session.started_at],
+  );
   // One saved without its item gets it once the item list knows the name.
   const names = items.rows.some((item) => item.item_id === null) ? await listItemNames() : [];
   const idOf = (name: string) => names.find((item) => item.name === name)?.id ?? null;
@@ -185,6 +192,11 @@ export async function latestTraining(): Promise<SavedTraining | null> {
       exp: Number(r.exp),
       percent: r.percent_hundredths / 100,
       mesos: r.mesos === null ? null : Number(r.mesos),
+    })),
+    before: before.rows.map((r) => ({
+      at: r.at,
+      exp: Number(r.exp),
+      percent: r.percent_hundredths / 100,
     })),
   };
 }

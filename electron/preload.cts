@@ -15,6 +15,7 @@ const shellApi: ShellApi = {
   listTrainingInMap: (mapId, mapNameRaw) =>
     ipcRenderer.invoke('training:in-map', mapId, mapNameRaw),
   latestTraining: () => ipcRenderer.invoke('training:latest'),
+  getLootFigures: (itemIds) => ipcRenderer.invoke('training:loot-figures', itemIds),
   listItemNames: () => ipcRenderer.invoke('items:names'),
   setGameFocus: (config) => ipcRenderer.invoke('game-focus:set', config),
   // A message the main process sends, not a request: subscribe, and hand back the way

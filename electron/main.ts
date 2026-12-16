@@ -51,7 +51,13 @@ import { iconStrip } from './reading/shop-icons.js';
 import { shopReadingKey } from './reading/shop-reading-key.js';
 import { saveShopSnapshot } from './scan/shop-snapshots.js';
 import { createShopVisit, isScanShopInput } from './scan/shop-visit.js';
-import { getDataSummary, getItemOverview, listItems, listUnidentified } from './prices/prices.js';
+import {
+  getDataSummary,
+  getItemFigures,
+  getItemOverview,
+  listItems,
+  listUnidentified,
+} from './prices/prices.js';
 import {
   correctListing,
   getItemListings,
@@ -471,6 +477,12 @@ void app.whenReady().then(() => {
     return listTrainingInMap(mapId as number | null, mapNameRaw);
   });
   handleDb('training:latest', () => latestTraining());
+  handleDb('training:loot-figures', (_event, itemIds: unknown) => {
+    if (!Array.isArray(itemIds) || itemIds.length > 1000 || !itemIds.every(Number.isInteger)) {
+      throw new Error('itemIds must be a list of at most 1000 item ids');
+    }
+    return getItemFigures(itemIds as number[]);
+  });
   handleDb('items:names', () => listItemNames());
   // The main window holds the settings; only it may change them.
   ipcMain.handle('game-focus:set', (event, config: unknown) => {

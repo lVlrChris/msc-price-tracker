@@ -247,6 +247,8 @@ export type SavedTraining = {
   endedAt: Date;
   loot: Loot | null;
   readings: TrainingReading[];
+  // The EXP bar in the hour before it ended, in other maps: for what the last hour gained.
+  before: { at: Date; exp: number; percent: number }[];
 };
 
 // The map the minimap names. A name that isn't in the map list, or a room whose number
@@ -463,6 +465,14 @@ export type PriceFigures = {
   // for sale, or, if it never was, the typical sold price on the last day it sold.
   lastKnown: { price: number; at: Date; sold: boolean } | null;
   stacked: boolean; // some listing came as a stack, so the prices are each
+};
+
+// What an item's price can be told from (training:loot-figures): its listings, null when no shop had
+// it, and what an NPC pays for one, null when that isn't known.
+export type ItemFigures = {
+  itemId: number;
+  figures: PriceFigures | null;
+  npcPrice: number | null;
 };
 
 // One line in the Prices list: everything seen of one item (or one unmatched name).
@@ -761,6 +771,8 @@ export interface ShellApi {
   listTrainingInMap: (mapId: number | null, mapNameRaw: string) => Promise<PastTraining[]>;
   // The last training session saved, with its readings; null when there's none.
   latestTraining: () => Promise<SavedTraining | null>;
+  // What these items' prices can be told from, for what loot is worth.
+  getLootFigures: (itemIds: number[]) => Promise<ItemFigures[]>;
   // Every item's name, for reading the loot messages.
   listItemNames: () => Promise<NamedItem[]>;
   // Main window only: the settings for bringing the panel up when you switch to the game.
