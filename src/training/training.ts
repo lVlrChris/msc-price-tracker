@@ -1,5 +1,7 @@
-import type { Loot, MapReading, SavedTraining } from '../../shared/types';
+import type { Loot, MapReading, PastTraining, SavedTraining } from '../../shared/types';
 import type { ExpReading } from './exp-reading';
+import { isRechargeable } from '../scan/stack.ts';
+import { addToHour, startHour, type HourLog } from './last-hour.ts';
 import type { MessageLine } from './message-reading';
 
 // Training: EXP gained over time, one session per map. Pure, so it's unit-tested; the training
@@ -170,6 +172,28 @@ export function msToLevel(progress: Progress, rate: number | null): number | nul
   return (left / rate) * HOUR_MS;
 }
 
+// A session shorter than this says little about a map: a few minutes' rate swings too much.
+const PAST_MIN_MS = 5 * 60_000;
+
+// What your earlier sessions in a map came to: EXP an hour over all of them together. Null when
+// none was long enough. `startedAt` is this session's, which may be among them.
+export function averageHere(
+  past: PastTraining[],
+  startedAt: number,
+): { rate: number; sessions: number } | null {
+  let gained = 0;
+  let spent = 0;
+  let sessions = 0;
+  for (const session of past) {
+    const ms = session.endedAt.getTime() - session.startedAt.getTime();
+    if (ms < PAST_MIN_MS || session.startedAt.getTime() >= startedAt) continue;
+    gained += session.expGained;
+    spent += ms;
+    sessions++;
+  }
+  return sessions > 0 ? { rate: (gained * HOUR_MS) / spent, sessions } : null;
+}
+
 // One stay in one map. `map` is null until the minimap has been read.
 export type MapSession = {
   map: MapReading | null;
@@ -202,6 +226,8 @@ export type Training = {
   // When the screen last faded, since the map was last read: a new map started then.
   fadedAt: number | null;
   away: Away | null;
+  // The last hour of the level bar, whatever the map. Null until the EXP bar has been read.
+  hour: HourLog | null;
 };
 
 export function startTraining(at: number): Training {
@@ -210,6 +236,7 @@ export function startTraining(at: number): Training {
     earlier: [],
     fadedAt: null,
     away: null,
+    hour: null,
   };
 }
 
@@ -222,7 +249,17 @@ export function withExp(training: Training, sample: ExpSample): Training {
   const current = withSample(training.current, sample);
   if (current === training.current) return training;
   const { away } = training;
-  return { ...training, current, away: away && { ...away, next: withSample(away.next, sample) } };
+  const before = training.current.progress;
+  const hour =
+    before && current.progress && training.hour
+      ? addToHour(training.hour, before, current.progress)
+      : startHour(sample);
+  return {
+    ...training,
+    current,
+    away: away && { ...away, next: withSample(away.next, sample) },
+    hour,
+  };
 }
 
 const noLoot = (at: number): SessionLoot => ({
@@ -240,9 +277,11 @@ export function addLoot(loot: SessionLoot, messages: MessageLine[], at: number):
     if (listed && !sure) continue;
     if (kind === 'mesos') mesos += amount;
     if (kind !== 'item' || name === null) continue;
+    // A stack of throwing stars is one item, as in the inventory and the prices.
+    const count = isRechargeable(itemId) ? 1 : amount;
     items = items.some((item) => item.name === name)
-      ? items.map((item) => (item.name === name ? { ...item, count: item.count + amount } : item))
-      : [...items, { itemId, name, count: amount }];
+      ? items.map((item) => (item.name === name ? { ...item, count: item.count + count } : item))
+      : [...items, { itemId, name, count }];
   }
   if (mesos === loot.mesos && items === loot.items) return loot;
   if (mesos !== loot.mesos) {
@@ -293,6 +332,7 @@ function moveOn(training: Training, ended: MapSession, next: MapSession): Traini
     earlier: hasGain(ended) ? [ended, ...training.earlier] : training.earlier,
     fadedAt: null,
     away: null,
+    hour: training.hour,
   };
 }
 
@@ -367,7 +407,26 @@ export function resumeTraining(saved: SavedTraining, now: number): Training | nu
   if (now - endedAt >= AWAY_GRACE_MS) return null;
   const current = savedSession(saved);
   if (!current) return null;
-  return { current, earlier: [], fadedAt: endedAt, away: null };
+  return { current, earlier: [], fadedAt: endedAt, away: null, hour: savedHour(saved) };
+}
+
+// The last hour, from the readings in it: this session's, and those of the maps before it.
+function savedHour({ before, readings }: SavedTraining): HourLog | null {
+  const [first, ...rest] = [...before, ...readings].map(({ at, exp, percent }) => ({
+    at: at.getTime(),
+    exp,
+    percent,
+  }));
+  if (!first) return null;
+  let progress = startProgress(first);
+  let hour = startHour(first);
+  for (const sample of rest) {
+    // Without its points, which nothing here needs: copied for every reading, they add up.
+    const next = addSample({ ...progress, points: [] }, sample);
+    hour = addToHour(hour, progress, next);
+    progress = next;
+  }
+  return hour;
 }
 
 // Ends a trip that has gone on too long: the session you left ends where you left it, and the

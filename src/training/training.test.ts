@@ -3,6 +3,7 @@ import type { MapReading, SavedTraining } from '../../shared/types';
 import type { MessageLine } from './message-reading';
 import {
   addSample,
+  averageHere,
   AWAY_GRACE_MS,
   msToLevel,
   neededExp,
@@ -192,6 +193,24 @@ describe('map sessions', () => {
   });
 });
 
+describe('averageHere', () => {
+  const past = (id: number, from: number, to: number, expGained: number) => ({
+    id,
+    startedAt: new Date(at(from)),
+    endedAt: new Date(at(to)),
+    expGained,
+  });
+
+  it('is what the earlier sessions made an hour, together', () => {
+    const sessions = [past(1, 0, 90, 9000), past(2, 100, 130, 7000)];
+    expect(averageHere(sessions, at(200))).toEqual({ rate: 8000, sessions: 2 });
+  });
+
+  it('leaves out this session and ones too short to say much', () => {
+    expect(averageHere([past(1, 0, 4, 9000), past(2, 10, 30, 100)], at(10))).toBeNull();
+  });
+});
+
 describe('carrying on a saved session', () => {
   const ants: MapReading = { mapId: 105050100, name: 'Ant Tunnel I', rawName: 'Ant Tunnel I' };
   const town: MapReading = { mapId: 102000000, name: 'Perion', rawName: 'Perion' };
@@ -211,6 +230,7 @@ describe('carrying on a saved session', () => {
     endedAt: new Date(at(10)),
     loot: null,
     readings: samples.map((s) => ({ ...s, at: new Date(s.at), mesos: null })),
+    before: [],
   };
 
   it('comes back as it was: the same figures and the same graph', () => {
@@ -234,6 +254,16 @@ describe('carrying on a saved session', () => {
   it('has no mesos rate from before they were saved over time', () => {
     const { loot } = savedSession({ ...saved, loot: { mesos: 5852, items: [] } })!;
     expect(ratePerHour(loot!, at(12), 5 * MINUTE)).toBe(0);
+  });
+
+  it('has the last hour back, with what came before it in other maps', () => {
+    let live = withMap(startTraining(at(-30)), town, at(-30));
+    const earlier = [sample(-30, 28000, 81.58), sample(-5, 30000, 87.41)];
+    for (const s of earlier) live = withExp(live, s);
+    live = withMap(live, ants, 0);
+    for (const s of samples) live = withExp(live, s);
+    const before = earlier.map((s) => ({ ...s, at: new Date(s.at) }));
+    expect(resumeTraining({ ...saved, before }, at(11))!.hour).toEqual(live.hour);
   });
 
   it('has nothing to carry on without readings', () => {
@@ -312,6 +342,17 @@ describe('withMessages', () => {
     );
     expect(training.current.loot).toMatchObject({ mesos: 0, items: [] });
     expect(withMessages(training, [message({ kind: 'exp' })], at(2))).toBe(training);
+  });
+
+  it('counts a stack of throwing stars as one', () => {
+    const stars = message({
+      kind: 'item',
+      amount: 500,
+      name: 'Subi Throwing-Stars',
+      itemId: 2070000,
+    });
+    const training = withMessages(start, [stars], at(1));
+    expect(training.current.loot?.items).toMatchObject([{ count: 1 }]);
   });
 
   it("keeps a trip's buying and selling out of the session you left", () => {

@@ -110,13 +110,13 @@ Advanced topics only, since the basics are already comfortable.
 Animations in CSS and React, added 2026-11-08. The work using them is in
 [docs/motion-plan.md](../motion-plan.md).
 
-| ID  | Topic                                                  | Status      | Needs  | In your code                                                     | Lesson                                    |
-| --- | ------------------------------------------------------ | ----------- | ------ | ---------------------------------------------------------------- | ----------------------------------------- |
-| M1  | Transitions and keyframes, timing and easing           | done        |        | `src/App.css` (buttons, `drawer-in`, `live`)                     | [Lesson](m1-transitions-and-keyframes.md) |
-| M2  | Entering and leaving in React: why exits are hard      | queued      | M1, R1 | `src/prices/ItemCard.tsx` (the drawer), `src/scan/ScanPanel.tsx` |                                           |
-| M3  | What's cheap to animate: transform, opacity and layout | queued      | M1     | `src/App.css` (`.scan-where`)                                    |                                           |
-| M4  | Reduced motion                                         | queued      | M1     | `src/App.css` (`prefers-reduced-motion`)                         |                                           |
-| M5  | Motion from script: the Web Animations API             | not started | M2     | Not in the code yet                                              |                                           |
+| ID  | Topic                                                  | Status | Needs  | In your code                                                     | Lesson                                    |
+| --- | ------------------------------------------------------ | ------ | ------ | ---------------------------------------------------------------- | ----------------------------------------- |
+| M1  | Transitions and keyframes, timing and easing           | done   |        | `src/App.css` (buttons, `drawer-in`, `live`)                     | [Lesson](m1-transitions-and-keyframes.md) |
+| M2  | Entering and leaving in React: why exits are hard      | queued | M1, R1 | `src/prices/ItemCard.tsx` (the drawer), `src/scan/ScanPanel.tsx` |                                           |
+| M3  | What's cheap to animate: transform, opacity and layout | queued | M1     | `src/App.css` (`.scan-where`)                                    |                                           |
+| M4  | Reduced motion                                         | queued | M1     | `src/App.css` (`prefers-reduced-motion`)                         |                                           |
+| M5  | Motion from script: the Web Animations API             | queued | M2     | `src/training/use-sliding-rows.ts`                               |                                           |
 
 ## Not on this plan
 

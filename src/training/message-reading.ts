@@ -48,7 +48,9 @@ const MAX_DIGITS = 8;
 // A name wider than this (in pixels) is cut off: "Arrows for Cros...". Seen: 95 fits, 101 doesn't,
 // and a cut name never had room for one more letter at 100. Which it is in between isn't known.
 const NAME_WIDTHS = [95, 96, 97, 98, 99];
-const TABS = ['Etc', 'Use', 'Equip', 'Eqp', 'Set-up', 'Setup', 'Cash'];
+// The tabs as the game writes them, with the millions an id in that tab starts with.
+const TABS = { Etc: 4, Use: 2, Equip: 1, Eqp: 1, 'Set-up': 3, Setup: 3, Cash: 5 };
+type Tab = keyof typeof TABS;
 
 // The part of the game's picture the messages are in: grab or cut out only that.
 export function messageArea(frame: { width: number; height: number }) {
@@ -139,7 +141,18 @@ function shownAs(name: string): string[] {
 
 // What a name looks like in a message, by its letters from the end: the side they're read from.
 type ListedName = { id: number | null; name: string };
-type ShownName = ListedName & { shown: string; glyphs: Glyph[] };
+// `items`: every item cut off to the same text, or looking the same.
+type ShownName = { shown: string; items: NamedItem[]; glyphs: Glyph[] };
+
+// Which of a shown name's items it is. "Orange Mushro..." fits a cap and a T-shirt, but only the
+// cap goes to the Etc tab, as the message says. When several still fit, the text is all there is to
+// know.
+function itemOf({ shown, items }: ShownName, tab: string): ListedName {
+  const inTab = items.filter(({ id }) => Math.floor(id / 1_000_000) === TABS[tab as Tab]);
+  const [first, ...rest] = inTab.length > 0 ? inTab : items;
+  if (rest.length === 0) return first;
+  return { id: null, name: rest.every((i) => sameText(i.name, first.name)) ? first.name : shown };
+}
 
 // Reads the messages with the names an item can have, one entry a name.
 export function createMessageReader(items: Iterable<NamedItem>) {
@@ -149,15 +162,11 @@ export function createMessageReader(items: Iterable<NamedItem>) {
     for (const shown of shownAs(name)) {
       const glyphs = [...shown].reverse().map((char) => GLYPHS.get(char));
       if (!glyphs.every((glyph) => glyph !== undefined)) continue;
-      // Names that look the same are one. When several are cut off to the same text, that text is
-      // all there is to know.
+      // Names that look the same are read as one; the tab can still tell them apart (itemOf).
       const key = shown.replaceAll('I', 'l');
       const before = names.get(key);
-      if (!before) names.set(key, { id, shown, name, glyphs });
-      else if (before.name !== name) {
-        before.id = null;
-        if (!sameText(before.name, name)) before.name = before.shown;
-      }
+      if (!before) names.set(key, { shown, items: [{ id, name }], glyphs });
+      else if (!before.items.some((item) => item.name === name)) before.items.push({ id, name });
     }
   }
   const nameList = [...names.values()];
@@ -296,7 +305,10 @@ function readMessages(area: Pixels, names: ShownName[]): MessageLine[] {
     };
 
     // The best name from the list before `from`.
-    const listedName = (from: Placed, score: LetterScore): (Placed & ListedName) | null => {
+    const listedName = (
+      from: Placed & { tab: string },
+      score: LetterScore,
+    ): (Placed & ListedName) | null => {
       let best: { candidate: ShownName; score: number } | null = null;
       let second = 0;
       // The same letter in the same place comes up for many names.
@@ -323,8 +335,8 @@ function readMessages(area: Pixels, names: ShownName[]): MessageLine[] {
       }
       if (!best) return null;
       const margin = Math.min(from.margin, best.score - second);
-      const { id, name, shown } = best.candidate;
-      return { ...put(shown, from, score), margin, id, name };
+      const { candidate } = best;
+      return { ...put(candidate.shown, from, score), margin, ...itemOf(candidate, from.tab) };
     };
 
     // The best row of any letters before `from`: what a name that isn't on the list looks like.
@@ -376,9 +388,9 @@ function readMessages(area: Pixels, names: ShownName[]): MessageLine[] {
       }
 
       // The end of an item's sentence says by itself which one it is, before any name is tried.
-      type Tail = Placed & Pick<Message, 'kind' | 'amount' | 'tab'>;
+      type Tail = Placed & Pick<Message, 'kind' | 'amount'> & { tab: string };
       let tail: Tail | null = null;
-      for (const tab of TABS) {
+      for (const tab of Object.keys(TABS)) {
         const placedTab = put(`${tab})`, start, score);
         for (const { kind, after } of ITEM_SENTENCES) {
           const words = put(after, placedTab, score);

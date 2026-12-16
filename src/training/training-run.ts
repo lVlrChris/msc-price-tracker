@@ -1,4 +1,4 @@
-import type { MinimapSize, MapReading } from '../../shared/types';
+import type { MinimapSize, MapReading, TrainingSave } from '../../shared/types';
 import type { PlaceWatcher } from '../vision/place-watcher';
 import type { ScreenWatcher } from '../game/screen-watcher';
 import { formatClockTime } from '../ui/format';
@@ -41,7 +41,7 @@ export type TrainingState = {
   fadedAt: number | null; // when the screen last faded with no map read since
   minimapSize: MinimapSize | null; // as last seen; null when it isn't
   log: LogEntry[];
-  startedAt: number; // when the panel's training run started, for the header's clock
+  unsaved: boolean; // the last save failed, and is tried again
 };
 
 // What training listens to.
@@ -67,11 +67,19 @@ function errorText(error: unknown): string {
 }
 
 // Saves one map session at a time: created on its first save once it has gained EXP, then
-// updated with the readings since. Readings are kept until a save takes them.
-function createSaver() {
+// updated with the readings since. Readings are kept until a save takes them, and so is a session
+// that ended while saving failed. `onFailing` hears whether the last save failed, when that changes.
+export function createSaver(log: Log, onFailing: (failing: boolean) => void) {
   let id: number | null = null;
   let pending: ExpSample[] = [];
+  let last: TrainingSave | null = null; // the session's last save, when it failed
+  let owed: TrainingSave[] = []; // ended, and not saved yet
   let failing = false;
+  const setFailing = (next: boolean) => {
+    if (next === failing) return;
+    failing = next;
+    onFailing(next);
+  };
 
   return {
     add(sample: ExpSample) {
@@ -84,16 +92,17 @@ function createSaver() {
     },
     // A new map session from `from`: readings before it belonged to the one just saved.
     reset(from: number) {
+      if (last) owed.push(last);
+      last = null;
       id = null;
       pending = pending.filter((reading) => reading.at >= from);
     },
-    async save(session: MapSession, endedAt: number, log: Log) {
+    async save(session: MapSession, endedAt: number) {
       const { progress, loot } = session;
-      if (!progress || !hasGain(session)) return;
       const due = pending.filter((reading) => reading.at <= endedAt);
-      const readings = id === null ? [progress.start, ...due] : due;
-      try {
-        id = await window.shellApi.saveTraining({
+      if (progress && hasGain(session)) {
+        const readings = id === null ? [progress.start, ...due] : due;
+        last = {
           id,
           mapId: session.map?.mapId ?? null,
           mapNameRaw: session.map?.rawName ?? null,
@@ -110,29 +119,37 @@ function createSaver() {
             percent: r.percent,
             mesos: loot && gainedAt(loot.points, r.at),
           })),
-        });
-        pending = pending.filter((reading) => reading.at > endedAt);
+        };
+      }
+      if (!last && owed.length === 0) return;
+      try {
+        // Oldest first, so the session saved last is the one to carry on after a reload.
+        for (; owed.length > 0; owed = owed.slice(1)) await window.shellApi.saveTraining(owed[0]);
+        if (last) {
+          id = await window.shellApi.saveTraining(last);
+          last = null;
+          pending = pending.filter((reading) => reading.at > endedAt);
+        }
         if (failing) log('Saving works again');
-        failing = false;
+        setFailing(false);
       } catch (err) {
         // Kept for the next try.
         if (!failing) log(`Not saved: ${errorText(err)}`, 'error');
-        failing = true;
+        setFailing(true);
       }
     },
   };
 }
 
 export function createTrainingRun(): TrainingRun {
-  const now = Date.now();
   let state: TrainingState = {
     phase: 'starting',
     problem: null,
-    training: startTraining(now),
+    training: startTraining(Date.now()),
     fadedAt: null,
     minimapSize: null,
     log: [],
-    startedAt: now,
+    unsaved: false,
   };
   const listeners = new Set<() => void>();
   // A new state only when something changed, so a view redraws only then.
@@ -148,7 +165,7 @@ export function createTrainingRun(): TrainingRun {
   const addLog: Log = (text, tone) =>
     set({ log: [{ id: ++logId, at: new Date(), text, tone }, ...state.log].slice(0, LOG_LENGTH) });
 
-  const saver = createSaver();
+  const saver = createSaver(addLog, (unsaved) => set({ unsaved }));
   let running: { stop: () => Promise<void> } | null = null;
 
   // A run that hasn't trained yet carries on the session saved last, if it ended within the
@@ -177,7 +194,7 @@ export function createTrainingRun(): TrainingRun {
     set({ training: next });
     if (next.current.startedAt !== before.current.startedAt) {
       const ended = before.away?.left ?? before.current;
-      await saver.save(ended, before.away?.since ?? next.current.startedAt, addLog);
+      await saver.save(ended, before.away?.since ?? next.current.startedAt);
       saver.reset(next.current.startedAt);
       const name = next.current.map?.name ?? 'an unknown map';
       addLog(hasGain(ended) ? `Now training in ${name}` : `Now in ${name}`);
@@ -258,7 +275,7 @@ export function createTrainingRun(): TrainingRun {
         // with the map you stayed in.
         if (at - lastSave >= SAVE_MS && !state.training.away) {
           lastSave = at;
-          await saver.save(state.training.current, at, addLog);
+          await saver.save(state.training.current, at);
         }
       }),
       game.screen.on('messages', async ({ lines, at }) => {
@@ -287,7 +304,7 @@ export function createTrainingRun(): TrainingRun {
     return async () => {
       for (const stop of stops) stop();
       // Away, the session was saved last just before you left, which is where it ends.
-      if (!state.training.away) await saver.save(state.training.current, Date.now(), addLog);
+      if (!state.training.away) await saver.save(state.training.current, Date.now());
       set({ phase: 'stopped' });
     };
   }
