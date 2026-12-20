@@ -77,7 +77,8 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
 
-      # The sync service: a package of its own, with its own dependencies.
+      # The sync service: a package of its own, with its own dependencies. Its tests also run the
+      # app's side of sync against it (server/test/).
       - name: Sync service
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: server

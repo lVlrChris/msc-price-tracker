@@ -92,7 +92,7 @@ two can run at a time, and it applies new database migrations on start.
   - `scan/`: shop visits, listings, scan sessions and training.
   - `prices/`: prices, the watchlist, crafting and the inventory overview.
   - `db/`: the database (`db.ts`, `db-worker.ts`, `schema.ts`).
-  - `sync/`: sharing data between devices, not in use yet ([plan](docs/sync-plan.md)).
+  - `sync/`: keeping the data the same on several devices ([plan](docs/sync-plan.md)).
 - `electron/preload.cts`: the bridge the screens call (`window.shellApi`). Its types are in
   `shared/types.d.ts`.
 - `src/`: the screens (React). The main window, the game panel and the overlay are the same app;

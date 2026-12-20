@@ -7,6 +7,9 @@ import type { Sql } from '../db/db.js';
 
 export type Pending = { kind: SyncKind; key: string; changedAt: string; deleted: boolean };
 
+// What syncs. The rest follows later (docs/sync-plan.md, step 6).
+export const SYNC_KINDS: readonly SyncKind[] = ['shop-list', 'inventory-tab', 'visit'];
+
 // From now on, every change to this kind is noted. Doing it again changes nothing.
 export async function startTracking(sql: Sql, kind: SyncKind): Promise<void> {
   await sql.query('INSERT INTO sync_state (kind) VALUES ($1) ON CONFLICT DO NOTHING', [kind]);
@@ -34,9 +37,18 @@ export async function queueUntracked(sql: Sql, kind: SyncKind): Promise<number> 
   return rowCount;
 }
 
-// The changes the server doesn't have yet, oldest first. Visits of a scan that's still running
-// wait until it ends: they keep changing, and no other device should see a running scan.
-export async function pendingDocuments(sql: Sql, limit: number): Promise<Pending[]> {
+// A change the server doesn't have yet. Visits of a scan that's still running wait until it ends:
+// they keep changing, and no other device should see a running scan.
+const PENDING = `NOT sent AND kind = ANY($1::text[]) AND NOT EXISTS (
+  SELECT 1 FROM shop_visits v JOIN scan_sessions s ON s.id = v.session_id
+   WHERE v.uid = CASE WHEN d.kind = 'visit' THEN d.key::uuid END AND s.ended_at IS NULL)`;
+
+// The changes of these kinds the server doesn't have yet, oldest first.
+export async function pendingDocuments(
+  sql: Sql,
+  limit: number,
+  kinds: readonly SyncKind[] = SYNC_KINDS,
+): Promise<Pending[]> {
   const { rows } = await sql.query<{
     kind: SyncKind;
     key: string;
@@ -44,12 +56,8 @@ export async function pendingDocuments(sql: Sql, limit: number): Promise<Pending
     deleted: boolean;
   }>(
     `SELECT kind, key, changed_at, deleted FROM sync_documents d
-      WHERE NOT sent AND NOT EXISTS (
-        SELECT 1 FROM shop_visits v JOIN scan_sessions s ON s.id = v.session_id
-         WHERE v.uid = CASE WHEN d.kind = 'visit' THEN d.key::uuid END AND s.ended_at IS NULL)
-      ORDER BY changed_at, kind, key
-      LIMIT $1`,
-    [limit],
+      WHERE ${PENDING} ORDER BY changed_at, kind, key LIMIT $2`,
+    [kinds, limit],
   );
   return rows.map((row) => ({
     kind: row.kind,
@@ -57,6 +65,14 @@ export async function pendingDocuments(sql: Sql, limit: number): Promise<Pending
     changedAt: row.changed_at.toISOString(),
     deleted: row.deleted,
   }));
+}
+
+export async function countPending(sql: Sql, kinds: readonly SyncKind[]): Promise<number> {
+  const { rows } = await sql.query<{ count: number }>(
+    `SELECT count(*)::int AS count FROM sync_documents d WHERE ${PENDING}`,
+    [kinds],
+  );
+  return rows[0].count;
 }
 
 // The server has this change. A document that changed again while it was being sent stays pending.
@@ -68,6 +84,33 @@ export async function markSent(
     'UPDATE sync_documents SET sent = true WHERE kind = $1 AND key = $2 AND changed_at = $3',
     [kind, key, changedAt],
   );
+}
+
+// How far this device has read the server's changes of a kind.
+export async function readUpTo(sql: Sql, kind: SyncKind): Promise<number> {
+  const { rows } = await sql.query<{ read_up_to: number }>(
+    'SELECT read_up_to::float8 AS read_up_to FROM sync_state WHERE kind = $1',
+    [kind],
+  );
+  return rows[0]?.read_up_to ?? 0;
+}
+
+export async function saveReadUpTo(sql: Sql, kind: SyncKind, change: number): Promise<void> {
+  await sql.query('UPDATE sync_state SET read_up_to = $2 WHERE kind = $1', [kind, change]);
+}
+
+// For a server that has none of this device's changes: read it from the start, and send everything.
+// Each document keeps the time it changed, so whichever device has the latest still wins.
+export async function startOver(sql: Sql): Promise<void> {
+  await sql.query('UPDATE sync_state SET read_up_to = 0');
+  await sql.query('UPDATE sync_documents SET sent = false');
+}
+
+// Sync is off: changes are no longer noted. What was noted goes too. It would be out of date when
+// sync is turned on again, so this device then starts like a new one.
+export async function stopTracking(tx: Sql): Promise<void> {
+  await tx.query('DELETE FROM sync_state');
+  await tx.query('DELETE FROM sync_documents');
 }
 
 // Runs work without noting what it changes: for a change every device makes by itself (matching

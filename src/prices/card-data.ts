@@ -87,6 +87,12 @@ export function createCardLoader(
       }
     },
 
+    // New prices arrived from another device: the next load of any card asks again. The cards stay
+    // for the first draw, as any older one does.
+    outdate(): void {
+      loads.clear();
+    },
+
     // After a fix to one of its listings: no card from before the fix shows again.
     forget(item: ItemRef): void {
       loads.delete(itemKey(item));

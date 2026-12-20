@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ItemRef, WatchlistEntry } from '../../shared/types';
 import { dataStrength } from '../prices/data-strength';
 import { formatAgo, formatAgoShort, formatMesosShort, formatPlace } from '../ui/format';
@@ -9,6 +9,7 @@ import { MesoGlyph } from '../ui/MesoGlyph';
 import { TargetEditor } from '../prices/TargetEditor';
 import { atOrBelowTarget, orderWatchlist } from './watchlist-order';
 import { SkeletonRows } from '../ui/Skeleton';
+import { useSyncedData } from '../use-synced-data';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -25,12 +26,14 @@ export function WatchlistView({ onOpen, onGoToPrices }: Props) {
   const [entries, setEntries] = useState<WatchlistEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     window.shellApi
       .getWatchlistOverview()
       .then((result) => setEntries(orderWatchlist(result)))
       .catch((err) => setError(errorText(err)));
   }, []);
+  useEffect(load, [load]);
+  useSyncedData(['visit'], load); // its prices
 
   // Saves a target (null clears it). The list sorts again, so a row that now reaches its
   // target moves up under "At or below your target" straight away.

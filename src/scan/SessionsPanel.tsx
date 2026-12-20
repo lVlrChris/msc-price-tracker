@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ScanSession, ScanSessionSummary } from '../../shared/types';
 import { SkeletonRows } from '../ui/Skeleton';
+import { useSyncedData } from '../use-synced-data';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -19,12 +20,14 @@ export function SessionsPanel() {
   const [sessions, setSessions] = useState<ScanSessionSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     window.shellApi
       .listSessions()
       .then(setSessions)
       .catch((err) => setError(errorText(err)));
   }, []);
+  useEffect(load, [load]);
+  useSyncedData(['visit'], load); // a visit brings its scan
 
   return (
     <section className="panel">

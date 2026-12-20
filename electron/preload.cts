@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
-import type { ItemRef, MainView, PlacedMark, ShellApi } from '../shared/types.js';
+import type { SyncKind } from '../shared/sync.js';
+import type { ItemRef, MainView, PlacedMark, ShellApi, SyncStatus } from '../shared/types.js';
 
 const shellApi: ShellApi = {
   getShellInfo: () => ipcRenderer.invoke('app:get-shell-info'),
@@ -95,6 +96,26 @@ const shellApi: ShellApi = {
     ipcRenderer.on('window:maximized', handler);
     return () => ipcRenderer.removeListener('window:maximized', handler);
   },
+  getSyncStatus: () => ipcRenderer.invoke('sync:status'),
+  onSyncStatus: (listener) => {
+    const handler = (_event: IpcRendererEvent, status: SyncStatus) => listener(status);
+    ipcRenderer.on('sync:status', handler);
+    return () => ipcRenderer.removeListener('sync:status', handler);
+  },
+  onSyncedData: (listener) => {
+    const handler = (_event: IpcRendererEvent, kinds: SyncKind[]) => listener(kinds);
+    ipcRenderer.on('sync:data', handler);
+    return () => ipcRenderer.removeListener('sync:data', handler);
+  },
+  getDeviceName: () => ipcRenderer.invoke('sync:device-name'),
+  setUpSync: (address, setupCode, deviceName) =>
+    ipcRenderer.invoke('sync:set-up', address, setupCode, deviceName),
+  joinSync: (address, code, deviceName) =>
+    ipcRenderer.invoke('sync:join', address, code, deviceName),
+  turnOffSync: () => ipcRenderer.invoke('sync:turn-off'),
+  createPairCode: () => ipcRenderer.invoke('sync:pair-code'),
+  listSyncDevices: () => ipcRenderer.invoke('sync:devices'),
+  removeSyncDevice: (id) => ipcRenderer.invoke('sync:remove-device', id),
   getUpdateReady: () => ipcRenderer.invoke('update:ready'),
   onUpdateReady: (listener) => {
     const handler = (_event: IpcRendererEvent, version: string) => listener(version);

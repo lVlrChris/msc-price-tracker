@@ -1,6 +1,7 @@
 // Types shared by the main process, preload and renderer.
 // A .d.ts file holds types only and emits no JavaScript, so both the Electron
 // build and the Vite build can import it without either one compiling it.
+import type { PairCode, SyncDevice, SyncKind } from './sync.js';
 
 export type ShellInfo = {
   // This app's version, from package.json (app.getVersion()).
@@ -12,6 +13,33 @@ export type ShellInfo = {
   node: string;
   platform: string;
 };
+
+// A kind of data that has stopped syncing on this device, while the rest goes on.
+export type SyncPause = {
+  kind: SyncKind;
+  // 'newer-format': another device has a newer app. 'unknown-items': it has items or maps that
+  // aren't in maplestory.io's lists yet. 'unreadable': a document that isn't what it should be.
+  why: 'newer-format' | 'unknown-items' | 'unreadable';
+};
+
+export type SyncStatus =
+  | { on: false }
+  | {
+      on: true;
+      address: string;
+      // 'offline': no answer, so changes wait here. 'not-paired': the server doesn't know this
+      // device (removed, or a new server). 'failing': something else, in `error`.
+      state: 'starting' | 'syncing' | 'up-to-date' | 'offline' | 'not-paired' | 'failing';
+      error: string | null;
+      syncedAt: Date | null; // when this device and the server last had the same data
+      waiting: number; // changes still to send
+      received: number; // documents saved since this round began
+      paused: SyncPause[];
+    };
+
+// What you typed was refused, with why; or it worked. Not a rejected promise: Electron puts its own
+// words around an error's message.
+export type SyncSetupResult = { ok: true } | { ok: false; message: string };
 
 // What Check for updates found (electron/app/updater.ts).
 export type UpdateCheck =
@@ -816,6 +844,21 @@ export interface ShellApi {
   // Main window: it was maximised (true) or restored (false), by any means. Returns a function
   // that stops listening.
   onWindowMaximized: (listener: (maximized: boolean) => void) => () => void;
+  // Sync between devices (electron/sync/): how it's going, now and on every change.
+  getSyncStatus: () => Promise<SyncStatus>;
+  onSyncStatus: (listener: (status: SyncStatus) => void) => () => void;
+  // Changes from another device were saved here. Returns a function that stops listening.
+  onSyncedData: (listener: (kinds: SyncKind[]) => void) => () => void;
+  // This computer's name, to suggest as the device's.
+  getDeviceName: () => Promise<string>;
+  // The first device, with the server's setup code; and any other, with a code from a paired one.
+  setUpSync: (address: string, setupCode: string, deviceName: string) => Promise<SyncSetupResult>;
+  joinSync: (address: string, code: string, deviceName: string) => Promise<SyncSetupResult>;
+  // This device keeps its data; it just stops sharing it.
+  turnOffSync: () => Promise<void>;
+  createPairCode: () => Promise<PairCode>;
+  listSyncDevices: () => Promise<SyncDevice[]>;
+  removeSyncDevice: (id: string) => Promise<void>;
   // The installed app's update (electron/app/updater.ts): the downloaded version waiting to
   // install when the app quits, or null.
   getUpdateReady: () => Promise<string | null>;

@@ -16,7 +16,8 @@ export type InventoryData = {
   removeLines: (itemIds: number[]) => Promise<void>;
 };
 
-// Loads again when a scan saves a change to your inventory, and when the window comes back to
+// Loads again when a scan saves a change to your inventory, when changes arrive from another device
+// (all three kinds show here: slots, shop lines and prices), and when the window comes back to
 // the front (the main window), where the shop list may have changed in the other window.
 export function useInventoryOverview(): InventoryData {
   const [overview, setOverview] = useState<InventoryOverview | null>(null);
@@ -43,10 +44,12 @@ export function useInventoryOverview(): InventoryData {
     load();
     window.addEventListener('focus', load);
     const unsubscribe = window.shellApi.onInventoryChanged(load);
+    const stopSynced = window.shellApi.onSyncedData(load);
     return () => {
       current = false;
       window.removeEventListener('focus', load);
       unsubscribe();
+      stopSynced();
     };
   }, []);
 

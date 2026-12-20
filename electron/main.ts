@@ -3,16 +3,25 @@ import {
   BrowserWindow,
   ipcMain,
   protocol,
+  safeStorage,
   shell,
   type IpcMainInvokeEvent,
   type WebContents,
 } from 'electron';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { windowIcon } from './app/app-icon.js';
-import { checkDbHealth, closeDatabase, setDatabaseFolder, whenMigrated } from './db/db.js';
-import { fetchMissingNpcPrices, importItemsIfEmpty } from './catalog/item-import.js';
+import {
+  checkDbHealth,
+  closeDatabase,
+  inTransaction,
+  query,
+  setDatabaseFolder,
+  whenMigrated,
+} from './db/db.js';
+import { fetchMissingNpcPrices, importItems, importItemsIfEmpty } from './catalog/item-import.js';
 import {
   getCandidatesOf,
   listItemNames,
@@ -43,7 +52,12 @@ import {
 } from './catalog/item-icons.js';
 import { listWindows } from './game/capture.js';
 import { CaptureHelper, isArea } from './game/capture-helper.js';
-import { getMapCatalog, importMapsIfEmpty, rematchTrainingMaps } from './catalog/map-import.js';
+import {
+  getMapCatalog,
+  importMaps,
+  importMapsIfEmpty,
+  rematchTrainingMaps,
+} from './catalog/map-import.js';
 import { mapFromLines } from './catalog/map-matching.js';
 import { ocrCounters, readMapBar, readMapLines, readShop } from './reading/ocr.js';
 import { isLookTiming, recordLookTiming } from './scan/scan-timings.js';
@@ -99,6 +113,8 @@ import {
 import { capturesFolder, keepFrame } from './game/captures.js';
 import { isKeptFrame } from './game/kept-frame.js';
 import { isRgbaImage, toNativeImage } from './game/rgba-image.js';
+import { linkFile } from './sync/link.js';
+import { Sync } from './sync/sync.js';
 import type { MainView, ScannedShop } from '../shared/types.js';
 import {
   getWatchlistOverview,
@@ -209,17 +225,26 @@ if (!app.requestSingleInstanceLock()) {
 // started with --user-data-dir has its own.
 setDatabaseFolder(path.join(app.getPath('userData'), 'database'));
 
-// Close the database before quitting, so everything is written to disk. Quitting waits for it.
+// Keeps this device's data the same as your other devices' (electron/sync/sync.ts). Made once the
+// app is ready, because reading its key needs Windows' encryption.
+let sync: Sync | null = null;
+
+// The last changes go to the sync service, and then the database closes, so everything is written
+// to disk.
+async function closeData(): Promise<void> {
+  await sync?.finish().catch((error: unknown) => console.error(error));
+  await closeDatabase().catch((error: unknown) => console.error(error));
+}
+
+// Quitting waits for it.
 let databaseClosed = false;
 app.on('will-quit', (event) => {
   if (databaseClosed) return;
   event.preventDefault();
-  void closeDatabase()
-    .catch((error: unknown) => console.error(error))
-    .finally(() => {
-      databaseClosed = true;
-      app.quit();
-    });
+  void closeData().finally(() => {
+    databaseClosed = true;
+    app.quit();
+  });
 });
 app.on('second-instance', () => {
   if (!mainWindow) return;
@@ -380,7 +405,52 @@ async function prepareDatabase() {
 void app.whenReady().then(() => {
   // Don't block the window on this: if the DB is down, the app should still open
   // and the "Check DB connection" button will show why.
-  prepareDatabase().catch((error) => console.error(error));
+  const prepared = prepareDatabase().catch((error) => console.error(error));
+
+  const tell = (channel: 'sync:status' | 'sync:data', message: unknown) => {
+    for (const window of [mainWindow, getScanPanel()]) {
+      if (window && !window.isDestroyed()) window.webContents.send(channel, message);
+    }
+  };
+  const opening = Sync.open({
+    db: { query, transaction: inTransaction },
+    link: linkFile(path.join(app.getPath('userData'), 'sync.json'), safeStorage),
+    learn: async ({ items, maps }) => {
+      if (items.length > 0) await importItems();
+      if (maps.length > 0) await importMaps();
+    },
+    onStatus: (status) => tell('sync:status', status),
+    onData: (kinds) => tell('sync:data', kinds),
+  });
+  void opening.then(async (opened) => {
+    sync = opened;
+    // Also when preparing failed: without the item list, the first document downloads it again.
+    await prepared;
+    opened.start();
+  });
+
+  ipcMain.handle('sync:status', async () => (await opening).getStatus());
+  ipcMain.handle('sync:device-name', () => os.hostname());
+  const typed = (...values: unknown[]) => {
+    if (!values.every((value) => typeof value === 'string' && value.trim() && value.length <= 200))
+      throw new Error('Expected short texts.');
+    return values.map((value) => (value as string).trim());
+  };
+  handleDb('sync:set-up', async (_event, address: unknown, setupCode: unknown, name: unknown) => {
+    const [to, code, deviceName] = typed(address, setupCode, name);
+    return (await opening).setUp(to, code, deviceName);
+  });
+  handleDb('sync:join', async (_event, address: unknown, pairCode: unknown, name: unknown) => {
+    const [to, code, deviceName] = typed(address, pairCode, name);
+    return (await opening).join(to, code, deviceName);
+  });
+  handleDb('sync:turn-off', async () => (await opening).turnOff());
+  ipcMain.handle('sync:pair-code', async () => (await opening).pairCode());
+  ipcMain.handle('sync:devices', async () => (await opening).devices());
+  ipcMain.handle('sync:remove-device', async (_event, id: unknown) => {
+    const [device] = typed(id);
+    return (await opening).removeDevice(device);
+  });
 
   // Icons are cached in the app's own data folder (%APPDATA%/ms-price-tracker/item-icons).
   const iconCache = path.join(app.getPath('userData'), 'item-icons');
@@ -431,7 +501,7 @@ void app.whenReady().then(() => {
   ipcMain.handle('update:install', async () => {
     if (updateReady() === null) return;
     // The installer force-closes the app soon after it starts, so the database closes first.
-    await closeDatabase().catch((error: unknown) => console.error(error));
+    await closeData();
     databaseClosed = true;
     installUpdateNow();
   });
