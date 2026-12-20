@@ -158,6 +158,7 @@ export const trainingSessions = pgTable(
   'training_sessions',
   {
     id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    uid: uuid().defaultRandom().notNull().unique(), // the same on every device that has the session
     mapId: integer('map_id').references(() => maps.id, { onDelete: 'set null' }),
     mapNameRaw: text('map_name_raw'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
@@ -339,18 +340,18 @@ export const craftItself = pgTable('craft_itself', {
 // Sync between devices (docs/sync-plan.md, electron/sync/). A row per kind of document this device
 // syncs: no rows, no sync.
 export const syncState = pgTable('sync_state', {
-  kind: text().primaryKey(), // shop-list, inventory-tab, visit
+  kind: text().primaryKey(), // shop-list, visit, training, ... (SyncKind in shared/sync.d.ts)
   // The last of the server's changes of this kind that's saved here.
   readUpTo: bigint('read_up_to', { mode: 'number' }).default(0).notNull(),
 });
 
 // When each synced document last changed, on whichever device. Triggers on the tables above keep it
-// (drizzle/0027_sync.sql), so no function that saves something has to think of sync.
+// (drizzle/0027_sync.sql and 0029_sync_rest.sql), so no function that saves something has to think of sync.
 export const syncDocuments = pgTable(
   'sync_documents',
   {
     kind: text().notNull(),
-    key: text().notNull(), // an item id, owner/tab, or a visit's uid
+    key: text().notNull(), // an item id, owner/tab, 'plan', or a visit's or training session's uid
     // To the millisecond, and always later than the change before it, even if a clock runs behind.
     changedAt: timestamp('changed_at', { withTimezone: true, precision: 3 }).notNull(),
     deleted: boolean().notNull(),

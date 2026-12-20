@@ -1,6 +1,16 @@
 import type { SyncDocument, SyncKind } from '../../shared/sync.js';
 import type { Sql } from '../db/db.js';
-import { inventoryTab, shopListLine, visit, type BodyOf, type References } from './bodies.js';
+import {
+  craftPlan,
+  inventoryTab,
+  recipeId,
+  shopListLine,
+  trainingSession,
+  visit,
+  watch,
+  type BodyOf,
+  type References,
+} from './bodies.js';
 import { withoutSync, type Pending } from './tracking.js';
 
 // Writes this device's data as documents for the other devices, and saves theirs.
@@ -8,7 +18,10 @@ import { withoutSync, type Pending } from './tracking.js';
 const BODIES: { [Kind in SyncKind]: BodyOf<BodyIn<Kind>> } = {
   'shop-list': shopListLine,
   'inventory-tab': inventoryTab,
+  watchlist: watch,
+  'craft-plan': craftPlan,
   visit,
+  training: trainingSession,
 };
 type BodyIn<Kind extends SyncKind> = NonNullable<Extract<SyncDocument, { kind: Kind }>['body']>;
 
@@ -32,8 +45,8 @@ export type Applied =
   | { kind: 'applied' }
   // This device has the same change, or a later one.
   | { kind: 'older' }
-  // It points at items or maps that aren't in this device's lists. Nothing was saved: without them
-  // it would be saved with holes, and go back to the other devices that way.
+  // It points at items, maps or recipes that aren't in this device's lists. Nothing was saved:
+  // without them it would be saved with holes, and go back to the other devices that way.
   | { kind: 'missing'; references: References };
 
 // Saves a document from another device, if it's newer than what's here. Run it in a transaction,
@@ -51,7 +64,7 @@ export async function applyDocument(tx: Sql, document: SyncDocument): Promise<Ap
   const bodies = bodyOf(kind);
   if (body !== null) {
     const missing = await notHere(tx, bodies.references(key, body));
-    if (missing.items.length > 0 || missing.maps.length > 0) {
+    if (Object.values(missing).some((list) => list.length > 0)) {
       return { kind: 'missing', references: missing };
     }
   }
@@ -70,8 +83,8 @@ export async function applyDocument(tx: Sql, document: SyncDocument): Promise<Ap
   return { kind: 'applied' };
 }
 
-// Which of these items and maps this device doesn't know.
-async function notHere(sql: Sql, { items, maps }: References): Promise<References> {
+// Which of these items, maps and recipes this device doesn't know.
+async function notHere(sql: Sql, { items, maps, recipes }: References): Promise<References> {
   const { rows } = await sql.query<{ list: 'items' | 'maps'; id: number }>(
     `SELECT DISTINCT 'items' AS list, wanted.id FROM unnest($1::int[]) AS wanted(id)
       WHERE NOT EXISTS (SELECT 1 FROM items WHERE items.id = wanted.id)
@@ -81,5 +94,9 @@ async function notHere(sql: Sql, { items, maps }: References): Promise<Reference
     [items, maps],
   );
   const of = (list: string) => rows.filter((row) => row.list === list).map((row) => row.id);
-  return { items: of('items'), maps: of('maps') };
+  const unknown = [];
+  for (const recipe of recipes) {
+    if ((await recipeId(sql, recipe)) === null) unknown.push(recipe);
+  }
+  return { items: of('items'), maps: of('maps'), recipes: unknown };
 }

@@ -17,6 +17,7 @@ import { ItemIcon } from '../ui/ItemIcon';
 import { MesoGlyph } from '../ui/MesoGlyph';
 import { findRecipes, PROFESSIONS } from './recipe-search';
 import { SkeletonRows } from '../ui/Skeleton';
+import { useSyncedData } from '../use-synced-data';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -154,6 +155,20 @@ function CraftPlanner({
       .then(() => setSaveError(null))
       .catch((err) => setSaveError(`Your craft list wasn't saved: ${errorText(err)}`));
   }, [plan]);
+
+  // The plan changed on another device. A change you make while it loads is the later one, and is
+  // saved already: that one stays.
+  useSyncedData(['craft-plan'], () => {
+    const before = saved.current;
+    window.shellApi
+      .getCraftingOverview()
+      .then((arrived) => {
+        if (saved.current !== before) return;
+        saved.current = arrived.plan; // it came from the database: nothing to save
+        dispatch({ type: 'replace', plan: arrived.plan });
+      })
+      .catch((err) => setSaveError(errorText(err)));
+  });
 
   const recipeOf = useMemo(() => new Map(recipes.map((recipe) => [recipe.id, recipe])), [recipes]);
   const needs = useMemo(() => craftNeeds(plan, recipes, owned), [plan, recipes, owned]);

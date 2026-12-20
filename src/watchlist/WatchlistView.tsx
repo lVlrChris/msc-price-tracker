@@ -33,7 +33,7 @@ export function WatchlistView({ onOpen, onGoToPrices }: Props) {
       .catch((err) => setError(errorText(err)));
   }, []);
   useEffect(load, [load]);
-  useSyncedData(['visit'], load); // its prices
+  useSyncedData(['watchlist', 'visit'], load); // visits bring its prices
 
   // Saves a target (null clears it). The list sorts again, so a row that now reaches its
   // target moves up under "At or below your target" straight away.

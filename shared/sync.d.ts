@@ -54,6 +54,42 @@ export type VisitBody = {
   }[];
 };
 
+// One watched item. Its key is the item id.
+export type WatchlistBody = {
+  targetPrice: number | null;
+  note: string | null;
+  addedAt: string;
+};
+
+// A recipe by its place in the game's Crafting Journal, because its id differs per device. And what
+// it makes, so a list that was renumbered since can't turn it into another recipe.
+export type RecipeRef = { professionId: number; tier: number; index: number; itemId: number };
+
+// The whole craft list, in order. There's one, with the key 'plan'.
+export type CraftPlanBody = {
+  entries: { recipe: RecipeRef; times: number; additive: boolean }[];
+  craftItself: { itemId: number; recipe: RecipeRef }[];
+};
+
+type TrainingItem = { name: string; itemId: number | null; count: number };
+
+// One training session: a stay in one map. Its key is the session's uid.
+export type TrainingBody = {
+  mapId: number | null;
+  mapNameRaw: string | null;
+  startedAt: string;
+  endedAt: string;
+  expGained: number;
+  levelsGained: number;
+  deaths: number;
+  expLost: number;
+  mesosGained: number | null;
+  // Without names, because a session has thousands of them.
+  readings: [at: string, exp: number, percentHundredths: number, mesos: number | null][];
+  loot: TrainingItem[];
+  used: TrainingItem[] | null; // null: the quick slots weren't read
+};
+
 // `format` goes up when a kind's body changes shape. A device stops syncing a kind whose format is
 // newer than it knows, until the app is updated. `body` is null when the document was deleted.
 type Of<Kind extends string, Body> = {
@@ -65,7 +101,12 @@ type Of<Kind extends string, Body> = {
 };
 
 export type SyncDocument =
-  Of<'shop-list', ShopListBody> | Of<'inventory-tab', InventoryTabBody> | Of<'visit', VisitBody>;
+  | Of<'shop-list', ShopListBody>
+  | Of<'inventory-tab', InventoryTabBody>
+  | Of<'watchlist', WatchlistBody>
+  | Of<'craft-plan', CraftPlanBody>
+  | Of<'visit', VisitBody>
+  | Of<'training', TrainingBody>;
 
 export type SyncKind = SyncDocument['kind'];
 

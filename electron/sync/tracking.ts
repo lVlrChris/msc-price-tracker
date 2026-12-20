@@ -2,13 +2,20 @@ import type { SyncKind } from '../../shared/sync.js';
 import type { Sql } from '../db/db.js';
 
 // Which documents changed, and when. The database notes every change itself, with triggers
-// (drizzle/0027_sync.sql); this turns that on, and reads what it noted. Every function here takes
+// (drizzle/0027_sync.sql and 0029_sync_rest.sql); this turns that on, and reads what it noted. Every function here takes
 // the transaction or database to work on, so the tests can give it one of their own.
 
 export type Pending = { kind: SyncKind; key: string; changedAt: string; deleted: boolean };
 
-// What syncs. The rest follows later (docs/sync-plan.md, step 6).
-export const SYNC_KINDS: readonly SyncKind[] = ['shop-list', 'inventory-tab', 'visit'];
+// What syncs, in this order: the small lists first, so a first sync has them at once.
+export const SYNC_KINDS: readonly SyncKind[] = [
+  'shop-list',
+  'inventory-tab',
+  'watchlist',
+  'craft-plan',
+  'visit',
+  'training',
+];
 
 // From now on, every change to this kind is noted. Doing it again changes nothing.
 export async function startTracking(sql: Sql, kind: SyncKind): Promise<void> {
@@ -20,7 +27,12 @@ const ALL_KEYS: Record<SyncKind, string> = {
   'shop-list': 'SELECT item_id::text AS key FROM shop_list',
   'inventory-tab': `SELECT owner || '/' || tab AS key FROM inventory_tabs
                     UNION SELECT owner || '/' || tab FROM inventory_slots`,
+  watchlist: 'SELECT item_id::text AS key FROM watchlist',
+  // An empty one isn't sent by itself: it would say nothing new.
+  'craft-plan': `SELECT 'plan' AS key
+                  WHERE EXISTS (SELECT 1 FROM craft_list) OR EXISTS (SELECT 1 FROM craft_itself)`,
   visit: 'SELECT uid::text AS key FROM shop_visits',
+  training: 'SELECT uid::text AS key FROM training_sessions',
 };
 
 // Notes the documents from before tracking started as changed now, so they get sent. A device that
@@ -38,10 +50,16 @@ export async function queueUntracked(sql: Sql, kind: SyncKind): Promise<number> 
 }
 
 // A change the server doesn't have yet. Visits of a scan that's still running wait until it ends:
-// they keep changing, and no other device should see a running scan.
+// they keep changing, and no other device should see a running scan. A training session is saved
+// every few seconds, and can be carried on for 5 minutes after (AWAY_GRACE_MS in
+// src/training/training.ts), so it waits until 10 minutes after its last save.
 const PENDING = `NOT sent AND kind = ANY($1::text[]) AND NOT EXISTS (
   SELECT 1 FROM shop_visits v JOIN scan_sessions s ON s.id = v.session_id
-   WHERE v.uid = CASE WHEN d.kind = 'visit' THEN d.key::uuid END AND s.ended_at IS NULL)`;
+   WHERE v.uid = CASE WHEN d.kind = 'visit' THEN d.key::uuid END AND s.ended_at IS NULL)
+  AND NOT EXISTS (
+  SELECT 1 FROM training_sessions t
+   WHERE t.uid = CASE WHEN d.kind = 'training' THEN d.key::uuid END
+     AND t.ended_at > now() - interval '10 minutes')`;
 
 // The changes of these kinds the server doesn't have yet, oldest first.
 export async function pendingDocuments(

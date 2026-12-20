@@ -199,6 +199,22 @@ it('goes on after a restart, with the connection it saved', async () => {
   await pricesBecome(pc, { [ORE]: 900, [CAP]: 5000 });
 });
 
+it('starts with a kind that is new in an update, on devices that were paired before it', async () => {
+  const [pc, laptop] = [await device(0), await device(1)];
+  await pair(pc, laptop);
+  for (const each of [pc, laptop]) await each.sync.finish();
+  // As the version before left it: this kind wasn't tracked yet.
+  await pc.db.query("DELETE FROM sync_state WHERE kind = 'watchlist'");
+  await laptop.db.query("DELETE FROM sync_state WHERE kind = 'watchlist'");
+  await pc.db.query('INSERT INTO watchlist (item_id, target_price) VALUES ($1, 700)', [ORE]);
+  await device(0, {}, pc.link());
+  const after = await device(1, {}, laptop.link());
+  await vi.waitFor(async () => {
+    const { rows } = await after.db.query('SELECT item_id FROM watchlist');
+    expect(rows).toEqual([{ item_id: ORE }]);
+  }, WAIT);
+});
+
 it('sends the last change when the app closes right after it', async () => {
   // Long waits: only closing can have sent it.
   const [pc, laptop] = await Promise.all([device(0, { lookEveryMs: 60_000 }), device(1)]);
@@ -356,7 +372,7 @@ it('downloads the item list again for an item it does not know', async () => {
   await until(pc, 'up-to-date');
   fromAnother(NEW_ITEM, 1, LINE);
   await pricesBecome(pc, { [NEW_ITEM]: 70 });
-  expect(learn).toHaveBeenCalledExactlyOnceWith({ items: [NEW_ITEM], maps: [] });
+  expect(learn).toHaveBeenCalledExactlyOnceWith({ items: [NEW_ITEM], maps: [], recipes: [] });
 });
 
 it('pauses when the item is not in the list either, and saves nothing', async () => {

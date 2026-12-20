@@ -1,6 +1,6 @@
 # Plan: sync between devices
 
-Written 2026-12-19. Steps 1 to 3 built 2026-12-20; it needs the service on the homelab (step 4).
+Written 2026-12-19. All six steps built 2026-12-20.
 
 ## The idea
 
@@ -71,6 +71,9 @@ Details that matter:
 - **Training waits 10 minutes** because a session is saved again on every reading, and can be
   carried on for 5 minutes (`AWAY_GRACE_MS`). Sending sooner would send it hundreds of times, and
   the laptop could carry on the PC's session.
+- **The craft plan** names a recipe by its place in the journal and by what it makes. If a device's
+  list has another recipe in that place, it downloads the list again, and otherwise waits. Without
+  that check, a renumbered list would quietly turn your plan into other recipes.
 - **Later edits to a visit** (a corrected price, a reading left out, a name from a tooltip) send that
   visit again.
 
@@ -78,7 +81,7 @@ Details that matter:
 
 Both devices number their scans 1, 2, 3, so "scan 1001" can be two different scans. `scan_sessions`
 and `shop_visits` each have a `uid`: a random ID (UUID) that never repeats anywhere, and
-`training_sessions` gets one in step 6. The local numbers stay, so existing queries don't change.
+so does `training_sessions`. The local numbers stay, so existing queries don't change.
 
 The other kinds already have a key that means the same on both devices: the game's item ID, or the
 owner and tab. The craft plan names a recipe by profession, tier and place in the tier, because the
@@ -96,7 +99,7 @@ New tables, only used for sync:
 **The time of a change** is always later than that of the change before it. Otherwise a change made
 on a laptop whose clock runs behind would lose from the older one it was made after.
 
-**Triggers** on the synced tables (`drizzle/0027_sync.sql`) keep `sync_documents`. They stay quiet
+**Triggers** on the synced tables (`drizzle/0027_sync.sql`, `0029_sync_rest.sql`) keep `sync_documents`. They stay quiet
 when:
 
 - sync is off;
@@ -114,6 +117,12 @@ Each document is checked (`checks.ts`) and saved in a transaction of its own, so
 half a visit, and the app's own questions get their turn in between. How far it has read is saved per
 page. After a crash that page comes again, and what's already saved is skipped.
 
+**A batch** is 50 documents, or fewer once it passes 4 MB: the service takes 16 MB at once, and a long
+training session can be close to 1 MB.
+
+**A kind added in an update** starts by itself on devices that are paired already. Update the device
+with the data you want to keep first: where both have the same thing, the first to send it wins.
+
 **Closing the app** sends what still waits, for 3 seconds at most. Otherwise the shops you scanned right
 before closing would only reach the laptop the next time the PC's app runs.
 
@@ -125,7 +134,7 @@ Prices, Watchlist, Inventory, Crafting, Sessions and the game panel's selling vi
 arrives again is saved anew, so its prices get new local numbers: an open listing has to load again.
 
 **An item the device doesn't know** (added to the game after its download): `applyDocument`
-saves nothing and says which items or maps are missing. The loop then downloads the list again, at
+saves nothing and says which items, maps or recipes are missing. The loop then downloads the list again, at
 most once an hour, and retries. If it's still missing, that kind waits and Settings says so. Saving it without its item would lose the item everywhere, once this device sends the
 document back.
 
@@ -200,8 +209,8 @@ in Git). One pull request there with:
 - a chart: one container, a 1 GB iSCSI volume, a service and an ingress with a certificate. Not NFS:
   SQLite's file locking is unreliable on it, as Grafana showed there;
 - the setup code as an encrypted secret;
-- snapshots every 6 hours, as the other apps have. The snapshot job covers one namespace now, so it
-  has to learn a second;
+- snapshots every 6 hours, as the other apps have: the same snapshot job a second time, for this
+  namespace;
 - an uptime check with the existing alerts.
 
 GitHub Actions builds the image from `server/` and publishes it to GitHub's own registry, ghcr.io,
@@ -210,7 +219,9 @@ cluster needs no secret to download it. It holds only the service's code: the se
 encrypted secret. A new package starts private, so after the first publish you set it to public once, in
 its settings on GitHub.
 
-**It's only reachable on the home network.** The laptop gets there over the existing VPN.
+**It's reachable like the other apps there**, so assume it can be reached from the internet. This plan first
+said home network only, but that would have needed an entrance and a DNS record of its own. Only
+`/healthz` answers without a device key or a code, and wrong codes are slowed down.
 
 **Losing the server loses nothing lasting:** every device has all the data. A new server has
 another ID, so the devices notice, send everything again and start reading from the beginning. A server
@@ -247,11 +258,11 @@ Each step is its own pull request and leaves the app working.
    app and the service on the PC, one with a copy of the real data. Afterwards both had the same 3,434
    visits and 37,892 prices, also with the service killed and started again in between. Sending
    took 10 seconds, receiving about a minute with Prices open.
-4. **The homelab.** The pull request there. Then open its address from the laptop over the VPN.
-5. **Your data.** The four steps above.
-6. **The rest:** watchlist, craft plan and training.
-
-After step 5 the laptop can be used for your shop.
+4. **The homelab.** Done 2026-12-20.
+5. **Your data.** Done 2026-12-20: backed up, and the PC and the laptop paired.
+6. **The rest:** watchlist, craft plan and training. Built 2026-12-20. A copy of the PC's database went
+   through the service to an empty one, and all 3,526 documents came out the same, with 70 training
+   sessions and their 17,395 readings.
 
 ## Maybe later
 
