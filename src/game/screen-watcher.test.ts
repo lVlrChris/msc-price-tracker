@@ -208,6 +208,23 @@ describe('the screen watcher', () => {
     stop();
   });
 
+  it('looks at the quick slots, next to the EXP label, about 5 times a second', async () => {
+    const game = fakeGame();
+    const told: Facts['quickSlots'][] = [];
+    game.watcher.on('quickSlots', (fact) => void told.push(fact));
+    await game.run(10, SLOW_PACE);
+    const parts = game.grabs.filter((grab) => grab.area !== null);
+    expect(parts.length).toBeGreaterThan(5);
+    expect(parts[0].area).toEqual({ x: 227, y: 525, width: 140, height: 136 });
+    expect(told.length).toBeGreaterThan(5);
+
+    const shopping = fakeGame();
+    shopping.screen.shop = 'mine';
+    shopping.watcher.on('quickSlots', () => {});
+    await shopping.run(20, FAST);
+    expect(shopping.grabs.filter((grab) => grab.area !== null).length).toBeLessThanOrEqual(1);
+  });
+
   it('reads the EXP line once a second while the scan looks fast', async () => {
     const game = fakeGame();
     game.screen.shop = 'theirs';

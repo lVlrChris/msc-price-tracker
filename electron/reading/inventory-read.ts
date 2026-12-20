@@ -1,10 +1,11 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Worker } from 'node:worker_threads';
-import type { GridRead, GridResult, RgbaImage, SlotHover } from '../../shared/types.js';
+import type { GridRead, GridResult, QuickSlot, RgbaImage, SlotHover } from '../../shared/types.js';
 import { getDb } from '../db/db.js';
 import type {
   IconWorkerData,
   GridJob,
+  QuickSlotsJob,
   Ready,
   ShopIconsJob,
   ShopIconsResult,
@@ -63,7 +64,7 @@ export function isGridRead(value: unknown): value is GridRead {
 
 type JobResult = { slot: number; reading: SlotReading; picture: RgbaImage }[];
 type Reply = { id: number; results?: unknown; error?: string };
-type Job = Omit<GridJob, 'id'> | Omit<ShopIconsJob, 'id'>;
+type Job = Omit<GridJob, 'id'> | Omit<ShopIconsJob, 'id'> | Omit<QuickSlotsJob, 'id'>;
 
 // One worker for the app's whole run, started by the first read. It takes a few seconds to load
 // the icons; grid reads wait for that in its message queue, shop rows don't (see shopIcons).
@@ -154,7 +155,9 @@ function createIconWorker(cacheDir: string) {
     return new Map(results);
   }
 
-  return { read, shopIcons, reload: () => (stale = true) };
+  const quickSlots = (pictures: RgbaImage[]) => post<QuickSlot[]>({ kind: 'quickSlots', pictures });
+
+  return { read, shopIcons, quickSlots, reload: () => (stale = true) };
 }
 
 // Every item, cheapest to fetch first: cash items are only for shop rows and storage.
@@ -330,5 +333,10 @@ export function createInventoryReader(cacheDir: string) {
     return { changed, named: named?.name ?? null, slots, hover };
   }
 
-  return { readGrid, readShopIcons: icons.shopIcons, reloadIcons: icons.reload };
+  return {
+    readGrid,
+    readShopIcons: icons.shopIcons,
+    readQuickSlots: icons.quickSlots,
+    reloadIcons: icons.reload,
+  };
 }

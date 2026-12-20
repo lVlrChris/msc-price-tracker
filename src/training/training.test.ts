@@ -18,6 +18,7 @@ import {
   withFade,
   withMap,
   withMessages,
+  withUsed,
   type ExpSample,
 } from './training';
 
@@ -229,6 +230,7 @@ describe('carrying on a saved session', () => {
     startedAt: new Date(0),
     endedAt: new Date(at(10)),
     loot: null,
+    used: null,
     readings: samples.map((s) => ({ ...s, at: new Date(s.at), mesos: null })),
     before: [],
   };
@@ -364,5 +366,30 @@ describe('withMessages', () => {
     const stayed = settle(training, at(2) + AWAY_GRACE_MS);
     expect(stayed.current.loot).toMatchObject({ mesos: 5000, items: [] });
     expect(stayed.earlier[0].loot?.items).toHaveLength(1);
+  });
+});
+
+describe('withUsed', () => {
+  const ants: MapReading = { mapId: 1, name: 'Ant Tunnel', rawName: 'Ant Tunnel' };
+  const town: MapReading = { mapId: 2, name: 'Henesys', rawName: 'Henesys' };
+  const meat = { itemId: 2010003, name: 'Meat', count: 1 };
+  const start = withMap(startTraining(0), ants, 0);
+
+  it('adds up what was used, and tells nothing used from nothing read', () => {
+    expect(start.current.used).toBeNull();
+    const none = withUsed(start, []);
+    expect(none.current.used).toEqual([]);
+    expect(withUsed(none, [])).toBe(none);
+    expect(withUsed(withUsed(none, [meat]), [meat]).current.used).toEqual([{ ...meat, count: 2 }]);
+  });
+
+  it("keeps a trip's use out of the session you left", () => {
+    let training = withExp(withUsed(start, [meat]), LEVEL_23[0]);
+    training = withMap(withExp(training, LEVEL_23[1]), town, at(2));
+    training = withUsed(training, [meat, meat]);
+    expect(withMap(training, ants, at(3)).current.used).toEqual([meat]);
+    const stayed = settle(training, at(2) + AWAY_GRACE_MS);
+    expect(stayed.current.used).toEqual([{ ...meat, count: 2 }]);
+    expect(stayed.earlier[0].used).toEqual([meat]);
   });
 });

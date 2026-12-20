@@ -34,6 +34,7 @@ import {
   setShopListEntry,
 } from './prices/inventory-overview.js';
 import { createInventoryReader, iconItemIds, isGridRead } from './reading/inventory-read.js';
+import { isQuickSlotPictures } from './reading/quick-slots.js';
 import {
   createIconStore,
   fetchMissingIcons,
@@ -574,8 +575,8 @@ void app.whenReady().then(() => {
     closeCapture(ownCapture(event.sender, capture));
   });
 
-  // One icon worker serves the inventory, storage and shop rows.
-  const { readGrid, readShopIcons, reloadIcons } = createInventoryReader(iconCache);
+  // One icon worker serves the inventory, storage, shop rows and quick slots.
+  const { readGrid, readShopIcons, readQuickSlots, reloadIcons } = createInventoryReader(iconCache);
 
   // The last look that was read in full, by its reading key (shop-reading-key.ts) and where it
   // was. A look at the same shop with the same key would read the same: it's answered with
@@ -698,6 +699,11 @@ void app.whenReady().then(() => {
       }
     }
     return result;
+  });
+
+  handleDb('quick-slots:read', (_event, pictures: unknown) => {
+    if (!isQuickSlotPictures(pictures)) throw new Error('pictures must be quick slots');
+    return readQuickSlots(pictures);
   });
 
   handleDb('inventory:overview', () => getInventoryOverview());

@@ -2,7 +2,9 @@ import type { MinimapSize, MapReading, TrainingSave } from '../../shared/types';
 import type { PlaceWatcher } from '../vision/place-watcher';
 import type { ScreenWatcher } from '../game/screen-watcher';
 import { formatClockTime } from '../ui/format';
+import { cutQuickSlots } from '../vision/quick-slot-grid';
 import { createMessageLog } from './message-log';
+import { createQuickSlotReader } from './quick-slot-reader';
 import {
   gainedAt,
   hasGain,
@@ -13,22 +15,26 @@ import {
   withFade,
   withMap,
   withMessages,
+  withUsed,
   type ExpSample,
   type MapSession,
   type Training,
 } from './training';
+import { createUsedLog } from './used-items';
 
 // Training for as long as the game panel is open, whichever view it shows: EXP keeps counting
 // while a shop is open, and the sessions are there when training shows again. It lives outside
 // any component; the training view subscribes to what it says (`state`, `subscribe`). It looks at
 // nothing itself: the screen watcher tells it the EXP line once a second, the messages at the
-// bottom right, each fade, and whether the game window is there, and the place watcher tells it the map.
+// bottom right, the quick slots, each fade, and whether the game window is there, and the place watcher tells it the map.
 
 // No EXP bar for this long, outside a fade: say so.
 const NO_BAR_MS = 5000;
 // How often a session that gains EXP is saved: a crash loses at most this much.
 const SAVE_MS = 10_000;
 const LOG_LENGTH = 4;
+// An item in the quick slots no icon fits for this long isn't just covered by something.
+const UNKNOWN_ITEM_MS = 10_000;
 
 export type Phase = 'starting' | 'training' | 'ending' | 'stopped';
 export type Problem = 'window-lost' | 'frozen' | 'no-bar' | { error: string };
@@ -98,7 +104,7 @@ export function createSaver(log: Log, onFailing: (failing: boolean) => void) {
       pending = pending.filter((reading) => reading.at >= from);
     },
     async save(session: MapSession, endedAt: number) {
-      const { progress, loot } = session;
+      const { progress, loot, used } = session;
       const due = pending.filter((reading) => reading.at <= endedAt);
       if (progress && hasGain(session)) {
         const readings = id === null ? [progress.start, ...due] : due;
@@ -113,6 +119,7 @@ export function createSaver(log: Log, onFailing: (failing: boolean) => void) {
           deaths: progress.deaths,
           expLost: progress.lost,
           loot: loot && { mesos: loot.mesos, items: loot.items },
+          used,
           readings: readings.map((r) => ({
             at: new Date(r.at),
             exp: r.exp,
@@ -215,6 +222,32 @@ export function createTrainingRun(): TrainingRun {
     let lastSave = Date.now();
     const messages = createMessageLog();
     let firstLook = true;
+    const used = createUsedLog();
+    let quickSlotsFail = false;
+    let unknownSince: number | null = null; // an item that isn't on the item list, or covered
+    let unknownSaid = false;
+    const quickSlots = createQuickSlotReader(
+      (slots, at) => {
+        quickSlotsFail = false;
+        // A number says the quick slots are read: without one, nothing in them can be used up.
+        if (!slots.some(({ count }) => count !== null)) return;
+        const unknown = slots.some(({ count, items }) => count !== null && items.length === 0);
+        unknownSince = unknown ? (unknownSince ?? at) : null;
+        if (unknownSince !== null && at - unknownSince >= UNKNOWN_ITEM_MS && !unknownSaid) {
+          unknownSaid = true;
+          addLog(
+            "An item in your quick slots isn't on the item list: its use isn't counted",
+            'warn',
+          );
+        }
+        set({ training: withUsed(state.training, used.look(slots, at)) });
+      },
+      (error) => {
+        // Training goes on without them. Said once: a look comes five times a second.
+        if (!quickSlotsFail) addLog(`Couldn't read the quick slots: ${errorText(error)}`, 'warn');
+        quickSlotsFail = true;
+      },
+    );
 
     // Map readings arrive inside a look at the minimap; they're applied with that look's EXP line.
     // Nothing is applied before the last session is loaded: every fact waits for `ready`.
@@ -287,9 +320,16 @@ export function createTrainingRun(): TrainingRun {
         }
         firstLook = false;
       }),
+      game.screen.on('quickSlots', async ({ area, at }) => {
+        await ready;
+        quickSlots.look(cutQuickSlots(area), at);
+      }),
       game.screen.on('error', ({ source, error }) => {
         // Training goes on without loot.
         if (source === 'messages') addLog(`Couldn't read the loot: ${errorText(error)}`, 'warn');
+        if (source === 'quickSlots') {
+          addLog(`Couldn't read the quick slots: ${errorText(error)}`, 'warn');
+        }
         // A shop is the scan's to say, and your inventory the grid reader's.
         if (source !== 'exp' && source !== 'place') return;
         set({ problem: { error: errorText(error) } });

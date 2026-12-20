@@ -209,10 +209,17 @@ export type MinimapSize = 'full' | 'small' | 'bar';
 // each, with the item it means.
 export type NamedItem = { id: number; name: string };
 
+// What one of the game's quick slots shows (quick-slots:read): how many you have left, null when
+// there's no number, and the items with the icon in it, none when it isn't known.
+export type QuickSlot = { count: number | null; items: NamedItem[] };
+
+// So many of an item. itemId null: the name isn't on the item list, or could be several items.
+export type ItemCount = { itemId: number | null; name: string; count: number };
+
 // What a training session picked up, read from those messages.
 export type Loot = {
   mesos: number;
-  items: { itemId: number | null; name: string; count: number }[]; // one a name
+  items: ItemCount[]; // one a name
 };
 
 // The EXP bar at one moment, with the mesos the session had picked up by then (null: no message had
@@ -231,6 +238,7 @@ export type TrainingSave = {
   deaths: number;
   expLost: number;
   loot: Loot | null; // so far, in all; null: no message was read yet
+  used: ItemCount[] | null; // used up so far, one a name; null: the quick slots weren't read yet
   // Only the readings not saved before.
   readings: TrainingReading[];
 };
@@ -246,6 +254,7 @@ export type SavedTraining = {
   startedAt: Date;
   endedAt: Date;
   loot: Loot | null;
+  used: ItemCount[] | null;
   readings: TrainingReading[];
   // The EXP bar in the hour before it ended, in other maps: for what the last hour gained.
   before: { at: Date; exp: number; percent: number }[];
@@ -729,6 +738,8 @@ export interface ShellApi {
   // of the minimized bar. Null when they don't read as one.
   readMap: (nameImage: RgbaImage, size: 'full' | 'bar') => Promise<MapReading | null>;
   readGrid: (read: GridRead) => Promise<GridResult>;
+  // What each of these quick slots shows, from its picture.
+  readQuickSlots: (pictures: RgbaImage[]) => Promise<QuickSlot[]>;
   getInventoryOverview: () => Promise<InventoryOverview>;
   getCraftingOverview: () => Promise<CraftingOverview>;
   // A scan saved a change to your inventory or storage. Returns the way to unsubscribe.
