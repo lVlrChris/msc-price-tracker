@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
-import { getDb, query } from '../db/db.js';
+import { getDb, inTransaction } from '../db/db.js';
 import type { ItemRef, NamedItem, ResolvedName, ShopRow } from '../../shared/types.js';
 import type { ItemOf, Listing } from '../scan/listings.js';
 import {
@@ -15,6 +15,7 @@ import { withoutEnhancement } from '../reading/parsing.js';
 import { hasIcon } from '../reading/icon-presence.js';
 import { identifyRow, listingItem, type ListingItem } from './row-identity.js';
 import { items, priceRecords, shopSnapshots } from '../db/schema.js';
+import { withoutSync } from '../sync/tracking.js';
 
 // The item list, loaded once: 7,000+ names are matched against on every save.
 let catalog: Catalog | null = null;
@@ -128,14 +129,18 @@ export async function rematchNames(): Promise<number> {
   }
 
   // One statement for every name: unnest turns the three arrays into rows. Only listings whose
-  // item would change are written.
-  const { rowCount } = await query(
-    `UPDATE price_records p SET item_id = u.item_id, item_source = u.source
-     FROM unnest($1::text[], $2::int[], $3::text[]) AS u(name, item_id, source)
-     WHERE p.item_name_raw = u.name
-       AND (p.item_source IS NULL OR p.item_source = ANY($4::text[]))
-       AND (p.item_id, p.item_source) IS DISTINCT FROM (u.item_id, u.source)`,
-    [names.map(({ name }) => name), itemIds, sources, [...BY_NAME]],
+  // item would change are written. Not synced: every device matches its own listings again.
+  const { rowCount } = await inTransaction((tx) =>
+    withoutSync(tx, () =>
+      tx.query(
+        `UPDATE price_records p SET item_id = u.item_id, item_source = u.source
+         FROM unnest($1::text[], $2::int[], $3::text[]) AS u(name, item_id, source)
+         WHERE p.item_name_raw = u.name
+           AND (p.item_source IS NULL OR p.item_source = ANY($4::text[]))
+           AND (p.item_id, p.item_source) IS DISTINCT FROM (u.item_id, u.source)`,
+        [names.map(({ name }) => name), itemIds, sources, [...BY_NAME]],
+      ),
+    ),
   );
   return rowCount ?? 0;
 }

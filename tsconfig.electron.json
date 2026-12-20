@@ -15,5 +15,5 @@
     "tsBuildInfoFile": "electron-dist/.tsbuildinfo"
   },
   "include": ["electron/**/*.ts", "electron/**/*.cts"],
-  "exclude": ["electron/**/*.test.ts"]
+  "exclude": ["electron/**/*.test.ts", "electron/db/test-database.ts"]
 }

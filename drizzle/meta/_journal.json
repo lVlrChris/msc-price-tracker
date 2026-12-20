@@ -194,8 +194,15 @@
     {
       "idx": 27,
       "version": "7",
-      "when": 1797766383811,
-      "tag": "0027_training_used",
+      "when": 1797765632402,
+      "tag": "0027_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797767373947,
+      "tag": "0028_training_used",
       "breakpoints": true
     }
   ]
