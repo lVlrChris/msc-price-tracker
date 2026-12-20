@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.6.0...v1.7.0) (2026-12-20)
+
+
+### Features
+
+* **sync:** keep the watchlist, craft list and training the same too ([#32](https://github.com/lVlrChris/msc-price-tracker/issues/32)) ([67991b8](https://github.com/lVlrChris/msc-price-tracker/commit/67991b89ce7296de44b320022ae8a2a603eaf6f5))
+
 ## [1.6.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.5.0...v1.6.0) (2026-12-20)
 
 
