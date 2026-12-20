@@ -1,9 +1,10 @@
 import { count, sql } from 'drizzle-orm';
-import { getDb, query } from '../db/db.js';
+import { getDb, inTransaction, query } from '../db/db.js';
 import { MAP_LIST_URL, parseMapList } from './map-catalog.js';
 import { mapleFetch } from './maplestory-api.js';
 import { buildMapCatalog, mapByName, type MapCatalog } from './map-matching.js';
 import { maps } from '../db/schema.js';
+import { withoutSync } from '../sync/tracking.js';
 
 // Downloads the whole map list and saves every map. Running it again is safe: a map that
 // already exists gets its fields refreshed. One INSERT: the 350 or so maps stay far below
@@ -59,9 +60,14 @@ export async function rematchTrainingMaps(): Promise<number> {
   for (const { name } of rows) {
     const mapId = mapByName(name, current);
     if (mapId === null) continue;
-    const { rowCount } = await query(
-      'UPDATE training_sessions SET map_id = $1 WHERE map_id IS NULL AND map_name_raw = $2',
-      [mapId, name],
+    // Every device works this out by itself, so it isn't sent to the others.
+    const { rowCount } = await inTransaction((tx) =>
+      withoutSync(tx, () =>
+        tx.query(
+          'UPDATE training_sessions SET map_id = $1 WHERE map_id IS NULL AND map_name_raw = $2',
+          [mapId, name],
+        ),
+      ),
     );
     matched += rowCount;
   }

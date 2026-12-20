@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import type {
+  CraftPlanBody,
   InventoryTabBody,
   ShopListBody,
   SyncDocument,
   SyncEnvelope,
   SyncKind,
+  TrainingBody,
   VisitBody,
+  WatchlistBody,
 } from '../../shared/sync.js';
 
 // Checks a document from another device before it's saved. The service passes bodies on without
@@ -77,6 +80,34 @@ const visit = z.object({
   ),
 }) satisfies z.ZodType<VisitBody>;
 
+const watch = z.object({
+  targetPrice: count.nullable(),
+  note: z.string().nullable(),
+  addedAt: time,
+}) satisfies z.ZodType<WatchlistBody>;
+
+const recipe = z.object({ professionId: count, tier: count, index: count, itemId: id });
+const craftPlan = z.object({
+  entries: z.array(z.object({ recipe, times: z.number().int().positive(), additive: z.boolean() })),
+  craftItself: z.array(z.object({ itemId: id, recipe })),
+}) satisfies z.ZodType<CraftPlanBody>;
+
+const trainingItems = z.array(z.object({ name: z.string(), itemId: id.nullable(), count }));
+const training = z.object({
+  mapId: id.nullable(),
+  mapNameRaw: z.string().nullable(),
+  startedAt: time,
+  endedAt: time,
+  expGained: count,
+  levelsGained: count,
+  deaths: count,
+  expLost: count,
+  mesosGained: count.nullable(),
+  readings: z.array(z.tuple([time, count, count, count.nullable()])),
+  loot: trainingItems,
+  used: trainingItems.nullable(),
+}) satisfies z.ZodType<TrainingBody>;
+
 const itemId = z.string().regex(/^\d{1,9}$/);
 const ownerAndTab = z.string().regex(/^[^/]+\/.+$/);
 
@@ -84,7 +115,10 @@ const ownerAndTab = z.string().regex(/^[^/]+\/.+$/);
 const KNOWN: Record<SyncKind, { format: number; key: z.ZodType; body: z.ZodType }> = {
   'shop-list': { format: 1, key: itemId, body: shopList },
   'inventory-tab': { format: 1, key: ownerAndTab, body: inventoryTab },
+  watchlist: { format: 1, key: itemId, body: watch },
+  'craft-plan': { format: 1, key: z.literal('plan'), body: craftPlan },
   visit: { format: 1, key: z.guid(), body: visit },
+  training: { format: 1, key: z.guid(), body: training },
 };
 
 export type Checked =

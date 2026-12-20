@@ -26,6 +26,7 @@ import {
   type Training,
 } from './training';
 import type { LogEntry, Phase, Problem } from './training-run';
+import { useSyncedData } from '../use-synced-data';
 import { useLootPrices } from './use-loot-prices';
 
 // After a fade or the start, how long before the panel warns about a missing map.
@@ -85,6 +86,9 @@ export function TrainingPanel({ game }: { game: Game }) {
   const map = training.current.map;
   const mapKey = map ? `${map.mapId}:${map.rawName}` : null;
   const past = pastIn?.map === mapKey ? pastIn.sessions : null;
+  // Bumped when sessions arrive from another device, so the list loads again.
+  const [arrivals, setArrivals] = useState(0);
+  useSyncedData(['training'], () => setArrivals((n) => n + 1));
   useEffect(() => {
     if (!map || !mapKey) return;
     let current = true;
@@ -99,7 +103,7 @@ export function TrainingPanel({ game }: { game: Game }) {
     };
     // The map's identity, not the object: a new reading of the same map is the same map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapKey]);
+  }, [mapKey, arrivals]);
 
   // Stops training after its current look (saving the session), then closes the panel.
   const close = async (next: MainView) => {

@@ -103,12 +103,14 @@ export function PricesView({ initialItem, onScan }: Props) {
       .catch((err) => setError(errorText(err)));
   }, [arrivals]);
 
-  useEffect(() => {
+  const loadWatched = useCallback(() => {
     window.shellApi
       .listWatchlist()
       .then((list) => setWatched(new Map(list.map((w) => [w.itemId, w.targetPrice]))))
       .catch((err) => setError(errorText(err)));
   }, []);
+  useEffect(loadWatched, [loadWatched]);
+  useSyncedData(['watchlist'], loadWatched);
 
   // Search once typing pauses, not on every keystroke. The cleanup runs when `search`
   // changes again: it cancels the pending timer, and marks this search as outdated so

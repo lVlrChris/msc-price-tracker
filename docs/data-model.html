@@ -3254,7 +3254,7 @@
         </p>
         <div class="figure">
           <svg
-            viewBox="0 68 1000 592"
+            viewBox="0 48 1000 612"
             xmlns="http://www.w3.org/2000/svg"
             role="img"
             aria-labelledby="data-model-training-title data-model-training-desc"
@@ -3265,7 +3265,7 @@
               unknown, and holds the EXP bar readings it was worked out from, the items picked up
               and the items used up.
             </desc>
-            <rect y="68" width="1000" height="592" fill="#1b1512" />
+            <rect y="48" width="1000" height="612" fill="#1b1512" />
             <path d="M 280 180 H 380" stroke="#bfae9c" stroke-width="1" fill="none" />
             <rect x="284" y="188" width="36" height="12" rx="2" fill="#1b1512" />
             <text
@@ -3414,30 +3414,30 @@
             >
               text
             </text>
-            <rect x="380" y="100" width="240" height="276" rx="6" fill="#1b1512" />
+            <rect x="380" y="80" width="240" height="296" rx="6" fill="#1b1512" />
             <rect
               x="380"
-              y="100"
+              y="80"
               width="240"
-              height="276"
+              height="296"
               rx="6"
               fill="#2a201a"
               stroke="rgba(247,238,223,0.70)"
               stroke-width="1"
             />
-            <rect x="380" y="100" width="240" height="40" rx="6" fill="rgba(247,238,223,0.04)" />
-            <rect x="380" y="132" width="240" height="8" fill="rgba(247,238,223,0.04)" />
+            <rect x="380" y="80" width="240" height="40" rx="6" fill="rgba(247,238,223,0.04)" />
+            <rect x="380" y="112" width="240" height="8" fill="rgba(247,238,223,0.04)" />
             <line
               x1="380"
-              y1="140"
+              y1="120"
               x2="620"
-              y2="140"
+              y2="120"
               stroke="rgba(247,238,223,0.22)"
               stroke-width="1"
             />
             <text
               x="396"
-              y="116"
+              y="96"
               fill="#a3927f"
               font-size="8"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -3447,7 +3447,7 @@
             </text>
             <text
               x="396"
-              y="132"
+              y="112"
               fill="#f7eedf"
               font-size="16"
               font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
@@ -3457,12 +3457,31 @@
             </text>
             <text
               x="396"
-              y="160"
+              y="140"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
             >
               # id
+            </text>
+            <text
+              x="604"
+              y="140"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              bigint
+            </text>
+            <text
+              x="396"
+              y="160"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              uid
             </text>
             <text
               x="604"
@@ -3472,7 +3491,7 @@
               font-family="'Cascadia Mono', Consolas, monospace"
               text-anchor="end"
             >
-              bigint
+              uuid
             </text>
             <text
               x="396"
@@ -4278,9 +4297,9 @@
         <h2>Sync</h2>
         <p class="sub">
           For sharing data between devices (<code>docs/sync-plan.md</code>). A document is a shop
-          list line, an inventory tab or a shop visit. Triggers on those tables note each change
-          here, so there are no foreign keys. With no rows in <code>sync_state</code>, nothing is
-          noted.
+          list line, an inventory tab, a watched item, the craft plan, a shop visit or a training
+          session. Triggers on those tables note each change here, so there are no foreign keys.
+          With no rows in <code>sync_state</code>, nothing is noted.
         </p>
         <div class="figure">
           <svg

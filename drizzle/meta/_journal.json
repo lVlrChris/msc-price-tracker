@@ -204,6 +204,13 @@
       "when": 1797767373947,
       "tag": "0028_training_used",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797781442150,
+      "tag": "0029_sync_rest",
+      "breakpoints": true
     }
   ]
 }

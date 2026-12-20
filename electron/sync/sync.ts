@@ -34,6 +34,9 @@ const TRY_PAUSED_AFTER_MS = 10 * 60_000;
 const LEARN_AGAIN_AFTER_MS = 60 * 60_000;
 // Read in one transaction, which holds the app's only database connection: a moment's work.
 const SEND_AT_ONCE = 50;
+// The service takes 16 MB at once. A batch ends with the document that passes this: long training
+// sessions are big.
+const SEND_CHARACTERS = 4_000_000;
 const REPORT_EVERY = 50;
 // The last changes get this long when the app closes. Nothing is lost without it: they're sent the
 // next time it runs.
@@ -44,7 +47,8 @@ export type Database = Sql & { transaction<T>(work: (tx: Sql) => Promise<T>): Pr
 export type SyncOptions = {
   db: Database;
   link: LinkStore;
-  // Downloads the item or map list again, because a document has some this device doesn't know.
+  // Downloads the item, map or recipe list again, because a document has some this device doesn't
+  // know.
   learn: (missing: References) => Promise<void>;
   onStatus?: (status: SyncStatus) => void;
   onData?: (kinds: SyncKind[]) => void;
@@ -318,8 +322,7 @@ export class Sync {
             result = await save();
           }
           if (result.kind === 'missing') {
-            const { items, maps } = result.references;
-            return this.pause(kind, 'unknown-items', `items ${items}, maps ${maps}`);
+            return this.pause(kind, 'unknown-items', JSON.stringify(result.references));
           }
           if (result.kind === 'applied' && ++applied % REPORT_EVERY === 0) {
             this.report({
@@ -351,7 +354,13 @@ export class Sync {
       const documents = await db.transaction(async (tx) => {
         const changes = await pendingDocuments(tx, SEND_AT_ONCE, this.kinds());
         const read = [];
-        for (const change of changes) read.push(await readDocument(tx, change));
+        let characters = 0;
+        for (const change of changes) {
+          const document = await readDocument(tx, change);
+          read.push(document);
+          characters += JSON.stringify(document).length;
+          if (characters >= SEND_CHARACTERS) break;
+        }
         return read;
       });
       if (documents.length === 0) return;

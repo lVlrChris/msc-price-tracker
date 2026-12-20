@@ -32,6 +32,7 @@ import {
 } from './catalog/item-matching.js';
 import {
   getCraftingOverview,
+  importRecipes,
   importRecipesIfEmpty,
   isCraftPlan,
   saveCraftPlan,
@@ -415,9 +416,10 @@ void app.whenReady().then(() => {
   const opening = Sync.open({
     db: { query, transaction: inTransaction },
     link: linkFile(path.join(app.getPath('userData'), 'sync.json'), safeStorage),
-    learn: async ({ items, maps }) => {
+    learn: async ({ items, maps, recipes }) => {
       if (items.length > 0) await importItems();
       if (maps.length > 0) await importMaps();
+      if (recipes.length > 0) await importRecipes();
     },
     onStatus: (status) => tell('sync:status', status),
     onData: (kinds) => tell('sync:data', kinds),

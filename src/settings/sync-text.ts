@@ -44,12 +44,15 @@ export function syncText(status: On, now: Date = new Date()): { value: string; h
 const KINDS: Record<SyncPause['kind'], string> = {
   'shop-list': 'My shop',
   'inventory-tab': 'Inventory',
+  watchlist: 'Watchlist',
+  'craft-plan': 'Craft list',
   visit: 'Prices',
+  training: 'Training',
 };
 const REASONS: Record<SyncPause['why'], string> = {
   'newer-format': 'Another device has a newer version of the app. Update this one to go on.',
   'unknown-items':
-    "It has an item or map this app can't find in maplestory.io's lists yet. It tries again by itself.",
+    "It has an item, map or recipe this app can't find in maplestory.io's lists yet. It tries again by itself.",
   unreadable: "Something from another device can't be read. Updating the app may help.",
 };
 

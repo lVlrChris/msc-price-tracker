@@ -13,7 +13,8 @@ export type CraftAction =
   | { type: 'setAdditive'; recipeId: number; additive: boolean }
   | { type: 'remove'; recipeId: number }
   | { type: 'craftItself'; itemId: number; recipeId: number } // also picks another recipe
-  | { type: 'getIt'; itemId: number }; // stop crafting it: get it instead
+  | { type: 'getIt'; itemId: number } // stop crafting it: get it instead
+  | { type: 'replace'; plan: CraftPlan }; // another device's plan arrived
 
 // A whole number of times from 1 to MAX_TIMES. The times box shows what this makes of what you
 // typed, so it never shows a number the list doesn't hold.
@@ -74,5 +75,7 @@ export function craftPlan(plan: CraftPlan, action: CraftAction): CraftPlan {
         ...plan,
         craftItself: plan.craftItself.filter((entry) => entry.itemId !== action.itemId),
       };
+    case 'replace':
+      return action.plan;
   }
 }

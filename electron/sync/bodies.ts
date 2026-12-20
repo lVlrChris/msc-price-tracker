@@ -1,11 +1,20 @@
-import type { InventoryTabBody, ShopListBody, VisitBody } from '../../shared/sync.js';
+import type {
+  CraftPlanBody,
+  InventoryTabBody,
+  RecipeRef,
+  ShopListBody,
+  TrainingBody,
+  VisitBody,
+  WatchlistBody,
+} from '../../shared/sync.js';
 import type { Sql } from '../db/db.js';
 
 // How each kind of document is read from this device's tables, and saved in them. Local numbers
-// (a scan's or visit's id) never leave the device: documents go by uid, item id, or owner and tab.
+// (a scan's, visit's or recipe's id) never leave the device: documents go by uid, item id, or owner
+// and tab.
 
 // What a body points at in the lists every device downloads itself.
-export type References = { items: number[]; maps: number[] };
+export type References = { items: number[]; maps: number[]; recipes: RecipeRef[] };
 
 export type BodyOf<Body> = {
   read(sql: Sql, key: string): Promise<Body | null>; // null: there's no such document here
@@ -46,7 +55,7 @@ export const shopListLine: BodyOf<ShopListBody> = {
   async remove(sql, key) {
     await sql.query('DELETE FROM shop_list WHERE item_id = $1', [Number(key)]);
   },
-  references: (key) => ({ items: [Number(key)], maps: [] }),
+  references: (key) => ({ items: [Number(key)], maps: [], recipes: [] }),
 };
 
 // An owner never has a slash in it, so the first one ends it.
@@ -127,6 +136,7 @@ export const inventoryTab: BodyOf<InventoryTabBody> = {
   references: (_key, { slots }) => ({
     items: slots.map((slot) => slot.itemId).filter(isId),
     maps: [],
+    recipes: [],
   }),
 };
 
@@ -288,5 +298,226 @@ export const visit: BodyOf<VisitBody> = {
   references: (_key, { mapId, snapshots }) => ({
     items: snapshots.flatMap(({ prices }) => prices.map((row) => row.itemId)).filter(isId),
     maps: [mapId].filter(isId),
+    recipes: [],
+  }),
+};
+
+export const watch: BodyOf<WatchlistBody> = {
+  async read(sql, key) {
+    const { rows } = await sql.query<{
+      target_price: number | null;
+      note: string | null;
+      added_at: Date;
+    }>(
+      `SELECT target_price::float8 AS target_price, note, added_at
+         FROM watchlist WHERE item_id = $1`,
+      [Number(key)],
+    );
+    if (rows.length === 0) return null;
+    const [{ target_price, note, added_at }] = rows;
+    return { targetPrice: target_price, note, addedAt: iso(added_at) };
+  },
+  async write(sql, key, { targetPrice, note, addedAt }) {
+    await sql.query(
+      `INSERT INTO watchlist (item_id, target_price, note, added_at) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (item_id) DO UPDATE SET target_price = excluded.target_price,
+         note = excluded.note, added_at = excluded.added_at`,
+      [Number(key), targetPrice, note, addedAt],
+    );
+  },
+  async remove(sql, key) {
+    await sql.query('DELETE FROM watchlist WHERE item_id = $1', [Number(key)]);
+  },
+  references: (key) => ({ items: [Number(key)], maps: [], recipes: [] }),
+};
+
+// A recipe's id on this device, or null when its list doesn't have it, or has another one there.
+export async function recipeId(sql: Sql, recipe: RecipeRef): Promise<number | null> {
+  const { rows } = await sql.query<{ id: number }>(
+    `SELECT id FROM recipes WHERE profession_id = $1 AND tier = $2 AND recipe_index = $3
+        AND result_item_id = $4`,
+    [recipe.professionId, recipe.tier, recipe.index, recipe.itemId],
+  );
+  return rows[0]?.id ?? null;
+}
+
+type RecipeRow = {
+  profession_id: number;
+  tier: number;
+  recipe_index: number;
+  result_item_id: number;
+};
+const RECIPE = 'r.profession_id, r.tier, r.recipe_index, r.result_item_id';
+const recipeRef = (row: RecipeRow): RecipeRef => ({
+  professionId: row.profession_id,
+  tier: row.tier,
+  index: row.recipe_index,
+  itemId: row.result_item_id,
+});
+
+// There's one plan, so its key says nothing.
+export const craftPlan: BodyOf<CraftPlanBody> = {
+  async read(sql) {
+    const entries = await sql.query<RecipeRow & { times: number; additive: boolean }>(
+      `SELECT ${RECIPE}, c.times, c.additive
+         FROM craft_list c JOIN recipes r ON r.id = c.recipe_id ORDER BY c.position`,
+    );
+    const itself = await sql.query<RecipeRow & { item_id: number }>(
+      `SELECT ${RECIPE}, c.item_id
+         FROM craft_itself c JOIN recipes r ON r.id = c.recipe_id ORDER BY c.item_id`,
+    );
+    return {
+      entries: entries.rows.map((row) => ({
+        recipe: recipeRef(row),
+        times: row.times,
+        additive: row.additive,
+      })),
+      craftItself: itself.rows.map((row) => ({ itemId: row.item_id, recipe: recipeRef(row) })),
+    };
+  },
+  async write(sql, key, { entries, craftItself }) {
+    await this.remove(sql, key);
+    for (const [position, { recipe, times, additive }] of entries.entries()) {
+      await sql.query(
+        `INSERT INTO craft_list (recipe_id, times, position, additive) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [await recipeId(sql, recipe), times, position, additive],
+      );
+    }
+    for (const { itemId, recipe } of craftItself) {
+      await sql.query(
+        'INSERT INTO craft_itself (item_id, recipe_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [itemId, await recipeId(sql, recipe)],
+      );
+    }
+  },
+  async remove(sql) {
+    await sql.query('DELETE FROM craft_list');
+    await sql.query('DELETE FROM craft_itself');
+  },
+  references: (_key, { entries, craftItself }) => ({
+    items: craftItself.map(({ itemId }) => itemId),
+    maps: [],
+    recipes: [...entries, ...craftItself].map(({ recipe }) => recipe),
+  }),
+};
+
+export const trainingSession: BodyOf<TrainingBody> = {
+  async read(sql, key) {
+    const { rows } = await sql.query<{
+      id: string;
+      map_id: number | null;
+      map_name_raw: string | null;
+      started_at: Date;
+      ended_at: Date;
+      exp_gained: number;
+      levels_gained: number;
+      deaths: number;
+      exp_lost: number;
+      mesos_gained: number | null;
+      used_read: boolean;
+    }>(
+      `SELECT id, map_id, map_name_raw, started_at, ended_at, exp_gained::float8 AS exp_gained,
+              levels_gained, deaths, exp_lost::float8 AS exp_lost,
+              mesos_gained::float8 AS mesos_gained, used_read
+         FROM training_sessions WHERE uid = $1`,
+      [key],
+    );
+    if (rows.length === 0) return null;
+    const [found] = rows;
+    const readings = await sql.query<{
+      at: Date;
+      exp: number;
+      percent_hundredths: number;
+      mesos: number | null;
+    }>(
+      `SELECT at, exp::float8 AS exp, percent_hundredths, mesos::float8 AS mesos
+         FROM exp_readings WHERE session_id = $1 ORDER BY at`,
+      [found.id],
+    );
+    const itemsIn = async (table: 'training_loot' | 'training_used') => {
+      const items = await sql.query<{ name: string; item_id: number | null; count: number }>(
+        `SELECT name, item_id, count FROM ${table} WHERE session_id = $1 ORDER BY name`,
+        [found.id],
+      );
+      return items.rows.map(({ name, item_id, count }) => ({ name, itemId: item_id, count }));
+    };
+    return {
+      mapId: found.map_id,
+      mapNameRaw: found.map_name_raw,
+      startedAt: iso(found.started_at),
+      endedAt: iso(found.ended_at),
+      expGained: found.exp_gained,
+      levelsGained: found.levels_gained,
+      deaths: found.deaths,
+      expLost: found.exp_lost,
+      mesosGained: found.mesos_gained,
+      readings: readings.rows.map((row) => [
+        iso(row.at),
+        row.exp,
+        row.percent_hundredths,
+        row.mesos,
+      ]),
+      loot: await itemsIn('training_loot'),
+      used: found.used_read ? await itemsIn('training_used') : null,
+    };
+  },
+  async write(sql, key, body) {
+    const { rows } = await sql.query<{ id: string }>(
+      `INSERT INTO training_sessions (uid, map_id, map_name_raw, started_at, ended_at, exp_gained,
+                                      levels_gained, deaths, exp_lost, mesos_gained, used_read)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (uid) DO UPDATE SET map_id = excluded.map_id,
+         map_name_raw = excluded.map_name_raw, started_at = excluded.started_at,
+         ended_at = excluded.ended_at, exp_gained = excluded.exp_gained,
+         levels_gained = excluded.levels_gained, deaths = excluded.deaths,
+         exp_lost = excluded.exp_lost, mesos_gained = excluded.mesos_gained,
+         used_read = excluded.used_read
+       RETURNING id`,
+      [
+        key,
+        body.mapId,
+        body.mapNameRaw,
+        body.startedAt,
+        body.endedAt,
+        body.expGained,
+        body.levelsGained,
+        body.deaths,
+        body.expLost,
+        body.mesosGained,
+        body.used !== null,
+      ],
+    );
+    const [{ id }] = rows;
+    await sql.query('DELETE FROM exp_readings WHERE session_id = $1', [id]);
+    // In one statement: a long session has thousands.
+    await sql.query(
+      `INSERT INTO exp_readings (session_id, at, exp, percent_hundredths, mesos)
+       SELECT $1, (row->>0)::timestamptz, (row->>1)::bigint, (row->>2)::smallint, (row->>3)::bigint
+         FROM jsonb_array_elements($2::text::jsonb) AS row
+       ON CONFLICT DO NOTHING`,
+      [id, JSON.stringify(body.readings)],
+    );
+    for (const [table, items] of [
+      ['training_loot', body.loot],
+      ['training_used', body.used ?? []],
+    ] as const) {
+      await sql.query(`DELETE FROM ${table} WHERE session_id = $1`, [id]);
+      await sql.query(
+        `INSERT INTO ${table} (session_id, name, item_id, count)
+         SELECT $1, name, "itemId", count
+           FROM jsonb_to_recordset($2::text::jsonb) AS (name text, "itemId" integer, count integer)
+         ON CONFLICT DO NOTHING`,
+        [id, JSON.stringify(items)],
+      );
+    }
+  },
+  async remove(sql, key) {
+    await sql.query('DELETE FROM training_sessions WHERE uid = $1', [key]); // and what's in it
+  },
+  references: (_key, { mapId, loot, used }) => ({
+    items: [...loot, ...(used ?? [])].map(({ itemId }) => itemId).filter(isId),
+    maps: [mapId].filter(isId),
+    recipes: [],
   }),
 };
