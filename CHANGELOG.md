@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.5.0...v1.6.0) (2026-12-20)
+
+
+### Features
+
+* **sync:** keep the shop list, inventory and prices the same on your devices ([#31](https://github.com/lVlrChris/msc-price-tracker/issues/31)) ([61956fc](https://github.com/lVlrChris/msc-price-tracker/commit/61956fcc0914e60a250128d18f32052b77a3e2ca))
+* **training:** track what you use up, read from the quick slots ([#28](https://github.com/lVlrChris/msc-price-tracker/issues/28)) ([3f6802c](https://github.com/lVlrChris/msc-price-tracker/commit/3f6802ca3042e19879340dc8b5d16f20aa2d7305))
+
 ## [1.5.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.4.0...v1.5.0) (2026-12-16)
 
 
