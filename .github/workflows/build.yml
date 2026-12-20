@@ -1,6 +1,7 @@
 name: Build
 
-# Every push and pull request: lint, format check, type-check, unit tests and the OCR test.
+# Every push and pull request: lint, format check, type-check, unit tests and the OCR test, and the
+# sync service's checks (its image: sync-image.yml).
 # The Windows installer as well: when you ask for it (Actions tab → Build → Run workflow), as a
 # download on that run, and when release.yml calls this for a new release (package: true).
 # On release-please's PR it's built too but not kept, so a broken installer shows up before the
@@ -45,6 +46,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
 
       - name: Install
         id: install
@@ -72,6 +76,13 @@ jobs:
       - name: Test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
+
+      # The sync service: a package of its own, with its own dependencies.
+      - name: Sync service
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: server
+        shell: bash
+        run: npm ci && npm run check && npm test
 
       # The integration test: the real OCR pipeline (Electron images + Tesseract) on every shop,
       # minimap and hover fixture in test/fixtures. Tesseract's language data comes from npm,

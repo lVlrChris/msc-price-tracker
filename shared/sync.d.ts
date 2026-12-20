@@ -68,3 +68,77 @@ export type SyncDocument =
   Of<'shop-list', ShopListBody> | Of<'inventory-tab', InventoryTabBody> | Of<'visit', VisitBody>;
 
 export type SyncKind = SyncDocument['kind'];
+
+// What the app and the sync service (server/) say to each other: JSON over HTTPS, under /v1. After
+// pairing, every request carries the device's key: `Authorization: Bearer <key>`.
+
+// A document as the service sees it. It checks only this much: what's in a body is between the
+// devices, so a new app version can sync something new without a new service.
+export type SyncEnvelope = {
+  kind: string;
+  key: string;
+  format: number;
+  changedAt: string;
+  body: unknown; // null when the document was deleted
+};
+
+// POST /v1/spaces: the first device. Makes a space: the place where its devices meet.
+export type CreateSpaceRequest = { setupCode: string; deviceName: string };
+// POST /v1/pair: another device, with the code from POST /v1/pair-codes.
+export type PairRequest = { code: string; deviceName: string };
+// What both answer. The key is shown this once; the service keeps only a hash of it.
+export type Paired = { deviceId: string; key: string; serverId: string };
+
+// POST /v1/pair-codes: works once, for ten minutes. A new one replaces the device's last.
+export type PairCode = { code: string; expiresAt: string };
+
+// Which server the device thinks it's talking to, and the highest change number it has had from it,
+// from either answer below. When that can't be right (a new server, or one put back from an older
+// copy), the service answers 409 `other-server` with its serverId, and the device starts over:
+// send everything, read from 0.
+export type Seen = { serverId: string; seen: number };
+
+// POST /v1/push
+export type PushRequest = Seen & { documents: SyncEnvelope[] };
+export type PushResult =
+  | 'stored'
+  // The service has a later change, which the device gets when it reads the changes.
+  | 'older'
+  // The service has it in a newer format, from a device with a newer app. Saving this one would lose
+  // what that format added, so the device has to be updated first.
+  | 'newer-format';
+export type PushResponse = {
+  results: PushResult[]; // in the order they were sent
+  lastChange: number;
+};
+
+// GET /v1/changes?kind=&after=&serverId=&seen=
+export type ChangesResponse = {
+  documents: SyncEnvelope[]; // in the order they changed
+  readUpTo: number; // the next request's `after`
+  more: boolean; // there's more to read right away
+};
+
+// GET /v1/devices, and DELETE /v1/devices/:id. Removing the last one deletes the space's data.
+export type SyncDevice = {
+  id: string;
+  name: string;
+  addedAt: string;
+  lastSeenAt: string; // to the minute or so
+  current: boolean; // the one asking
+};
+
+// Every answer that isn't a success.
+export type SyncError = {
+  error:
+    | 'bad-request'
+    | 'wrong-code' // a setup or pairing code that's wrong, used or too old
+    | 'too-many-attempts'
+    | 'not-paired' // no key, or the device was removed
+    | 'other-server'
+    | 'not-found'
+    | 'too-large'
+    | 'server-error';
+  message: string;
+  serverId?: string; // with 'other-server'
+};

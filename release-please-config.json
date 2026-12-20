@@ -5,6 +5,7 @@
     ".": {
       "release-type": "node",
       "include-component-in-tag": false,
+      "exclude-paths": ["server"],
       "bump-minor-pre-major": true,
       "changelog-path": "CHANGELOG.md",
       "pull-request-header": "Merge to release this version"

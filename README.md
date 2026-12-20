@@ -92,6 +92,7 @@ two can run at a time, and it applies new database migrations on start.
   - `scan/`: shop visits, listings, scan sessions and training.
   - `prices/`: prices, the watchlist, crafting and the inventory overview.
   - `db/`: the database (`db.ts`, `db-worker.ts`, `schema.ts`).
+  - `sync/`: sharing data between devices, not in use yet ([plan](docs/sync-plan.md)).
 - `electron/preload.cts`: the bridge the screens call (`window.shellApi`). Its types are in
   `shared/types.d.ts`.
 - `src/`: the screens (React). The main window, the game panel and the overlay are the same app;
@@ -106,6 +107,7 @@ two can run at a time, and it applies new database migrations on start.
 - `capture-helper/`: the .NET window-capture helper.
 - `drizzle/`: migrations, generated from `electron/db/schema.ts`. Never edit one after it has been
   applied.
+- `server/`: the sync service, a package of its own ([README](server/README.md)).
 - `test/fixtures/`: real game frames with the readings expected from them.
 - `docs/`: plans, design notes and lessons (see below).
 
