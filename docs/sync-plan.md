@@ -1,6 +1,6 @@
 # Plan: sync between devices
 
-Written 2026-12-19. Step 1 built 2026-12-20; nothing syncs until step 3.
+Written 2026-12-19. Steps 1 and 2 built 2026-12-20; nothing syncs until step 3.
 
 ## The idea
 
@@ -124,9 +124,13 @@ document back.
 
 ## The service
 
-Node and TypeScript with Hono, a small web framework. Requests are checked with Zod, which describes
-the shape of data and refuses anything else. Both are new dependencies, in `server/` only, except the
-document shapes, which the app uses too.
+Node and TypeScript with Hono, a small web framework, and the SQLite that's built into Node. Requests
+are checked with Zod, which describes the shape of data and refuses anything else. It's a package of
+its own in `server/`, so none of this ends up in the app.
+
+**It doesn't look inside documents.** It checks which document it is, its format and when it changed;
+the rest is between the devices. So a new app version can sync something new without a new service. The
+app has to check what it receives itself (step 3).
 
 | Request                      | Does                                                                        |
 | ---------------------------- | --------------------------------------------------------------------------- |
@@ -141,8 +145,8 @@ document shapes, which the app uses too.
 - It keeps the latest version of each document, not a history.
 - **Change numbers** are given out one write at a time, so a device reading along never misses one.
 - **An older change that arrives late** (the laptop was offline) is refused when the server has a
-  newer version, going by when the change was made. A time in the future counts as now, so a wrong
-  clock can't win forever.
+  newer version, going by when the change was made. A clock that runs ahead doesn't win forever:
+  any change made after receiving its document counts as later, whatever the clocks say.
 
 ### Keys
 
@@ -152,7 +156,8 @@ document shapes, which the app uses too.
 - On the device, the key is encrypted by Windows (Electron's `safeStorage`), in a file beside the
   database and not in it. So a copied database doesn't sync by accident, which keeps test instances
   apart.
-- Pairing attempts are limited, so a code can't be guessed.
+- After 10 wrong codes in 10 minutes, nobody can pair for a while. Paired devices notice nothing.
+- Removing the last device deletes the data on the server, since nobody could reach it anymore.
 
 ## Different app versions
 
@@ -164,7 +169,8 @@ a newer format than it knows stops syncing that kind only, and says "Update the 
 sync training". Prices and lists carry on. After the update it continues where it stopped.
 
 It must not carry on with the parts it knows: it would send the document back without the new fields,
-and delete them everywhere.
+and delete them everywhere. The service guards this too: it answers `newer-format` instead of replacing
+a document with an older format.
 
 ## Your existing data
 
@@ -199,8 +205,10 @@ its settings on GitHub.
 
 **It's only reachable on the home network.** The laptop gets there over the existing VPN.
 
-**Losing the server loses nothing lasting:** every device has all the data. A new or restored server
-has another ID, so the devices notice, send everything again and start reading from the beginning.
+**Losing the server loses nothing lasting:** every device has all the data. A new server has
+another ID, so the devices notice, send everything again and start reading from the beginning. A server
+put back from a snapshot still has its old ID, but the first device that has seen a later change number
+gives it away: the service then takes a new ID itself.
 
 ## In Settings
 
@@ -220,7 +228,9 @@ Each step is its own pull request and leaves the app working.
    exchange documents and end up the same, including deletes, clashes, and the same document twice.
    On a copy of the PC's database all 3,433 visits and 37,882 prices came out the same on an empty
    one, in about 30 seconds; the migration took 0.3 seconds.
-2. **The service.** `server/` with its tests, and the image.
+2. **The service.** Built 2026-12-20 (`server/`), with its tests and its image. A copy of the PC's
+   database went through it to an empty one and came out the same, with the service killed halfway:
+   9 seconds to send, 19 to receive.
 3. **Sync in the app.** The loop, pairing and Settings. Tried with two test instances and the service
    on the PC, also with the service stopped halfway.
 4. **The homelab.** The pull request there. Then open its address from the laptop over the VPN.
