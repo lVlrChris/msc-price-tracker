@@ -13,6 +13,7 @@ import { formatPercent, MIN_TREND_DAYS, priceTrend } from './trend';
 import { SkeletonRows } from '../ui/Skeleton';
 import { UnidentifiedList } from './UnidentifiedList';
 import { WatchedMark } from '../ui/WatchButton';
+import { useSyncedData } from '../use-synced-data';
 
 const SEARCH_DELAY_MS = 200;
 const LIST_LIMIT = 200; // how many items listItems sends (electron/prices/prices.ts)
@@ -39,6 +40,12 @@ export function PricesView({ initialItem, onScan }: Props) {
   const [watched, setWatched] = useState<Map<number, number | null>>(new Map());
   const [watchedOnly, setWatchedOnly] = useState(false);
   const [hideLowData, setHideLowData] = useState(false);
+  // Bumped when prices arrive from another device, so what's on screen loads again.
+  const [arrivals, setArrivals] = useState(0);
+  useSyncedData(['visit'], () => {
+    cardLoader.outdate();
+    setArrivals((n) => n + 1);
+  });
   const searchInput = useRef<HTMLInputElement>(null);
   const prefetchTimer = useRef<number | undefined>(undefined);
 
@@ -94,7 +101,7 @@ export function PricesView({ initialItem, onScan }: Props) {
       .getDataSummary()
       .then(setSummary)
       .catch((err) => setError(errorText(err)));
-  }, []);
+  }, [arrivals]);
 
   useEffect(() => {
     window.shellApi
@@ -132,7 +139,7 @@ export function PricesView({ initialItem, onScan }: Props) {
       current = false;
       clearTimeout(timer);
     };
-  }, [search]);
+  }, [search, arrivals]);
 
   // The focus goes back to the input: the button is about to vanish, and you'll likely type next.
   const clearSearch = () => {
@@ -276,6 +283,7 @@ export function PricesView({ initialItem, onScan }: Props) {
             <ItemCard
               key={itemKey(selected)}
               item={selected}
+              arrivals={arrivals}
               watched={isWatched(selected)}
               targetPrice={selected.itemId !== null ? (watched.get(selected.itemId) ?? null) : null}
               onToggleWatch={() => toggleWatch(selected)}

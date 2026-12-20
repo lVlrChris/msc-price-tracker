@@ -13,6 +13,7 @@ import {
   saveMeasureSpeed,
 } from '../game/scan-settings';
 import type { SetupStep } from '../game/ScanSetup';
+import { SyncSettings } from './SyncSettings';
 import { loadTheme, saveTheme, THEMES, toTheme } from './theme';
 import {
   loadWatchSound,
@@ -27,8 +28,8 @@ type Props = {
   onSetup: (step: SetupStep) => void;
 };
 
-// Settings: the game window and the shop calibration, the watchlist's sound, test data, and the app's
-// version. Scan asks for the first two on its own when they're missing; here you can change them any time.
+// Settings: the game window and the shop calibration, the watchlist's sound, sync between devices,
+// test data, and the app's version. Scan asks for the first two on its own when they're missing; here you can change them any time.
 export function SettingsView({ onSetup }: Props) {
   const windowName = loadWindowName();
   const calibrated = loadTemplate() !== null;
@@ -220,6 +221,8 @@ export function SettingsView({ onSetup }: Props) {
           </dd>
         </div>
       </dl>
+
+      <SyncSettings />
 
       <h3>Test data</h3>
       <dl className="settings-list">

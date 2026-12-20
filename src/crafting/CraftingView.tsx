@@ -63,11 +63,13 @@ export function CraftingView({ onOpen }: Props) {
     load();
     window.addEventListener('focus', load);
     const stopListening = window.shellApi.onInventoryChanged(soon);
+    const stopSynced = window.shellApi.onSyncedData(soon);
     return () => {
       current = false;
       if (timer !== null) clearTimeout(timer);
       window.removeEventListener('focus', load);
       stopListening();
+      stopSynced();
     };
   }, []);
 

@@ -1,6 +1,6 @@
 # Plan: sync between devices
 
-Written 2026-12-19. Steps 1 and 2 built 2026-12-20; nothing syncs until step 3.
+Written 2026-12-19. Steps 1 to 3 built 2026-12-20; it needs the service on the homelab (step 4).
 
 ## The idea
 
@@ -105,21 +105,28 @@ when:
   Each device works that out itself. Sending it would upload thousands of visits after a change
   to the matching rules.
 
-**The sync loop** runs in the main process: 2 seconds after a change, and every 10 seconds otherwise.
-It starts once the items are imported, because prices and lists point at items. It sends first, then
-asks for news. Each document is saved in one transaction, together with how far it has read, so a
-crash can't leave half a visit or skip one.
+**The sync loop** (`electron/sync/sync.ts`) runs in the main process: within 2 seconds of a change, and
+every 10 seconds otherwise. Without an answer it waits longer each time, up to a minute. It starts once
+the items are imported, because prices and lists point at items. It reads first and then sends, so a
+device that joins knows what the others have before it decides what only it has.
+
+Each document is checked (`checks.ts`) and saved in a transaction of its own, so a crash can't leave
+half a visit, and the app's own questions get their turn in between. How far it has read is saved per
+page. After a crash that page comes again, and what's already saved is skipped.
+
+**Closing the app** sends what still waits, for 3 seconds at most. Otherwise the shops you scanned right
+before closing would only reach the laptop the next time the PC's app runs.
 
 **Deleting** a line sends "deleted" as the change. Without that, the other device would still have
 the line and bring it back.
 
-**Open windows** hear that data arrived and load it again. Inventory and Crafting already do that
-when you click back into the window; Prices, Watchlist and Sessions need checking. A visit that
+**Open windows** hear that data arrived and load it again. That's
+Prices, Watchlist, Inventory, Crafting, Sessions and the game panel's selling view. A visit that
 arrives again is saved anew, so its prices get new local numbers: an open listing has to load again.
 
 **An item the device doesn't know** (added to the game after its download): `applyDocument`
-saves nothing and says which items or maps are missing. Step 3 then downloads the list again and
-retries. Saving it without its item would lose the item everywhere, once this device sends the
+saves nothing and says which items or maps are missing. The loop then downloads the list again, at
+most once an hour, and retries. If it's still missing, that kind waits and Settings says so. Saving it without its item would lose the item everywhere, once this device sends the
 document back.
 
 ## The service
@@ -130,7 +137,7 @@ its own in `server/`, so none of this ends up in the app.
 
 **It doesn't look inside documents.** It checks which document it is, its format and when it changed;
 the rest is between the devices. So a new app version can sync something new without a new service. The
-app has to check what it receives itself (step 3).
+app checks what it receives itself.
 
 | Request                      | Does                                                                        |
 | ---------------------------- | --------------------------------------------------------------------------- |
@@ -153,7 +160,7 @@ app has to check what it receives itself (step 3).
 - The **setup code** is a secret on the server, so not everyone on the network can make a space.
 - Each device has its own key. The server stores only a hash: a fingerprint that can be checked but not
   turned back into the key.
-- On the device, the key is encrypted by Windows (Electron's `safeStorage`), in a file beside the
+- On the device, the key is encrypted by Windows (Electron's `safeStorage`), in `sync.json` beside the
   database and not in it. So a copied database doesn't sync by accident, which keeps test instances
   apart.
 - After 10 wrong codes in 10 minutes, nobody can pair for a while. Paired devices notice nothing.
@@ -214,8 +221,13 @@ gives it away: the service then takes a new ID itself.
 
 A Sync section, designed with the impeccable skill:
 
-- **Off:** Set up sync (address and setup code), or Join with a code.
+- **Off:** Set up first device (address and setup code), or Join with a code. Where both devices have
+  the same thing when one joins, the shared one wins. What only the joining device has is added.
 - **On:** when it last synced, how much is waiting, your devices, Pair another device, Remove, Turn off.
+- **Turned off:** the device keeps its data. Turned on again, it starts like a new device, because
+  changes made in between weren't noted.
+- **Not paired anymore**, when the device was removed or the server is new: pair again. Changes made in
+  the meantime are kept, and sent after that.
 
 Elsewhere the app stays quiet. Being offline isn't an error; Settings just shows since when.
 
@@ -231,8 +243,10 @@ Each step is its own pull request and leaves the app working.
 2. **The service.** Built 2026-12-20 (`server/`), with its tests and its image. A copy of the PC's
    database went through it to an empty one and came out the same, with the service killed halfway:
    9 seconds to send, 19 to receive.
-3. **Sync in the app.** The loop, pairing and Settings. Tried with two test instances and the service
-   on the PC, also with the service stopped halfway.
+3. **Sync in the app.** Built 2026-12-20: the loop, pairing and Settings. Tried with two copies of the
+   app and the service on the PC, one with a copy of the real data. Afterwards both had the same 3,434
+   visits and 37,892 prices, also with the service killed and started again in between. Sending
+   took 10 seconds, receiving about a minute with Prices open.
 4. **The homelab.** The pull request there. Then open its address from the laptop over the VPN.
 5. **Your data.** The four steps above.
 6. **The rest:** watchlist, craft plan and training.

@@ -4,7 +4,8 @@ Passes changes between devices that run the app. What it's for and why it works 
 [docs/sync-plan.md](../docs/sync-plan.md). The requests and their shapes:
 [shared/sync.d.ts](../shared/sync.d.ts).
 
-A package of its own, apart from the app: run these in this folder.
+A package of its own, apart from the app: run these in this folder. The tests in `test/` run the app's
+side of sync against the service, so they need `npm ci` in the folder above too.
 
 ```sh
 npm ci

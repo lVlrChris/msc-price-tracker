@@ -2968,6 +2968,97 @@ td > button {
   padding: 0.45rem 0.6rem;
 }
 
+/* More than one action on a row: under each other, as wide as the widest. */
+.setting-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Sync: the fields to pair this device, under what they're for. */
+.sync-form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 24rem;
+  margin-top: 0.9rem;
+}
+
+.sync-form p {
+  margin: 0;
+}
+
+.sync-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sync-form small {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.sync-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* The question takes the button's place, so it stays narrow and reads towards the edge. */
+.setting-confirm {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: end;
+  max-width: 13rem;
+  text-align: right;
+}
+
+.sync-devices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sync-devices li {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.sync-devices li > span {
+  display: grid;
+}
+
+/* The code is read here and typed on the other device. */
+.sync-code {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+}
+
+.sync-joined {
+  margin-top: 0.6rem;
+}
+
+.sync-joined b,
+.sync-code b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sync-code-value {
+  justify-self: start;
+  padding: 0.35rem 0.75rem;
+  background: var(--ground-deep);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-size: 1.3rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
 .range-field {
   display: flex;
   align-items: center;

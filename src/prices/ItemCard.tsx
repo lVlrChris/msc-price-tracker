@@ -37,6 +37,7 @@ function errorText(error: unknown): string {
 
 type Props = {
   item: ItemRef;
+  arrivals: number; // goes up when prices arrive from another device: load again
   watched: boolean;
   targetPrice: number | null; // the watch's target, each; null when unwatched or unset
   onToggleWatch: () => void;
@@ -48,6 +49,7 @@ type Props = {
 // one screen beside the list: its figures, the chart, and every listing behind them. PricesView keys it by item, so another item starts it fresh.
 export function ItemCard({
   item,
+  arrivals,
   watched,
   targetPrice,
   onToggleWatch,
@@ -84,7 +86,8 @@ export function ItemCard({
   const drawer = open ?? leaving;
   // Bumped after you correct or exclude a reading, so the card loads again and every
   // figure, the chart and the table show the change.
-  const [version, setVersion] = useState(0);
+  const [fixes, setFixes] = useState(0);
+  const version = fixes + arrivals;
   // True once you press Watch: the new watch's target panel then opens by itself, so
   // watching and setting a price is one flow. Unwatching sets it back.
   const [askTarget, setAskTarget] = useState(false);
@@ -194,7 +197,7 @@ export function ItemCard({
           onClose={close}
           onChanged={() => {
             cardLoader.forget(item);
-            setVersion((v) => v + 1);
+            setFixes((n) => n + 1);
           }}
         />
       ) : null}
