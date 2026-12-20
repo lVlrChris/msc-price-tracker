@@ -1,8 +1,9 @@
-import type { Loot, MapReading, PastTraining, SavedTraining } from '../../shared/types';
+import type { ItemCount, Loot, MapReading, PastTraining, SavedTraining } from '../../shared/types';
 import type { ExpReading } from './exp-reading';
 import { isRechargeable } from '../scan/stack.ts';
 import { addToHour, startHour, type HourLog } from './last-hour.ts';
 import type { MessageLine } from './message-reading';
+import { addUsed } from './used-items.ts';
 
 // Training: EXP gained over time, one session per map. Pure, so it's unit-tested; the training
 // loop (TrainingPanel.tsx) holds the state and feeds it what it reads. docs/training-plan.md has
@@ -200,6 +201,7 @@ export type MapSession = {
   startedAt: number;
   progress: Progress | null; // null until the EXP bar has been read
   loot: SessionLoot | null; // null until a message at the bottom right has been read
+  used: ItemCount[] | null; // used up; null until the quick slots have been read
 };
 
 // `points`: the mesos over time.
@@ -232,7 +234,7 @@ export type Training = {
 
 export function startTraining(at: number): Training {
   return {
-    current: { map: null, startedAt: at, progress: null, loot: null },
+    current: { map: null, startedAt: at, progress: null, loot: null, used: null },
     earlier: [],
     fadedAt: null,
     away: null,
@@ -294,13 +296,26 @@ export function addLoot(loot: SessionLoot, messages: MessageLine[], at: number):
 // New messages. Unlike EXP, what comes in while you're away counts only for the map you're in: in
 // a town or the market it's what you buy and sell, not loot.
 export function withMessages(training: Training, messages: MessageLine[], at: number): Training {
-  const session = training.away?.next ?? training.current;
+  const session = here(training);
   const loot = addLoot(session.loot ?? noLoot(at), messages, at);
-  if (loot === session.loot) return training;
-  const next = { ...session, loot };
+  return loot === session.loot ? training : withHere(training, { ...session, loot });
+}
+
+// The session in the map you're in: the trip's, while you're away.
+const here = ({ away, current }: Training) => away?.next ?? current;
+
+function withHere(training: Training, session: MapSession): Training {
   return training.away
-    ? { ...training, away: { ...training.away, next } }
-    : { ...training, current: next };
+    ? { ...training, away: { ...training.away, next: session } }
+    : { ...training, current: session };
+}
+
+// What was used up since the last look at the quick slots. Like loot it counts only for the map
+// you're in: in town, a number going down can be a potion sold.
+export function withUsed(training: Training, used: ItemCount[]): Training {
+  const session = here(training);
+  if (session.used && used.length === 0) return training;
+  return withHere(training, { ...session, used: addUsed(session.used ?? [], used) });
 }
 
 export function withFade(training: Training, at: number): Training {
@@ -322,6 +337,7 @@ function sessionFrom(from: MapSession, map: MapReading, at: number): MapSession 
     startedAt: at,
     progress: from.progress && restartProgress(from.progress, at),
     loot: from.loot && noLoot(at),
+    used: from.used && [],
   };
 }
 
@@ -378,6 +394,7 @@ export function savedSession(saved: SavedTraining): MapSession | null {
     startedAt: saved.startedAt.getTime(),
     progress: rest.reduce(addSample, startProgress(first)),
     loot: savedLoot(saved),
+    used: saved.used,
   };
 }
 

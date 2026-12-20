@@ -102,6 +102,38 @@ Still to see: equipment's sentence and tab name, other kinds of bonus EXP, and w
 selling write these messages too. Positions are for 1920x1080; at another size nothing may be read,
 and the panel keeps its dashes.
 
+## Reading what you use up
+
+Built 2026-12-20: "keep track of my usage of these consumables". The quick slots show how many you
+have left of each potion and food, so each time a number goes down, that many were used, by you or by
+your pet.
+
+| How to notice it                      | Why, or why not                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **The quick slots' numbers** (picked) | Always on screen while you train, and exact. Only sees what you put in a quick slot         |
+| The inventory, before and after       | Sees everything, arrows too, but only when you open it, and loot and use are mixed together |
+| HP and MP going up                    | Can't tell which potion, and resting and levelling up raise them too                        |
+
+- **Where** (`src/vision/quick-slot-grid.ts`): next to the "EXP." label. 2 or 3 rows, as set in the
+  game; counted from the bottom, since more rows go on top.
+- **What's in a slot** (`electron/reading/quick-slots.ts`, in the icon thread): the numbers are the
+  inventory's font. The icon is compared without the part under the key's name and the number. On 95
+  kept frames and a training run the right icon scored 5.2 at most, the next best one 20.7 at least.
+- **When it's read** (`src/training/quick-slot-reader.ts`): looked at every 200 ms, like the messages,
+  and only a slot that changed and then stayed the same for two looks is read.
+- **What counts as used** (`src/training/used-items.ts`): a drop of 3 at once at most, plus 2 for each
+  second since the last look. More is a sale, or the cursor hiding a digit. After 5 seconds without
+  seeing an item (a shop was open) it starts afresh.
+- While you're away from the session's map it counts for the map you're in, as loot does.
+
+Checked by replaying 5 minutes of real play: 8 Meat and 4 Lemons used, all 12 found, nothing else.
+
+What it can't see: an item that isn't in a quick slot (arrows, say), and one that isn't on the item
+list, like an event's food. The panel's log says so for the second. Dropping or selling up to 3 at a
+time counts as used.
+
+Nothing shows it yet. Whether the panel should show what it costs, or a net gain, is still to decide.
+
 ## Working out EXP gained
 
 - **Within a level:** the difference between readings.
@@ -174,7 +206,9 @@ lost. `exp_readings`: every reading that changed something, so the numbers can b
 again later. `training_sessions.mesos_gained` and `training_loot`, a row per item: what the messages
 said you picked up (null mesos: none were read). `exp_readings.mesos` is the mesos picked up by each
 reading, so the mesos graph survives a reload too: a column there rather than a table of its own,
-since a reading comes with nearly every kill anyway. A session is created once it gains EXP and saved every 10 seconds and when it
+since a reading comes with nearly every kill anyway. `training_used`: a row per item used up;
+`training_sessions.used_read` tells a session that used nothing from one where the quick slots weren't
+read, as all before 2026-12-20. A session is created once it gains EXP and saved every 10 seconds and when it
 ends; `ended_at` is always the last save, so a crash leaves a closed session.
 
 A reload carries the session on (built 2026-11-30, after reloads split stays in two): when the

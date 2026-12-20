@@ -7,7 +7,7 @@ import { inTransaction, query } from '../db/db.js';
 // readings.
 
 const MAX_READINGS = 10_000;
-const MAX_LOOT = 1000; // different items in one session
+const MAX_LOOT = 1000; // different items in one session, picked up or used
 const MAX_EXP = 1e15; // far above any level's EXP, and still exact as a JavaScript number
 
 // Checks a session sent by the panel (training:save): untrusted until then.
@@ -39,13 +39,12 @@ export function isTrainingSave(value: unknown): value is TrainingSave {
       count(i.count, 2 ** 31 - 1)
     );
   };
+  const items = (v: unknown) => Array.isArray(v) && v.length <= MAX_LOOT && v.every(item);
   const loot = (v: unknown) => {
     if (v === null) return true;
     if (typeof v !== 'object') return false;
-    const { mesos, items } = v as Record<string, unknown>;
-    return (
-      count(mesos, MAX_EXP) && Array.isArray(items) && items.length <= MAX_LOOT && items.every(item)
-    );
+    const picked = v as Record<string, unknown>;
+    return count(picked.mesos, MAX_EXP) && items(picked.items);
   };
   return (
     (input.id === null || count(input.id, Number.MAX_SAFE_INTEGER)) &&
@@ -59,6 +58,7 @@ export function isTrainingSave(value: unknown): value is TrainingSave {
     count(input.deaths, 1000) &&
     count(input.expLost, MAX_EXP) &&
     loot(input.loot) &&
+    (input.used === null || items(input.used)) &&
     Array.isArray(input.readings) &&
     input.readings.length <= MAX_READINGS &&
     input.readings.every(reading)
@@ -79,14 +79,15 @@ export function saveTraining(input: TrainingSave): Promise<number> {
       input.deaths,
       input.expLost,
       input.loot?.mesos ?? null,
+      input.used !== null,
     ];
     let id = input.id;
     if (id === null) {
       const created = await tx.query<{ id: string }>(
         `INSERT INTO training_sessions
            (map_id, map_name_raw, started_at, ended_at, exp_gained, levels_gained, deaths, exp_lost,
-            mesos_gained)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            mesos_gained, used_read)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          RETURNING id`,
         values,
       );
@@ -96,7 +97,8 @@ export function saveTraining(input: TrainingSave): Promise<number> {
         `UPDATE training_sessions
             SET map_id = COALESCE(map_id, $2), map_name_raw = COALESCE(map_name_raw, $3),
                 started_at = $4, ended_at = $5, exp_gained = $6, levels_gained = $7,
-                deaths = $8, exp_lost = $9, mesos_gained = COALESCE($10, mesos_gained)
+                deaths = $8, exp_lost = $9, mesos_gained = COALESCE($10, mesos_gained),
+                used_read = used_read OR $11
           WHERE id = $1`,
         [id, ...values],
       );
@@ -119,6 +121,14 @@ export function saveTraining(input: TrainingSave): Promise<number> {
         [id, name, itemId, count],
       );
     }
+    for (const { itemId, name, count } of input.used ?? []) {
+      await tx.query(
+        `INSERT INTO training_used (session_id, name, item_id, count)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (session_id, name) DO UPDATE SET count = EXCLUDED.count`,
+        [id, name, itemId, count],
+      );
+    }
     return id;
   });
 }
@@ -135,9 +145,10 @@ export async function latestTraining(): Promise<SavedTraining | null> {
     started_at: Date;
     ended_at: Date;
     mesos_gained: string | null;
+    used_read: boolean;
   }>(
     `SELECT s.id, s.map_id, m.name AS map_name, s.map_name_raw, s.started_at, s.ended_at,
-            s.mesos_gained
+            s.mesos_gained, s.used_read
        FROM training_sessions s
        LEFT JOIN maps m ON m.id = s.map_id
       ORDER BY s.ended_at DESC
@@ -156,6 +167,11 @@ export async function latestTraining(): Promise<SavedTraining | null> {
   );
   const items = await query<{ item_id: number | null; name: string; count: number }>(
     `SELECT item_id, name, count FROM training_loot
+      WHERE session_id = $1 ORDER BY count DESC, name`,
+    [session.id],
+  );
+  const used = await query<{ item_id: number | null; name: string; count: number }>(
+    `SELECT item_id, name, count FROM training_used
       WHERE session_id = $1 ORDER BY count DESC, name`,
     [session.id],
   );
@@ -187,6 +203,9 @@ export async function latestTraining(): Promise<SavedTraining | null> {
               count,
             })),
           },
+    used: session.used_read
+      ? used.rows.map(({ item_id, name, count }) => ({ itemId: item_id, name, count }))
+      : null,
     readings: readings.rows.map((r) => ({
       at: r.at,
       exp: Number(r.exp),

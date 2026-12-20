@@ -5,6 +5,7 @@ import { PNG } from 'pngjs';
 import type { RgbaImage } from '../../shared/types.js';
 import { readGridSlots, slotPicture, type ReadingCache } from './grid-reading.js';
 import { buildCandidates, forCategory, type Candidate, type IconItem } from './icon-matching.js';
+import { readQuickSlot } from './quick-slots.js';
 import { readShopIcons, type ShopIconCache } from './shop-icons.js';
 
 // Reads grids and shop rows on its own thread: decoding every icon takes seconds, and matching a
@@ -28,6 +29,9 @@ export type GridJob = {
 // A shop's icon column (shop-icons.ts iconStrip), matched against every item.
 export type ShopIconsJob = { kind: 'shopIcons'; id: number; strip: RgbaImage; slots: number[] };
 export type ShopIconsResult = [slot: number, ids: number[]][];
+
+// The quick slots that changed, matched against what goes in the Use tab.
+export type QuickSlotsJob = { kind: 'quickSlots'; id: number; pictures: RgbaImage[] };
 
 const END_OF_PNG = Buffer.from('IEND');
 
@@ -72,10 +76,16 @@ function readShop({ id, strip, slots }: ShopIconsJob) {
   parentPort!.postMessage({ id, results });
 }
 
-parentPort!.on('message', (job: GridJob | ShopIconsJob) => {
-  if (job.kind === 'shopIcons') {
+function readQuickSlots({ id, pictures }: QuickSlotsJob) {
+  const results = pictures.map((picture) => readQuickSlot(picture, poolFor('Use')));
+  parentPort!.postMessage({ id, results });
+}
+
+parentPort!.on('message', (job: GridJob | ShopIconsJob | QuickSlotsJob) => {
+  if (job.kind === 'shopIcons' || job.kind === 'quickSlots') {
     try {
-      readShop(job);
+      if (job.kind === 'shopIcons') readShop(job);
+      else readQuickSlots(job);
     } catch (err) {
       parentPort!.postMessage({
         id: job.id,

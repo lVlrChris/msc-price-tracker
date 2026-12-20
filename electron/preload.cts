@@ -68,6 +68,7 @@ const shellApi: ShellApi = {
   correctListing: (id, price, bundle) => ipcRenderer.invoke('listings:correct', id, price, bundle),
   setListingExcluded: (id, excluded) => ipcRenderer.invoke('listings:exclude', id, excluded),
   readGrid: (read) => ipcRenderer.invoke('inventory:read', read),
+  readQuickSlots: (pictures) => ipcRenderer.invoke('quick-slots:read', pictures),
   getInventoryOverview: () => ipcRenderer.invoke('inventory:overview'),
   getCraftingOverview: () => ipcRenderer.invoke('crafting:overview'),
   onInventoryChanged: (listener) => {

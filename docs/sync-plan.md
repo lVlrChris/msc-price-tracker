@@ -52,7 +52,7 @@ Counted on a copy of the PC's database, 2026-12-19.
 | `shop-list`     | One line of My shop                                              | 6                             | When changed                      |
 | `watchlist`     | One watched item                                                 | 4                             | When changed                      |
 | `craft-plan`    | The whole craft list, with what you craft yourself               | 5 "craft it yourself" choices | When changed                      |
-| `training`      | One session with its EXP readings and loot                       | 67 sessions, 17,181 readings  | 10 minutes after its last reading |
+| `training`      | One session: EXP readings, loot, items used                      | 67 sessions, 17,181 readings  | 10 minutes after its last reading |
 
 All of it is about 11 MB, so the first upload is small.
 

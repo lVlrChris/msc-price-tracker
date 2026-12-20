@@ -15,6 +15,7 @@ import {
   type GridWatcherIo,
   type OpenWindows,
 } from '../vision/grid-watcher';
+import { quickSlotArea } from '../vision/quick-slot-grid';
 import { isFade, type ChannelList, type Pixels } from '../vision/place-reading';
 import type { PlaceWatcher } from '../vision/place-watcher';
 import { startLook, type LookTimer } from './scan-timing';
@@ -25,7 +26,7 @@ import { findExpLabel, shopArea } from '../vision/template-match';
 // The game panel's one look at the game (docs/game-panel-architecture.html). It grabs the frames,
 // works out what's on screen with the watchers and readers, and tells each job the facts it asked
 // for: someone else's shop or yours, a fade, the open inventory windows, the EXP line, the messages
-// at the bottom right. The jobs
+// at the bottom right, the quick slots. The jobs
 // (the shop reader, selling, the grid reader, training, the panel's view) never grab or search a
 // frame themselves. The game is only ever watched.
 //
@@ -35,7 +36,8 @@ import { findExpLabel, shopArea } from '../vision/template-match';
 // plenty for EXP and for a shop opening.
 //
 // The messages are gone within a few seconds and tell new from old by how they fade, so they get
-// quick looks of their own beside the others, at only their corner of the window.
+// quick looks of their own beside the others, at only their corner of the window. So do the quick
+// slots: a potion used and another picked up between two looks would look like nothing happened.
 
 // While a shop is open, how often a look still grabs the whole window: the place, the open windows
 // and the EXP line are looked at this often. The other looks grab only the shop's part, a fraction
@@ -63,9 +65,9 @@ const ERROR_WAIT_MS = 1000;
 const EXP_LOOK_MS = 1000;
 // A status bar not where it was is searched for in the whole frame this rarely (~165 ms each).
 const LABEL_SEARCH_MS = 5000;
-// How often to look at the messages' corner: what the live test (test/message-check.mjs) was
-// measured at. About 11 ms each.
-const MESSAGE_LOOK_MS = 200;
+// How often to look at the messages' corner and the quick slots: what the messages' live test
+// (test/message-check.mjs) was measured at. About 11 ms each for the messages.
+const PART_LOOK_MS = 200;
 // How long until the item names are asked for again after that failed.
 const NAMES_RETRY_MS = 30_000;
 
@@ -115,7 +117,12 @@ export type Facts = {
   exp: { reading: ExpReading | null; at: number }; // a look at the EXP line, once a second
   // A look at the messages at the bottom right, newest first. `at`: when the game drew them.
   messages: { lines: MessageLine[]; at: number };
-  error: { source: 'shop' | 'place' | 'windows' | 'exp' | 'messages'; error: unknown };
+  // A look at the part of the window the quick slots are in (quickSlotArea).
+  quickSlots: { area: ImageData; at: number };
+  error: {
+    source: 'shop' | 'place' | 'windows' | 'exp' | 'messages' | 'quickSlots';
+    error: unknown;
+  };
   // A look is over, the wait after it included. `lookedAround`: the place was looked at (a whole
   // frame), with the channel list it read, if any.
   looked: {
@@ -239,6 +246,7 @@ export function createScreenWatcher(
     windows: new Set(),
     exp: new Set(),
     messages: new Set(),
+    quickSlots: new Set(),
     error: new Set(),
     looked: new Set(),
   };
@@ -303,36 +311,63 @@ export function createScreenWatcher(
         void io.sleep(ms, stop).then(resolve);
       });
 
-    // The messages' own looks, beside the loop below. None while a shop is open: you pick nothing up
-    // then, and the scan needs the time.
-    const watchMessages = async () => {
-      let read: ReadMessages | null = null;
+    // Looks of its own at one part of the window, beside the loop below. None while a shop is open:
+    // you pick nothing up and use nothing then, and the scan needs the time. `part`: null while it
+    // isn't known where to look. `look`'s errors are told once, until it works again.
+    const watchPart = async (
+      source: 'messages' | 'quickSlots',
+      part: (size: { width: number; height: number }) => Region | null,
+      look: (pixels: ImageData, at: number) => Promise<unknown>,
+      retryAfter: () => number,
+    ) => {
       let lastFrameAt = 0;
       let failing = false;
       while (!stop.aborted && !over) {
-        await io.sleep(MESSAGE_LOOK_MS, stop);
+        await io.sleep(PART_LOOK_MS, stop);
         if (stop.aborted || !stream || !wholeSize || anyShop) continue;
-        const corner = messageArea(wholeSize);
-        if (corner.x < 0 || corner.y < 0) continue;
+        const region = part(wholeSize);
+        if (!region || region.x < 0 || region.y < 0) continue;
         try {
-          read ??= await io.messageReader();
           // Fails when the window was just resized or lost: the loop below finds out.
-          const frame = await stream?.grab(corner).catch(() => null);
+          const frame = await stream.grab(region).catch(() => null);
           if (!frame) continue;
           // The game may not have drawn a new one since.
           const drawnAt = frame.capturedAt.getTime() - frame.ageMs;
-          if (drawnAt - lastFrameAt < MESSAGE_LOOK_MS / 4) continue;
+          if (drawnAt - lastFrameAt < PART_LOOK_MS / 4) continue;
           lastFrameAt = drawnAt;
-          await emit('messages', { lines: read(frame.pixels), at: drawnAt });
+          await look(frame.pixels, drawnAt);
           failing = false;
         } catch (error) {
-          if (!failing) await emit('error', { source: 'messages', error });
+          if (!failing) await emit('error', { source, error });
           failing = true;
-          await io.sleep(read ? ERROR_WAIT_MS : NAMES_RETRY_MS, stop);
+          await io.sleep(retryAfter(), stop);
         }
       }
     };
-    const messages = listeners.messages.size > 0 ? watchMessages() : null;
+
+    let read: ReadMessages | null = null;
+    const watchMessages = () =>
+      watchPart(
+        'messages',
+        messageArea,
+        async (pixels, at) => {
+          read ??= await io.messageReader();
+          await emit('messages', { lines: read(pixels), at });
+        },
+        () => (read ? ERROR_WAIT_MS : NAMES_RETRY_MS),
+      );
+    // The quick slots keep their place next to the EXP label.
+    const watchQuickSlots = () =>
+      watchPart(
+        'quickSlots',
+        (size) => label && quickSlotArea(label, size),
+        (area, at) => emit('quickSlots', { area, at }),
+        () => ERROR_WAIT_MS,
+      );
+    const parts = [
+      ...(listeners.messages.size > 0 ? [watchMessages()] : []),
+      ...(listeners.quickSlots.size > 0 ? [watchQuickSlots()] : []),
+    ];
 
     const lose = async () => {
       stream?.close();
@@ -534,7 +569,7 @@ export function createScreenWatcher(
     } finally {
       over = true;
       stopFrontWatch();
-      await messages;
+      await Promise.all(parts);
       (stream as CaptureStream | null)?.close();
     }
   }

@@ -1,0 +1,92 @@
+[
+  {
+    "id": 2010003,
+    "name": "Meat",
+    "category": "Use"
+  },
+  {
+    "id": 2022003,
+    "name": "Unagi",
+    "category": "Use"
+  },
+  {
+    "id": 2020005,
+    "name": "Hot Dog",
+    "category": "Use"
+  },
+  {
+    "id": 2020001,
+    "name": "Fried Chicken",
+    "category": "Use"
+  },
+  {
+    "id": 2000000,
+    "name": "Red Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000007,
+    "name": "Red Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000001,
+    "name": "Orange Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000003,
+    "name": "Blue Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000008,
+    "name": "Blue Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2000002,
+    "name": "White Potion",
+    "category": "Use"
+  },
+  {
+    "id": 2010004,
+    "name": "Orange",
+    "category": "Use"
+  },
+  {
+    "id": 2010005,
+    "name": "Lemon",
+    "category": "Use"
+  },
+  {
+    "id": 2010008,
+    "name": "Lemon",
+    "category": "Use"
+  },
+  {
+    "id": 2120000,
+    "name": "Pet Food",
+    "category": "Use"
+  },
+  {
+    "id": 2120001,
+    "name": "Pet Food",
+    "category": "Use"
+  },
+  {
+    "id": 2020002,
+    "name": "Cake",
+    "category": "Use"
+  },
+  {
+    "id": 2020014,
+    "name": "Melting Cheese",
+    "category": "Use"
+  },
+  {
+    "id": 2020015,
+    "name": "Reindeer Milk",
+    "category": "Use"
+  }
+]

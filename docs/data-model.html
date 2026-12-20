@@ -3254,7 +3254,7 @@
         </p>
         <div class="figure">
           <svg
-            viewBox="0 68 1000 432"
+            viewBox="0 68 1000 592"
             xmlns="http://www.w3.org/2000/svg"
             role="img"
             aria-labelledby="data-model-training-title data-model-training-desc"
@@ -3262,10 +3262,10 @@
             <title id="data-model-training-title">Training</title>
             <desc id="data-model-training-desc">
               Entity-relationship diagram: a training session is one stay in one map, which may be
-              unknown, and holds the EXP bar readings it was worked out from and the items picked
-              up.
+              unknown, and holds the EXP bar readings it was worked out from, the items picked up
+              and the items used up.
             </desc>
-            <rect y="68" width="1000" height="432" fill="#1b1512" />
+            <rect y="68" width="1000" height="592" fill="#1b1512" />
             <path d="M 280 180 H 380" stroke="#bfae9c" stroke-width="1" fill="none" />
             <rect x="284" y="188" width="36" height="12" rx="2" fill="#1b1512" />
             <text
@@ -3414,12 +3414,12 @@
             >
               text
             </text>
-            <rect x="380" y="100" width="240" height="256" rx="6" fill="#1b1512" />
+            <rect x="380" y="100" width="240" height="276" rx="6" fill="#1b1512" />
             <rect
               x="380"
               y="100"
               width="240"
-              height="256"
+              height="276"
               rx="6"
               fill="#2a201a"
               stroke="rgba(247,238,223,0.70)"
@@ -3781,6 +3781,25 @@
             >
               bigint
             </text>
+            <text
+              x="396"
+              y="360"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              used_read
+            </text>
+            <text
+              x="604"
+              y="360"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              boolean
+            </text>
             <path d="M 620 340 H 720" stroke="#bfae9c" stroke-width="1" fill="none" />
             <rect x="624" y="348" width="12" height="12" rx="2" fill="#1b1512" />
             <text
@@ -3806,11 +3825,11 @@
             >
               N
             </text>
-            <path d="M 280 380 H 720" stroke="#bfae9c" stroke-width="1" fill="none" />
-            <rect x="284" y="388" width="36" height="12" rx="2" fill="#1b1512" />
+            <path d="M 280 388 H 720" stroke="#bfae9c" stroke-width="1" fill="none" />
+            <rect x="284" y="396" width="36" height="12" rx="2" fill="#1b1512" />
             <text
               x="302"
-              y="398"
+              y="406"
               fill="#bfae9c"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -3819,10 +3838,10 @@
             >
               0..1
             </text>
-            <rect x="702" y="388" width="12" height="12" rx="2" fill="#1b1512" />
+            <rect x="702" y="396" width="12" height="12" rx="2" fill="#1b1512" />
             <text
               x="708"
-              y="398"
+              y="406"
               fill="#bfae9c"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -4027,17 +4046,184 @@
             >
               text
             </text>
+            <path d="M 500 376 V 500 H 720" stroke="#bfae9c" stroke-width="1" fill="none" />
+            <rect x="506" y="404" width="12" height="12" rx="2" fill="#1b1512" />
+            <text
+              x="512"
+              y="414"
+              fill="#bfae9c"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="middle"
+              font-weight="600"
+            >
+              1
+            </text>
+            <rect x="702" y="508" width="12" height="12" rx="2" fill="#1b1512" />
+            <text
+              x="708"
+              y="518"
+              fill="#bfae9c"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="middle"
+              font-weight="600"
+            >
+              N
+            </text>
+            <path d="M 160 396 V 540 H 720" stroke="#bfae9c" stroke-width="1" fill="none" />
+            <rect x="166" y="404" width="36" height="12" rx="2" fill="#1b1512" />
+            <text
+              x="184"
+              y="414"
+              fill="#bfae9c"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="middle"
+              font-weight="600"
+            >
+              0..1
+            </text>
+            <rect x="702" y="548" width="12" height="12" rx="2" fill="#1b1512" />
+            <text
+              x="708"
+              y="558"
+              fill="#bfae9c"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="middle"
+              font-weight="600"
+            >
+              N
+            </text>
+            <rect x="720" y="440" width="240" height="136" rx="6" fill="#1b1512" />
+            <rect
+              x="720"
+              y="440"
+              width="240"
+              height="136"
+              rx="6"
+              fill="#2a201a"
+              stroke="rgba(247,238,223,0.70)"
+              stroke-width="1"
+            />
+            <rect x="720" y="440" width="240" height="40" rx="6" fill="rgba(247,238,223,0.04)" />
+            <rect x="720" y="472" width="240" height="8" fill="rgba(247,238,223,0.04)" />
+            <line
+              x1="720"
+              y1="480"
+              x2="960"
+              y2="480"
+              stroke="rgba(247,238,223,0.22)"
+              stroke-width="1"
+            />
+            <text
+              x="736"
+              y="456"
+              fill="#a3927f"
+              font-size="8"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              letter-spacing="0.14em"
+            >
+              TABLE · WHAT YOU USED UP
+            </text>
+            <text
+              x="736"
+              y="472"
+              fill="#f7eedf"
+              font-size="16"
+              font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
+              font-weight="600"
+            >
+              training_used
+            </text>
+            <text
+              x="736"
+              y="500"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              # → session_id
+            </text>
+            <text
+              x="944"
+              y="500"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              bigint
+            </text>
+            <text
+              x="736"
+              y="520"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              # name
+            </text>
+            <text
+              x="944"
+              y="520"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              text
+            </text>
+            <text
+              x="736"
+              y="540"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              → item_id
+            </text>
+            <text
+              x="944"
+              y="540"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              integer
+            </text>
+            <text
+              x="736"
+              y="560"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              count
+            </text>
+            <text
+              x="944"
+              y="560"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              integer
+            </text>
             <line
               x1="40"
-              y1="444"
+              y1="604"
               x2="960"
-              y2="444"
+              y2="604"
               stroke="rgba(247,238,223,0.10)"
               stroke-width="0.8"
             />
             <text
               x="40"
-              y="468"
+              y="628"
               fill="#a3927f"
               font-size="8"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -4047,7 +4233,7 @@
             </text>
             <rect
               x="120"
-              y="456"
+              y="616"
               width="24"
               height="16"
               rx="2"
@@ -4057,17 +4243,17 @@
             />
             <text
               x="152"
-              y="468"
+              y="628"
               fill="#bfae9c"
               font-size="12"
               font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
             >
               Table
             </text>
-            <line x1="220" y1="464" x2="252" y2="464" stroke="#bfae9c" stroke-width="1" />
+            <line x1="220" y1="624" x2="252" y2="624" stroke="#bfae9c" stroke-width="1" />
             <text
               x="260"
-              y="468"
+              y="628"
               fill="#bfae9c"
               font-size="12"
               font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
@@ -4076,7 +4262,7 @@
             </text>
             <text
               x="960"
-              y="468"
+              y="628"
               fill="#bfae9c"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
