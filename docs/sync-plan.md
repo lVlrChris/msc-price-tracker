@@ -191,7 +191,11 @@ in Git). One pull request there with:
   has to learn a second;
 - an uptime check with the existing alerts.
 
-GitHub Actions builds the image from `server/` and publishes it.
+GitHub Actions builds the image from `server/` and publishes it to GitHub's own registry, ghcr.io,
+with the token each run gets, so there's no extra account or password. The image is public, so the
+cluster needs no secret to download it. It holds only the service's code: the setup code stays in the
+encrypted secret. A new package starts private, so after the first publish you set it to public once, in
+its settings on GitHub.
 
 **It's only reachable on the home network.** The laptop gets there over the existing VPN.
 
