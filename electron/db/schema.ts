@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from 'drizzle-orm/pg-core';
 
 // The database tables, described in TypeScript. Change this file, then run
@@ -21,6 +22,8 @@ import {
 // One scan = from pressing Start to pressing End.
 export const scanSessions = pgTable('scan_sessions', {
   id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  // The scan's id on every device: each device numbers its own scans from 1 (docs/sync-plan.md).
+  uid: uuid().defaultRandom().notNull().unique(),
   startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
   endedAt: timestamp('ended_at', { withTimezone: true }),
   sourceWindow: text('source_window'),
@@ -33,6 +36,7 @@ export const shopVisits = pgTable(
   'shop_visits',
   {
     id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    uid: uuid().defaultRandom().notNull().unique(), // its id on every device, as a scan's
     sessionId: bigint('session_id', { mode: 'number' }).notNull(),
     shopTitle: text('shop_title').notNull(),
     sellerName: text('seller_name').notNull(),
@@ -314,6 +318,29 @@ export const craftItself = pgTable('craft_itself', {
     .notNull()
     .references(() => recipes.id, { onDelete: 'cascade' }),
 });
+
+// Sync between devices (docs/sync-plan.md, electron/sync/). A row per kind of document this device
+// syncs: no rows, no sync.
+export const syncState = pgTable('sync_state', {
+  kind: text().primaryKey(), // shop-list, inventory-tab, visit
+  // The last of the server's changes of this kind that's saved here.
+  readUpTo: bigint('read_up_to', { mode: 'number' }).default(0).notNull(),
+});
+
+// When each synced document last changed, on whichever device. Triggers on the tables above keep it
+// (drizzle/0027_sync.sql), so no function that saves something has to think of sync.
+export const syncDocuments = pgTable(
+  'sync_documents',
+  {
+    kind: text().notNull(),
+    key: text().notNull(), // an item id, owner/tab, or a visit's uid
+    // To the millisecond, and always later than the change before it, even if a clock runs behind.
+    changedAt: timestamp('changed_at', { withTimezone: true, precision: 3 }).notNull(),
+    deleted: boolean().notNull(),
+    sent: boolean().notNull(), // false: the server doesn't have this change yet
+  },
+  (table) => [primaryKey({ columns: [table.kind, table.key] })],
+);
 
 // Relations don't change the database. They tell Drizzle's query API how tables connect,
 // so a query can ask for "a visit with its snapshots" without writing the join.

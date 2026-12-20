@@ -87,10 +87,10 @@
   </head>
   <body>
     <div class="frame">
-      <p class="eyebrow">ER · Data model · 2026-12-16</p>
+      <p class="eyebrow">ER · Data model · 2026-12-20</p>
       <h1>Price tracker data model</h1>
       <p class="sub">
-        The sixteen tables in PGlite (<code>electron/db/schema.ts</code>). The item list from
+        The nineteen tables in PGlite (<code>electron/db/schema.ts</code>). The item list from
         maplestory.io is the source of truth: every listing is saved with its item, and the name OCR
         read stays as evidence.
       </p>
@@ -259,12 +259,12 @@
             >
               N
             </text>
-            <rect x="40" y="100" width="240" height="156" rx="6" fill="#1b1512" />
+            <rect x="40" y="100" width="240" height="176" rx="6" fill="#1b1512" />
             <rect
               x="40"
               y="100"
               width="240"
-              height="156"
+              height="176"
               rx="6"
               fill="#2a201a"
               stroke="rgba(247,238,223,0.70)"
@@ -326,7 +326,7 @@
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
             >
-              started_at
+              uid
             </text>
             <text
               x="264"
@@ -336,7 +336,7 @@
               font-family="'Cascadia Mono', Consolas, monospace"
               text-anchor="end"
             >
-              timestamptz
+              uuid
             </text>
             <text
               x="56"
@@ -345,7 +345,7 @@
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
             >
-              ended_at
+              started_at
             </text>
             <text
               x="264"
@@ -364,11 +364,30 @@
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
             >
-              source_window
+              ended_at
             </text>
             <text
               x="264"
               y="220"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              timestamptz
+            </text>
+            <text
+              x="56"
+              y="240"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              source_window
+            </text>
+            <text
+              x="264"
+              y="240"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -378,7 +397,7 @@
             </text>
             <text
               x="56"
-              y="240"
+              y="260"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -387,7 +406,7 @@
             </text>
             <text
               x="264"
-              y="240"
+              y="260"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -395,12 +414,12 @@
             >
               jsonb
             </text>
-            <rect x="380" y="100" width="240" height="236" rx="6" fill="#1b1512" />
+            <rect x="380" y="100" width="240" height="256" rx="6" fill="#1b1512" />
             <rect
               x="380"
               y="100"
               width="240"
-              height="236"
+              height="256"
               rx="6"
               fill="#2a201a"
               stroke="rgba(247,238,223,0.70)"
@@ -462,7 +481,7 @@
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
             >
-              → session_id
+              uid
             </text>
             <text
               x="604"
@@ -472,11 +491,30 @@
               font-family="'Cascadia Mono', Consolas, monospace"
               text-anchor="end"
             >
-              bigint
+              uuid
             </text>
             <text
               x="396"
               y="200"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              → session_id
+            </text>
+            <text
+              x="604"
+              y="200"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              bigint
+            </text>
+            <text
+              x="396"
+              y="220"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -485,7 +523,7 @@
             </text>
             <text
               x="604"
-              y="200"
+              y="220"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -495,7 +533,7 @@
             </text>
             <text
               x="396"
-              y="220"
+              y="240"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -504,7 +542,7 @@
             </text>
             <text
               x="604"
-              y="220"
+              y="240"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -514,7 +552,7 @@
             </text>
             <text
               x="396"
-              y="240"
+              y="260"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -523,7 +561,7 @@
             </text>
             <text
               x="604"
-              y="240"
+              y="260"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -533,7 +571,7 @@
             </text>
             <text
               x="396"
-              y="260"
+              y="280"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -542,7 +580,7 @@
             </text>
             <text
               x="604"
-              y="260"
+              y="280"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -552,7 +590,7 @@
             </text>
             <text
               x="396"
-              y="280"
+              y="300"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -561,7 +599,7 @@
             </text>
             <text
               x="604"
-              y="280"
+              y="300"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -571,7 +609,7 @@
             </text>
             <text
               x="396"
-              y="300"
+              y="320"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -580,7 +618,7 @@
             </text>
             <text
               x="604"
-              y="300"
+              y="320"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -590,7 +628,7 @@
             </text>
             <text
               x="396"
-              y="320"
+              y="340"
               fill="#f7eedf"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -599,7 +637,7 @@
             </text>
             <text
               x="604"
-              y="320"
+              y="340"
               fill="#a3927f"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -4045,6 +4083,294 @@
               text-anchor="end"
             >
               # PK → FK
+            </text>
+          </svg>
+        </div>
+      </section>
+
+      <section>
+        <h2>Sync</h2>
+        <p class="sub">
+          For sharing data between devices (<code>docs/sync-plan.md</code>). A document is a shop
+          list line, an inventory tab or a shop visit. Triggers on those tables note each change
+          here, so there are no foreign keys. With no rows in <code>sync_state</code>, nothing is
+          noted.
+        </p>
+        <div class="figure">
+          <svg
+            viewBox="0 68 1000 288"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-labelledby="data-model-sync-title data-model-sync-desc"
+          >
+            <title id="data-model-sync-title">Sync</title>
+            <desc id="data-model-sync-desc">
+              Two tables without foreign keys: sync_state has a row per kind of document this device
+              syncs, and sync_documents says when each document last changed and whether it was
+              sent.
+            </desc>
+            <rect y="68" width="1000" height="288" fill="#1b1512" />
+            <rect x="40" y="100" width="240" height="96" rx="6" fill="#1b1512" />
+            <rect
+              x="40"
+              y="100"
+              width="240"
+              height="96"
+              rx="6"
+              fill="#2a201a"
+              stroke="rgba(247,238,223,0.70)"
+              stroke-width="1"
+            />
+            <rect x="40" y="100" width="240" height="40" rx="6" fill="rgba(247,238,223,0.04)" />
+            <rect x="40" y="132" width="240" height="8" fill="rgba(247,238,223,0.04)" />
+            <line
+              x1="40"
+              y1="140"
+              x2="280"
+              y2="140"
+              stroke="rgba(247,238,223,0.22)"
+              stroke-width="1"
+            />
+            <text
+              x="56"
+              y="116"
+              fill="#a3927f"
+              font-size="8"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              letter-spacing="0.14em"
+            >
+              TABLE · WHAT SYNCS
+            </text>
+            <text
+              x="56"
+              y="132"
+              fill="#f7eedf"
+              font-size="16"
+              font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
+              font-weight="600"
+            >
+              sync_state
+            </text>
+            <text
+              x="56"
+              y="160"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              # kind
+            </text>
+            <text
+              x="264"
+              y="160"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              text
+            </text>
+            <text
+              x="56"
+              y="180"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              read_up_to
+            </text>
+            <text
+              x="264"
+              y="180"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              bigint
+            </text>
+            <rect x="380" y="100" width="240" height="156" rx="6" fill="#1b1512" />
+            <rect
+              x="380"
+              y="100"
+              width="240"
+              height="156"
+              rx="6"
+              fill="#2a201a"
+              stroke="rgba(247,238,223,0.70)"
+              stroke-width="1"
+            />
+            <rect x="380" y="100" width="240" height="40" rx="6" fill="rgba(247,238,223,0.04)" />
+            <rect x="380" y="132" width="240" height="8" fill="rgba(247,238,223,0.04)" />
+            <line
+              x1="380"
+              y1="140"
+              x2="620"
+              y2="140"
+              stroke="rgba(247,238,223,0.22)"
+              stroke-width="1"
+            />
+            <text
+              x="396"
+              y="116"
+              fill="#a3927f"
+              font-size="8"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              letter-spacing="0.14em"
+            >
+              TABLE · WHEN IT CHANGED
+            </text>
+            <text
+              x="396"
+              y="132"
+              fill="#f7eedf"
+              font-size="16"
+              font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
+              font-weight="600"
+            >
+              sync_documents
+            </text>
+            <text
+              x="396"
+              y="160"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              # kind
+            </text>
+            <text
+              x="604"
+              y="160"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              text
+            </text>
+            <text
+              x="396"
+              y="180"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              # key
+            </text>
+            <text
+              x="604"
+              y="180"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              text
+            </text>
+            <text
+              x="396"
+              y="200"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              changed_at
+            </text>
+            <text
+              x="604"
+              y="200"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              timestamptz
+            </text>
+            <text
+              x="396"
+              y="220"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              deleted
+            </text>
+            <text
+              x="604"
+              y="220"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              boolean
+            </text>
+            <text
+              x="396"
+              y="240"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              sent
+            </text>
+            <text
+              x="604"
+              y="240"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              boolean
+            </text>
+            <line
+              x1="40"
+              y1="300"
+              x2="960"
+              y2="300"
+              stroke="rgba(247,238,223,0.10)"
+              stroke-width="0.8"
+            />
+            <text
+              x="40"
+              y="324"
+              fill="#a3927f"
+              font-size="8"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              letter-spacing="0.18em"
+            >
+              LEGEND
+            </text>
+            <rect
+              x="120"
+              y="312"
+              width="24"
+              height="16"
+              rx="2"
+              fill="#2a201a"
+              stroke="rgba(247,238,223,0.70)"
+              stroke-width="1"
+            />
+            <text
+              x="152"
+              y="324"
+              fill="#bfae9c"
+              font-size="12"
+              font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
+            >
+              Table
+            </text>
+            <text
+              x="960"
+              y="324"
+              fill="#bfae9c"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              # PK
             </text>
           </svg>
         </div>

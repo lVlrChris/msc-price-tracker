@@ -1,7 +1,8 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { PGlite, type ParserOptions, type Transaction } from '@electric-sql/pglite';
+import { PGlite, type Transaction } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import type { DbErrorInfo, DbRequest, DbResponse, DbRows } from './db-messages.js';
+import { parsers } from './parsers.js';
 import { upgradeIfOld } from './upgrade.js';
 
 // The database itself, in a worker thread (db.ts starts it). PGlite runs Postgres as WebAssembly
@@ -10,27 +11,6 @@ import { upgradeIfOld } from './upgrade.js';
 
 const port = parentPort!;
 const { folder } = workerData as { folder: string };
-
-// Values come back as they did from the node-postgres driver the app used before: bigints as
-// strings (PGlite gives numbers, which lose digits past 2^53), and a date as local midnight.
-const INT8 = 20;
-const INT8_ARRAY = 1016;
-const DATE = 1082;
-const parsers: ParserOptions = {
-  [INT8]: (value) => value,
-  [INT8_ARRAY]: (value) => parseArray(value),
-  [DATE]: (value) => {
-    const [year, month, day] = value.split('-').map(Number);
-    return new Date(year, month - 1, day);
-  },
-};
-
-// A Postgres array as text, '{1,2,NULL}', into strings (bigint arrays only, so no quoting).
-function parseArray(text: string): (string | null)[] {
-  const inner = text.slice(1, -1);
-  if (inner === '') return [];
-  return inner.split(',').map((item) => (item === 'NULL' ? null : item));
-}
 
 // A folder from PGlite 0.5 (PostgreSQL 18) is upgraded first, once. Requests that come in
 // meanwhile wait: the port only hands them over once the listener at the bottom is attached.
