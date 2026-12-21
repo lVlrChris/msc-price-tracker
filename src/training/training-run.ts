@@ -343,8 +343,11 @@ export function createTrainingRun(): TrainingRun {
 
     return async () => {
       for (const stop of stops) stop();
-      // Away, the session was saved last just before you left, which is where it ends.
-      if (!state.training.away) await saver.save(state.training.current, Date.now());
+      // Away, the trip ends here: the session you left is saved up to where you left it, and the
+      // map you're in as a session of its own.
+      const now = Date.now();
+      await publish(settle(state.training, now, true));
+      await saver.save(state.training.current, now);
       set({ phase: 'stopped' });
     };
   }

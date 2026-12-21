@@ -150,7 +150,11 @@ export function createShopReader(deps: {
   moment: (moment: FrameMoment) => void; // for test frames: worth keeping
 }): ShopReader {
   const { ui, session, place, shops, moment } = deps;
-  let previousShop: ImageData | null = null; // the shop's pixels when it was last read
+  // The shop's pixels when it was last read. Null after a failure, so the next look reads the shop
+  // again even when nothing on screen changed.
+  let previousShop: ImageData | null = null;
+  // Why the open shop's last read or save failed. Said once, however often it's tried again.
+  let failing: string | null = null;
   // The shop's window has stayed open since the last look was sent: what OCR reads in it
   // can vary (a sprite over the seller's name), but the shop can't change without closing.
   let stillOpen = false;
@@ -159,8 +163,17 @@ export function createShopReader(deps: {
   let shopRead: FrameReadings['shop'] = null;
   let lastTooltip: string | null = null; // the shop tooltip's title as last read
 
+  const failed = (message: string): number => {
+    previousShop = null;
+    ui.setProblem({ kind: 'error', message });
+    if (message !== failing) ui.addLog(`Not saved: ${message}`, 'error');
+    failing = message;
+    return ERROR_WAIT_MS;
+  };
+
   // No one else's shop any more: yours, or none.
   const closed = () => {
+    failing = null;
     if (seenShop) ui.addLog('Shop closed');
     seenShop = false;
     shopRead = null;
@@ -174,7 +187,8 @@ export function createShopReader(deps: {
     const { sighting, frame, source, timer } = fact;
     const { match } = sighting;
     seenShop = true;
-    ui.setProblem(null);
+    // A failure shows until a try works, instead of blinking off during each one.
+    if (failing === null) ui.setProblem(null);
     const { pixels } = frame;
     // Where frame's pixels are in the window: positions kept beyond this look are the window's.
     const offset = frame.area ?? { x: 0, y: 0 };
@@ -240,6 +254,11 @@ export function createShopReader(deps: {
     timer?.step('scan'); // the whole request; main's own steps are in scanned.timings
     if (scanned.timings) timer?.addMain(scanned.timings);
     stillOpen = true;
+    if (failing !== null && !scanned.saveError) {
+      failing = null;
+      ui.setProblem(null);
+      ui.addLog('Saving works again');
+    }
     if (scanned.unchanged) return { kind: 'shop-unchanged' }; // nothing a reading depends on changed
 
     ui.setReading(scanned);
@@ -294,9 +313,7 @@ export function createShopReader(deps: {
     let outcome: ShopOutcome = { kind: 'shop-read' };
     if (scanned.saveError) {
       // The rows still show, as far as they're known without the database.
-      ui.setProblem({ kind: 'error', message: scanned.saveError });
-      ui.addLog(`Not saved: ${scanned.saveError}`, 'error');
-      outcome = { kind: 'shop-read', wait: ERROR_WAIT_MS };
+      outcome = { kind: 'shop-read', wait: failed(scanned.saveError) };
     }
     // Mark this reading's rows on the game (an empty shop clears the marks).
     showOverlay({
@@ -330,13 +347,12 @@ export function createShopReader(deps: {
         return await read(fact);
       } catch (err) {
         // One bad capture shouldn't end the scan: say so and try the next one.
-        ui.setProblem({ kind: 'error', message: errorText(err) });
-        ui.addLog(`Not saved: ${errorText(err)}`, 'error');
-        return { kind: 'error', wait: ERROR_WAIT_MS };
+        return { kind: 'error', wait: failed(errorText(err)) };
       }
     },
     lost() {
       previousShop = null;
+      failing = null;
       stillOpen = false;
       showOverlay(null);
     },
