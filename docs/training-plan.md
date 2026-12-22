@@ -200,7 +200,8 @@ The panel says so in the place block: "In Henesys · back within 3:50 to keep th
 Leaving a map where you gained nothing (town) has no grace: the next map is the session at once.
 
 While you're away the session isn't saved: its last save, from just before you left, is where it
-ends if you don't come back.
+ends if you don't come back. Stopping while you're away ends the trip at once: the session is saved
+up to where you left, and the map you're in as one of its own if it gained EXP.
 
 Sessions that gained nothing (walking through town) aren't saved or listed. A session with no
 map is saved without one, and the panel warns "Sessions are saved without a map" with the place
@@ -223,6 +224,8 @@ panel starts, the session saved last is rebuilt from its readings if it ended le
 ago, the away grace, and saving goes on into the same row. Its end counts as a fade, so the first
 map read decides: the same map carries on, with what was gained in between; another map is a trip
 away from when it ended. Closing the panel with End and opening it within 5 minutes does the same.
+After stopping on a trip, the session saved last is the trip's map if it gained EXP, else the one
+you left.
 "Earlier this run" still starts empty.
 
 When a save fails the panel says so until one works again. A session that ended in the meantime is
