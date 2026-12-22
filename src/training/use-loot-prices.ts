@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { Loot } from '../../shared/types';
-import { lootPrice, type LootPrices } from './loot-worth';
+import type { ItemCount, ItemFigures } from '../../shared/types';
+import type { LootPrice, LootPrices } from './loot-worth';
 
-// What each item picked up is worth, by item id: asked for once, when it first drops. Prices change
-// when you scan a shop, and the training view starts anew after that. Null until the first answer.
+const NOTHING_TO_ASK: LootPrices = new Map();
+
+// What each item picked up is worth, or each one used up cost, by item id: asked for once, when it
+// first shows up. Prices change when you scan a shop, and the training view starts anew after that.
+// `priceOf` picks the price (loot-worth.ts). Null until the first answer.
 export function useLootPrices(
-  items: Loot['items'] | undefined,
+  items: ItemCount[] | null | undefined,
+  priceOf: (item: ItemFigures) => LootPrice | null,
   onError: (error: unknown) => void,
 ): LootPrices | null {
   const [prices, setPrices] = useState<LootPrices | null>(null);
@@ -22,7 +26,7 @@ export function useLootPrices(
         if (!current) return;
         setPrices((known) => {
           const next = new Map(known);
-          for (const item of figures) next.set(item.itemId, lootPrice(item));
+          for (const item of figures) next.set(item.itemId, priceOf(item));
           return next;
         });
       })
@@ -32,9 +36,9 @@ export function useLootPrices(
     return () => {
       current = false;
     };
-    // Not for a new onError: that's a new function on every render.
+    // Not for a new onError: that's a new function on every render. priceOf never changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  return prices;
+  return ids.length === 0 ? NOTHING_TO_ASK : prices;
 }

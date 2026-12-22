@@ -1,21 +1,19 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { ItemIcon } from '../ui/ItemIcon';
 import { formatMesos } from '../ui/format';
-import { arrange, type LootPrices, type LootRow } from './loot-worth';
+import type { LootPrices, LootRow } from './loot-worth';
+import { useArranged } from './use-arranged';
 import { useSlidingRows } from './use-sliding-rows';
 
 // What you picked up in this map, the most valuable first. `prices` is null while they load: then
 // the rows stand in the order they dropped, with no word yet on what they're worth.
 export function LootList({ rows, prices }: { rows: LootRow[]; prices: LootPrices | null }) {
-  // The order shown, kept so a row only moves when it clearly passes another (arrange). Updated
-  // during render, React's pattern for state that follows a prop.
-  const [order, setOrder] = useState<string[]>([]);
-  const arranged = arrange(rows, order);
-  const names = arranged.map((row) => row.name);
-  if (prices && names.join('\n') !== order.join('\n')) setOrder(names);
-
+  const arranged = useArranged(rows, prices !== null);
   const list = useRef<HTMLUListElement>(null);
-  useSlidingRows(list, order);
+  useSlidingRows(
+    list,
+    arranged.map((row) => row.name),
+  );
 
   return (
     <ul className="loot-list num" ref={list} aria-label="Loot in this map">

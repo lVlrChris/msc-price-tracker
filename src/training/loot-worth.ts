@@ -2,8 +2,8 @@ import type { ItemFigures, Loot } from '../../shared/types';
 import { countLabel, headline, type Headline } from '../prices/headline';
 import { formatDay } from '../ui/format';
 
-// What loot is worth today, and the order it's listed in. Pure, so it's unit-tested; the list only
-// draws this (LootList.tsx).
+// What loot is worth today, what the things you use up cost, and the order they're listed in. Pure, so it's
+// unit-tested; the panel only draws this (LootList.tsx, UsedLine.tsx).
 
 // What one of an item brings in, and where that price comes from, in a few words.
 export type LootPrice = { each: number; from: string };
@@ -48,6 +48,17 @@ export function lootPrice(item: ItemFigures): LootPrice | null {
   };
 }
 
+// What one of an item you used up cost. The app doesn't know what you paid, so it's the shop price
+// when more than one seller backs it, else what an NPC pays. One seller isn't enough here: you use
+// hundreds, and the only Lemons for sale were one seller's at 12,999 (the user's data, 2026-12-22).
+export function usedPrice({ figures, npcPrice }: ItemFigures): LootPrice | null {
+  const shop = figures && headline(figures);
+  if (shop && (shop.kind === 'sold' || shop.kind === 'asking') && shop.counts.sellers > 1) {
+    return { each: shop.price, from: 'shop price' };
+  }
+  return npcPrice ? { each: npcPrice, from: 'an NPC pays this' } : null;
+}
+
 type LootItem = Loot['items'][number];
 export type LootRow = LootItem & { price: LootPrice | null; worth: number | null };
 
@@ -64,6 +75,18 @@ export function lootRows(items: LootItem[], prices: LootPrices): LootRow[] {
 export function totalWorth(rows: LootRow[]): number | null {
   const worths = rows.flatMap(({ worth }) => (worth === null ? [] : [worth]));
   return worths.length > 0 ? worths.reduce((sum, worth) => sum + worth, 0) : null;
+}
+
+// What a session leaves you with: mesos and loot, less what you used up. An estimate, as the prices
+// are; what has no price counts for nothing. Null until both the messages and the quick slots were
+// read: without one of them it isn't a net gain.
+export function netGain(
+  { loot, used }: { loot: Pick<Loot, 'mesos'> | null; used: unknown[] | null },
+  lootRows: LootRow[],
+  usedRows: LootRow[],
+): number | null {
+  if (!loot || !used) return null;
+  return loot.mesos + (totalWorth(lootRows) ?? 0) - (totalWorth(usedRows) ?? 0);
 }
 
 // How much more a row must be worth than the one above to pass it. With two that are about equal,
