@@ -14,8 +14,10 @@ const { frames }: { frames: Record<string, string[]> } = JSON.parse(
   fs.readFileSync(path.join(FIXTURES, 'expected.json'), 'utf8'),
 );
 
-const read = createMessageReader(
-  [
+const read = createMessageReader([
+  // Cut off in a frame, so its id has to be one in the Use tab.
+  { id: 2061000, name: 'Arrows for Crossbows' },
+  ...[
     'Mushroom Spore',
     'Mushroom',
     'Squishy Liquid',
@@ -23,10 +25,9 @@ const read = createMessageReader(
     'Iron Ore',
     'Jr. Necki Skin',
     'Arrow for Bow',
-    'Arrows for Crossbows',
     'Firewood',
   ].map((name, i) => ({ id: i + 1, name })),
-);
+]);
 
 // Draws a line the way the game does: white on a black shadow, mixed with what's behind it.
 type Char = keyof typeof font;
@@ -63,7 +64,7 @@ describe('readMessages', () => {
     const cut = read(load('party-cut-name')).find((line) => line.text.includes('...'));
     expect(cut).toMatchObject({
       name: 'Arrows for Crossbows',
-      itemId: 8,
+      itemId: 2061000,
       tab: 'Use',
       listed: true,
     });
@@ -116,6 +117,33 @@ describe('readMessages', () => {
     const png = load('none-grass');
     draw(png, `Orange Mushro... x2 earned. (${tab})`, 0, 1);
     expect(readCaps(png)).toMatchObject([{ ...item, tab, amount: 2, sure: true }]);
+  });
+
+  // As the game showed it on 2026-12-22, and four times "Pet Equip Jump..." before that.
+  it('knows a name that was cut off at a space', () => {
+    const readSap = createMessageReader([
+      { id: 2012002, name: 'Sap of Ancient Tree' },
+      { id: 2048004, name: 'Pet Equip Jump Scroll: Lesser' },
+      { id: 2048006, name: 'Pet Equip Jump Scroll: Greater' },
+    ]);
+    const png = load('none-grass');
+    draw(png, 'Sap of Ancient... x1 earned. (Use)', 0, 1);
+    draw(png, 'Pet Equip Jump... x1 earned. (Use)', 1, 1);
+    expect(readSap(png)).toMatchObject([
+      { name: 'Sap of Ancient Tree', itemId: 2012002, amount: 1, sure: true },
+      { name: 'Pet Equip Jump...', itemId: null, amount: 1, sure: true }, // one of the two
+    ]);
+  });
+
+  it("doesn't take a cut name for the only listed item that starts the same, in another tab", () => {
+    const readHat = createMessageReader([{ id: 1007499, name: 'Green Mushroom Hat' }]);
+    const png = load('none-grass');
+    draw(png, 'Green Mushroo... x1 earned. (Etc)', 0, 1);
+    draw(png, 'Green Mushroo... x1 earned. (Equip)', 1, 1);
+    expect(readHat(png)).toMatchObject([
+      { name: 'Green Mushroo...', itemId: null },
+      { name: 'Green Mushroom Hat', itemId: 1007499 },
+    ]);
   });
 
   it('spells out a name that is not on the list, and is not sure of it', () => {

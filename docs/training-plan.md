@@ -185,6 +185,10 @@ A name cut off in the messages ("Orange Mushro...") can fit several items. The m
 the inventory tab it went to, and an item's id says its tab, so that settles most that drop: only
 the cap goes to Etc. What still fits several keeps its cut-off name and has no price.
 
+A space before the dots is dropped: "Sap of Ancient Tree" shows as "Sap of Ancient...". A cut-off name
+with nothing in the message's tab isn't matched: it's an item the list doesn't have, like the event
+item "Delicious Snow...".
+
 ## Map sessions
 
 The map comes from the minimap (`src/vision/place-watcher.ts`, as in the scan), at any of its three
