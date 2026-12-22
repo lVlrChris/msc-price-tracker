@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.7.0...v1.8.0) (2026-12-22)
+
+
+### Features
+
+* **training:** show what you used and the net gain in the panel ([#36](https://github.com/lVlrChris/msc-price-tracker/issues/36)) ([ede24fa](https://github.com/lVlrChris/msc-price-tracker/commit/ede24fabcf6c3eb64a2e52e74c5d07123ebf789a))
+
+
+### Bug Fixes
+
+* retry failed shop saves, and keep both maps when training stops on a trip ([#35](https://github.com/lVlrChris/msc-price-tracker/issues/35)) ([19bf2d1](https://github.com/lVlrChris/msc-price-tracker/commit/19bf2d18a574535ac7a3004c8d07cde56defc9e0))
+
 ## [1.7.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.6.0...v1.7.0) (2026-12-20)
 
 
