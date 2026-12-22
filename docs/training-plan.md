@@ -132,7 +132,14 @@ What it can't see: an item that isn't in a quick slot (arrows, say), and one tha
 list, like an event's food. The panel's log says so for the second. Dropping or selling up to 3 at a
 time counts as used.
 
-Nothing shows it yet. Whether the panel should show what it costs, or a net gain, is still to decide.
+**Where it shows** (2026-12-22, picked from five mockups): one fixed line above the loot, with the
+icons, the counts and what it all cost, and a net gain in the loot total's place: mesos and loot,
+less what you used. A list under the loot was out of sight in any longer session. Net gain an hour
+with the whole sum beside it would have cost the mesos graph.
+
+**What it cost** (`usedPrice` in `src/training/loot-worth.ts`): the app doesn't know what you paid, so
+it's the shop price when more than one seller backs it, else what an NPC pays. Loot's rule
+wouldn't do: one seller's 12,999 for a Lemon would make 3 of them cost 38,997.
 
 ## Working out EXP gained
 

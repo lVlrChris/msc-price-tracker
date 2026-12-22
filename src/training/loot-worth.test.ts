@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemFigures, PriceFigures } from '../../shared/types';
-import { arrange, lootPrice, lootRows, totalWorth, type LootRow } from './loot-worth';
+import {
+  arrange,
+  lootPrice,
+  lootRows,
+  netGain,
+  totalWorth,
+  usedPrice,
+  type LootRow,
+} from './loot-worth';
 
 const none = { count: 0, sellers: 0, lastSeen: null };
 const seen = (count: number) => ({ count, sellers: count, lastSeen: new Date() });
@@ -69,6 +77,47 @@ describe('lootPrice', () => {
   it('is nothing when an NPC pays nothing and no shop had it', () => {
     expect(lootPrice(item(null, 0))).toBeNull();
     expect(lootPrice(item({}, null))).toBeNull();
+  });
+});
+
+describe('usedPrice', () => {
+  const npc = { each: 15, from: 'an NPC pays this' };
+
+  it('is the shop price when more than one seller backs it', () => {
+    const potion = item({ sales: seen(14), medianSold: 139 }, 15);
+    expect(usedPrice(potion)).toEqual({ each: 139, from: 'shop price' });
+    expect(usedPrice(item({ asking: seen(2), lowestAsking: 130 }, 15))?.each).toBe(130);
+  });
+
+  // Real listings, 2026-12-22: three, all of one seller.
+  it("is what an NPC pays when it's one seller's price, or an old one", () => {
+    const lemon = { asking: { ...seen(3), sellers: 1 }, lowestAsking: 12_999 };
+    expect(usedPrice(item(lemon, 15))).toEqual(npc);
+    const lastKnown = { price: 123_456, at: new Date(), sold: false };
+    expect(usedPrice(item({ lastKnown }, 15))).toEqual(npc);
+    expect(usedPrice(item(null, 15))).toEqual(npc);
+  });
+
+  it('is nothing when neither is known', () => {
+    expect(usedPrice(item(null, null))).toBeNull();
+    expect(usedPrice(item({}, 0))).toBeNull();
+  });
+});
+
+describe('netGain', () => {
+  const rows = (...worths: (number | null)[]): LootRow[] =>
+    worths.map((worth, i) => ({ itemId: i, name: `${i}`, count: 1, price: null, worth }));
+  const session = { loot: { mesos: 898 }, used: [] };
+
+  it('is mesos and loot less what was used, leaving out what has no price', () => {
+    expect(netGain(session, rows(3000, 96, 63, null), rows(417, 222, 45))).toBe(3373);
+    expect(netGain(session, rows(null), rows(1000, null))).toBe(-102);
+    expect(netGain(session, [], [])).toBe(898);
+  });
+
+  it("isn't known until both the messages and the quick slots were read", () => {
+    expect(netGain({ ...session, loot: null }, [], [])).toBeNull();
+    expect(netGain({ ...session, used: null }, rows(10), [])).toBeNull();
   });
 });
 

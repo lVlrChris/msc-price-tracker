@@ -16,7 +16,15 @@ import { MesoGlyph } from '../ui/MesoGlyph';
 import { BusyBar } from '../ui/Skeleton';
 import { LevelBar } from './LevelBar';
 import { LootList } from './LootList';
-import { lootRows, totalWorth, type LootPrices, type LootRow } from './loot-worth';
+import {
+  lootPrice,
+  lootRows,
+  netGain,
+  totalWorth,
+  usedPrice,
+  type LootPrices,
+  type LootRow,
+} from './loot-worth';
 import { RateChart, RATE_WINDOW_MS } from './RateChart';
 import {
   averageHere,
@@ -28,6 +36,7 @@ import {
 import type { LogEntry, Phase, Problem } from './training-run';
 import { useSyncedData } from '../use-synced-data';
 import { useLootPrices } from './use-loot-prices';
+import { UsedLine } from './UsedLine';
 
 // After a fade or the start, how long before the panel warns about a missing map.
 const SETTLE_MS = 3000;
@@ -45,8 +54,11 @@ export function TrainingPanel({ game }: { game: Game }) {
     run.subscribe,
     run.state,
   );
-  const prices = useLootPrices(training.current.loot?.items, (err) =>
+  const prices = useLootPrices(training.current.loot?.items, lootPrice, (err) =>
     run.note(`Couldn't load the loot's prices: ${errorText(err)}`, 'warn'),
+  );
+  const usedPrices = useLootPrices(training.current.used, usedPrice, (err) =>
+    run.note(`Couldn't load what you used costs: ${errorText(err)}`, 'warn'),
   );
   const [ending, setEnding] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -122,6 +134,7 @@ export function TrainingPanel({ game }: { game: Game }) {
       minimapSize={minimapSize}
       past={past}
       prices={prices}
+      usedPrices={usedPrices}
       log={log}
       unsaved={unsaved}
       docked={docked}
@@ -140,6 +153,7 @@ type TrainingViewProps = {
   minimapSize: MinimapSize | null;
   past: PastTraining[] | null; // in this map; null while they load
   prices: LootPrices | null; // null while they load
+  usedPrices: LootPrices | null; // of what was used up; null while they load
   log: LogEntry[];
   unsaved: boolean;
   docked: boolean;
@@ -159,6 +173,7 @@ export function TrainingView({
   minimapSize,
   past,
   prices,
+  usedPrices,
   log,
   unsaved,
   docked,
@@ -180,10 +195,11 @@ export function TrainingView({
       ? { problem: unread, fix: minimapFix(minimapSize) }
       : null;
 
-  const { progress, loot } = current;
+  const { progress, loot, used } = current;
   const rate = progress && ratePerHour(progress, now, RATE_WINDOW_MS);
   const average = past && averageHere(past, current.startedAt);
   const rows = lootRows(loot?.items ?? [], prices ?? NO_PRICES);
+  const usedRows = used && lootRows(used, usedPrices ?? NO_PRICES);
 
   return (
     <div className="scan-panel training-panel">
@@ -245,7 +261,14 @@ export function TrainingView({
       </section>
 
       <LevelBar training={training} rate={rate} now={now} />
-      <Totals session={current} rows={rows} priced={prices !== null} now={now} />
+      <Totals
+        session={current}
+        rows={rows}
+        usedRows={usedRows ?? []}
+        priced={prices !== null && usedPrices !== null}
+        now={now}
+      />
+      <UsedLine key={current.startedAt} rows={usedRows} priced={usedPrices !== null} />
 
       <div className="training-scroll">
         {rows.length > 0 ? (
@@ -347,19 +370,24 @@ function Compared({ rate, average }: { rate: number; average: number }) {
   );
 }
 
-// What you have from this map: mesos for sure, and loot as an estimate. So they aren't added up.
+// What you have from this map: the mesos picked up, which are certain, and about what you're left
+// with once the loot is sold and what you used is paid for.
 function Totals({
-  session: { loot, startedAt },
+  session,
   rows,
+  usedRows,
   priced,
   now,
 }: {
   session: MapSession;
   rows: LootRow[];
+  usedRows: LootRow[];
   priced: boolean;
   now: number;
 }) {
+  const { loot, startedAt } = session;
   const rate = loot && ratePerHour(loot, now, RATE_WINDOW_MS);
+  const net = priced ? netGain(session, rows, usedRows) : null;
   const worth = priced ? totalWorth(rows) : null;
   return (
     <div className="training-totals num">
@@ -384,13 +412,17 @@ function Totals({
               : `${formatMesos(Math.round(rate))} an hour`}
         </p>
       </section>
-      <section aria-label="Loot">
-        <p>Loot, at today’s prices</p>
-        <strong className="training-total">{worth === null ? <Dash /> : formatMesos(worth)}</strong>
+      <section aria-label="Net gain" title="Mesos and loot, less what you used, at today’s prices">
+        <p>Net gain, about</p>
+        <strong className="training-total">
+          {net === null ? <Dash /> : `${net < 0 ? '−' : ''}${formatMesos(Math.abs(net))}`}
+        </strong>
         <p>
           {rows.length === 0
-            ? 'nothing yet'
-            : `${rows.length} different ${rows.length === 1 ? 'item' : 'items'}`}
+            ? 'no loot yet'
+            : worth === null
+              ? 'no price for the loot'
+              : `with ${formatMesos(worth)} in loot`}
         </p>
       </section>
     </div>

@@ -4658,7 +4658,7 @@ td.num-col {
   color: var(--exp);
 }
 
-/* Mesos and loot, side by side: each its own sum. */
+/* Mesos and the net gain, side by side. */
 .training-totals {
   flex: none;
   display: grid;
@@ -4690,6 +4690,50 @@ td.num-col {
   font-weight: 650;
   line-height: 1.4;
   letter-spacing: -0.01em;
+}
+
+/* What you used up, always in sight: as high as a loot row, whatever is known. */
+.used-line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 var(--edge);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.used-line ul {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.used-line li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.used-line .item-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.used-line .item-icon img {
+  max-width: 24px;
+  max-height: 24px;
+}
+
+.used-line strong {
+  font-weight: 600;
 }
 
 /* The one part that scrolls: the loot, and the maps before this one under it. The scrollbar's room
