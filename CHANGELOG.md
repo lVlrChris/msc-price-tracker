@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/lVlrChris/msc-price-tracker/compare/v1.8.0...v1.8.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **training:** match loot whose name is cut off at a space ([#38](https://github.com/lVlrChris/msc-price-tracker/issues/38)) ([f043358](https://github.com/lVlrChris/msc-price-tracker/commit/f04335809ff6f755440fa0bc0d00dabcc1f89521))
+
 ## [1.8.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.7.0...v1.8.0) (2026-12-22)
 
 
