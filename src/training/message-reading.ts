@@ -126,7 +126,8 @@ const ITEM_SENTENCES = [
   { kind: 'lost', after: ' has been lost. (' },
 ] as const;
 
-// How the game may show a name: whole, or cut off when it's too wide.
+// How the game may show a name: whole, or cut off when it's too wide. The dots come straight after
+// the last letter: "Sap of Ancient..." without the space that was there (seen 2026-12-22).
 function shownAs(name: string): string[] {
   const widthOf = (text: string) =>
     [...text].reduce((sum, char) => sum + (GLYPHS.get(char)?.width ?? 0), 0);
@@ -134,7 +135,7 @@ function shownAs(name: string): string[] {
     if (widthOf(name) <= most) return name;
     let kept = name;
     while (kept && widthOf(`${kept}...`) > most) kept = kept.slice(0, -1);
-    return `${kept}...`;
+    return `${kept.trimEnd()}...`;
   });
   return [...new Set(shown)];
 }
@@ -146,9 +147,12 @@ type ShownName = { shown: string; items: NamedItem[]; glyphs: Glyph[] };
 
 // Which of a shown name's items it is. "Orange Mushro..." fits a cap and a T-shirt, but only the
 // cap goes to the Etc tab, as the message says. When several still fit, the text is all there is to
-// know.
+// know. A cut name with nothing in that tab is an item the list doesn't have, that only starts the
+// same.
 function itemOf({ shown, items }: ShownName, tab: string): ListedName {
   const inTab = items.filter(({ id }) => Math.floor(id / 1_000_000) === TABS[tab as Tab]);
+  const isCut = !items.some(({ name }) => sameText(name, shown));
+  if (isCut && inTab.length === 0) return { id: null, name: shown };
   const [first, ...rest] = inTab.length > 0 ? inTab : items;
   if (rest.length === 0) return first;
   return { id: null, name: rest.every((i) => sameText(i.name, first.name)) ? first.name : shown };
