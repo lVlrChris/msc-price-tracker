@@ -864,7 +864,7 @@ export interface ShellApi {
   getUpdateReady: () => Promise<string | null>;
   // A new version finished downloading. Returns a function that stops listening.
   onUpdateReady: (listener: (version: string) => void) => () => void;
-  // Looks for a newer version now, instead of at the next check (on start, then every 4 hours).
+  // Looks for a newer version now, instead of at the next check (on start, then every half hour).
   // A newer one starts downloading.
   checkForUpdate: () => Promise<UpdateCheck>;
   // Closes the app, installs the downloaded version and starts it.

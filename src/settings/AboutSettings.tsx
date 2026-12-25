@@ -5,7 +5,7 @@ import type { ShellInfo, UpdateCheck } from '../../shared/types';
 type UpdateStatus = { kind: 'idle' } | { kind: 'checking' } | UpdateCheck;
 
 // Settings → About: the running version, and Check for updates. The app checks on its own when
-// it starts and every 4 hours (electron/app/updater.ts); the button is for not waiting.
+// it starts and every half hour (electron/app/updater.ts); the button is for not waiting.
 export function AboutSettings() {
   const [shellInfo, setShellInfo] = useState<ShellInfo | null>(null);
   const [update, setUpdate] = useState<UpdateStatus>({ kind: 'idle' });
@@ -74,7 +74,7 @@ export function AboutSettings() {
 function updateHelp(update: UpdateStatus): string {
   switch (update.kind) {
     case 'idle':
-      return 'New versions download on their own and install when you quit.';
+      return 'The app looks for new versions every half hour. They download on their own and install when you quit.';
     case 'checking':
       return 'Checking for a newer version…';
     case 'up-to-date':
@@ -84,6 +84,6 @@ function updateHelp(update: UpdateStatus): string {
     case 'ready':
       return `Version ${update.version} is downloaded. It installs when you quit, or now with Restart to update in the top bar.`;
     case 'failed':
-      return "Couldn't check for updates. The app tries again on its own every 4 hours.";
+      return "Couldn't check for updates. The app tries again on its own within half an hour.";
   }
 }

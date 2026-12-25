@@ -33,9 +33,9 @@ installs for your Windows user only, without an admin prompt.
 
 - The installer isn't code-signed, so Windows SmartScreen warns the first time: choose **More info
   → Run anyway**.
-- Versions after 1.0.0 update themselves: the app checks for a new release when it starts, downloads
-  it in the background and installs it when you close the app, or right away with **Restart to
-  update**.
+- Versions after 1.0.0 update themselves: the app checks for a new release when it starts and
+  every half hour while it's open, downloads it in the background and installs it when you close the
+  app, or right away with **Restart to update**.
 - The first time you open the game panel, the app asks for the game window, then a one-time
   calibration on an open shop. It's built for the game running windowed.
 - Your data lives in `%APPDATA%\ms-price-tracker`: the database, item icons and window positions.
