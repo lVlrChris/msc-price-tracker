@@ -1,4 +1,4 @@
-import { useMemo, useState, type PointerEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type PointerEvent } from 'react';
 import { formatClockTime, formatDuration, formatExp } from '../ui/format';
 import { useWidth } from '../ui/use-width';
 import { rateSeries, type GainPoint } from './training';
@@ -11,8 +11,6 @@ const GRAPH_STEP_MS = 30_000;
 // How far back the graphs go, at most: longer, and what's happening now is squashed into a corner
 // (the user's pick, 2026-12-16). The figures still cover the whole session.
 const GRAPH_SPAN_MS = 2 * 3_600_000;
-// Half the widest tooltip: how close its middle may come to the window's edges.
-const TOOLTIP_REACH = 125;
 
 type Props = {
   of: 'EXP' | 'Mesos';
@@ -97,7 +95,7 @@ export function RateChart({ of, gains, height, startedAt, now, note = null }: Pr
       {point ? (
         <div
           className="rate-tooltip num"
-          style={{ left: Math.min(Math.max(x(point.at), TOOLTIP_REACH), room - TOOLTIP_REACH) }}
+          style={{ '--x': `${x(point.at)}px`, '--room': `${room}px` } as CSSProperties}
           aria-hidden="true"
         >
           <strong>{formatExp(point.rate)}</strong> {of === 'EXP' ? of : 'mesos'} an hour
