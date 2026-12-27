@@ -183,7 +183,9 @@ price of 1. With this, the same loot came to 18,856.
 
 A name cut off in the messages ("Orange Mushro...") can fit several items. The message also names
 the inventory tab it went to, and an item's id says its tab, so that settles most that drop: only
-the cap goes to Etc. What still fits several keeps its cut-off name and has no price.
+the cap goes to Etc. A quest item (id 403xxxx) gives way to one that isn't: "Glowing Mushr..." is
+Glowing Mushroom Spore, not the quest's Glowing Mushroom. What still fits several keeps its cut-off
+name and has no price.
 
 A space before the dots is dropped: "Sap of Ancient Tree" shows as "Sap of Ancient...". A cut-off name
 with nothing in the message's tab isn't matched: it's an item the list doesn't have, like the event

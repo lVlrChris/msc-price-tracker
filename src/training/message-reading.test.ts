@@ -146,6 +146,22 @@ describe('readMessages', () => {
     ]);
   });
 
+  it('takes a cut name for what monsters drop, not for a quest item that starts the same', () => {
+    const readSpore = createMessageReader([
+      { id: 4031081, name: 'Glowing Mushroom' },
+      { id: 4000051, name: 'Glowing Mushroom Spore' },
+      { id: 4031086, name: 'Ticket to Ludibrium (Basic)' },
+      { id: 4031087, name: 'Ticket to Ludibrium (Regular)' },
+    ]);
+    const png = load('none-grass');
+    draw(png, 'Glowing Mushr... x1 earned. (Etc)', 0, 1);
+    draw(png, 'Ticket to Ludibri... x1 earned. (Etc)', 1, 1);
+    expect(readSpore(png)).toMatchObject([
+      { name: 'Glowing Mushroom Spore', itemId: 4000051, sure: true },
+      { name: 'Ticket to Ludibri...', itemId: null, sure: true }, // one of the two
+    ]);
+  });
+
   it('spells out a name that is not on the list, and is not sure of it', () => {
     const png = load('none-grass');
     draw(png, 'Orange Mushroom Cap x2 earned. (Etc)', 0, 1);
