@@ -4607,12 +4607,19 @@ td.num-col {
   stroke-dasharray: 3 3;
 }
 
-/* Under the graph, over what's below it, so it never covers the rate. */
+/* Under the graph, over what's below it, so it never covers the rate. Centred on its point (--x),
+   but never past the window's edges (0 and --room): sticking out gives the window scrollbars, which
+   narrow the graph, which moves the tooltip, over and over. A % in translateX is of the tooltip's
+   own width, so this holds however long its text is. */
 .rate-tooltip {
+  --gap: 4px;
   position: absolute;
   top: calc(100% + 6px);
+  left: var(--x);
   z-index: 2;
-  transform: translateX(-50%);
+  transform: translateX(
+    clamp(var(--gap) - var(--x), -50%, var(--room) - var(--gap) - var(--x) - 100%)
+  );
   padding: 0.3rem 0.55rem;
   background: var(--ground-deep);
   border: 1px solid var(--line-strong);
