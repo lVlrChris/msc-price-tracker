@@ -1,6 +1,6 @@
 // Keeps the installed app up to date from GitHub Releases. Each release carries latest.yml
 // (written by electron-builder next to the installer, attached by release.yml): the newest
-// version and the installer's checksum. On start, and every few hours after, this reads it;
+// version and the installer's checksum. On start, and every half hour after, this reads it;
 // a newer version downloads in the background and installs the next time the app quits.
 // Restart now (the top bar) installs it at once. Only in the installed app: under npm run dev
 // there is nothing to update.
@@ -11,7 +11,10 @@ import type { UpdateCheck } from '../../shared/types.js';
 // as a named export from ESM: hence the default import.
 const { autoUpdater } = updater;
 
-const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
+// The app stays open for hours while you play, so a release that comes out meanwhile should be
+// found soon. A check with nothing new only reads a small file, and a failed one (offline, or a
+// release whose installer is still being built) needs no retry of its own: the next is never far.
+export const CHECK_EVERY_MS = 30 * 60 * 1000;
 
 let readyVersion: string | null = null;
 let restarting = false;
@@ -38,9 +41,17 @@ export function startUpdater(hooks: UpdaterHooks) {
     if (restarting) hooks.onRestartFailed();
   });
 
-  const check = () => void autoUpdater.checkForUpdates().catch(() => {}); // logged by 'error'
+  const check = () => void checkAndDownload().catch(() => {}); // logged by 'error'
   check();
   setInterval(check, CHECK_EVERY_MS);
+}
+
+// The check's result comes back while the download it started still runs. That download can fail on
+// its own (the connection drops): 'error' logs it, so here it's only marked as handled.
+async function checkAndDownload() {
+  const result = await autoUpdater.checkForUpdates();
+  result?.downloadPromise?.catch(() => {});
+  return result;
 }
 
 // The downloaded version waiting to install, if any.
@@ -53,7 +64,7 @@ export function updateReady(): string | null {
 export async function checkForUpdateNow(): Promise<UpdateCheck> {
   if (readyVersion !== null) return { kind: 'ready', version: readyVersion };
   try {
-    const result = await autoUpdater.checkForUpdates();
+    const result = await checkAndDownload();
     // null: the updater is off, which it is outside the installed app.
     if (result === null) return { kind: 'failed' };
     if (!result.isUpdateAvailable) return { kind: 'up-to-date' };
