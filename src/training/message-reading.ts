@@ -51,6 +51,8 @@ const NAME_WIDTHS = [95, 96, 97, 98, 99];
 // The tabs as the game writes them, with the millions an id in that tab starts with.
 const TABS = { Etc: 4, Use: 2, Equip: 1, Eqp: 1, 'Set-up': 3, Setup: 3, Cash: 5 };
 type Tab = keyof typeof TABS;
+// Quest items are in the Etc tab too, with ids of their own.
+const isQuestItem = (id: number) => Math.floor(id / 10_000) === 403;
 
 // The part of the game's picture the messages are in: grab or cut out only that.
 export function messageArea(frame: { width: number; height: number }) {
@@ -147,13 +149,16 @@ type ShownName = { shown: string; items: NamedItem[]; glyphs: Glyph[] };
 
 // Which of a shown name's items it is. "Orange Mushro..." fits a cap and a T-shirt, but only the
 // cap goes to the Etc tab, as the message says. When several still fit, the text is all there is to
-// know. A cut name with nothing in that tab is an item the list doesn't have, that only starts the
-// same.
+// know. Except that a quest item gives way to one that isn't: "Glowing Mushr..." is the spore that
+// monsters drop by the dozen, not the Glowing Mushroom of a quest. A cut name with nothing in that
+// tab is an item the list doesn't have, that only starts the same.
 function itemOf({ shown, items }: ShownName, tab: string): ListedName {
   const inTab = items.filter(({ id }) => Math.floor(id / 1_000_000) === TABS[tab as Tab]);
   const isCut = !items.some(({ name }) => sameText(name, shown));
   if (isCut && inTab.length === 0) return { id: null, name: shown };
-  const [first, ...rest] = inTab.length > 0 ? inTab : items;
+  const fits = inTab.length > 0 ? inTab : items;
+  const usual = fits.filter(({ id }) => !isQuestItem(id));
+  const [first, ...rest] = usual.length > 0 ? usual : fits;
   if (rest.length === 0) return first;
   return { id: null, name: rest.every((i) => sameText(i.name, first.name)) ? first.name : shown };
 }
