@@ -89,6 +89,7 @@ function App() {
   return (
     <div className="shell">
       <header className="topbar">
+        <NewYearFireworks />
         <h1 className="wordmark">
           <img className="wordmark-mark" src={appMark} alt="" width={24} height={24} />
           MapleStory Price Tracker
@@ -142,7 +143,6 @@ function App() {
           />
         ) : null}
       </main>
-      <NewYearFireworks />
     </div>
   );
 }

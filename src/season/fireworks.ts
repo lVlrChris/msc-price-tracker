@@ -13,9 +13,6 @@ const MIDDLES = [
   '5,5 9,8 30,29 34,37 45,29 51,27 51,27 50,27 49,19',
 ];
 
-const FRAME_TIME = 0.09; // seconds
-const LAUNCHING = 6; // seconds new ones keep coming; the last has faded about a second later
-
 export function loadFireworks(): Promise<Firework[]> {
   return Promise.all(
     MIDDLES.map((middles, colour) =>
@@ -32,51 +29,138 @@ export function loadFireworks(): Promise<Firework[]> {
   );
 }
 
-type Burst = { firework: Firework; x: number; y: number; scale: number; start: number };
+// Something playing its frames once, where x and y are pixels in the canvas.
+type Sprite = { frames: Firework; x: number; y: number; scale: number; start: number };
 
-// Plays the show once over the canvas. Returns the function that ends it early.
-export function playFireworks(canvas: HTMLCanvasElement, fireworks: Firework[], done: () => void) {
+const FRAME_MS = 90;
+
+// Draws sprites on a canvas for as long as there are any, so an empty one costs nothing.
+function createStage(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
-  let bursts: Burst[] = [];
-  let nextBurst = 0;
-  let begin: number | null = null;
+  let sprites: Sprite[] = [];
+  let request = 0;
 
   const draw = (now: number) => {
-    begin ??= now;
-    const time = (now - begin) / 1000;
+    // The size in real pixels, so it's sharp on a scaled display. Setting it wipes the canvas.
+    canvas.width = canvas.clientWidth * devicePixelRatio;
+    canvas.height = canvas.clientHeight * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
 
-    if (time >= nextBurst && time < LAUNCHING) {
-      bursts.push({
-        firework: fireworks[Math.floor(Math.random() * fireworks.length)],
-        x: 0.06 + Math.random() * 0.88,
-        y: 0.12 + Math.random() * 0.6,
-        scale: Math.random() < 0.6 ? 2 : 1, // whole steps keep the game's pixels sharp
-        start: time,
-      });
-      nextBurst = time + 0.06 + Math.random() * 0.14;
+    const frameOf = (sprite: Sprite) => Math.floor((now - sprite.start) / FRAME_MS);
+    sprites = sprites.filter((sprite) => frameOf(sprite) < sprite.frames.length);
+    for (const sprite of sprites) {
+      const frame = sprite.frames[Math.max(frameOf(sprite), 0)];
+      if (sprite.start > now) continue; // its turn is still to come
+      const { image, x, y } = frame;
+      const { scale } = sprite;
+      const left = sprite.x - x * scale;
+      const top = sprite.y - y * scale;
+      ctx.drawImage(image, left, top, image.width * scale, image.height * scale);
     }
-    const frameOf = (burst: Burst) => Math.floor((time - burst.start) / FRAME_TIME);
-    bursts = bursts.filter((burst) => frameOf(burst) < burst.firework.length);
-
-    // Setting the size also wipes the canvas, and follows the window when it's resized.
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    ctx.imageSmoothingEnabled = false;
-    for (const burst of bursts) {
-      const { image, x, y } = burst.firework[frameOf(burst)];
-      const { scale } = burst;
-      ctx.drawImage(
-        image,
-        Math.round(burst.x * canvas.width) - x * scale,
-        Math.round(burst.y * canvas.height) - y * scale,
-        image.width * scale,
-        image.height * scale,
-      );
-    }
-
-    if (time >= LAUNCHING && bursts.length === 0) done();
-    else request = requestAnimationFrame(draw);
+    request = sprites.length > 0 ? requestAnimationFrame(draw) : 0;
   };
-  let request = requestAnimationFrame(draw);
-  return () => cancelAnimationFrame(request);
+
+  return {
+    add(frames: Firework, x: number, y: number, scale: number, delay = 0) {
+      sprites.push({ frames, x, y, scale, start: performance.now() + delay });
+      if (!request) request = requestAnimationFrame(draw);
+    },
+    stop() {
+      cancelAnimationFrame(request);
+      canvas.width = 0; // wipes what it stopped halfway
+    },
+  };
+}
+
+const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
+
+// The title bar: one to three small bursts, a few quiet seconds, and again. Returns the function
+// that ends it.
+export function playSky(canvas: HTMLCanvasElement, fireworks: Firework[]) {
+  const stage = createStage(canvas);
+  let timer = 0;
+  const launch = () => {
+    const count = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      const x = canvas.clientWidth * (0.04 + Math.random() * 0.92);
+      const y = canvas.clientHeight * (0.35 + Math.random() * 0.3);
+      stage.add(pick(fireworks), x, y, 0.5, i * (250 + Math.random() * 350));
+    }
+    timer = window.setTimeout(launch, 4500 + Math.random() * 3500);
+  };
+  timer = window.setTimeout(launch, 1000);
+  return () => {
+    clearTimeout(timer);
+    stage.stop();
+  };
+}
+
+const TRAIL_MS = 1000; // how long the mouse leaves sparkles after a click
+const TRAIL_STEP = 12; // pixels between them
+const HOVER_REST = 200; // ms on a price before it sparks, so passing over a list does nothing
+const HOVER_QUIET = 10_000; // ms until a price may spark again
+
+// What a click is meant for; anywhere else is an empty spot.
+const CONTROLS =
+  'button, a, input, select, textarea, label, summary, [tabindex], [role="button"], dialog, svg';
+const PRICES = '.price, .lowest strong';
+
+// Little surprises at the mouse: a mini firework on an empty spot with a short trail after it, and
+// now and then a tiny burst beside a price. The canvas lets every click through. Returns the
+// function that ends it.
+export function playMouse(canvas: HTMLCanvasElement, fireworks: Firework[]) {
+  const stage = createStage(canvas);
+  // A firework's first frames backwards: a star that shrinks to a dot. Each shows twice as long,
+  // or the trail would be gone before you see it.
+  const sparkles = fireworks.map((frames) =>
+    frames
+      .filter(({ image }) => image.width < 30)
+      .reverse()
+      .flatMap((frame) => [frame, frame]),
+  );
+  const events = new AbortController();
+  const { signal } = events;
+  let trailUntil = 0;
+  let last = { x: 0, y: 0 };
+  let resting = 0;
+  let quietUntil = 0;
+
+  const onClick = (event: MouseEvent) => {
+    const target = event.target as Element;
+    if (target.closest(CONTROLS) || getComputedStyle(target).cursor === 'pointer') return;
+    if (!window.getSelection()?.isCollapsed) return; // selecting text
+    stage.add(pick(fireworks), event.clientX, event.clientY, 0.75);
+    trailUntil = performance.now() + TRAIL_MS;
+    last = { x: event.clientX, y: event.clientY };
+  };
+
+  const onMove = (event: PointerEvent) => {
+    if (performance.now() > trailUntil) return;
+    const { clientX: x, clientY: y } = event;
+    if (Math.hypot(x - last.x, y - last.y) < TRAIL_STEP) return;
+    last = { x, y };
+    const loose = () => (Math.random() - 0.5) * 12;
+    stage.add(pick(sparkles), x + loose(), y + loose(), 1);
+  };
+
+  const onOver = (event: PointerEvent) => {
+    clearTimeout(resting);
+    const price = (event.target as Element).closest(PRICES);
+    if (!price || performance.now() < quietUntil) return;
+    resting = window.setTimeout(() => {
+      quietUntil = performance.now() + HOVER_QUIET;
+      // At the corner, so the figures stay readable.
+      const { right, top } = price.getBoundingClientRect();
+      stage.add(pick(fireworks), right + 18, top, 0.4);
+    }, HOVER_REST);
+  };
+
+  document.addEventListener('click', onClick, { signal });
+  document.addEventListener('pointermove', onMove, { signal });
+  document.addEventListener('pointerover', onOver, { signal });
+  return () => {
+    events.abort();
+    clearTimeout(resting);
+    stage.stop();
+  };
 }

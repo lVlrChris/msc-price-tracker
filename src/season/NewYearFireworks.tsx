@@ -1,58 +1,66 @@
-import { useEffect, useRef, useState } from 'react';
-import { loadFireworks, playFireworks, type Firework } from './fireworks';
-import { loadGreeted, newYearSeason, nextTick, saveGreeted } from './new-year';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { loadFireworks, playMouse, playSky, type Firework } from './fireworks';
+import { isNewYear } from './new-year';
 import './new-year.css';
 
-// Fireworks over the main window when the year begins: at midnight, or the first time you come to
-// the app after it. Once a year, and the rest of the time there is nothing to see.
+// In the days around New Year: small fireworks in the title bar now and then, and little surprises
+// at the mouse. They come and go by the date, so there is nothing to switch on.
 export function NewYearFireworks() {
   const [now, setNow] = useState(() => new Date());
   const [fireworks, setFireworks] = useState<Firework[] | null>(null);
-  const season = newYearSeason(now);
+  const focused = useSyncExternalStore(onFocusChange, () => document.hasFocus());
+  const sky = useRef<HTMLCanvasElement>(null);
+  const mouse = useRef<HTMLCanvasElement>(null);
+  const season = isNewYear(now);
 
+  // The date can change while the app stays open.
   useEffect(() => {
-    const timer = setTimeout(() => setNow(new Date()), nextTick(now));
-    return () => clearTimeout(timer);
-  }, [now]);
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
-  // Ready days before midnight. After a failure (offline), the next minute (`now`) tries again:
-  // what did arrive is kept, so only the rest is downloaded.
-  const wanted = season !== null && !loadGreeted(season.year);
+  // After a failure (offline), the next minute (`now`) tries again: what did arrive is kept, so
+  // only the rest is downloaded.
   const loading = useRef(false);
   useEffect(() => {
-    if (!wanted || fireworks || loading.current) return;
+    if (!season || fireworks || loading.current) return;
     loading.current = true;
     loadFireworks()
       .then(setFireworks)
       .catch(() => {})
       .finally(() => (loading.current = false));
-  }, [wanted, fireworks, now]);
+  }, [season, fireworks, now]);
 
-  if (!season?.arrived || !fireworks) return null;
-  return <Show year={season.year} fireworks={fireworks} />;
+  // Only while you're in this window, so nothing moves beside the game.
+  useEffect(() => {
+    if (!season || !fireworks || !focused) return;
+    const endSky = playSky(sky.current!, fireworks);
+    const endMouse = playMouse(mouse.current!, fireworks);
+    return () => {
+      endSky();
+      endMouse();
+    };
+  }, [season, fireworks, focused]);
+
+  if (!season) return null;
+  return (
+    <>
+      <canvas ref={sky} className="new-year-fireworks new-year-sky" aria-hidden />
+      {/* Outside the title bar, whose layer sits under the listing drawer. */}
+      {createPortal(
+        <canvas ref={mouse} className="new-year-fireworks new-year-mouse" aria-hidden />,
+        document.body,
+      )}
+    </>
+  );
 }
 
-function Show({ year, fireworks }: { year: number; fireworks: Firework[] }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [playing, setPlaying] = useState(() => !loadGreeted(year));
-
-  useEffect(() => {
-    if (!playing) return;
-    return playFireworks(canvas.current!, fireworks, () => {
-      setPlaying(false);
-      if (document.hasFocus()) saveGreeted(year);
-    });
-  }, [playing, fireworks, year]);
-
-  // They may have played while the window was minimised or behind the game, so they play again when
-  // you come to it.
-  useEffect(() => {
-    const greet = () => {
-      if (!loadGreeted(year)) setPlaying(true);
-    };
-    window.addEventListener('focus', greet);
-    return () => window.removeEventListener('focus', greet);
-  }, [year]);
-
-  return playing ? <canvas ref={canvas} className="new-year-fireworks" aria-hidden /> : null;
+function onFocusChange(notify: () => void) {
+  window.addEventListener('focus', notify);
+  window.addEventListener('blur', notify);
+  return () => {
+    window.removeEventListener('focus', notify);
+    window.removeEventListener('blur', notify);
+  };
 }

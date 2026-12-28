@@ -582,10 +582,12 @@ A week of days on the x axis, price on y, 184px tall at the panel's real width, 
 
 ### New Year's Fireworks (seasonal, main window)
 
-About 7 seconds of the game's own fireworks over the whole window when the year begins: at midnight, or the first time you come to the app after it, until 3 January (`src/season/`). Once a year, and nothing else changes. Clicks go through them, reduced motion leaves them out, and the game panel and the overlay never show them.
+From 27 December to 3 January, small fireworks go off now and then in the main window's title bar, behind its tabs and buttons: one to three bursts, a few quiet seconds, and again (`src/season/`). They are the game's own, at half size so a burst fits the bar, and dimmed so the labels stay readable. All of it stops while another window is in front, reduced motion leaves it out, and the game panel and the overlay never show it.
 
-- **Just the fireworks**, the user's pick (2026-12-29). Turned down: a countdown, pixel art drawn for the app ("scuffed"), and a strip of the game's snowy town with monsters along the window's foot ("a little much").
-- **At the game's size or twice it**, in whole steps, so the pixels stay sharp. Downloaded from maplestory.io once and kept in the app's data folder, as the item icons are; none of it is in the repo.
+- **Subtle and around the date**, the user's pick (2026-12-29). Turned down: a countdown, pixel art drawn for the app ("scuffed"), a strip of the game's snowy town with monsters along the window's foot ("a little much"), and one big show at midnight.
+- **Little surprises at the mouse**, the user's idea (2026-12-29): a click on an empty spot sets off a mini firework and leaves a trail of sparkles for a second, and resting on a price gives a tiny burst beside its figures, at most once every ten seconds. Controls and text selection never trigger one, and clicks go through.
+- **Never over the prices:** by itself, only the title bar moves. It has room to spare on every tab.
+- Downloaded from maplestory.io once and kept in the app's data folder, as the item icons are; none of it is in the repo.
 
 ## Do's and Don'ts
 
@@ -618,4 +620,4 @@ About 7 seconds of the game's own fireworks over the whole window when the year 
 - **Don't** collapse the layers into one muddy tone; each step must stay visibly apart from the next.
 - **Don't** put a wash, gradient or blur in the chart, or add coloured glows or halos to controls, text or cards.
 - **Don't** open item detail inside the list; the item panel beside it is the one place for it.
-- **Don't** push the MapleStory flavour beyond the item icons and drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type). The New Year's Fireworks are the one exception, for 7 seconds a year.
+- **Don't** push the MapleStory flavour beyond the item icons and drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type). The New Year's Fireworks are the one exception, for eight days a year.
