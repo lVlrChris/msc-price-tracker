@@ -580,6 +580,15 @@ A 24px decorative SVG (44px in the panel headline, 48px on the first-run card, 1
 
 A week of days on the x axis, price on y, 184px tall at the panel's real width, with Hairline gridlines and Muted axis labels at 12px. There is no wash, gradient or blur under the line: every mark is flat. The cheapest-to-dearest band is a rounded, opaque Band bar. The median is a 3px Chart Price line, broken where a day has no scan, with Chart Price dots ringed in the panel colour (larger on a day with no neighbour), drawn in over 700ms on cubic-bezier(0.16, 1, 0.3, 1) (static under reduced motion). Sold listings are sold coins with a Sold Ring inner ring. A dashed Muted crosshair and a Deep Ground tooltip (key, label, tabular figures) follow the pointer or keyboard; a "Show as table" disclosure gives the same data as a table. The legend (Typical for sale, Cheapest to dearest, Sold) shares its line with the range buttons. **Reference lines** (`src/prices/chart-references.ts`): your watch target and what an NPC pays, as 1.25px dashed lines across the plot behind the prices, labelled in 11.5px with the panel colour knocked out behind the letters: "Target 4,000" in Ink on a long dash at 75% at the right end, by the newest prices, and "NPC pays 400" in Muted on a short dash at the left end, so the two labels never meet. No colour has their job, so the dash and the label tell them apart, and they stay out of the full legend. A line stretches the axis only while the prices keep enough of it: half for your target, the line you act on, and two thirds for what an NPC pays. Past that (Iron Ore at 299 to 666 with an NPC paying 20) it isn't drawn and its label sits at the edge it's past, "NPC pays 20, below". A label moves under its line when a line would run through it, or, at the bottom where the day labels are, up past the line above. The chart's prices leave outliers out, so one troll listing never stretches it. The chart's name for screen readers and the table under "Show as table" give both values. The chart appears when the chosen range has anything in it; otherwise the panel says so in Muted.
 
+### New Year's Fireworks (seasonal, main window)
+
+From 22 December to 11 January, small fireworks go off now and then in the main window's title bar, behind its tabs and buttons: one to three bursts, a few quiet seconds, and again (`src/season/`). They are the game's own, at half size so a burst fits the bar, and dimmed so the labels stay readable. All of it stops while another window is in front, reduced motion leaves it out, and the game panel and the overlay never show it.
+
+- **Subtle and around the date**, the user's pick (2026-12-29). Turned down: a countdown, pixel art drawn for the app ("scuffed"), a strip of the game's snowy town with monsters along the window's foot ("a little much"), and one big show at midnight.
+- **Little surprises at the mouse**, the user's idea (2026-12-29): a click on an empty spot sets off a mini firework, and for a second tiny pixel sparks fly off the mouse, cooling from white through yellow to red, moving or not, and resting on a price gives a tiny burst beside its figures, at most once every ten seconds. Controls and text selection never trigger one, and clicks go through.
+- **Never over the prices:** by itself, only the title bar moves. It has room to spare on every tab.
+- Downloaded from maplestory.io once and kept in the app's data folder, as the item icons are; none of it is in the repo.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -611,4 +620,4 @@ A week of days on the x axis, price on y, 184px tall at the panel's real width, 
 - **Don't** collapse the layers into one muddy tone; each step must stay visibly apart from the next.
 - **Don't** put a wash, gradient or blur in the chart, or add coloured glows or halos to controls, text or cards.
 - **Don't** open item detail inside the list; the item panel beside it is the one place for it.
-- **Don't** push the MapleStory flavour beyond the item icons and drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type).
+- **Don't** push the MapleStory flavour beyond the item icons and drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type). The New Year's Fireworks are the one exception, for three weeks a year.

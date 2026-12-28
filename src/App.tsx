@@ -11,6 +11,7 @@ import { usePlace, type Tab, type View } from './navigation';
 import { findWindow, loadTemplate, loadWindowName } from './game/scan-settings';
 import { ScanSetup, type SetupPurpose } from './game/ScanSetup';
 import { SessionsPanel } from './scan/SessionsPanel';
+import { NewYearFireworks } from './season/NewYearFireworks';
 import { SettingsView } from './settings/SettingsView';
 import { WatchlistView } from './watchlist/WatchlistView';
 import { UpdateButton } from './ui/UpdateButton';
@@ -88,6 +89,7 @@ function App() {
   return (
     <div className="shell">
       <header className="topbar">
+        <NewYearFireworks />
         <h1 className="wordmark">
           <img className="wordmark-mark" src={appMark} alt="" width={24} height={24} />
           MapleStory Price Tracker

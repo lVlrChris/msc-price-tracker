@@ -51,6 +51,7 @@ import {
   ICON_SCHEME,
   iconIdFromUrl,
 } from './catalog/item-icons.js';
+import { createSeasonArt, seasonArtFromUrl } from './catalog/season-art.js';
 import { listWindows } from './game/capture.js';
 import { CaptureHelper, isArea } from './game/capture-helper.js';
 import {
@@ -458,9 +459,14 @@ void app.whenReady().then(() => {
   const iconCache = path.join(app.getPath('userData'), 'item-icons');
   const icons = createIconStore(iconCache);
   useIconCache(iconCache);
+  // The New Year's fireworks, on the same scheme (item-icon://season/firework-0-4).
+  const seasonArt = createSeasonArt(path.join(app.getPath('userData'), 'season-art'));
   protocol.handle(ICON_SCHEME, async (request) => {
     const id = iconIdFromUrl(request.url);
-    const icon = id === null ? null : await icons.getIcon(id).catch(() => null);
+    const art = seasonArtFromUrl(request.url);
+    const icon = await (
+      id !== null ? icons.getIcon(id) : art !== null ? seasonArt.get(art) : Promise.resolve(null)
+    ).catch(() => null);
     if (!icon) return new Response(null, { status: 404 });
     // Icons never change, so the renderer may keep them as long as it likes.
     return new Response(new Uint8Array(icon), {

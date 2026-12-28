@@ -1,0 +1,28 @@
+/* The New Year's fireworks (NewYearFireworks.tsx). Clicks go through both layers. */
+.new-year-fireworks {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* The title bar's backdrop, behind its tabs and buttons, and dimmed so their labels stay
+   readable. The bar is its own layer, so -1 is still in front of its background. */
+.new-year-sky {
+  z-index: -1;
+  height: 59px; /* the bar without its bottom line */
+  opacity: 0.7;
+}
+
+/* What happens at the mouse, over the whole window. */
+.new-year-mouse {
+  z-index: 30; /* over the listing drawer (20) */
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-year-fireworks {
+    display: none;
+  }
+}
