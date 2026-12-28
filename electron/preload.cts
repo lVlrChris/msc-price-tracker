@@ -5,8 +5,6 @@ import type { ItemRef, MainView, PlacedMark, ShellApi, SyncStatus } from '../sha
 
 const shellApi: ShellApi = {
   getShellInfo: () => ipcRenderer.invoke('app:get-shell-info'),
-  checkDbHealth: () => ipcRenderer.invoke('db:check-health'),
-  getUptime: () => ipcRenderer.invoke('app:get-uptime'),
   startSession: (sourceWindow) => ipcRenderer.invoke('sessions:start', sourceWindow),
   endSession: (id) => ipcRenderer.invoke('sessions:end', id),
   listSessions: () => ipcRenderer.invoke('sessions:list'),
@@ -81,6 +79,8 @@ const shellApi: ShellApi = {
   setShopListEntry: (entry) => ipcRenderer.invoke('shop-list:set', entry),
   removeShopListEntry: (itemId) => ipcRenderer.invoke('shop-list:remove', itemId),
   openCapturesFolder: () => ipcRenderer.invoke('captures:open-folder'),
+  getKeptFramesSize: () => ipcRenderer.invoke('captures:size'),
+  clearKeptFrames: () => ipcRenderer.invoke('captures:clear'),
   keepFrame: (image, frame) => ipcRenderer.invoke('captures:keep-frame', image, frame),
   recordLookTiming: (sessionId, look) => ipcRenderer.invoke('scan:look-timing', sessionId, look),
   watchItem: (itemId, changes) => ipcRenderer.invoke('watchlist:watch', itemId, changes),

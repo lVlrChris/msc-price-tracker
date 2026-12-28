@@ -16,6 +16,7 @@ import { isUnsure } from './ocr-confidence';
 import type { PlaceWatcher } from '../vision/place-watcher';
 import { afterPaint } from '../game/scan-timing';
 import { SHOP_MARGIN, type ShopFact, type ShopOutcome } from '../game/screen-watcher';
+import { showOverlay } from './overlay';
 import type { ShopWatcher } from './shop-watcher';
 import { pricedBundle } from './stack';
 import { belowNpcPrice, verdict } from '../prices/verdict';
@@ -85,11 +86,6 @@ function overlayRows(shop: ScannedShop): OverlayScene['rows'] {
     else if (watch.kind === 'seen') marks.push('watched');
     return marks.length > 0 ? [{ slot: row.slot, marks }] : [];
   });
-}
-
-// The overlay is extra: a failed message mustn't stop the scan.
-export function showOverlay(scene: OverlayScene | null) {
-  window.shellApi.showOverlay(scene).catch(() => {});
 }
 
 // A price each, as the log says it: "899", or "5,000 each" for a stack (a star stack is one).

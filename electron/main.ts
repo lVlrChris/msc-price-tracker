@@ -13,14 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { windowIcon } from './app/app-icon.js';
-import {
-  checkDbHealth,
-  closeDatabase,
-  inTransaction,
-  query,
-  setDatabaseFolder,
-  whenMigrated,
-} from './db/db.js';
+import { closeDatabase, inTransaction, query, setDatabaseFolder, whenMigrated } from './db/db.js';
 import { fetchMissingNpcPrices, importItems, importItemsIfEmpty } from './catalog/item-import.js';
 import {
   getCandidatesOf,
@@ -113,6 +106,7 @@ import {
   saveTraining,
 } from './scan/training.js';
 import { capturesFolder, keepFrame } from './game/captures.js';
+import { clearKeptFrames, keptFramesSize } from './game/kept-files.js';
 import { isKeptFrame } from './game/kept-frame.js';
 import { isRgbaImage, toNativeImage } from './game/rgba-image.js';
 import { linkFile } from './sync/link.js';
@@ -485,10 +479,6 @@ void app.whenReady().then(() => {
     };
   });
 
-  ipcMain.handle('db:check-health', () => checkDbHealth());
-
-  ipcMain.handle('app:get-uptime', () => process.uptime());
-
   // The title bar buttons of a window without a Windows frame. Each acts on the window
   // whose page asked.
   const asking = (event: IpcMainInvokeEvent) => BrowserWindow.fromWebContents(event.sender);
@@ -597,6 +587,9 @@ void app.whenReady().then(() => {
     const error = await shell.openPath(capturesFolder()); // '' when it worked
     if (error) throw new Error(error);
   });
+
+  ipcMain.handle('captures:size', () => keptFramesSize(capturesFolder()));
+  ipcMain.handle('captures:clear', () => clearKeptFrames(capturesFolder()));
 
   // A whole frame the scan keeps for test data (src/game/frame-keeper.ts). The scan sends the pixels
   // back rather than main keeping its last frames: the inventory's tooltip is named seconds after

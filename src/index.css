@@ -1,8 +1,10 @@
 /* Market Graphite: tinted graphite in clear steps. Every colour has one job, and a theme is
    only a set of values for those jobs. Ellinia is the default; src/settings/theme.ts sets
-   data-theme on <html> for the others. Chart and trend colours were checked for contrast
+   data-theme on <html>. The same attribute on an element inside gives it that theme's values:
+   Settings' theme samples. Chart and trend colours were checked for contrast
    and colour-blind separation, so run them through a validator before changing them. */
-:root {
+:root,
+[data-theme='ellinia'] {
   --ground: #141a18;
   --ground-deep: #0f1412;
   --panel: #1c2421;
@@ -39,7 +41,9 @@
      Made from --ink, so every theme gets its own without a value of its own. */
   --ghost: color-mix(in srgb, var(--ink) 14%, transparent);
   --overlay-disc: rgba(15, 20, 18, 0.92);
+}
 
+:root {
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.45;
@@ -50,7 +54,8 @@
   scrollbar-color: var(--line-strong) var(--ground);
 }
 
-:root[data-theme='perion'] {
+/* After Ellinia's values: on <html> both match, and the later one wins. */
+[data-theme='perion'] {
   --ground: #1a1716;
   --ground-deep: #141110;
   --panel: #231f1d;

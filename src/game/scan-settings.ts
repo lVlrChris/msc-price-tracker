@@ -33,6 +33,17 @@ export function findWindow(windows: CaptureSource[], name: string | null): Captu
   return windows.find((w) => w.name === name) ?? null;
 }
 
+export const OVERLAY_KEY = 'overlayOnGame';
+
+// Whether the scan marks shop rows on the game itself (src/scan/overlay.ts). On by default.
+export function loadOverlayOn(): boolean {
+  return localStorage.getItem(OVERLAY_KEY) !== 'false';
+}
+
+export function saveOverlayOn(on: boolean) {
+  localStorage.setItem(OVERLAY_KEY, String(on));
+}
+
 const COLLECT_FRAMES_KEY = 'collectTestFrames';
 
 // Whether the scan keeps a frame now and then for test data (src/game/frame-keeper.ts). Off by default.

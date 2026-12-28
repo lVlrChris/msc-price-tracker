@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { PairCode, SyncDevice } from '../../shared/sync';
 import type { SyncSetupResult, SyncStatus } from '../../shared/types';
 import { formatAgo } from '../ui/format';
+import { Confirm } from './Confirm';
+import { errorText } from './error-text';
 import { pauseText, syncText } from './sync-text';
 
 type On = Extract<SyncStatus, { on: true }>;
@@ -10,77 +12,46 @@ type Way = 'set-up' | 'join';
 // How often the list of devices is asked for while a pairing code is on screen.
 const WATCH_FOR_DEVICE_MS = 3_000;
 
-const errorText = (error: unknown) =>
-  // Electron puts "Error invoking remote method '…': Error: " before the message.
-  (error instanceof Error ? error.message : String(error)).replace(
-    /^Error invoking .*?: \w+: /,
-    '',
-  );
-
 // Settings → Sync: off, with the two ways to turn it on, or how it's going with your devices
 // (electron/sync/sync.ts does the work).
-export function SyncSettings() {
-  const [status, setStatus] = useState<SyncStatus | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    let heard = false; // a change that arrives before the first answer is newer than it
-    const stop = window.shellApi.onSyncStatus((next) => {
-      heard = true;
-      setStatus(next);
-    });
-    window.shellApi
-      .getSyncStatus()
-      .then((first) => {
-        if (current && !heard) setStatus(first);
-      })
-      .catch(() => {}); // the row keeps its placeholder
-    return () => {
-      current = false;
-      stop();
-    };
-  }, []);
-
+export function SyncSettings({ status }: { status: SyncStatus | null }) {
   return (
-    <>
-      <h3>Sync</h3>
-      <dl className="settings-list">
-        {status === null ? (
-          <div className="setting">
-            <dt>Status</dt>
-            <dd>
-              <span className="setting-value">…</span>
-            </dd>
-          </div>
-        ) : !status.on ? (
-          <Pairing
-            value="Off"
-            help="Keeps your shop list, inventory and prices the same on all your devices, through a sync server of your own."
-          />
-        ) : (
-          <>
-            {status.state === 'not-paired' ? (
-              <Pairing {...syncText(status)} address={status.address} turnOff />
-            ) : (
-              <StatusRow status={status} />
-            )}
-            {status.paused.map((pause) => {
-              const { name, why } = pauseText(pause);
-              return (
-                <div className="setting" key={pause.kind}>
-                  <dt>On hold</dt>
-                  <dd>
-                    <span className="setting-value">{name}</span>
-                    <span className="setting-help">{why}</span>
-                  </dd>
-                </div>
-              );
-            })}
-            {status.state !== 'not-paired' ? <Devices status={status} /> : null}
-          </>
-        )}
-      </dl>
-    </>
+    <dl className="settings-list">
+      {status === null ? (
+        <div className="setting">
+          <dt>Status</dt>
+          <dd>
+            <span className="setting-value">…</span>
+          </dd>
+        </div>
+      ) : !status.on ? (
+        <Pairing
+          value="Off"
+          help="Keeps your shop list, inventory and prices the same on all your devices, through a sync server of your own."
+        />
+      ) : (
+        <>
+          {status.state === 'not-paired' ? (
+            <Pairing {...syncText(status)} address={status.address} turnOff />
+          ) : (
+            <StatusRow status={status} />
+          )}
+          {status.paused.map((pause) => {
+            const { name, why } = pauseText(pause);
+            return (
+              <div className="setting" key={pause.kind}>
+                <dt>On hold</dt>
+                <dd>
+                  <span className="setting-value">{name}</span>
+                  <span className="setting-help">{why}</span>
+                </dd>
+              </div>
+            );
+          })}
+          {status.state !== 'not-paired' ? <Devices status={status} /> : null}
+        </>
+      )}
+    </dl>
   );
 }
 
@@ -230,53 +201,6 @@ function TurnOff() {
       question="This device keeps its data and stops sharing it."
       onConfirm={() => window.shellApi.turnOffSync()}
     />
-  );
-}
-
-// A button that asks once more in its own place: pairing again takes a code, so a slip is annoying.
-function Confirm({
-  label,
-  question,
-  onConfirm,
-  quiet = false,
-}: {
-  label: string;
-  question: string;
-  quiet?: boolean; // a link, for one that's repeated in a list
-  onConfirm: () => Promise<void>;
-}) {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (!asking) {
-    return (
-      <button className={quiet ? 'link' : undefined} onClick={() => setAsking(true)}>
-        {label}
-      </button>
-    );
-  }
-  return (
-    <div className="setting-confirm">
-      <span className="setting-help">{error ?? question}</span>
-      <div className="sync-form-actions">
-        <button
-          autoFocus
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            onConfirm()
-              .then(() => setAsking(false))
-              .catch((err) => setError(errorText(err)))
-              .finally(() => setBusy(false));
-          }}
-        >
-          {label}
-        </button>
-        <button className="link" onClick={() => setAsking(false)}>
-          Cancel
-        </button>
-      </div>
-    </div>
   );
 }
 

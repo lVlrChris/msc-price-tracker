@@ -1,7 +1,7 @@
 import type { GameFocusMode } from '../../shared/types';
 import { loadTemplate, loadWindowName } from './scan-settings';
 
-// Settings → Scanning → "When the game comes to the front". The choice lives in
+// Settings → Game → "When the game comes to the front". The choice lives in
 // localStorage with the other settings; the main process acts on it, so the main window
 // sends it there (sendGameFocus) at start, after setup, and when you change it.
 

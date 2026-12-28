@@ -231,7 +231,7 @@ An item with too little data says so rather than drawing a trend, because a wron
 
 ## Colors
 
-Tinted graphite neutrals with a small set of saturated job colours. Every job below has a value in each theme; where one value is given, both themes share it. `src/index.css` is the source: `:root` holds Ellinia and `:root[data-theme='perion']` holds Perion.
+Tinted graphite neutrals with a small set of saturated job colours. Every job below has a value in each theme; where one value is given, both themes share it. `src/index.css` is the source: `:root` holds Ellinia and `[data-theme='perion']` holds Perion.
 
 ### Primary
 
@@ -259,7 +259,7 @@ Tinted graphite neutrals with a small set of saturated job colours. Every job be
 - **Warning** (`--warn`, #ffb347 in both themes): data not to trust yet. The warning mark of Low data (on the panel's evidence line and before the count in a list row), and in the scan panel the mark on an unsure reading, the glyph on problem notes, the wash and edge of the place warning (its one filled use: shops are being saved without where they were) and a refused input's border. Said plainly, in ink, with this one coloured mark.
 - **Error** (`--error`, #ff8f7a in both themes): error text and the error notice icon.
 - **Cheap** (`--cheap`; Ellinia #5fd38d, Perion #b7d36a): a price well under the item's usual one, or under what an NPC pays for it. Only the scan panel's and overlay's down arrows: the plain one, and the one through a floor for an NPC price.
-- Success has no colour of its own: it is Ink at 600 with a plain tick (the setup's "Shop found" line, the DB check). A good read in the scan panel is a Muted tick.
+- Success has no colour of its own: it is Ink at 600 with a plain tick (the setup's "Shop found" line). A good read in the scan panel is a Muted tick.
 
 ### Training
 
@@ -286,7 +286,7 @@ Tinted graphite neutrals with a small set of saturated job colours. Every job be
 
 A theme is a set of values for the variables above, and nothing else: no component knows which theme it is in. `src/settings/theme.ts` puts the chosen theme's id in `data-theme` on `<html>`.
 
-**Adding a theme** means supplying values for the same variables in a `:root[data-theme='…']` block in `src/index.css`, and registering it in `THEMES` in `src/settings/theme.ts` (and its `Theme` type), with the label and one-line help Settings shows. Perion leaves `--warn` and `--error` to the `:root` values; a new theme may do the same. Run its chart and trend colours through the checks below before shipping it.
+**Adding a theme** means supplying values for the same variables in a `[data-theme='…']` block in `src/index.css`, and registering it in `THEMES` in `src/settings/theme.ts` (and its `Theme` type), with the label and one-line help Settings shows. Perion leaves `--warn` and `--error` to the `:root` values; a new theme may do the same. Run its chart and trend colours through the checks below before shipping it.
 
 **How windows follow it.** The choice lives in localStorage under `theme`, which every window shares, and anything unknown falls back to Ellinia. Every window (main, scan panel, overlay) calls `followTheme()` as it starts, reads the choice and applies it. Open windows hear a change through the `storage` event. That event never fires in the window that made the change, so `saveTheme()` applies the theme there itself.
 
@@ -330,7 +330,7 @@ Band is not one of the validated marks. It sits about 1.6:1 from Panel on purpos
 
 ## Layout
 
-A fixed top bar (60px, Panel, Hairline below) holds the wordmark, the tabs, Scan and the window buttons; it is also the window's title bar. Below it only the content area scrolls, with 1rem 1.5rem 0.5rem padding, so the bar never shifts between tabs. Watchlist (1120px), Settings (880px) and Scan Setup (1280px) cap their own width; Prices takes the whole window.
+A fixed top bar (60px, Panel, Hairline below) holds the wordmark, the tabs, Scan and the window buttons; it is also the window's title bar. Below it only the content area scrolls, with 1rem 1.5rem 0.5rem padding, so the bar never shifts between tabs. Watchlist (1120px), Settings (1000px) and Scan Setup (1280px) cap their own width; Prices takes the whole window.
 
 The Prices page exactly fills the window below the top bar and is a two-column grid with a 1rem gap: the list takes what's left, and the item panel takes `clamp(440px, 44vw, 640px)`, which is what its chart and listings need. **The two scroll separately**, so reading the listings never takes the list or the search away. The list column stacks the search field, the filter buttons and the list's frame (0.6rem apart); only the frame scrolls, and its head stays put while the rows move under it. A quiet foot line sits below both columns, with no rule and no fill.
 
@@ -556,12 +556,16 @@ A transparent, click-through window over the game's client area while you scan (
 
 ### Settings
 
-A page in the main window (880px max): "Settings" at 1.3rem/650, then groups (Appearance, Scanning, Watchlist, Sync, Test data), each a heading at 1rem/650 over a hairline-ruled list. Each row is a three-column grid: the setting's name in Muted (11rem), its value in Ink at 600 with one line of Muted help, and a default button for its action (Change, Recalibrate). Developer checks sit collapsed below.
+A page in the main window (1000px max): a menu of topics at the left (13rem) and the open topic's page beside it, with a Hairline between them. Picked by the user on 2026-12-29 over one long scroll, where test tools sat between everyday settings.
 
-- **Theme (Appearance group):** a list in a plain input's well (Deep Ground, Strong Hairline, 6px radius, 14rem) with the themes from `THEMES`, and the chosen theme's one line of help below ("Green graphite with lime prices."). No action button: picking one applies it at once, here and in every open window (see Themes under Colors).
-- **Watchlist group:** "Alert sound", the same list well with Off and the bundled sounds, and a default "Play" button; picking a sound plays it. "Volume", a 14rem slider whose filled track is Accent (the chosen amount, like the checkbox's tick) with the percentage in Ink at 600; letting go plays the sound at that volume. Both go quiet (disabled) when the sound is off.
-- **Sync group:** while off, "Off" with two default buttons under each other, "Set up first device" and "Join with a code". Either opens its form in the same row, under the help: plain inputs with their labels above them (24rem), then a default button and an Accent "Cancel" link. Never a primary button: the window has its one. While on, a Status row ("Up to date", "Sending…", "The server can't be reached") whose help says when it last synced and what waits. Being offline is normal, so it's in Ink like any other value, never Warning or Error. A kind that stopped syncing gets a row of its own, "On hold". Devices lists each device at 600 with "This device" or when it was last seen in Muted, and a "Remove" link. The pairing code sits in a plain input's well at 1.3rem/650 in tabular figures, to be read here and typed on the other device. Turn off and Remove ask once more in their own place ("Laptop stops syncing and keeps its data."), not in a dialog.
-- **Test data group:** "Collect test frames", an 18px Accent checkbox with On or Off at 600, and a default "Open folder" button; a folder it can't open says so in Warning.
+- **Menu:** "Settings" at 1.3rem/650, then a borderless button per page: Game, Alerts, Appearance, Sync, About, and Developer. Each has its name at 600 and, under it in Muted at 0.85rem, how it's doing now ("Ready to scan", "Confirmation 1 · 60%", "Up to date"; `src/settings/settings-menu.ts`), cut with an ellipsis. Hover fills Raised; the open page has `aria-current` and fills Accent Tint with a 1px inset Accent ring. Developer sits 1.25rem below the rest with its name in Muted. The menu stays put while a long page scrolls.
+- **Page:** its name at 1.1rem/650 over a hairline-ruled list. Each row is a three-column grid: the setting's name in Muted (11rem), its value in Ink at 600 with a sentence or two of Muted help, and a default button for its action (Change, Recalibrate). Settings opens on Game, and so does coming back from setup.
+- **Game:** the game window, the shop calibration, what happens when the game comes to the front, in a list well (Deep Ground, Strong Hairline, 6px radius, 14rem), and "Overlay on game", a checkbox as on Developer, on by default: off clears the marks at once, also during a scan.
+- **Alerts:** "Alert sound", the same list well with Off and the bundled sounds, and a default "Play" button; picking a sound plays it. "Volume", a 14rem slider whose filled track is Accent (the chosen amount, like the checkbox's tick) with the percentage in Ink at 600; letting go plays the sound at that volume. Both go quiet (disabled) when the sound is off.
+- **Appearance:** a tile per theme in `THEMES`, as toggle buttons in a labelled group: a sample of two list rows, the first one selected, then the label at 600 and the one line of help. The sample carries its own `data-theme`, so its colours are that theme's tokens. Hover fills Panel; the chosen tile takes the window tile's look, Accent Tint with a 2px inset Accent ring. Picking one applies it at once, here and in every open window (see Themes under Colors).
+- **Sync:** while off, "Off" with two default buttons under each other, "Set up first device" and "Join with a code". Either opens its form in the same row, under the help: plain inputs with their labels above them (24rem), then a default button and an Accent "Cancel" link. Never a primary button: the window has its one. While on, a Status row ("Up to date", "Sending…", "The server can't be reached") whose help says when it last synced and what waits. Being offline is normal, so it's in Ink like any other value, never Warning or Error. A kind that stopped syncing gets a row of its own, "On hold". Devices lists each device at 600 with "This device" or when it was last seen in Muted, and a "Remove" link. The pairing code sits in a plain input's well at 1.3rem/650 in tabular figures, to be read here and typed on the other device. Turn off and Remove ask once more in their own place ("Laptop stops syncing and keeps its data."), not in a dialog.
+- **About:** the version with Check for updates, and the credit for the sounds.
+- **Developer:** "Collect test frames", an 18px Accent checkbox with On or Off at 600, how much is kept in Muted ("Kept now: 1.9 GB."), and two default buttons under each other: "Open folder" and "Clear", which asks once more in its own place as Turn off does and is disabled when nothing is kept. A folder it can't open or count says so in Warning. "Measure scan speed", the same checkbox. "Versions": Electron, Chrome, Node and the platform.
 
 ### Loading
 

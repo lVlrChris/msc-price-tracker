@@ -52,12 +52,6 @@ export type UpdateCheck =
   // Offline, GitHub down, or not the installed app. The details are in the main process's log.
   | { kind: 'failed' };
 
-export type DbHealthResult = {
-  ok: boolean;
-  serverTime?: string;
-  error?: string;
-};
-
 export type ScanSession = {
   id: number;
   startedAt: Date;
@@ -787,6 +781,10 @@ export interface ShellApi {
   correctListing: (id: number, price: number, bundle: number) => Promise<boolean>;
   setListingExcluded: (id: number, excluded: boolean) => Promise<boolean>;
   openCapturesFolder: () => Promise<void>;
+  // The test frames the scan kept: the room they take, in bytes, and deleting them all. Nothing
+  // else in the captures folder counts or goes.
+  getKeptFramesSize: () => Promise<number>;
+  clearKeptFrames: () => Promise<void>;
   // Saves a whole frame and what the scan read from it, for test data.
   keepFrame: (image: RgbaImage, frame: KeptFrame) => Promise<void>;
   // Adds one look of a scan to that session's timing file (Settings → Measure scan speed).
@@ -796,8 +794,6 @@ export interface ShellApi {
   listWatchlist: () => Promise<WatchedItem[]>;
   getWatchlistOverview: () => Promise<WatchlistEntry[]>;
   getShellInfo: () => Promise<ShellInfo>;
-  checkDbHealth: () => Promise<DbHealthResult>;
-  getUptime: () => Promise<number>;
   startSession: (sourceWindow: string | null) => Promise<ScanSession>;
   endSession: (id: number) => Promise<ScanSession>;
   listSessions: () => Promise<ScanSessionSummary[]>;

@@ -23,7 +23,9 @@ function pickFile(arg) {
     ? fs.readdirSync(folder).filter((f) => f.endsWith('.jsonl'))
     : [];
   if (files.length === 0) {
-    console.error(`No timings in ${folder}. Turn on Settings → Measure scan speed and scan.`);
+    console.error(
+      `No timings in ${folder}. Turn on Settings → Developer → Measure scan speed and scan.`,
+    );
     process.exit(1);
   }
   const newest = files
