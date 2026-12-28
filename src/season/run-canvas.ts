@@ -12,14 +12,14 @@ type Options = {
   draw: Draw;
 };
 
-// Draws on a small canvas that CSS shows enlarged, which is what makes the pixels. The frame rate
-// is a sprite's, not the screen's, so it costs next to nothing beside the game. The browser stops
-// calling it while the window is hidden. Returns the function that ends it.
-export function runPixelCanvas(canvas: HTMLCanvasElement, options: Options) {
+// Draws on a canvas that CSS may show enlarged (`scale`), so the game's pixels stay sharp. The frame
+// rate is the game's, not the screen's, so it costs little. Returns the function that ends it.
+export function runCanvas(canvas: HTMLCanvasElement, options: Options) {
   const { scale, fps, running, draw } = options;
   const ctx = canvas.getContext('2d')!;
 
   const frame = (dt: number) => {
+    ctx.imageSmoothingEnabled = false; // resizing resets it
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     draw(ctx, canvas.width, canvas.height, dt);
   };
@@ -36,7 +36,7 @@ export function runPixelCanvas(canvas: HTMLCanvasElement, options: Options) {
   const loop = (now: number) => {
     request = requestAnimationFrame(loop);
     if (now - last < 1000 / fps - 4) return; // 4 ms: a frame that comes a touch early still counts
-    // After a pause (a hidden window), carry on from where it was instead of jumping ahead.
+    // After a pause, carry on from where it was instead of jumping ahead.
     const dt = Math.min((now - last) / 1000, 0.2);
     last = now;
     frame(dt);

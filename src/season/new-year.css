@@ -1,70 +1,37 @@
 /* The New Year's scene (NewYear.tsx). It's a picture, like an item icon, so its colours are its own
    and the same in every theme. Nothing outside the strip changes. */
 .new-year {
-  --night: #161b36;
-  --wood: #7a4a2a;
-  --wood-lit: #8f5a34;
-  --wood-edge: #3b2016;
-  --sign-ink: #fff4dc;
-
   flex: none;
   position: relative;
-  height: 64px;
-  background: var(--night);
+  height: 112px;
   border-top: 1px solid var(--line);
 }
 
+/* The whole strip is a button, or a plain picture under reduced motion. Its night sky shows
+   between the houses. */
 .new-year-scene {
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
-}
-
-/* A wooden sign on two posts, standing in the snow. Corners are cut by 2px, one of the scene's
-   pixels. */
-.new-year-sign {
-  position: absolute;
-  left: 1.5rem;
-  bottom: 22px;
-  min-width: 9.5rem;
-  padding: 0.2rem 0.8rem;
+  padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--wood);
-  box-shadow:
-    0 -2px 0 var(--wood-edge),
-    0 2px 0 var(--wood-edge),
-    -2px 0 0 var(--wood-edge),
-    2px 0 0 var(--wood-edge);
-  color: var(--sign-ink);
-  font-size: 0.9rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
+  background: linear-gradient(#141b3c, #2c3f78);
 }
 
-.new-year-sign::before,
-.new-year-sign::after {
-  content: '';
-  position: absolute;
-  top: calc(100% + 2px);
-  width: 6px;
-  height: 10px;
-  background: var(--wood-edge);
+button.new-year-scene:hover:not(:disabled) {
+  background: linear-gradient(#141b3c, #2c3f78);
 }
 
-.new-year-sign::before {
-  left: 1.25rem;
+.new-year-scene:focus-visible {
+  outline-offset: -2px;
 }
 
-.new-year-sign::after {
-  right: 1.25rem;
-}
-
-button.new-year-sign:hover:not(:disabled) {
-  background: var(--wood-lit);
+.new-year-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 
 .new-year-hide {
@@ -76,9 +43,6 @@ button.new-year-sign:hover:not(:disabled) {
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 0;
-  background: var(--night);
-  color: var(--sign-ink);
 }
 
 .new-year-show {

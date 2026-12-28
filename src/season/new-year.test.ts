@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newYearSeason, nextTick, signText } from './new-year';
+import { newYearSeason, nextTick } from './new-year';
 
 describe('newYearSeason', () => {
   it.each([
@@ -15,25 +15,9 @@ describe('newYearSeason', () => {
   });
 });
 
-describe('signText', () => {
-  it.each([
-    [new Date(2026, 11, 28, 12), '2027 in 4 days'],
-    [new Date(2026, 11, 30, 23, 59), '2027 in 2 days'],
-    [new Date(2026, 11, 31), '2027 in 24:00:00'],
-    [new Date(2026, 11, 31, 20, 47, 15), '2027 in 03:12:45'],
-    [new Date(2026, 11, 31, 23, 59, 59, 500), '2027 in 00:00:01'],
-    [new Date(2027, 0, 1), 'Happy 2027!'],
-  ])('at %s says %s', (now, text) => {
-    expect(signText(newYearSeason(now)!, now)).toBe(text);
-  });
-});
-
 describe('nextTick', () => {
-  it('waits for the next second on the last day', () => {
-    expect(nextTick(new Date(2026, 11, 31, 12, 0, 5, 250))).toBe(750);
-  });
-
-  it('waits for the next minute on other days', () => {
-    expect(nextTick(new Date(2026, 11, 28, 12, 0, 45))).toBe(15_000);
+  it('waits for the next minute, so midnight is noticed on time', () => {
+    expect(nextTick(new Date(2026, 11, 31, 23, 59, 45))).toBe(15_000);
+    expect(nextTick(new Date(2027, 0, 1))).toBe(60_000);
   });
 });

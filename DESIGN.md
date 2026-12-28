@@ -582,12 +582,12 @@ A week of days on the x axis, price on y, 184px tall at the panel's real width, 
 
 ### New Year's Scene (seasonal, main window)
 
-Asked for by the user (2026-12-28): a New Year's theme in the style of MapleStory. From 27 December to 3 January a 64px strip sits along the main window's foot, below every tab: a snowy side-scroller map at night, with mushrooms in party hats that hop, small pines, stars and small pixel fireworks, some opening into a maple leaf. It comes and goes by the date and looks the same in every theme (`src/season/`).
+Asked for by the user (2026-12-28): a New Year's theme in the style of MapleStory. From 27 December to 3 January a 112px strip sits along the main window's foot, below every tab: a slice of Happyville, the game's snowy town, at the game's own size, with an Orange Mushroom, a Ribbon Pig, a Slime, a Shroom and a Blue Mushroom wandering through it and the game's New Year lanterns and coins drifting down. It comes and goes by the date and looks the same in every theme (`src/season/`).
 
-- **Its own colours:** it's a picture, like an item icon, so the strip and the show keep fixed colours in `new-year.css` and the drawing code. This is the one exception to "no game-skin chrome", and it stays inside the strip and the show: no control, panel or price changes.
-- **Pixels:** everything is our own drawing, none of it the game's files. A small canvas shown enlarged (2px a dot in the strip, 3px in the show), at 12 and 30 frames a second.
-- **Sign:** a wooden sign at the left counts down: "2027 in 4 days", a clock on the last day ("2027 in 03:12:45"), then "Happy 2027!". Pressing it sets off fireworks over the window, or stops them.
-- **The show:** at midnight, or the first time you come to the app after it, 9 seconds of fireworks over the whole window with "LEVEL UP!" and "HAPPY 2027" in gold pixel letters and falling mesos. Clicks go through it. Once a year.
+- **The game's own art**, the user's pick (2026-12-29) over pixel art drawn for the app, which looked "scuffed". They turned down a countdown too. Downloaded from maplestory.io once and kept in the app's data folder, as the item icons are (`electron/catalog/season-art.ts`); none of it is in the repo. Until it has all arrived, or offline, the strip isn't there.
+- **At the game's size:** never scaled down, so its pixels stay whole. Over the window, the show draws it at 1 and 2 times.
+- **The one exception** to "no game-skin chrome", and it stays inside the strip and the show: no control, panel or price changes.
+- **The show:** at midnight, or the first time you come to the app after it, 7.5 seconds of the game's fireworks over the whole window, its LEVEL UP effect, the year in critical hit digits, and the lanterns. Clicks go through it. Once a year. Pressing the strip sets off fireworks at any time, or stops them.
 - **Quiet:** the strip holds still while another window is in front, so nothing moves beside the game. Under reduced motion it's a still picture with no show. The close button at its right hides it until the next New Year. The game panel and the overlay never show any of it.
 
 ## Do's and Don'ts
