@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { PairCode, SyncDevice } from '../../shared/sync';
 import type { SyncSetupResult, SyncStatus } from '../../shared/types';
 import { formatAgo } from '../ui/format';
+import { Confirm } from './Confirm';
+import { errorText } from './error-text';
 import { pauseText, syncText } from './sync-text';
 
 type On = Extract<SyncStatus, { on: true }>;
@@ -9,13 +11,6 @@ type Way = 'set-up' | 'join';
 
 // How often the list of devices is asked for while a pairing code is on screen.
 const WATCH_FOR_DEVICE_MS = 3_000;
-
-const errorText = (error: unknown) =>
-  // Electron puts "Error invoking remote method '…': Error: " before the message.
-  (error instanceof Error ? error.message : String(error)).replace(
-    /^Error invoking .*?: \w+: /,
-    '',
-  );
 
 // Settings → Sync: off, with the two ways to turn it on, or how it's going with your devices
 // (electron/sync/sync.ts does the work).
@@ -206,53 +201,6 @@ function TurnOff() {
       question="This device keeps its data and stops sharing it."
       onConfirm={() => window.shellApi.turnOffSync()}
     />
-  );
-}
-
-// A button that asks once more in its own place: pairing again takes a code, so a slip is annoying.
-function Confirm({
-  label,
-  question,
-  onConfirm,
-  quiet = false,
-}: {
-  label: string;
-  question: string;
-  quiet?: boolean; // a link, for one that's repeated in a list
-  onConfirm: () => Promise<void>;
-}) {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (!asking) {
-    return (
-      <button className={quiet ? 'link' : undefined} onClick={() => setAsking(true)}>
-        {label}
-      </button>
-    );
-  }
-  return (
-    <div className="setting-confirm">
-      <span className="setting-help">{error ?? question}</span>
-      <div className="sync-form-actions">
-        <button
-          autoFocus
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            onConfirm()
-              .then(() => setAsking(false))
-              .catch((err) => setError(errorText(err)))
-              .finally(() => setBusy(false));
-          }}
-        >
-          {label}
-        </button>
-        <button className="link" onClick={() => setAsking(false)}>
-          Cancel
-        </button>
-      </div>
-    </div>
   );
 }
 

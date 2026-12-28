@@ -249,12 +249,6 @@ input::placeholder {
   color: var(--error);
 }
 
-/* Good news needs no colour of its own: cream ink, set apart by weight. */
-.success {
-  color: var(--ink);
-  font-weight: 600;
-}
-
 /* ---------- Prices ---------- */
 
 /* Exactly fills the window below the top bar. The list and the item panel scroll on their
@@ -1671,13 +1665,6 @@ input::placeholder {
   color: var(--muted);
 }
 
-.row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  align-items: center;
-}
-
 table {
   width: 100%;
   border-collapse: collapse;
@@ -2953,12 +2940,6 @@ td > button {
   font-size: 1.1rem;
   font-weight: 650;
   line-height: 1.885rem; /* the h2's 1.3rem at 1.45 */
-}
-
-.settings h4 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 650;
 }
 
 .settings-list {

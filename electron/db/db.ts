@@ -4,7 +4,6 @@ import { Worker } from 'node:worker_threads';
 import type { PGlite } from '@electric-sql/pglite';
 import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import type { DbHealthResult } from '../../shared/types.js';
 import type { DbRequest, DbResponse, DbRows } from './db-messages.js';
 import * as schema from './schema.js';
 
@@ -187,14 +186,4 @@ export async function closeDatabase(): Promise<void> {
   db = null;
   migrated = null;
   await open.terminate();
-}
-
-export async function checkDbHealth(): Promise<DbHealthResult> {
-  try {
-    const result = await query<{ now: Date }>('SELECT NOW() as now');
-    return { ok: true, serverTime: result.rows[0].now.toISOString() };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown database error';
-    return { ok: false, error: message };
-  }
 }

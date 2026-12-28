@@ -99,6 +99,7 @@ export function SettingsView({ onSetup }: Props) {
         {page === 'about' ? <AboutSettings {...app} /> : null}
         {page === 'developer' ? (
           <DeveloperSettings
+            shellInfo={app.shellInfo}
             collectFrames={collectFrames}
             measureSpeed={measureSpeed}
             onCollectFrames={setCollectFrames}
