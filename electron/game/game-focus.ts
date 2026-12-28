@@ -2,7 +2,7 @@ import type { GameFocusConfig } from '../../shared/types.js';
 import type { WindowLocator } from './window-locator.js';
 
 // Brings the scan panel up when you switch to the game, without taking the game's focus
-// (Settings → Scanning → "When the game comes to the front"). Read-only like the overlay:
+// (Settings → Game → "When the game comes to the front"). Read-only like the overlay:
 // it only asks Windows which window is in front, and never touches the game window.
 
 // How often to look which window is in front. The panel shows up within about this long.

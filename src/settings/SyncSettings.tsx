@@ -19,68 +19,44 @@ const errorText = (error: unknown) =>
 
 // Settings → Sync: off, with the two ways to turn it on, or how it's going with your devices
 // (electron/sync/sync.ts does the work).
-export function SyncSettings() {
-  const [status, setStatus] = useState<SyncStatus | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    let heard = false; // a change that arrives before the first answer is newer than it
-    const stop = window.shellApi.onSyncStatus((next) => {
-      heard = true;
-      setStatus(next);
-    });
-    window.shellApi
-      .getSyncStatus()
-      .then((first) => {
-        if (current && !heard) setStatus(first);
-      })
-      .catch(() => {}); // the row keeps its placeholder
-    return () => {
-      current = false;
-      stop();
-    };
-  }, []);
-
+export function SyncSettings({ status }: { status: SyncStatus | null }) {
   return (
-    <>
-      <h3>Sync</h3>
-      <dl className="settings-list">
-        {status === null ? (
-          <div className="setting">
-            <dt>Status</dt>
-            <dd>
-              <span className="setting-value">…</span>
-            </dd>
-          </div>
-        ) : !status.on ? (
-          <Pairing
-            value="Off"
-            help="Keeps your shop list, inventory and prices the same on all your devices, through a sync server of your own."
-          />
-        ) : (
-          <>
-            {status.state === 'not-paired' ? (
-              <Pairing {...syncText(status)} address={status.address} turnOff />
-            ) : (
-              <StatusRow status={status} />
-            )}
-            {status.paused.map((pause) => {
-              const { name, why } = pauseText(pause);
-              return (
-                <div className="setting" key={pause.kind}>
-                  <dt>On hold</dt>
-                  <dd>
-                    <span className="setting-value">{name}</span>
-                    <span className="setting-help">{why}</span>
-                  </dd>
-                </div>
-              );
-            })}
-            {status.state !== 'not-paired' ? <Devices status={status} /> : null}
-          </>
-        )}
-      </dl>
-    </>
+    <dl className="settings-list">
+      {status === null ? (
+        <div className="setting">
+          <dt>Status</dt>
+          <dd>
+            <span className="setting-value">…</span>
+          </dd>
+        </div>
+      ) : !status.on ? (
+        <Pairing
+          value="Off"
+          help="Keeps your shop list, inventory and prices the same on all your devices, through a sync server of your own."
+        />
+      ) : (
+        <>
+          {status.state === 'not-paired' ? (
+            <Pairing {...syncText(status)} address={status.address} turnOff />
+          ) : (
+            <StatusRow status={status} />
+          )}
+          {status.paused.map((pause) => {
+            const { name, why } = pauseText(pause);
+            return (
+              <div className="setting" key={pause.kind}>
+                <dt>On hold</dt>
+                <dd>
+                  <span className="setting-value">{name}</span>
+                  <span className="setting-help">{why}</span>
+                </dd>
+              </div>
+            );
+          })}
+          {status.state !== 'not-paired' ? <Devices status={status} /> : null}
+        </>
+      )}
+    </dl>
   );
 }
 

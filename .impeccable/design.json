@@ -1213,7 +1213,7 @@
         "--warn",
         "--error"
       ],
-      "addingATheme": "Supply values for the same variables in a :root[data-theme='...'] block in src/index.css, register the theme in THEMES (and the Theme type) in src/settings/theme.ts, and validate its chart and trend colours.",
+      "addingATheme": "Supply values for the same variables in a [data-theme='...'] block in src/index.css, register the theme in THEMES (and the Theme type) in src/settings/theme.ts, and validate its chart and trend colours.",
       "following": "Every window calls followTheme() as it starts. Open windows hear a change through the storage event; it never fires in the window that made the change, so saveTheme() applies the theme there itself."
     },
     "dataviz": {

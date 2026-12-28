@@ -115,8 +115,8 @@ two can run at a time, and it applies new database migrations on start.
 
 `test/fixtures/` holds frames from the game (shops with tooltips, the cursor, selected and sold-out
 rows, inventory, storage, the minimap and training) with an `expected.json` per folder, checked by
-eye. To cover a new problem case, add its PNG and the expected reading there. **Settings → Collect
-test frames** in the app saves whole frames together with what the scan read from them.
+eye. To cover a new problem case, add its PNG and the expected reading there. **Settings → Developer →
+Collect test frames** in the app saves whole frames together with what the scan read from them.
 
 Where OCR always misreads something on screen, the reading stays and the real text is noted in
 `sellerOnScreen` or `nameOnScreen`: a seller only needs to read the same way every time.

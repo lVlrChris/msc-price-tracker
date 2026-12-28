@@ -1971,17 +1971,6 @@ td > button {
   border: 1px dashed var(--line-strong);
 }
 
-.dev-details > summary {
-  color: var(--muted);
-  cursor: pointer;
-  width: fit-content;
-  margin-bottom: 0.75rem;
-}
-
-.dev-details > summary:hover {
-  color: var(--ink);
-}
-
 /* ---------- Scan panel (its own window, 520px wide at first, at least 480px) ---------- */
 
 .scan-panel {
@@ -2886,17 +2875,87 @@ td > button {
 
 /* ---------- Settings ---------- */
 
+/* A menu of topics, and the open one's page beside it. */
 .settings {
-  max-width: 880px;
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 1000px;
+  min-height: 100%;
+}
+
+.settings-side {
+  position: sticky; /* a long page (Sync's devices) scrolls past it */
+  top: 0;
+  align-self: start;
 }
 
 .settings h2 {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1rem;
+  padding-left: 0.8rem; /* in line with the names below it */
   font-size: 1.3rem;
   font-weight: 650;
 }
 
+.settings-menu {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.settings-tab {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.8rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.settings-tab:hover:not(:disabled) {
+  background: var(--panel-hi);
+}
+
+.settings-tab[aria-current='page'] {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.settings-tab-name {
+  font-weight: 600;
+}
+
+.settings-tab-line {
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Developer: not for everyday use, so it stands apart and quieter. */
+.settings-tab.apart {
+  margin-top: 1.25rem;
+}
+
+.settings-tab.apart:not([aria-current='page']) .settings-tab-name {
+  color: var(--muted);
+}
+
+.settings-page {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--line);
+}
+
+/* The page's name, level with "Settings". */
 .settings h3 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.885rem; /* the h2's 1.3rem at 1.45 */
+}
+
+.settings h4 {
   margin: 0 0 0.5rem;
   font-size: 1rem;
   font-weight: 650;
@@ -2966,6 +3025,70 @@ td > button {
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   padding: 0.45rem 0.6rem;
+}
+
+/* A theme to pick, with a bit of the app in its colours. */
+.theme-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.8rem;
+}
+
+.theme-tile {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  padding: 0.6rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.theme-tile:hover:not(:disabled) {
+  background: var(--panel);
+}
+
+.theme-tile[aria-pressed='true'] {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Carries its own data-theme, so every variable in here is that theme's. */
+.theme-sample {
+  display: grid;
+  margin-bottom: 0.4rem;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.theme-sample-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.theme-sample-row.selected {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.theme-sample-icon {
+  width: 20px;
+  height: 20px;
+  background: var(--well);
+  border-radius: 4px;
+}
+
+.theme-sample-price {
+  margin-left: auto;
+  color: var(--price);
 }
 
 /* More than one action on a row: under each other, as wide as the widest. */

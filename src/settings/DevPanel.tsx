@@ -26,8 +26,8 @@ export function DevPanel() {
   };
 
   return (
-    <section className="panel">
-      <h2>Developer checks</h2>
+    <section className="dev-checks" aria-labelledby="dev-checks-title">
+      <h4 id="dev-checks-title">Checks</h4>
       {errorMessage ? <p className="error">Failed to read shell info: {errorMessage}</p> : null}
       {shellInfo ? (
         <p className="muted-text">

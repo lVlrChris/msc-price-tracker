@@ -74,7 +74,7 @@ The card has a Watch / Watching button; a watched list line has a small bell aft
    name, lifts at-target rows with "at your target (900)", logs once per listing, visit and
    kind, and raises a silent notification at or below target. The watchlist is read on each
    ask, so watching an item mid-scan counts from the next shop or newly read row.
-5. Sound and its settings. Done (src/watchlist/watch-sound.ts, Settings → Watchlist).
+5. Sound and its settings. Done (src/watchlist/watch-sound.ts, Settings → Alerts).
 
 ## Later, with the inventory
 
