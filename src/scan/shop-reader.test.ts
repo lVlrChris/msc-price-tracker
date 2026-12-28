@@ -31,6 +31,7 @@ describe('createShopReader', () => {
 
   beforeEach(() => {
     vi.stubGlobal('window', { shellApi: { scanShop, showOverlay: async () => {} } });
+    vi.stubGlobal('localStorage', { getItem: () => null });
     // Only browsers have ImageData.
     vi.stubGlobal(
       'ImageData',

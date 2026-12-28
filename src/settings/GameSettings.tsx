@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { CaptureSource } from '../../shared/types';
 import { GAME_FOCUS_MODES, loadGameFocus, saveGameFocus } from '../game/game-focus';
-import { findWindow, loadTemplate, loadWindowName } from '../game/scan-settings';
+import {
+  findWindow,
+  loadOverlayOn,
+  loadTemplate,
+  loadWindowName,
+  saveOverlayOn,
+} from '../game/scan-settings';
 import type { SetupStep } from '../game/ScanSetup';
 
 type Props = {
@@ -9,12 +15,14 @@ type Props = {
   onSetup: (step: SetupStep) => void;
 };
 
-// Settings → Game: the game window, the shop calibration, and what switching to the game does.
+// Settings → Game: the game window, the shop calibration, what switching to the game does,
+// and the marks on the game.
 // Scan asks for the first two on its own when they're missing; here you can change them any time.
 export function GameSettings({ windows, onSetup }: Props) {
   const windowName = loadWindowName();
   const calibrated = loadTemplate() !== null;
   const [gameFocus, setGameFocus] = useState(loadGameFocus);
+  const [overlayOn, setOverlayOn] = useState(loadOverlayOn);
   const gameOpen = windows === null ? null : findWindow(windows, windowName) !== null;
 
   return (
@@ -73,6 +81,29 @@ export function GameSettings({ windows, onSetup }: Props) {
           </select>
           <span className="setting-help">
             {GAME_FOCUS_MODES.find((m) => m.id === gameFocus)?.help}
+          </span>
+        </dd>
+      </div>
+
+      <div className="setting">
+        <dt>
+          <label htmlFor="overlay-on">Overlay on game</label>
+        </dt>
+        <dd>
+          <span className="checkbox-field">
+            <input
+              id="overlay-on"
+              type="checkbox"
+              checked={overlayOn}
+              onChange={(e) => {
+                setOverlayOn(e.target.checked);
+                saveOverlayOn(e.target.checked);
+              }}
+            />
+            <span className="setting-value">{overlayOn ? 'On' : 'Off'}</span>
+          </span>
+          <span className="setting-help">
+            Marks shop rows on the game itself: cheap, watched, or not read well.
           </span>
         </dd>
       </div>

@@ -6,7 +6,8 @@ import type { Place } from '../game/location';
 import { loadCollectFrames, loadMeasureSpeed, loadTemplate } from '../game/scan-settings';
 import { SLOW_PACE, type ScreenStatus } from '../game/screen-watcher';
 import { createSellingJob, type SellingUi } from '../inventory/selling-job';
-import { createShopReader, errorText, showOverlay, type ShopReaderUi } from './shop-reader';
+import { followOverlaySetting, showOverlay } from './overlay';
+import { createShopReader, errorText, type ShopReaderUi } from './shop-reader';
 import { createTestFrames, type TestFrames } from '../game/test-frames';
 
 // The scan, while it's on screen: its session, and the jobs it runs on what the screen watcher
@@ -153,6 +154,7 @@ export function startScan(ui: ScanUi, game: Game): () => Promise<void> {
       }
     }),
   );
+  stops.push(followOverlaySetting());
   onStatus(screen.status()); // the screen watcher may be watching already
 
   return async () => {
