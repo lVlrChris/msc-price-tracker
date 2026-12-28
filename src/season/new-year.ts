@@ -1,5 +1,6 @@
-const FIRST_DAY = 27; // of December
-const LAST_DAY = 3; // of January
+// Ten days on either side of 1 January.
+const FIRST_DAY = 22; // of December
+const LAST_DAY = 11; // of January
 
 export function isNewYear(now: Date): boolean {
   const month = now.getMonth();
