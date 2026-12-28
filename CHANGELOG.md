@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.9.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.8.0...v1.9.0) (2026-12-28)
+
+
+### Features
+
+* **season:** small MapleStory fireworks around New Year ([#43](https://github.com/lVlrChris/msc-price-tracker/issues/43)) ([33037c6](https://github.com/lVlrChris/msc-price-tracker/commit/33037c6c906372da8872adf44cb76e121ea3ec32))
+* **settings:** give Settings a side menu with a page per topic ([#44](https://github.com/lVlrChris/msc-price-tracker/issues/44)) ([292861c](https://github.com/lVlrChris/msc-price-tracker/commit/292861cc3ee1111e27d4b0910c76b1082dfe7435))
+
+
+### Bug Fixes
+
+* **training:** keep the graph's readout inside the window ([#42](https://github.com/lVlrChris/msc-price-tracker/issues/42)) ([1585970](https://github.com/lVlrChris/msc-price-tracker/commit/1585970c6cd1740eb0c3a181144112665fef3c2a))
+* **training:** match Glowing Mushroom Spore in the loot ([#41](https://github.com/lVlrChris/msc-price-tracker/issues/41)) ([14c67c3](https://github.com/lVlrChris/msc-price-tracker/commit/14c67c3121efc0f56612e718daa418d6f9cc1b39))
+* **training:** match loot whose name is cut off at a space ([#38](https://github.com/lVlrChris/msc-price-tracker/issues/38)) ([f043358](https://github.com/lVlrChris/msc-price-tracker/commit/f04335809ff6f755440fa0bc0d00dabcc1f89521))
+* **updates:** look for a new version every half hour ([#39](https://github.com/lVlrChris/msc-price-tracker/issues/39)) ([839c149](https://github.com/lVlrChris/msc-price-tracker/commit/839c1496b270bf4af10584d1d96cd52aa43af01f))
+
 ## [1.8.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.7.0...v1.8.0) (2026-12-22)
 
 
