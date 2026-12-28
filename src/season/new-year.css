@@ -1,51 +1,5 @@
-/* The New Year's scene (NewYear.tsx). It's a picture, like an item icon, so its colours are its own
-   and the same in every theme. Nothing outside the strip changes. */
-.new-year {
-  flex: none;
-  position: relative;
-  height: 112px;
-  border-top: 1px solid var(--line);
-}
-
-/* The whole strip is a button, or a plain picture under reduced motion. Its night sky shows
-   between the houses. */
-.new-year-scene {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: linear-gradient(#141b3c, #2c3f78);
-}
-
-button.new-year-scene:hover:not(:disabled) {
-  background: linear-gradient(#141b3c, #2c3f78);
-}
-
-.new-year-scene:focus-visible {
-  outline-offset: -2px;
-}
-
-.new-year-scene canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-
-.new-year-hide {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-}
-
-.new-year-show {
+/* The New Year's fireworks (NewYearFireworks.tsx): over the whole window, and clicks go through. */
+.new-year-fireworks {
   position: fixed;
   inset: 0;
   z-index: 30; /* over the listing drawer (20) */
@@ -53,4 +7,10 @@ button.new-year-scene:hover:not(:disabled) {
   height: 100%;
   image-rendering: pixelated;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-year-fireworks {
+    display: none;
+  }
 }

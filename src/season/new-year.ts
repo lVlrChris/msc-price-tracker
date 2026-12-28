@@ -1,13 +1,10 @@
-// When the New Year's scene shows. It comes and goes by the date, like a
-// seasonal event in the game, so there is nothing to switch on.
-
 export type Season = {
   year: number; // the one about to begin, or just begun
   arrived: boolean;
 };
 
-const FIRST_DAY = 27; // of December
-const LAST_DAY = 3; // of January
+const FIRST_DAY = 27; // of December: time to download the pictures before midnight
+const LAST_DAY = 3; // of January: later than this, the first visit gets no fireworks
 
 export function newYearSeason(now: Date): Season | null {
   const month = now.getMonth();
@@ -17,15 +14,11 @@ export function newYearSeason(now: Date): Season | null {
   return null;
 }
 
-// Milliseconds until the next minute starts: when midnight can pass, and the season start or end,
-// while the app stays open.
+// Milliseconds until the next minute starts: when midnight can pass while the app stays open.
 export const nextTick = (now: Date): number => 60_000 - (now.getTime() % 60_000);
 
-// Both remember a year, so next New Year starts fresh.
-const HIDDEN_KEY = 'new-year-hidden';
+// Remembers the year, so each one is greeted once.
 const GREETED_KEY = 'new-year-greeted';
 
-export const loadHidden = (year: number) => localStorage.getItem(HIDDEN_KEY) === String(year);
-export const saveHidden = (year: number) => localStorage.setItem(HIDDEN_KEY, String(year));
 export const loadGreeted = (year: number) => localStorage.getItem(GREETED_KEY) === String(year);
 export const saveGreeted = (year: number) => localStorage.setItem(GREETED_KEY, String(year));

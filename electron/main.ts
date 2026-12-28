@@ -459,7 +459,7 @@ void app.whenReady().then(() => {
   const iconCache = path.join(app.getPath('userData'), 'item-icons');
   const icons = createIconStore(iconCache);
   useIconCache(iconCache);
-  // The New Year's scene's pictures, on the same scheme (item-icon://season/town).
+  // The New Year's fireworks, on the same scheme (item-icon://season/firework-0-4).
   const seasonArt = createSeasonArt(path.join(app.getPath('userData'), 'season-art'));
   protocol.handle(ICON_SCHEME, async (request) => {
     const id = iconIdFromUrl(request.url);
