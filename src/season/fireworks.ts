@@ -80,7 +80,7 @@ const burst =
   };
 
 const PIXEL = 2; // the size of a sparkle's pixels, and the grid they move on
-const SPARKLE_COLOURS = ['#ffffff', '#ffa6dc', '#a9b4ff', '#8dffb0', '#fff39a', '#ff9d9d'];
+const SPARKLE_COLOURS = ['#fffbd6', '#fff39a', '#ffe45c', '#ffd02e', '#ffb82e']; // pale to golden yellow
 
 // A tiny star of five pixels that flies off, shrinks to one and fades.
 function sparkle(x: number, y: number): Thing {
