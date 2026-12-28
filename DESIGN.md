@@ -585,7 +585,7 @@ A week of days on the x axis, price on y, 184px tall at the panel's real width, 
 From 27 December to 3 January, small fireworks go off now and then in the main window's title bar, behind its tabs and buttons: one to three bursts, a few quiet seconds, and again (`src/season/`). They are the game's own, at half size so a burst fits the bar, and dimmed so the labels stay readable. All of it stops while another window is in front, reduced motion leaves it out, and the game panel and the overlay never show it.
 
 - **Subtle and around the date**, the user's pick (2026-12-29). Turned down: a countdown, pixel art drawn for the app ("scuffed"), a strip of the game's snowy town with monsters along the window's foot ("a little much"), and one big show at midnight.
-- **Little surprises at the mouse**, the user's idea (2026-12-29): a click on an empty spot sets off a mini firework and leaves a trail of sparkles for a second, and resting on a price gives a tiny burst beside its figures, at most once every ten seconds. Controls and text selection never trigger one, and clicks go through.
+- **Little surprises at the mouse**, the user's idea (2026-12-29): a click on an empty spot sets off a mini firework, and for a second tiny pixel sparkles fly off the mouse, moving or not, and resting on a price gives a tiny burst beside its figures, at most once every ten seconds. Controls and text selection never trigger one, and clicks go through.
 - **Never over the prices:** by itself, only the title bar moves. It has room to spare on every tab.
 - Downloaded from maplestory.io once and kept in the app's data folder, as the item icons are; none of it is in the repo.
 

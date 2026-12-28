@@ -29,46 +29,81 @@ export function loadFireworks(): Promise<Firework[]> {
   );
 }
 
-// Something playing its frames once, where x and y are pixels in the canvas.
-type Sprite = { frames: Firework; x: number; y: number; scale: number; start: number };
+// Something on the canvas, drawn at its age in milliseconds until it returns false.
+type Thing = (ctx: CanvasRenderingContext2D, age: number) => boolean;
 
-const FRAME_MS = 90;
-
-// Draws sprites on a canvas for as long as there are any, so an empty one costs nothing.
+// Draws things on a canvas for as long as there are any, so an empty one costs nothing.
 function createStage(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
-  let sprites: Sprite[] = [];
+  let things: { draw: Thing; start: number }[] = [];
   let request = 0;
 
-  const draw = (now: number) => {
+  const frame = (now: number) => {
     // The size in real pixels, so it's sharp on a scaled display. Setting it wipes the canvas.
     canvas.width = canvas.clientWidth * devicePixelRatio;
     canvas.height = canvas.clientHeight * devicePixelRatio;
     ctx.scale(devicePixelRatio, devicePixelRatio);
 
-    const frameOf = (sprite: Sprite) => Math.floor((now - sprite.start) / FRAME_MS);
-    sprites = sprites.filter((sprite) => frameOf(sprite) < sprite.frames.length);
-    for (const sprite of sprites) {
-      const frame = sprite.frames[Math.max(frameOf(sprite), 0)];
-      if (sprite.start > now) continue; // its turn is still to come
-      const { image, x, y } = frame;
-      const { scale } = sprite;
-      const left = sprite.x - x * scale;
-      const top = sprite.y - y * scale;
-      ctx.drawImage(image, left, top, image.width * scale, image.height * scale);
+    const current = things;
+    things = []; // what a thing adds while it draws lands here too
+    for (const thing of current) {
+      const age = now - thing.start;
+      if (age < 0 || thing.draw(ctx, age)) things.push(thing);
     }
-    request = sprites.length > 0 ? requestAnimationFrame(draw) : 0;
+    request = things.length > 0 ? requestAnimationFrame(frame) : 0;
   };
 
   return {
-    add(frames: Firework, x: number, y: number, scale: number, delay = 0) {
-      sprites.push({ frames, x, y, scale, start: performance.now() + delay });
-      if (!request) request = requestAnimationFrame(draw);
+    add(draw: Thing, delay = 0) {
+      things.push({ draw, start: performance.now() + delay });
+      if (!request) request = requestAnimationFrame(frame);
     },
     stop() {
       cancelAnimationFrame(request);
       canvas.width = 0; // wipes what it stopped halfway
     },
+  };
+}
+
+const FRAME_MS = 90;
+
+const burst =
+  (firework: Firework, x: number, y: number, scale: number): Thing =>
+  (ctx, age) => {
+    const frame = firework[Math.floor(age / FRAME_MS)];
+    if (!frame) return false;
+    const { image } = frame;
+    const left = x - frame.x * scale;
+    const top = y - frame.y * scale;
+    ctx.drawImage(image, left, top, image.width * scale, image.height * scale);
+    return true;
+  };
+
+const PIXEL = 2; // the size of a sparkle's pixels, and the grid they move on
+const SPARKLE_COLOURS = ['#ffffff', '#ffa6dc', '#a9b4ff', '#8dffb0', '#fff39a', '#ff9d9d'];
+
+// A tiny star of five pixels that flies off, shrinks to one and fades.
+function sparkle(x: number, y: number): Thing {
+  const colour = pick(SPARKLE_COLOURS);
+  const angle = Math.random() * Math.PI * 2;
+  const speed = 25 + Math.random() * 55; // pixels a second
+  const life = 350 + Math.random() * 350;
+  return (ctx, age) => {
+    const left = 1 - age / life;
+    if (left <= 0) return false;
+    const seconds = age / 1000;
+    const snap = (value: number) => Math.round(value / PIXEL) * PIXEL;
+    const atX = snap(x + Math.cos(angle) * speed * seconds);
+    const atY = snap(y + Math.sin(angle) * speed * seconds + 60 * seconds * seconds); // it falls a bit
+    ctx.globalAlpha = Math.min(left * 2, 1);
+    ctx.fillStyle = colour;
+    ctx.fillRect(atX, atY, PIXEL, PIXEL);
+    if (left > 0.6) {
+      ctx.fillRect(atX - PIXEL, atY, PIXEL * 3, PIXEL);
+      ctx.fillRect(atX, atY - PIXEL, PIXEL, PIXEL * 3);
+    }
+    ctx.globalAlpha = 1;
+    return true;
   };
 }
 
@@ -84,7 +119,7 @@ export function playSky(canvas: HTMLCanvasElement, fireworks: Firework[]) {
     for (let i = 0; i < count; i++) {
       const x = canvas.clientWidth * (0.04 + Math.random() * 0.92);
       const y = canvas.clientHeight * (0.35 + Math.random() * 0.3);
-      stage.add(pick(fireworks), x, y, 0.5, i * (250 + Math.random() * 350));
+      stage.add(burst(pick(fireworks), x, y, 0.5), i * (250 + Math.random() * 350));
     }
     timer = window.setTimeout(launch, 4500 + Math.random() * 3500);
   };
@@ -95,8 +130,8 @@ export function playSky(canvas: HTMLCanvasElement, fireworks: Firework[]) {
   };
 }
 
-const TRAIL_MS = 1000; // how long the mouse leaves sparkles after a click
-const TRAIL_STEP = 12; // pixels between them
+const TRAIL_MS = 1000; // how long sparkles fly from the mouse after a click
+const SPARKLE_EVERY = 28; // ms
 const HOVER_REST = 200; // ms on a price before it sparks, so passing over a list does nothing
 const HOVER_QUIET = 10_000; // ms until a price may spark again
 
@@ -110,37 +145,38 @@ const PRICES = '.price, .lowest strong';
 // function that ends it.
 export function playMouse(canvas: HTMLCanvasElement, fireworks: Firework[]) {
   const stage = createStage(canvas);
-  // A firework's first frames backwards: a star that shrinks to a dot. Each shows twice as long,
-  // or the trail would be gone before you see it.
-  const sparkles = fireworks.map((frames) =>
-    frames
-      .filter(({ image }) => image.width < 30)
-      .reverse()
-      .flatMap((frame) => [frame, frame]),
-  );
   const events = new AbortController();
   const { signal } = events;
+  const mouse = { x: 0, y: 0 };
   let trailUntil = 0;
-  let last = { x: 0, y: 0 };
+  let trailing = false;
   let resting = 0;
   let quietUntil = 0;
+
+  // Follows the mouse, and keeps sparkling where it rests.
+  const trail = (): Thing => {
+    let sparkles = 0;
+    return (_, age) => {
+      for (; sparkles * SPARKLE_EVERY < age; sparkles++) stage.add(sparkle(mouse.x, mouse.y));
+      trailing = performance.now() < trailUntil;
+      return trailing;
+    };
+  };
+
+  const onMove = (event: MouseEvent) => {
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+  };
 
   const onClick = (event: MouseEvent) => {
     const target = event.target as Element;
     if (target.closest(CONTROLS) || getComputedStyle(target).cursor === 'pointer') return;
     if (!window.getSelection()?.isCollapsed) return; // selecting text
-    stage.add(pick(fireworks), event.clientX, event.clientY, 0.75);
+    onMove(event);
+    stage.add(burst(pick(fireworks), mouse.x, mouse.y, 0.75));
     trailUntil = performance.now() + TRAIL_MS;
-    last = { x: event.clientX, y: event.clientY };
-  };
-
-  const onMove = (event: PointerEvent) => {
-    if (performance.now() > trailUntil) return;
-    const { clientX: x, clientY: y } = event;
-    if (Math.hypot(x - last.x, y - last.y) < TRAIL_STEP) return;
-    last = { x, y };
-    const loose = () => (Math.random() - 0.5) * 12;
-    stage.add(pick(sparkles), x + loose(), y + loose(), 1);
+    if (!trailing) stage.add(trail()); // a second click only makes it last longer
+    trailing = true;
   };
 
   const onOver = (event: PointerEvent) => {
@@ -151,7 +187,7 @@ export function playMouse(canvas: HTMLCanvasElement, fireworks: Firework[]) {
       quietUntil = performance.now() + HOVER_QUIET;
       // At the corner, so the figures stay readable.
       const { right, top } = price.getBoundingClientRect();
-      stage.add(pick(fireworks), right + 18, top, 0.4);
+      stage.add(burst(pick(fireworks), right + 18, top, 0.4));
     }, HOVER_REST);
   };
 
