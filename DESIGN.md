@@ -580,6 +580,16 @@ A 24px decorative SVG (44px in the panel headline, 48px on the first-run card, 1
 
 A week of days on the x axis, price on y, 184px tall at the panel's real width, with Hairline gridlines and Muted axis labels at 12px. There is no wash, gradient or blur under the line: every mark is flat. The cheapest-to-dearest band is a rounded, opaque Band bar. The median is a 3px Chart Price line, broken where a day has no scan, with Chart Price dots ringed in the panel colour (larger on a day with no neighbour), drawn in over 700ms on cubic-bezier(0.16, 1, 0.3, 1) (static under reduced motion). Sold listings are sold coins with a Sold Ring inner ring. A dashed Muted crosshair and a Deep Ground tooltip (key, label, tabular figures) follow the pointer or keyboard; a "Show as table" disclosure gives the same data as a table. The legend (Typical for sale, Cheapest to dearest, Sold) shares its line with the range buttons. **Reference lines** (`src/prices/chart-references.ts`): your watch target and what an NPC pays, as 1.25px dashed lines across the plot behind the prices, labelled in 11.5px with the panel colour knocked out behind the letters: "Target 4,000" in Ink on a long dash at 75% at the right end, by the newest prices, and "NPC pays 400" in Muted on a short dash at the left end, so the two labels never meet. No colour has their job, so the dash and the label tell them apart, and they stay out of the full legend. A line stretches the axis only while the prices keep enough of it: half for your target, the line you act on, and two thirds for what an NPC pays. Past that (Iron Ore at 299 to 666 with an NPC paying 20) it isn't drawn and its label sits at the edge it's past, "NPC pays 20, below". A label moves under its line when a line would run through it, or, at the bottom where the day labels are, up past the line above. The chart's prices leave outliers out, so one troll listing never stretches it. The chart's name for screen readers and the table under "Show as table" give both values. The chart appears when the chosen range has anything in it; otherwise the panel says so in Muted.
 
+### New Year's Scene (seasonal, main window)
+
+Asked for by the user (2026-12-28): a New Year's theme in the style of MapleStory. From 27 December to 3 January a 64px strip sits along the main window's foot, below every tab: a snowy side-scroller map at night, with mushrooms in party hats that hop, small pines, stars and small pixel fireworks, some opening into a maple leaf. It comes and goes by the date and looks the same in every theme (`src/season/`).
+
+- **Its own colours:** it's a picture, like an item icon, so the strip and the show keep fixed colours in `new-year.css` and the drawing code. This is the one exception to "no game-skin chrome", and it stays inside the strip and the show: no control, panel or price changes.
+- **Pixels:** everything is our own drawing, none of it the game's files. A small canvas shown enlarged (2px a dot in the strip, 3px in the show), at 12 and 30 frames a second.
+- **Sign:** a wooden sign at the left counts down: "2027 in 4 days", a clock on the last day ("2027 in 03:12:45"), then "Happy 2027!". Pressing it sets off fireworks over the window, or stops them.
+- **The show:** at midnight, or the first time you come to the app after it, 9 seconds of fireworks over the whole window with "LEVEL UP!" and "HAPPY 2027" in gold pixel letters and falling mesos. Clicks go through it. Once a year.
+- **Quiet:** the strip holds still while another window is in front, so nothing moves beside the game. Under reduced motion it's a still picture with no show. The close button at its right hides it until the next New Year. The game panel and the overlay never show any of it.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -611,4 +621,4 @@ A week of days on the x axis, price on y, 184px tall at the panel's real width, 
 - **Don't** collapse the layers into one muddy tone; each step must stay visibly apart from the next.
 - **Don't** put a wash, gradient or blur in the chart, or add coloured glows or halos to controls, text or cards.
 - **Don't** open item detail inside the list; the item panel beside it is the one place for it.
-- **Don't** push the MapleStory flavour beyond the item icons and drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type).
+- **Don't** push the MapleStory flavour beyond the item icons and drops into game-skin chrome (pixel frames, bevelled game panels, fantasy display type). The New Year's Scene is the one exception, inside its own strip and show.

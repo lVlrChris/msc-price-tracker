@@ -11,6 +11,7 @@ import { usePlace, type Tab, type View } from './navigation';
 import { findWindow, loadTemplate, loadWindowName } from './game/scan-settings';
 import { ScanSetup, type SetupPurpose } from './game/ScanSetup';
 import { SessionsPanel } from './scan/SessionsPanel';
+import { NewYear } from './season/NewYear';
 import { SettingsView } from './settings/SettingsView';
 import { WatchlistView } from './watchlist/WatchlistView';
 import { UpdateButton } from './ui/UpdateButton';
@@ -141,6 +142,7 @@ function App() {
           />
         ) : null}
       </main>
+      <NewYear />
     </div>
   );
 }
