@@ -80,11 +80,11 @@ const burst =
   };
 
 const PIXEL = 2; // the size of a sparkle's pixels, and the grid they move on
-const SPARKLE_COLOURS = ['#fffbd6', '#fff39a', '#ffe45c', '#ffd02e', '#ffb82e']; // pale to golden yellow
+// Like a real spark: white hot at first, then cooling through yellow and orange to red.
+const SPARKLE_COLOURS = ['#ffffff', '#fff3b0', '#ffd83d', '#ff9f1c', '#ff5a1f', '#e0261b'];
 
 // A tiny star of five pixels that flies off, shrinks to one and fades.
 function sparkle(x: number, y: number): Thing {
-  const colour = pick(SPARKLE_COLOURS);
   const angle = Math.random() * Math.PI * 2;
   const speed = 25 + Math.random() * 55; // pixels a second
   const life = 350 + Math.random() * 350;
@@ -95,8 +95,8 @@ function sparkle(x: number, y: number): Thing {
     const snap = (value: number) => Math.round(value / PIXEL) * PIXEL;
     const atX = snap(x + Math.cos(angle) * speed * seconds);
     const atY = snap(y + Math.sin(angle) * speed * seconds + 60 * seconds * seconds); // it falls a bit
-    ctx.globalAlpha = Math.min(left * 2, 1);
-    ctx.fillStyle = colour;
+    ctx.globalAlpha = Math.min(left * 5, 1);
+    ctx.fillStyle = SPARKLE_COLOURS[Math.floor((1 - left) * SPARKLE_COLOURS.length)];
     ctx.fillRect(atX, atY, PIXEL, PIXEL);
     if (left > 0.6) {
       ctx.fillRect(atX - PIXEL, atY, PIXEL * 3, PIXEL);
