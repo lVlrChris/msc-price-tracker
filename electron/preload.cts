@@ -54,6 +54,7 @@ const shellApi: ShellApi = {
   grabCapture: (capture, area) => ipcRenderer.invoke('capture:grab', capture, area ?? null),
   waitForFrame: (capture, ms) => ipcRenderer.invoke('capture:wait', capture, ms),
   closeCapture: (capture) => ipcRenderer.invoke('capture:close', capture),
+  logPlace: (event) => ipcRenderer.invoke('place:log', event),
   scanShop: (shopImage, layoutOrigin, input) =>
     ipcRenderer.invoke('shops:scan', shopImage, layoutOrigin, input),
   readMap: (nameImage, size) => ipcRenderer.invoke('ocr:read-map', nameImage, size),

@@ -77,8 +77,8 @@ then the one selected, the only blue cell, until you select another. The list is
 rows of grey cells, wherever it was dragged, which is far cheaper than a template search.
 
 What it read is remembered as the **current channel**, and a visit takes the current channel
-when it starts, like the map. With no current channel a visit stores "channel unknown", and
-the scan panel warns "Shops are saved without a channel" until the list has been opened.
+when it starts, like the map. With no current channel a visit is saved right away and waits for
+one: the scan panel says "Shops wait for their channel" until the list has been opened.
 
 A map change and a channel change both fade to black, and you walk between rooms all the time,
 so a fade alone mustn't forget the channel. Compare the map on each side of the fade instead:
@@ -89,6 +89,20 @@ fade. A pick of the channel you were on means the real pick went by unseen. In t
 no pick, or with no minimap to compare, the channel is forgotten: asking again is better than a
 wrong channel.
 
+### Shops that wait
+
+Once a channel is read, the visits of the same stretch get it too (2026-12-29). A stretch starts at
+the last moment you may have changed channel, and also when the panel opens or loses the game.
+Walking to another map doesn't end it. A shop waits at most 15 minutes after you last saw it,
+because a channel change nobody saw gets likelier with time; after that it stays "channel unknown".
+In the scans until then, half of the shops followed by a known channel waited under 3.5 minutes, and
+9 in 10 under 11.
+
+The panel writes what it sees to `place_log`, which is only ever added to: a start, another map, a
+channel, or "you may have changed channel here". The stretch is worked out from that log. Keeping it
+in memory would have done for this alone, but what isn't written down can't be used later. The log
+stays on this device.
+
 Not planned: your own dot's position on the minimap as the shop's spot. You don't always
 stand on the shop when you open it, so the position would mislead.
 
@@ -98,7 +112,8 @@ On `shop_visits`: `map_id` (null when unknown), `map_name_raw` (what OCR read, f
 and `channel` (null when unknown). Visits are one per seller now. If the same seller shows
 up in a different map, that's a new visit: the shop moved.
 
-What wasn't known when a visit started is filled in when the same shop is saved again.
+What wasn't known when a visit started is filled in when the same shop is saved again, and the
+channel also from the place log (see "Shops that wait").
 
 ## Still to check
 

@@ -2,6 +2,7 @@ import type { PanelMode, ScanSession } from '../../shared/types';
 import { createCaptureShare, type CaptureShare } from './capture';
 import { createGridJob, type GridJob } from '../vision/grid-job';
 import { createPlaceWatcher, type PlaceWatcher } from '../vision/place-watcher';
+import { createPlaceLog, type PlaceLog } from './place-log';
 import { createScreenWatcher, type ScreenWatcher } from './screen-watcher';
 import { createShopWatcher, type ShopWatcher } from '../scan/shop-watcher';
 import { createTrainingRun, type TrainingRun } from '../training/training-run';
@@ -12,6 +13,7 @@ import { createTrainingRun, type TrainingRun } from '../training/training-run';
 export type Game = {
   capture: CaptureShare; // one capture of the game window
   watcher: PlaceWatcher; // the map and channel
+  placeLog: PlaceLog; // writes down where you were, so shops can wait for their channel
   shops: ShopWatcher; // whether a shop is open, whose and where
   // The one look at the game: grabs the frames and tells each job what's on screen.
   screen: ScreenWatcher;
@@ -37,12 +39,14 @@ export function createGame(firstView: PanelMode): Game {
   let stops: (() => void)[] = [];
   const capture = createCaptureShare();
   const watcher = createPlaceWatcher();
+  const placeLog = createPlaceLog((event) => window.shellApi.logPlace(event));
   const shops = createShopWatcher();
   const training = createTrainingRun();
   const grids = createGridJob(training.note);
   const game: Game = {
     capture,
     watcher,
+    placeLog,
     shops,
     screen: createScreenWatcher({ capture, place: watcher, shops }),
     training,
@@ -55,7 +59,14 @@ export function createGame(firstView: PanelMode): Game {
     start(onShop) {
       if (stops.length === 0) {
         const { screen } = game;
+        placeLog.start(Date.now());
         stops = [
+          // The fade is told before the place watcher forgets where you were.
+          screen.on('fade', ({ at }) => placeLog.fade(watcher.current(), at)),
+          watcher.subscribe((place) => placeLog.changed(place, Date.now())),
+          screen.on('status', ({ kind }) => {
+            if (kind === 'lost') placeLog.start(Date.now());
+          }),
           screen.on('shop', ({ sighting }) => onShop(sighting.open)),
           screen.on('windows', grids.onWindows),
           screen.on('error', ({ source, error }) => {

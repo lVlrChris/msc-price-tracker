@@ -55,6 +55,7 @@ import {
 } from './catalog/map-import.js';
 import { mapFromLines } from './catalog/map-matching.js';
 import { ocrCounters, readMapBar, readMapLines, readShop } from './reading/ocr.js';
+import { isPlaceEvent, logPlace } from './scan/place-log.js';
 import { isLookTiming, recordLookTiming } from './scan/scan-timings.js';
 import { forgetIconList, useIconCache } from './reading/icon-presence.js';
 import { iconStrip } from './reading/shop-icons.js';
@@ -732,6 +733,11 @@ void app.whenReady().then(() => {
     // A failed save is tried again on the next look, so it isn't remembered either.
     lastRead = complete && !scanned.saveError ? { key, scanned } : null;
     return { ...scanned, timings };
+  });
+
+  handleDb('place:log', (_event, event: unknown) => {
+    if (!isPlaceEvent(event)) throw new Error('event must be something seen about your place');
+    return inTransaction((tx) => logPlace(tx, event));
   });
 
   ipcMain.handle('scan:look-timing', (_event, sessionId: unknown, look: unknown) => {

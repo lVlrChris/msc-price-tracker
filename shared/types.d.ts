@@ -372,6 +372,15 @@ export type ScanShopInput = {
   channel: number | null;
 };
 
+// Something the game panel saw about where you are, for the place log (src/game/place-log.ts).
+// `at`: when it happened in the game, which can be a moment before it was known.
+export type PlaceEvent = { at: Date } & (
+  | { kind: 'start' } // it starts looking, or lost the game: anything may have happened before
+  | { kind: 'map'; mapId: number | null; mapNameRaw: string } // you're on another map
+  | { kind: 'channel'; channel: number } // your channel is known now
+  | { kind: 'channel-unsure' } // you may have changed channel here
+);
+
 // A shop row with everything the scan settled about it (electron/scan/shop-visit.ts).
 export type SettledRow = {
   row: ShopRow;
@@ -756,6 +765,8 @@ export interface ShellApi {
     layoutOrigin: Point,
     input: ScanShopInput,
   ) => Promise<ScannedShop>;
+  // Adds to the place log. Resolves with how many shops a channel was filled in for.
+  logPlace: (event: PlaceEvent) => Promise<number>;
   // The map named in a crop of the minimap's name: its two lines at full size, or the one line
   // of the minimized bar. Null when they don't read as one.
   readMap: (nameImage: RgbaImage, size: 'full' | 'bar') => Promise<MapReading | null>;

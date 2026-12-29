@@ -87,10 +87,10 @@
   </head>
   <body>
     <div class="frame">
-      <p class="eyebrow">ER · Data model · 2026-12-20</p>
+      <p class="eyebrow">ER · Data model · 2026-12-29</p>
       <h1>Price tracker data model</h1>
       <p class="sub">
-        The nineteen tables in PGlite (<code>electron/db/schema.ts</code>). The item list from
+        The twenty-one tables in PGlite (<code>electron/db/schema.ts</code>). The item list from
         maplestory.io is the source of truth: every listing is saved with its item, and the name OCR
         read stays as evidence.
       </p>
@@ -101,11 +101,12 @@
           What a scan saves. <code>item_source</code> says how a listing got its item:
           <code>exact</code>, <code>prefix</code> or <code>fuzzy</code> from its name,
           <code>tooltip</code>, <code>icon</code>, or <code>disputed</code>. With no item, a listing
-          goes by its raw name, under Unidentified.
+          goes by its raw name, under Unidentified. <code>place_log</code> is what the panel saw
+          about where you are; a channel read later is filled in on the shop visits it holds for.
         </p>
         <div class="figure">
           <svg
-            viewBox="0 68 1000 652"
+            viewBox="0 68 1000 780"
             xmlns="http://www.w3.org/2000/svg"
             role="img"
             aria-labelledby="data-model-scans-title data-model-scans-desc"
@@ -114,9 +115,9 @@
             <desc id="data-model-scans-desc">
               Entity-relationship diagram: a scan session has shop visits, each visit has snapshots
               and may stand on a map, each snapshot has price records, and each price record is
-              saved with the maplestory.io item it is, or none.
+              saved with the maplestory.io item it is, or none. The place log stands alone.
             </desc>
-            <rect y="68" width="1000" height="652" fill="#1b1512" />
+            <rect y="68" width="1000" height="780" fill="#1b1512" />
             <path d="M 280 168 H 380" stroke="#bfae9c" stroke-width="1" fill="none" />
             <rect x="284" y="176" width="12" height="12" rx="2" fill="#1b1512" />
             <text
@@ -1303,17 +1304,210 @@
             >
               integer
             </text>
+            <rect x="40" y="548" width="240" height="216" rx="6" fill="#1b1512" />
+            <rect
+              x="40"
+              y="548"
+              width="240"
+              height="216"
+              rx="6"
+              fill="#2a201a"
+              stroke="rgba(247,238,223,0.70)"
+              stroke-width="1"
+            />
+            <rect x="40" y="548" width="240" height="40" rx="6" fill="rgba(247,238,223,0.04)" />
+            <rect x="40" y="580" width="240" height="8" fill="rgba(247,238,223,0.04)" />
             <line
               x1="40"
-              y1="664"
+              y1="588"
+              x2="280"
+              y2="588"
+              stroke="rgba(247,238,223,0.22)"
+              stroke-width="1"
+            />
+            <text
+              x="56"
+              y="564"
+              fill="#a3927f"
+              font-size="8"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              letter-spacing="0.14em"
+            >
+              TABLE · ONLY ADDED TO
+            </text>
+            <text
+              x="56"
+              y="580"
+              fill="#f7eedf"
+              font-size="16"
+              font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
+              font-weight="600"
+            >
+              place_log
+            </text>
+            <text
+              x="56"
+              y="608"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              # id
+            </text>
+            <text
+              x="264"
+              y="608"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              bigint
+            </text>
+            <text
+              x="56"
+              y="628"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              uid
+            </text>
+            <text
+              x="264"
+              y="628"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              uuid
+            </text>
+            <text
+              x="56"
+              y="648"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              at
+            </text>
+            <text
+              x="264"
+              y="648"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              timestamptz
+            </text>
+            <text
+              x="56"
+              y="668"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              kind
+            </text>
+            <text
+              x="264"
+              y="668"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              text
+            </text>
+            <text
+              x="56"
+              y="688"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              map_id
+            </text>
+            <text
+              x="264"
+              y="688"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              integer
+            </text>
+            <text
+              x="56"
+              y="708"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              map_name_raw
+            </text>
+            <text
+              x="264"
+              y="708"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              text
+            </text>
+            <text
+              x="56"
+              y="728"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              channel
+            </text>
+            <text
+              x="264"
+              y="728"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              smallint
+            </text>
+            <text
+              x="56"
+              y="748"
+              fill="#f7eedf"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+            >
+              format
+            </text>
+            <text
+              x="264"
+              y="748"
+              fill="#a3927f"
+              font-size="12"
+              font-family="'Cascadia Mono', Consolas, monospace"
+              text-anchor="end"
+            >
+              smallint
+            </text>
+            <line
+              x1="40"
+              y1="792"
               x2="960"
-              y2="664"
+              y2="792"
               stroke="rgba(247,238,223,0.10)"
               stroke-width="0.8"
             />
             <text
               x="40"
-              y="688"
+              y="816"
               fill="#a3927f"
               font-size="8"
               font-family="'Cascadia Mono', Consolas, monospace"
@@ -1323,7 +1517,7 @@
             </text>
             <rect
               x="120"
-              y="676"
+              y="804"
               width="24"
               height="16"
               rx="2"
@@ -1333,7 +1527,7 @@
             />
             <text
               x="152"
-              y="688"
+              y="816"
               fill="#bfae9c"
               font-size="12"
               font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
@@ -1342,7 +1536,7 @@
             </text>
             <rect
               x="220"
-              y="676"
+              y="804"
               width="24"
               height="16"
               rx="2"
@@ -1352,17 +1546,17 @@
             />
             <text
               x="252"
-              y="688"
+              y="816"
               fill="#bfae9c"
               font-size="12"
               font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
             >
               The item list: source of truth
             </text>
-            <line x1="452" y1="684" x2="484" y2="684" stroke="#bfae9c" stroke-width="1" />
+            <line x1="452" y1="812" x2="484" y2="812" stroke="#bfae9c" stroke-width="1" />
             <text
               x="492"
-              y="688"
+              y="816"
               fill="#bfae9c"
               font-size="12"
               font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
@@ -1371,7 +1565,7 @@
             </text>
             <text
               x="960"
-              y="688"
+              y="816"
               fill="#bfae9c"
               font-size="12"
               font-family="'Cascadia Mono', Consolas, monospace"

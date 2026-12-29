@@ -72,7 +72,7 @@ export function placeWarning(
   }
   if (map === null) return { problem: 'Shops are saved without a map', fix: minimapFix(minimap) };
   if (channel === null) {
-    return { problem: 'Shops are saved without a channel', fix: 'Open the channel list' };
+    return { problem: 'Shops wait for their channel', fix: 'Open the channel list' };
   }
   return null;
 }
