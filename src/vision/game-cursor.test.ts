@@ -31,6 +31,19 @@ describe('findCursor', () => {
     expect(slotsAt(cursor!, grid)).toContainEqual({ row, col });
   });
 
+  // The middle of the glove is pure white in some frames, pale blue in others.
+  it('finds a hand that is pure white in the middle', () => {
+    const frame = load('inventory-use-tooltip');
+    for (let i = 0; i < frame.data.length; i += 4) {
+      if (Math.min(frame.data[i], frame.data[i + 1], frame.data[i + 2]) >= 220) {
+        frame.data.fill(255, i, i + 3);
+      }
+    }
+    const cursor = findCursor(frame, INVENTORY);
+    expect(cursor).not.toBeNull();
+    expect(slotsAt(cursor!, INVENTORY_GRID)).toContainEqual({ row: 3, col: 1 });
+  });
+
   // White items too: potions, gloves, a white gem. Two frames do have the hand, on the scrollbar.
   it('finds the hand in the frames that show it, and takes no item for one', () => {
     const names = fs

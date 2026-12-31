@@ -112,8 +112,9 @@ const HANDS: Hand[] = [
   },
 ];
 
-// The glove is white to pale blue. Slots are bright too, but yellowish.
+// The glove is pale blue, and pure white in the middle. Slots are bright too, but yellowish.
 const GLOVE_MIN = 140;
+const GLOVE_WHITE = 250;
 const GLOVE_BLUER = 3;
 const OUTLINE_MAX = 75;
 // The share of a hand's pixels that must fit. Video blurs some.
@@ -121,13 +122,15 @@ const MIN_FIT = 0.85;
 
 type Dot = { x: number; y: number; glove: boolean };
 
-// Nearly every place is wrong, and shows it in the first few pixels, taken from all over the hand:
-// a real one misses at most a few of them.
-const STRIDE = 17;
+// Nearly every place is wrong, and shows it in the first few pixels: dark ones, which are rarer than
+// bright ones, taken from all around the hand. A real one misses at most a few of them.
+const STRIDE = 7;
 const SAMPLE = 24;
-const SAMPLE_MISSES = 9;
+const SAMPLE_MISSES = 5;
 const spread = (dots: Dot[]) =>
-  Array.from({ length: STRIDE }, (_, from) => dots.filter((_, i) => i % STRIDE === from)).flat();
+  Array.from({ length: STRIDE }, (_, from) => dots.filter((_, i) => i % STRIDE === from))
+    .flat()
+    .sort((a, b) => Number(a.glove) - Number(b.glove));
 
 const SHAPES = HANDS.map(({ tip, art }) => ({
   tip,
@@ -143,7 +146,8 @@ function fits({ width, height, data }: Pixels, x: number, y: number, glove: bool
   const i = (y * width + x) * 4;
   const [red, green, blue] = [data[i], data[i + 1], data[i + 2]];
   if (!glove) return Math.max(red, green, blue) < OUTLINE_MAX;
-  return Math.min(red, green, blue) >= GLOVE_MIN && blue >= red + GLOVE_BLUER;
+  const least = Math.min(red, green, blue);
+  return least >= GLOVE_WHITE || (least >= GLOVE_MIN && blue >= red + GLOVE_BLUER);
 }
 
 // Where in `area` the cursor points, or null when no hand is seen there.
