@@ -21,6 +21,7 @@ describe('findCursor', () => {
     ['inventory-use-tooltip', INVENTORY, INVENTORY_GRID, 3, 1],
     ['inventory-use-tooltip-bronze-arrows', INVENTORY, INVENTORY_GRID, 1, 1],
     ['inventory-equip-tooltip', INVENTORY, INVENTORY_GRID, 1, 3],
+    ['inventory-etc-tooltip-pushed', INVENTORY, INVENTORY_GRID, 3, 4],
     ['storage-tooltip-cake', STORAGE, STORAGE_RIGHT, 3, 3],
     ['storage-tooltip-cape-scroll', STORAGE, STORAGE_LEFT, 0, 3],
     ['storage-tooltip-earring-scroll', STORAGE, STORAGE_LEFT, 0, 2],
