@@ -78,15 +78,22 @@ export function hoverBySlots(
 // sharing its icon for a shared one, none for an unknown one.
 export type HoverCandidate = { slot: number; names: Map<string, number> };
 
-// Which slot the title settles, and to which item. Exactly one candidate slot must fit, like a
-// hovered shop row: two slots of the same kind side by side is no answer.
+// Which slot the title settles, and to which item. The name is picked among all the candidates'
+// names at once: slot by slot, "Hat HP Scroll: Greater" also came close enough to a Lesser one next
+// to it. Then exactly one slot must be able to hold it, like a hovered shop row: two slots of the
+// same kind side by side is no answer.
 export function settleHover(
   title: string,
   candidates: HoverCandidate[],
 ): { slot: number; itemId: number } | null {
+  const name = nameInTitle(
+    title,
+    candidates.flatMap(({ names }) => [...names.keys()]),
+  );
+  if (name === null) return null;
   const fits = candidates.flatMap(({ slot, names }) => {
-    const name = nameInTitle(title, [...names.keys()]);
-    return name === null ? [] : [{ slot, itemId: names.get(name)! }];
+    const itemId = names.get(name);
+    return itemId === undefined ? [] : [{ slot, itemId }];
   });
   return fits.length === 1 ? fits[0] : null;
 }

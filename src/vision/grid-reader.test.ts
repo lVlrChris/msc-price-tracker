@@ -128,6 +128,25 @@ describe('createGridReader', () => {
     expect(results).toEqual([answer]);
   });
 
+  // Near the game window's edge the game pushes a tooltip in. Here Bronze Arrows' box (slot 6) is
+  // moved left until its corner points at slot 5.
+  it('takes the slot the cursor is on, not the one a pushed tooltip points at', async () => {
+    const { gridReader, sent } = reader();
+    const windows = inventory();
+    gridReader.look(frameOf('inventory-use'), windows);
+    await settled();
+    const frame = frameOf('inventory-use-tooltip-bronze-arrows');
+    const from = 61;
+    const to = 25;
+    for (let y = 118; y < 230; y++) {
+      const row = y * frame.width * 4;
+      frame.data.copyWithin(row + to * 4, row + from * 4, row + 207 * 4);
+    }
+    gridReader.look(frame, windows);
+    await settled();
+    expect(sent[1].tooltip?.slots).toEqual([6]);
+  });
+
   it('sends nothing when the grid looks the same', async () => {
     const { gridReader, sent } = reader();
     const frame = frameOf('inventory-use');

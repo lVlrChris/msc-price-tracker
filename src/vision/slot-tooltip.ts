@@ -126,3 +126,22 @@ export function hoveredSlots(
   }
   return slots;
 }
+
+// The cursor's point can be a few px off (src/vision/game-cursor.ts), so near a slot's edge the
+// one beside it counts too, and the title picks.
+const SLOT = { width: 33, height: 31 };
+const TIP_MARGIN = 3;
+
+// The slots of the grid starting at `grid` that the cursor's point is on: nearly always one. Surer
+// than the tooltip's position, which the game changes near the window's edge.
+export function slotsAt(tip: Point, grid: Point): { row: number; col: number }[] {
+  const near = (count: number, pitch: number, size: number, at: number) =>
+    Array.from({ length: count }, (_, index) => index).filter((index) => {
+      const into = at - index * pitch;
+      return into >= -TIP_MARGIN && into < size + TIP_MARGIN;
+    });
+  const cols = near(COLUMNS, PITCH_X, SLOT.width, tip.x - grid.x);
+  return near(ROWS, PITCH_Y, SLOT.height, tip.y - grid.y).flatMap((row) =>
+    cols.map((col) => ({ row, col })),
+  );
+}
