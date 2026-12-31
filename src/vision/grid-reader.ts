@@ -46,9 +46,21 @@ function cropRegion(frame: ImageData, grid: Grid): Region | null {
   return inside ? region : null;
 }
 
+// The cursor beside the tooltip's top edge, wherever that is. With the inventory and storage both
+// open, one's tooltip can lie over the other, and then no slot of the other's is hovered.
+const BESIDE = { above: 40, below: 10, left: 20, width: 380 };
+function cursorAbove(frame: ImageData, { x, y }: SlotTooltip) {
+  return findCursor(frame, {
+    x: x - BESIDE.left,
+    y: y - BESIDE.above,
+    width: BESIDE.width,
+    height: BESIDE.above + BESIDE.below,
+  });
+}
+
 function tooltipFor(frame: ImageData, grid: Grid, tooltip: SlotTooltip): GridRead['tooltip'] {
   // The cursor says which slot it is. Without it in sight, where the box opened has to.
-  const cursor = findCursor(frame, grid.tooltipArea);
+  const cursor = findCursor(frame, grid.tooltipArea) ?? cursorAbove(frame, tooltip);
   const hovered = cursor ? slotsAt(cursor, grid.at) : hoveredSlots(tooltip, grid.kind, grid.at);
   const slots = hovered.map(({ row, col }) => row * COLUMNS + col);
   // Where the box is can point at no slot: the game pushes it in from the window's edge, and over

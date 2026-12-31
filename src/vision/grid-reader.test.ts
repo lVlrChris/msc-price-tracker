@@ -147,6 +147,20 @@ describe('createGridReader', () => {
     expect(sent[1].tooltip?.slots).toEqual([6]);
   });
 
+  // Both windows open, storage's scroll hovered: its tooltip starts right beside the inventory.
+  it("takes no slot of the inventory for storage's tooltip", async () => {
+    const { gridReader, sent } = reader();
+    const windows: OpenWindows = {
+      inventory: { at: { x: 373, y: 0 }, tab: 'Use' },
+      storage: null,
+    };
+    gridReader.look(new FakeImageData(700, 400) as unknown as ImageData, windows);
+    await settled();
+    gridReader.look(frameOf('storage-tooltip-over-game', 700, 400), windows);
+    await settled();
+    expect(sent[1].tooltip?.slots).toEqual([]);
+  });
+
   it('sends nothing when the grid looks the same', async () => {
     const { gridReader, sent } = reader();
     const frame = frameOf('inventory-use');

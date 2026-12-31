@@ -51,9 +51,25 @@ describe('findSlotTooltip', () => {
     expect(title.x + title.width).toBeLessThan(frame.width);
   });
 
+  // A blue sky at the window's right edge used to pass for the box, from its first blue line down.
+  it('finds the box over the game, not the sky above it', () => {
+    const tooltip = findSlotTooltip(load('inventory-use-tooltip-sky'), INVENTORY);
+    expect(tooltip).toMatchObject({ x: 169, y: 190, title: { x: 184, y: 197 } });
+  });
+
+  it('takes no sky for a tooltip', () => {
+    const above = { ...INVENTORY, height: 80 }; // the tooltip is out of reach below
+    expect(findSlotTooltip(load('inventory-use-tooltip-sky'), above)).toBeNull();
+  });
+
+  it('finds a box that is nearly all outside the window', () => {
+    const tooltip = findSlotTooltip(load('storage-tooltip-over-game'), STORAGE);
+    expect(tooltip).toMatchObject({ x: 370, y: 245 });
+  });
+
   it('finds a tooltip in the inventory', () => {
     const tooltip = findSlotTooltip(load('inventory-use-tooltip-bronze-arrows'), INVENTORY);
-    expect(tooltip).toMatchObject({ x: 58, y: 118 });
+    expect(tooltip).toMatchObject({ x: 60, y: 118 });
   });
 });
 

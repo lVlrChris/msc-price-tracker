@@ -6,8 +6,30 @@ import type { Pixels } from './place-reading';
 // names what's in the slot, which is the only way to tell scrolls apart: they share their icon.
 //
 // The box is see-through, so what's under it shows: the bright strip between storage's two grids
-// breaks up its fill, and over the game world it isn't even blue. So only its top and left are
-// looked for, and the title's end comes from the white letters instead of from the box's edge.
+// breaks up its fill, and over the game world it isn't even blue, while a blue sky is. So it's
+// found by the item's picture in it, a pale square that hardly lets anything through, always in the
+// same place under the title. Only when that's not there (a time-limited item has more lines above
+// it) are the box's top and left looked for in its fill. The title's end comes from the white
+// letters, not from the box's edge.
+
+// The picture's square: its size, and where the box and its title start from its top-left corner.
+const PICTURE = 68;
+const BOX_FROM_PICTURE = { x: -9, y: -28 };
+const TITLE_FROM_PICTURE = { x: 6, y: -21 };
+// How far outside the window's grid area the square can be. The game pushes a wide box far left.
+const PICTURE_REACH = { left: 180, right: 45, below: 60 };
+// Its colour on every edge, over anything: from 183,183,197 to 205,205,219, and a stream frame's
+// blur. A slot is lighter and a cloud less even.
+const PALE = { min: 178, max: 212, blueMin: 190, blueMax: 236 };
+// The cursor can cover a corner.
+const MIN_PALE_EDGE = 0.8;
+// The box around it is dark, 3 px out. That's what sets it apart from anything pale.
+const RING = 3;
+const RING_DARK = 125;
+const MIN_DARK_RING = 0.7;
+
+// A box found by its fill has to start this far inside the window: a blue sky starts at its edge.
+const MIN_INSIDE = 40;
 
 // A run of fill this long on one line is a tooltip. Gaps are what shows through.
 const MIN_RUN = 80;
@@ -77,9 +99,7 @@ function leftEdge(frame: Pixels, start: number, y: number): number {
   return start;
 }
 
-function titleRegion(frame: Pixels, left: number, top: number): Region {
-  const x = left + TITLE_LEFT;
-  const y = top + TITLE_TOP;
+function titleRegion(frame: Pixels, x: number, y: number): Region {
   let end = x;
   for (let column = x; column < frame.width && column - end < TITLE_END_GAP; column++) {
     for (let row = y; row < Math.min(y + TITLE_HEIGHT, frame.height); row++) {
@@ -93,15 +113,95 @@ function titleRegion(frame: Pixels, left: number, top: number): Region {
   return { x, y, width: end - x + 1, height: TITLE_HEIGHT };
 }
 
-// The tooltip over the window in `area`, or null. It can run past the window on the right.
+function isPale({ width, data }: Pixels, x: number, y: number): boolean {
+  const i = (y * width + x) * 4;
+  const red = data[i];
+  if (red < PALE.min || red > PALE.max) return false;
+  const green = data[i + 1];
+  const blue = data[i + 2];
+  if (green < PALE.min || green > PALE.max) return false;
+  return blue >= PALE.blueMin && blue <= PALE.blueMax;
+}
+
+function isDark({ width, height, data }: Pixels, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= width || y >= height) return true; // off the frame says nothing
+  const i = (y * width + x) * 4;
+  return Math.max(data[i], data[i + 1]) < RING_DARK;
+}
+
+// Whether the square at (x, y) lies in a dark box: most of the points around it are dark.
+function inDarkBox(frame: Pixels, x: number, y: number): boolean {
+  const last = PICTURE - 1 + RING;
+  let dark = 0;
+  for (let along = 0; along < PICTURE; along++) {
+    if (isDark(frame, x + along, y - RING)) dark++;
+    if (isDark(frame, x + along, y + last)) dark++;
+    if (isDark(frame, x - RING, y + along)) dark++;
+    if (isDark(frame, x + last, y + along)) dark++;
+  }
+  return dark >= 4 * PICTURE * MIN_DARK_RING;
+}
+
+// The top-left corner of the item's picture in a tooltip over the window in `area`, or null. This
+// runs on every look, so it first counts the pale pixels left of and above each place: how many an
+// edge has is then one subtraction, whatever its length.
+function findPicture(frame: Pixels, area: Region): Point | null {
+  const left = Math.max(0, area.x - PICTURE_REACH.left);
+  const top = Math.max(0, area.y);
+  const right = Math.min(area.x + area.width + PICTURE_REACH.right + PICTURE, frame.width);
+  const bottom = Math.min(area.y + area.height + PICTURE_REACH.below + PICTURE, frame.height);
+  const [width, height] = [right - left, bottom - top];
+  if (width < PICTURE || height < PICTURE) return null;
+
+  // One more column and row than there are pixels: the counts before the first are 0.
+  const stride = width + 1;
+  const across = new Uint16Array(stride * (height + 1));
+  const down = new Uint16Array(stride * (height + 1));
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * stride + x;
+      const pale = isPale(frame, left + x, top + y) ? 1 : 0;
+      across[i + 1] = across[i] + pale;
+      down[i + stride] = down[i] + pale;
+    }
+  }
+
+  const span = PICTURE - 1;
+  let best: Point | null = null;
+  let most = Math.ceil(4 * PICTURE * MIN_PALE_EDGE) - 1;
+  for (let y = 0; y + PICTURE <= height; y++) {
+    for (let x = 0; x + PICTURE <= width; x++) {
+      const i = y * stride + x;
+      const low = i + span * stride;
+      const pale =
+        across[i + PICTURE] -
+        across[i] +
+        (across[low + PICTURE] - across[low]) +
+        (down[i + PICTURE * stride] - down[i]) +
+        (down[i + span + PICTURE * stride] - down[i + span]);
+      if (pale <= most || !inDarkBox(frame, left + x, top + y)) continue;
+      best = { x: left + x, y: top + y };
+      most = pale;
+    }
+  }
+  return best;
+}
+
+// The tooltip over the window in `area`, or null. It can run past the window.
 export function findSlotTooltip(frame: Pixels, area: Region): SlotTooltip | null {
+  const picture = findPicture(frame, area);
+  if (picture) {
+    const at = (offset: Point) => ({ x: picture.x + offset.x, y: picture.y + offset.y });
+    const title = at(TITLE_FROM_PICTURE);
+    return { ...at(BOX_FROM_PICTURE), title: titleRegion(frame, title.x, title.y) };
+  }
   const from = Math.max(0, area.x);
   const bottom = Math.min(area.y + area.height, frame.height - EDGE_LINE - 1);
   for (let y = Math.max(0, area.y); y < bottom; y++) {
     const start = runStart(frame, y, from, frame.width);
-    if (start === null || start >= area.x + area.width) continue;
+    if (start === null || start >= area.x + area.width - MIN_INSIDE) continue;
     const x = leftEdge(frame, start, y + EDGE_LINE);
-    return { x, y, title: titleRegion(frame, x, y) };
+    return { x, y, title: titleRegion(frame, x + TITLE_LEFT, y + TITLE_TOP) };
   }
   return null;
 }

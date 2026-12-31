@@ -76,6 +76,33 @@ const HANDS: Hand[] = [
       '               #####     ',
     ],
   },
+  // The same hand closed.
+  {
+    tip: { x: 7, y: 5 },
+    art: [
+      '   ##### #####        ',
+      '  #ooooo#ooooo####    ',
+      ' #oooooooooooooooo#   ',
+      ' #ooooooooooooooooo#  ',
+      ' #ooooooooooooooooo#  ',
+      ' #  oooooooooooooooo# ',
+      '#ooo  oooooooooooooo# ',
+      '#ooooooooooooooooooo# ',
+      '#ooooooooooooooooooo# ',
+      '#ooooooooooooooooooo# ',
+      ' #oooooooooooooooooo# ',
+      ' #oooooooooooooooooo# ',
+      '  #ooooooooooooooooo# ',
+      '  #oooooooooooooooooo#',
+      '   #ooooooooooooooooo#',
+      '    ##oooooooooooo  o#',
+      '      ##oooooooo    o#',
+      '        ## oooo     # ',
+      '          #ooo        ',
+      '           #ooooo#    ',
+      '            #####     ',
+    ],
+  },
   // The pointing finger, in storage.
   {
     tip: { x: 1, y: 1 },
