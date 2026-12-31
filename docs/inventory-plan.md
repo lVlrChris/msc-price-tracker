@@ -354,12 +354,28 @@ seen. Measured on kept frames (`test/fixtures/inventory`, the `*-scroll-*` crops
   far that is. From then on the handle alone gives the row. Learnt per tab for the scan, shared
   by the inventory window and storage's right side. A position between two of the tab's steps
   means the tab grew: it's learnt again.
+- **Scrolled before the scan started** (2026-12-31): there's no step to learn from, so main reads the
+  icons and looks for them among the tab's stored slots (`findFirstSlot`). At least 60% must fit in
+  one place, clearly more than anywhere else, and the handle must allow it. Remembering the rows from
+  last time wouldn't do: at the bottom every number of rows fits, so a tab that grew would be read
+  one row off.
 - **Until then** a scrolled grid isn't read; at the top it is. A hidden handle (the cursor on it)
   isn't read either. A tooltip's fill is blue like a handle, so while one is open the grid is
   where it was last seen.
 
 `src/vision/scrollbar.ts` reads the bar and learns the rows, `src/vision/grid-reader.ts` sends the first slot
 with each read, and `electron/reading/inventory-read.ts` adds it to each position.
+
+## Names after items move, 2026-12-31
+
+A name from a tooltip stays while the slot's icon fits it. When the game closes a gap or sorts the
+tab, another scroll with the same icon can land there and take the name: seen on a real Use tab,
+where every scroll moved up a slot and _Shield Accuracy_ stayed behind. That slot's own pixels are
+the same, so `movedFrom` looks at the slots around it. Dragging changes two slots at most, so three
+slots holding another item, or one plus one that emptied or filled, means the items moved. From
+there on the names are dropped, and those scrolls go back to Needs a look until you hover them.
+
+Not caught: a small move whose other end is scrolled out of sight.
 
 ## Steps
 

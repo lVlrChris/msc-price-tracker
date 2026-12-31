@@ -633,7 +633,9 @@ export type GridRead = {
   tab: string;
   image: RgbaImage;
   slots: number[]; // positions on screen, 0 to 29, as are the tooltip's
-  firstSlot: number; // the slot at position 0: rows scrolled past × 5
+  // The slot at position 0: rows scrolled past × 5. Null when the tab was already scrolled as the scan
+  // started, so that can't be told: the read then only looks for it (GridResult.foundAt).
+  firstSlot: number | null;
   storageNumbers: boolean;
   tooltip: { title: RgbaImage; slots: number[] } | null;
 };
@@ -660,6 +662,8 @@ export type SlotHover =
 // `slots`: every slot this read looked at that isn't empty. `named`: a shared-icon slot the
 // tooltip settled. `hover`: null without a tooltip.
 export type GridResult = {
+  // The slot at position 0, found by what the slots hold. Only for a read that asked for it.
+  foundAt?: number;
   changed: number;
   named: string | null;
   slots: SlotRead[];
