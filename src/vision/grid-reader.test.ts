@@ -100,7 +100,7 @@ describe('gridsToRead', () => {
 });
 
 describe('createGridReader', () => {
-  const answer: GridResult = { changed: 3, named: null, slots: [], hover: null, unplaced: false };
+  const answer: GridResult = { changed: 3, named: null, slots: [], hover: null };
 
   function reader(respond: (read: GridRead) => Promise<GridResult> = async () => answer) {
     const results: GridResult[] = [];

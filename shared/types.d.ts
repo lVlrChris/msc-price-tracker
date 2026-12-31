@@ -664,7 +664,7 @@ export type GridResult = {
   named: string | null;
   slots: SlotRead[];
   hover: SlotHover | null;
-  unplaced: boolean; // the tooltip told the item, but not which slot it's in, so none was named
+  unplaced?: boolean; // the tooltip told the item, but not which slot it's in, so none was named
 };
 
 // An item you have, and its for-sale listings this week.
