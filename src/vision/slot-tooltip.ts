@@ -7,15 +7,27 @@ import type { Pixels } from './place-reading';
 //
 // The box is see-through, so what's under it shows: the bright strip between storage's two grids
 // breaks up its fill, and over the game world it isn't even blue, while a blue sky is. So it's
-// found by the item's picture in it, a pale square that hardly lets anything through, always in the
-// same place under the title. Only when that's not there (a time-limited item has more lines above
-// it) are the box's top and left looked for in its fill. The title's end comes from the white
+// found by the item's picture in it, a pale square that hardly lets anything through, right under
+// the title, or under the lines some items have between them ("Account-bound"). Only when it's out
+// of sight are the box's top and left looked for in its fill. The title's end comes from the white
 // letters, not from the box's edge.
 
 // The picture's square: its size, and where the box and its title start from its top-left corner.
 const PICTURE = 68;
 const BOX_FROM_PICTURE = { x: -9, y: -28 };
 const TITLE_FROM_PICTURE = { x: 6, y: -21 };
+// The light blue dot before the title, from the picture's corner when nothing is between them: its
+// middle, and how high up it can be with four lines in between.
+const DOT_FROM_PICTURE = { x: 2, y: -15 };
+const MAX_EXTRA = 80;
+// A line of text is this high. The orange line comes right after the title, its letters' tops 2 px
+// into the line, as the title's are.
+const LINE = 19;
+const LETTER_TOP = 2;
+const ORANGE_WIDTH = 260;
+const MIN_ORANGE = 8;
+const GAP = { from: 30, to: 150 }; // clear of the cursor
+const MIN_DARK_GAP = 0.9;
 // How far outside the window's grid area the square can be. The game pushes a wide box far left.
 const PICTURE_REACH = { left: 180, right: 45, below: 60 };
 // Its colour on every edge, over anything: from 183,183,197 to 205,205,219, and a stream frame's
@@ -187,13 +199,69 @@ function findPicture(frame: Pixels, area: Region): Point | null {
   return best;
 }
 
+// The dot is a 5 px diamond: its middle line is whole, its corners aren't.
+function isDot({ width, data }: Pixels, x: number, y: number): boolean {
+  const blue = (dx: number, dy: number) => {
+    const i = ((y + dy) * width + x + dx) * 4;
+    return data[i] < 140 && data[i + 1] > 165 && data[i + 2] > 215;
+  };
+  return (
+    blue(0, 0) &&
+    blue(-1, 0) &&
+    blue(1, 0) &&
+    blue(-2, 0) &&
+    blue(2, 0) &&
+    blue(0, -1) &&
+    blue(0, 1)
+  );
+}
+
+function orangeOn({ width, data }: Pixels, x: number, y: number): number {
+  let orange = 0;
+  for (let column = x; column < Math.min(x + ORANGE_WIDTH, width); column++) {
+    const i = (y * width + column) * 4;
+    if (data[i] > 200 && data[i + 1] > 90 && data[i + 1] < 190 && data[i + 2] < 110) orange++;
+  }
+  return orange;
+}
+
+// Whether a line is in the box: dark, as the gap between two lines of text is. An orange item in a
+// slot above the box isn't.
+function isGap(frame: Pixels, x: number, y: number): boolean {
+  let dark = 0;
+  for (let dx = GAP.from; dx < GAP.to; dx++) if (isDark(frame, x + dx, y)) dark++;
+  return dark >= (GAP.to - GAP.from) * MIN_DARK_GAP;
+}
+
+// How much higher than usual the title is: some items have lines between it and the picture. The
+// dot before the title tells. In storage the cursor covers it, and then the orange line under the
+// title does.
+function extraAbove(frame: Pixels, picture: Point): number {
+  const dotX = picture.x + DOT_FROM_PICTURE.x;
+  const dotY = picture.y + DOT_FROM_PICTURE.y;
+  for (let up = 0; up <= MAX_EXTRA && dotY - up > 0; up++) {
+    if (dotX >= 2 && isDot(frame, dotX, dotY - up)) return up;
+  }
+  for (let up = MAX_EXTRA; up >= 0; up--) {
+    const y = picture.y - up;
+    if (y < 0 || y >= picture.y - LETTER_TOP) continue;
+    if (orangeOn(frame, picture.x, y) < MIN_ORANGE || !isGap(frame, picture.x, y - 3)) continue;
+    const title = y - LETTER_TOP - LINE;
+    return Math.max(0, picture.y + TITLE_FROM_PICTURE.y - title);
+  }
+  return 0;
+}
+
 // The tooltip over the window in `area`, or null. It can run past the window.
 export function findSlotTooltip(frame: Pixels, area: Region): SlotTooltip | null {
   const picture = findPicture(frame, area);
   if (picture) {
-    const at = (offset: Point) => ({ x: picture.x + offset.x, y: picture.y + offset.y });
+    const top = picture.y - extraAbove(frame, picture);
+    const at = (offset: Point) => ({ x: picture.x + offset.x, y: top + offset.y });
     const title = at(TITLE_FROM_PICTURE);
-    return { ...at(BOX_FROM_PICTURE), title: titleRegion(frame, title.x, title.y) };
+    if (title.y >= 0) {
+      return { ...at(BOX_FROM_PICTURE), title: titleRegion(frame, title.x, title.y) };
+    }
   }
   const from = Math.max(0, area.x);
   const bottom = Math.min(area.y + area.height, frame.height - EDGE_LINE - 1);

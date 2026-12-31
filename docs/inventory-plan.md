@@ -253,10 +253,12 @@ Tested on the tooltips in the two captures, with the app's own OCR steps.
   drawn pixel for pixel the same, in four shapes (open, closing, closed, and storage's pointing finger),
   so it's matched like the digits. The box's position is only used when no hand is in sight.
 - **The box is found by the item's picture in it, since 2026-12-31** (`findPicture`): a pale 68 px
-  square with the dark box around it, always 28 px below the box's top. Finding it by the blue fill
+  square with the dark box around it, 28 px below the box's top. Some items have lines in between
+  ("Account-bound"): then the light blue dot before the title tells where it is, or in storage,
+  where the cursor covers the dot, the orange line under it. Finding it by the blue fill
   broke on six screenshots of hovered scrolls: a blue sky at the window's edge passed for a box, so
   the grid wasn't read at all, and a storage box over the game was missed or its title cut off. The
-  fill is now only for boxes with more lines above the picture, such as time-limited items.
+  fill is now only for a box whose picture is out of sight.
 - **Close names, 2026-12-31:** 9 of the 52 scrolls per strength are a letter or so from another
   (Hat HP and Hat MP), so none could be 2 edits ahead. A title read exactly now wins by 1.
 

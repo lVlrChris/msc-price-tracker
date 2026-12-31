@@ -67,6 +67,34 @@ describe('findSlotTooltip', () => {
     expect(tooltip).toMatchObject({ x: 370, y: 245 });
   });
 
+  // Some items have a line under their title, such as "Account-bound". Made from a real tooltip by
+  // moving its title up a line: the one frame with it shows another player's name.
+  it.each([
+    ['its dot', false],
+    ['the orange line, with the dot under the cursor', true],
+  ])('finds a title a line higher by %s', (_name, orange) => {
+    const frame = load('inventory-use-tooltip-bronze-arrows');
+    const at = (x: number, y: number) => (y * frame.width + x) * 4;
+    const [left, top, line] = [62, 118, 19];
+    for (let y = top; y < top + 28; y++) {
+      frame.data.copy(frame.data, at(left, y - line), at(left, y), at(frame.width, y));
+    }
+    for (let y = top + 28 - line; y < top + 28; y++) {
+      for (let x = left; x < frame.width; x++) frame.data.set([74, 76, 120], at(x, y));
+    }
+    if (orange) {
+      for (let y = top - line; y < top; y++) {
+        for (let x = 66; x < 76; x++) frame.data.set([74, 76, 120], at(x, y));
+      }
+      for (let y = 128; y < 137; y++) {
+        for (let x = 80; x < 180; x += 3) frame.data.set([255, 153, 34], at(x, y));
+      }
+    }
+    const tooltip = findSlotTooltip(frame, INVENTORY)!;
+    expect(Math.abs(tooltip.title.y - 106)).toBeLessThanOrEqual(1);
+    expect(tooltip.x).toBe(60);
+  });
+
   it('finds a tooltip in the inventory', () => {
     const tooltip = findSlotTooltip(load('inventory-use-tooltip-bronze-arrows'), INVENTORY);
     expect(tooltip).toMatchObject({ x: 60, y: 118 });
