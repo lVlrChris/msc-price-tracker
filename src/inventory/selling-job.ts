@@ -15,7 +15,7 @@ export type SellingUi = {
 export type SellingJob = {
   onShop: (fact: ShopFact) => void;
   // A look at a slot's tooltip. True when it's a miss worth a test frame: a tooltip seen but not
-  // told, while selling.
+  // told. Selling or not: hovering a scroll to name it can fail just as well.
   hover: (hover: HoverState) => boolean;
 };
 
@@ -39,9 +39,10 @@ export function createSellingJob(ui: SellingUi): SellingJob {
         lastMiss = null;
         return false;
       }
-      if (!selling) return false;
-      if (text !== lastMiss) ui.addLog(text, 'warn');
-      lastMiss = text;
+      if (selling) {
+        if (text !== lastMiss) ui.addLog(text, 'warn');
+        lastMiss = text;
+      }
       return true;
     },
   };

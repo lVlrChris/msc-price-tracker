@@ -306,7 +306,7 @@ export type FrameMoment =
   | 'inventory-scroll' // a grid was read scrolled to another row than before
   | 'storage' // storage opened, or its tab changed
   | 'slot-tooltip' // a slot's tooltip named its item
-  | 'slot-missed'; // a slot's tooltip was seen but couldn't be told (SlotHover, 'unplaced')
+  | 'slot-missed'; // a slot's tooltip was seen but couldn't be told (SlotHover, GridResult.unplaced)
 
 // What the scan read around a kept frame, to check by eye and turn into a fixture's expected
 // answer. Positions are in the frame's pixels.
@@ -664,6 +664,7 @@ export type GridResult = {
   named: string | null;
   slots: SlotRead[];
   hover: SlotHover | null;
+  unplaced: boolean; // the tooltip told the item, but not which slot it's in, so none was named
 };
 
 // An item you have, and its for-sale listings this week.
