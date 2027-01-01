@@ -59,6 +59,20 @@ export const shopVisits = pgTable(
   ],
 );
 
+// Where the game panel saw you, as it happened (src/game/place-log.ts). Rows are only ever added:
+// electron/scan/place-log.ts works out from them which shops a channel read later belongs to.
+// It stays on this device. No foreign key to maps: a log keeps what was read then.
+export const placeLog = pgTable('place_log', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  uid: uuid().defaultRandom().notNull().unique(), // its id on every device, should it ever sync
+  at: timestamp({ withTimezone: true, precision: 3 }).notNull(), // when it happened in the game
+  kind: text().notNull(), // start, map, channel or channel-unsure (PlaceEvent in shared/types.d.ts)
+  mapId: integer('map_id'),
+  mapNameRaw: text('map_name_raw'),
+  channel: smallint(),
+  format: smallint().default(1).notNull(), // so a later version can still read old rows
+});
+
 // One captured frame of a shop window.
 // The session, shop title and seller come from the visit, so they aren't repeated here.
 export const shopSnapshots = pgTable(

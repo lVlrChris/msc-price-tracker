@@ -74,7 +74,7 @@ describe('placeWarning', () => {
 
   it('asks for the channel', () => {
     expect(placeWarning(withMap(NO_PLACE, room3))).toEqual({
-      problem: 'Shops are saved without a channel',
+      problem: 'Shops wait for their channel',
       fix: 'Open the channel list',
     });
   });

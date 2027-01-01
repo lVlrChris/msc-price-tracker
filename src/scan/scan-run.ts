@@ -63,6 +63,12 @@ export function startScan(ui: ScanUi, game: Game): () => Promise<void> {
     }),
   );
 
+  stops.push(
+    game.placeLog.onFilled((channel, shops) =>
+      ui.addLog(`Channel ${channel} filled in for ${shops} ${shops === 1 ? 'shop' : 'shops'}`),
+    ),
+  );
+
   // One game panel is one session: it opens with the scan's first look at the game and closes
   // with the panel (Game.end, or main when the window closes). The jobs start with it.
   async function begin(source: CaptureSource) {
