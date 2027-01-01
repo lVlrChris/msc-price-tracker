@@ -195,6 +195,32 @@ function checkSameSeller(sellers) {
   return failures;
 }
 
+// Your own shop after its first sale, with the Sold Items window open beside it. Not in
+// expected.json: its rows are like any shop's, and only the greyed-out one matters here.
+async function checkSoldItems() {
+  const image = nativeImage.createFromPath(
+    path.join(import.meta.dirname, 'fixtures', 'own-shop', 'sold-items.png'),
+  );
+  const { rows, soldItems } = await readShop(toNativeImage(asRgba(image)), {
+    x: 148,
+    y: 65,
+  });
+  const got = { soldItems, sold: rows.filter((row) => row.soldOut).map((row) => row.price) };
+  const want = {
+    soldItems: {
+      entries: [{ name: 'One-Handed Sword Attack...', buyer: 'Along123', count: 1 }],
+      totals: { sales: 3999, received: 3880 },
+    },
+    sold: [3999],
+  };
+  if (isDeepStrictEqual(got, want)) {
+    console.log('  ok    sold items');
+    return 0;
+  }
+  console.log(`  FAIL  sold items: got ${JSON.stringify(got)}`);
+  return 1;
+}
+
 app.whenReady().then(async () => {
   let failures = 0;
   const started = Date.now();
@@ -220,6 +246,7 @@ app.whenReady().then(async () => {
   const hoverFailures = await checkHoverSequences();
   console.log('');
   const minimapFailures = await checkMinimaps();
-  const allFailures = failures + sellerFailures + hoverFailures + minimapFailures;
+  const soldFailures = await checkSoldItems();
+  const allFailures = failures + sellerFailures + hoverFailures + minimapFailures + soldFailures;
   app.exit(allFailures === 0 ? 0 : 1);
 });

@@ -96,3 +96,24 @@ it('forgets it once it closes', async () => {
   await own.read(look());
   expect(scanShop.mock.lastCall![2]).toMatchObject({ stillOpen: false });
 });
+
+it('looks as far as the Sold Items window beside it, and keeps what it read there', async () => {
+  const soldItems = {
+    entries: [{ name: 'a', buyer: 'Ann', count: 1 }],
+    totals: { sales: 100, received: 97 },
+  };
+  scanShop.mockResolvedValueOnce({ ...scanned(['a']), soldItems });
+  const own = reader();
+  const fact = look();
+  // The shop's own part ends well before the window does.
+  fact.sighting.match.region.width = 300;
+  await own.read(fact);
+  const sent = scanShop.mock.calls[0][0];
+  expect(sent.width).toBe(Math.min(png.width, ORIGIN.x + 618));
+  expect(ui.setStock.mock.lastCall![0].soldItems).toEqual(soldItems);
+
+  // Closed again: what it said still holds.
+  scanShop.mockResolvedValueOnce({ ...scanned(['a']), soldItems: null });
+  await own.read(look({ x: -50, y: 110 }));
+  expect(ui.setStock.mock.lastCall![0].soldItems).toEqual(soldItems);
+});

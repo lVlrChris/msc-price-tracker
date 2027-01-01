@@ -97,6 +97,7 @@ describe('addLook', () => {
 it('counts what is for sale without what sold out', () => {
   expect(stockTotal([settled('A3', 0), settled('B2!', 1), settled('C4', 2)])).toEqual({
     count: 2,
+    sold: 1,
     earns: 7000,
   });
 });

@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import Tesseract from 'tesseract.js';
-import type { Point, Region, ShopReading, ShopRow } from '../../shared/types.js';
+import type { OwnShopReading, SoldItems } from '../../shared/own-shop.js';
+import type { Point, Region, ShopRow } from '../../shared/types.js';
 import { barLines, type MapLines } from '../catalog/map-matching.js';
 import { cleanSellerName, cleanTooltipTitle, isEmptySlot, parsePriceLine } from './parsing.js';
 import { findTooltip, isSoldOut, LIST_BOTTOM, rowIsCovered, type Bitmap } from './pixels.js';
@@ -17,6 +18,8 @@ import {
   tooltipSlots,
   tooltipTitle,
 } from './shop-layout.js';
+
+import { parseSoldItems, soldItemsLines, soldItemsOpen } from './sold-items.js';
 
 const require = createRequire(import.meta.url);
 
@@ -211,13 +214,28 @@ export async function readMapBar(image: NativeImage): Promise<MapLines> {
 // The items each row's icon could be, by slot, or null when icons can't be read right now.
 export type RowIconReader = (slots: number[]) => Promise<Map<number, number[]> | null>;
 
+// The Sold Items window beside your own shop, or null when it isn't open.
+async function readSoldItems(
+  frame: NativeImage,
+  bitmap: Bitmap,
+  origin: Point,
+): Promise<SoldItems | null> {
+  if (!soldItemsOpen(bitmap, origin)) return null;
+  const rows = await Promise.all(
+    soldItemsLines(bitmap, origin).map((lines) =>
+      Promise.all(lines.map(async (line) => (await ocr(cropAt(frame, origin, line))).text)),
+    ),
+  );
+  return parseSoldItems(rows);
+}
+
 // `frame` is usually just the shop, cropped by the scan; `origin` is where the button
 // image sits in it. Without `readIcons` every row's iconIds is empty.
 export async function readShop(
   frame: NativeImage,
   origin: Point,
   readIcons?: RowIconReader,
-): Promise<ShopReading> {
+): Promise<OwnShopReading> {
   const { width, height } = frame.getSize();
 
   const left = origin.x + Math.min(ROWS.textX, TITLE.x, SELLER.x);
@@ -239,6 +257,7 @@ export async function readShop(
   // Covered rows are skipped entirely; a later capture reads them once uncovered.
   const titleJob = ocr(cropAt(frame, origin, TITLE));
   const sellerJob = ocr(isolateWhiteText(cropAt(frame, origin, SELLER)));
+  const soldItemsJob = readSoldItems(frame, bitmap, origin);
 
   // A tooltip counts only if it can belong to a row: one opened from elsewhere (the
   // buttons, the chat) has no slots. Its title must also be fully inside the frame.
@@ -265,7 +284,12 @@ export async function readShop(
     return null;
   });
 
-  const [title, seller, tooltipRead] = await Promise.all([titleJob, sellerJob, tooltipJob]);
+  const [title, seller, tooltipRead, soldItems] = await Promise.all([
+    titleJob,
+    sellerJob,
+    tooltipJob,
+    soldItemsJob,
+  ]);
   const tooltipName = tooltipRead ? cleanTooltipTitle(tooltipRead.text) : '';
 
   const icons = await iconsJob;
@@ -298,5 +322,6 @@ export async function readShop(
     rows,
     coveredSlots,
     tooltip: tooltipName ? { title: tooltipName, slots: tooltipSlotList } : null,
+    soldItems,
   };
 }

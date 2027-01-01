@@ -10,15 +10,13 @@ import type {
   ResolvedName,
   SaveShopInput,
   SavedShop,
-  ScannedShop,
   SettledRow,
   ShopEvent,
-  ShopReading,
   ShopRow,
   WatchedItem,
   WatchMatch,
 } from '../../shared/types.js';
-import type { OwnShopInput } from '../../shared/own-shop.js';
+import type { OwnScannedShop, OwnShopInput, OwnShopReading } from '../../shared/own-shop.js';
 import { withEnhancementOf, withoutEnhancement } from '../reading/parsing.js';
 import { hoveredListing, rememberRows } from './hovered-listing.js';
 import { listingKey, type Listing } from './listings.js';
@@ -43,7 +41,7 @@ export type VisitStore = {
 export type ShopLook = OwnShopInput;
 
 export type ShopVisit = {
-  record: (look: ShopLook, reading: ShopReading) => Promise<ScannedShop>;
+  record: (look: ShopLook, reading: OwnShopReading) => Promise<OwnScannedShop>;
 };
 
 // What one shop visit has settled, kept until the scan saves to another visit.
@@ -299,6 +297,7 @@ export function createShopVisit(store: VisitStore): ShopVisit {
           return row ? [settle(row)] : [];
         }),
         tooltip: reading.tooltip,
+        soldItems: reading.soldItems,
         saved,
         saveError,
         events,

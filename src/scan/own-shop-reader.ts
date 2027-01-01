@@ -1,7 +1,8 @@
 import type { Region, ScanSession } from '../../shared/types';
-import type { OwnShopInput, ShopStock } from '../../shared/own-shop';
+import type { OwnScannedShop, OwnShopInput, ShopStock } from '../../shared/own-shop';
 import type { ShopFact, ShopOutcome } from '../game/screen-watcher';
 import { SHOP_MARGIN } from '../game/screen-watcher';
+import { addSales, NO_SALES } from '../inventory/shop-sales';
 import { addLook, NO_STOCK, stockOf, type Stock } from '../inventory/shop-stock';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from '../vision/image';
 import { listEnds } from './shop-scrollbar';
@@ -13,6 +14,8 @@ import { listEnds } from './shop-scrollbar';
 // The part that matters, relative to the button image: the list with its scrollbar, and a hovered
 // row's tooltip beside it. Your character moves in the window above it.
 const LIST: Region = { x: -135, y: 93, width: 385, height: 244 };
+// The Sold Items window, which the game opens beside the shop (electron/reading/sold-items.ts).
+const SOLD_ITEMS: Region = { x: 388, y: -38, width: 230, height: 246 };
 // After an error, so a lasting one can't flood the log or the game panel.
 const ERROR_WAIT_MS = 1000;
 
@@ -34,7 +37,8 @@ export function createOwnShopReader({
   session: ScanSession;
 }): OwnShopReader {
   let stock: Stock = NO_STOCK;
-  let previous: ImageData | null = null; // the list when it was last read
+  let sales = NO_SALES;
+  let previous: ImageData[] | null = null; // the list, and where the sales show, when last read
   let open = false; // main has been told of it since it opened
   const said = new Set<string>(); // each problem once while the shop is open
 
@@ -53,18 +57,33 @@ export function createOwnShopReader({
         pixels.height,
       );
       const readRegion = clipRegion(
-        { ...region, width: region.width + SHOP_MARGIN, height: region.height + SHOP_MARGIN },
+        {
+          ...region,
+          width: Math.max(
+            region.width + SHOP_MARGIN,
+            layoutOrigin.x + SOLD_ITEMS.x + SOLD_ITEMS.width - region.x,
+          ),
+          height: region.height + SHOP_MARGIN,
+        },
         pixels.width,
         pixels.height,
       );
       if (!list || !readRegion) return;
-      const now = cropPixels(pixels, list);
-      if (previous && samePixels(now, previous)) return;
+      const beside = clipRegion(
+        { ...SOLD_ITEMS, x: layoutOrigin.x + SOLD_ITEMS.x, y: layoutOrigin.y + SOLD_ITEMS.y },
+        pixels.width,
+        pixels.height,
+      );
+      const now = [list, ...(beside ? [beside] : [])].map((part) => cropPixels(pixels, part));
+      const before = previous;
+      if (before?.length === now.length && now.every((part, i) => samePixels(part, before[i]))) {
+        return;
+      }
       previous = now;
       const input: OwnShopInput = {
         sessionId: session.id,
         capturedAt: frame.capturedAt,
-        imageHash: await hashPixels(now),
+        imageHash: await hashPixels(now[0]),
         stillOpen: open,
         mapId: null, // where it stands is saved with a visit, and this is none
         mapNameRaw: null,
@@ -73,14 +92,15 @@ export function createOwnShopReader({
       };
       const origin = { x: layoutOrigin.x - readRegion.x, y: layoutOrigin.y - readRegion.y };
       try {
-        const scanned = await window.shellApi.scanShop(
+        const scanned: OwnScannedShop = await window.shellApi.scanShop(
           toRgbaImage(cropPixels(pixels, readRegion)),
           origin,
           input,
         );
         open = true;
         stock = addLook(stock, scanned, listEnds(pixels, layoutOrigin));
-        ui.setStock(stockOf(stock));
+        if (scanned.soldItems) sales = addSales(sales, scanned.soldItems);
+        ui.setStock({ ...stockOf(stock), soldItems: sales });
         for (const warning of scanned.warnings) say(warning);
       } catch (err) {
         previous = null; // the next look tries again
@@ -91,6 +111,7 @@ export function createOwnShopReader({
     closed() {
       if (previous === null && !open) return;
       stock = NO_STOCK;
+      sales = NO_SALES;
       previous = null;
       open = false;
       said.clear();

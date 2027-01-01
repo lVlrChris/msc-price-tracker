@@ -118,16 +118,21 @@ function startOf(known: Cell[], to: number, size: number): number {
 }
 
 // What the panel shows of it.
-export function stockOf({ cells, top, bottom }: Stock): ShopStock {
+export function stockOf({ cells, top, bottom }: Stock): Omit<ShopStock, 'soldItems'> {
   const rows = cells.filter((cell) => cell !== null && cell !== GAP);
   return { rows, complete: top && bottom && rows.length === cells.length };
 }
 
-// How many listings are for sale, and what they bring in if they all sell, before the game's fee.
-export function stockTotal(rows: SettledRow[]): { count: number; earns: number } {
+// How many listings are for sale and how many sold, and what the first bring in if they all sell, before the game's fee.
+export function stockTotal(rows: SettledRow[]): {
+  count: number;
+  sold: number;
+  earns: number;
+} {
   const forSale = rows.filter(({ row }) => !row.soldOut);
   return {
     count: forSale.length,
+    sold: rows.length - forSale.length,
     earns: forSale.reduce((sum, { row }) => sum + (row.price ?? 0), 0),
   };
 }
