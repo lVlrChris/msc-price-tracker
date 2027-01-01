@@ -1,11 +1,11 @@
 # Plan: what your own shop has for sale
 
-Step 1 built 2027-01-01. Selling mode itself is in [selling-plan.md](selling-plan.md).
+Steps 1 and 2 built 2027-01-01. Selling mode itself is in [selling-plan.md](selling-plan.md).
 
 ## The idea
 
 While your own shop is open, the scan panel lists what's in it, each with the cheapest price you've
-scanned in other shops this week, so you see when someone undercuts you. Later also what sold.
+scanned in other shops this week, so you see when someone undercuts you, and what sold.
 
 ## Agreed, 2027-01-01
 
@@ -43,10 +43,32 @@ listing would otherwise squash the cheap end, where you pick your price.
 
 The hover line that stood above the block is gone: a tooltip it couldn't tell now says so inside it.
 
+## Step 2: what sold, 2027-01-01
+
+Built from one screenshot of a real first sale: a scroll for 3,999, of which 3,880 came in. Two places
+tell of a sale, and the panel uses both (`src/inventory/shop-sales.ts`):
+
+- **The shop's own list** greys out a listing that sold, with its price. That needs nothing opened.
+- **The Sold Items window** has the buyer, how many, and the totals before and after the 3% fee. It
+  opens right beside the shop, four rows at a time, the totals in the row after the last sale.
+  `electron/reading/sold-items.ts` reads it in the same look as the shop, so there is no second
+  request and nothing to switch on. Totals that don't fit the fee were misread, and are left out.
+
+A sold listing moves from the for-sale list to **Sold** under it, and out of the count and the total.
+What you received is the game's figure once it's been seen, or the prices less the fee when more has
+sold since. A sale's name is cut off, so a buyer is named only when one row fits it. Bundles bought
+from a listing that still has some left show on its line ("2 sold").
+
+Choosing the list alone would have been less work, but it can't tell who bought, or that part of a
+listing sold. The Sold Items window alone would only work while you have it open.
+
+Like the for-sale list, it lasts as long as the shop's window is open. Nothing is stored.
+
 ## Left
 
 - Try it live, scrolling through the shop and while setting one up.
-- **Sales:** needs a picture of the Sold Items screen, and of a row that sold in your own shop.
-  Until then a row the game greys out shows as sold, as in other shops, and leaves the count and total.
+- Not seen yet: Sold Items with more than four rows, one dragged elsewhere, and a listing with several
+  bundles of which some sold.
+- **A sales history** that outlives the shop needs a table.
 - Your My shop list still shows lines that are in the shop already (the backlog in
   [plan.md](plan.md#backlog) has ticking them off).

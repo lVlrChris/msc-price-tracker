@@ -56,7 +56,9 @@ export function SellingView({ focus, hover, stock, onOpen }: Props) {
         <p className="shop-meta">
           {selling ? (
             <>
-              <span className="num">{forSale.count} for sale</span>
+              <span className="num">
+                {forSale.count} for sale{forSale.sold > 0 ? ` · ${forSale.sold} sold` : ''}
+              </span>
               <span className="num">{formatMesos(forSale.earns)} if everything sells</span>
             </>
           ) : (

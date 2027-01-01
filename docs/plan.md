@@ -147,7 +147,7 @@ calibration through the overlay.
 - [selling-plan.md](selling-plan.md): selling mode. Built 2026-11-28. While your own shop is open,
   the scan panel shows the item you hover, what it goes for, and your My shop list.
 - [own-shop-plan.md](own-shop-plan.md): what your own shop has for sale, each with the cheapest price
-  elsewhere. Step 1 built 2027-01-01; sales come next.
+  elsewhere, and what sold. Built 2027-01-01.
 - [sync-plan.md](sync-plan.md): the same data on the PC and the laptop, through a small service on the
   homelab. All six steps built 2026-12-20.
 
