@@ -292,17 +292,65 @@ describe('the open shop visit', () => {
   });
 });
 
+describe('your own shop', () => {
+  const mine = (more: Partial<ShopLook> = {}) => look({ mine: true, ...more });
+
+  it('settles and compares its rows, and saves and announces nothing', async () => {
+    const { store, asked } = fakeStore({ 'Red Potion': 1 }, [watched(1, 'Red Potion', 90)], [40]);
+    const shop = await createShopVisit(store).record(
+      mine({ stillOpen: false }),
+      reading([row(0, 'Red Potion', 50)]),
+    );
+    expect(shop.rows[0]).toMatchObject({
+      item: { itemId: 1 },
+      context: { unitPrices: [40] },
+      watch: { kind: 'none' },
+    });
+    expect([shop.saved, shop.saveError, shop.events]).toEqual([null, null, []]);
+    expect([asked.save, asked.watchlist]).toEqual([0, 0]);
+  });
+
+  it('names a hovered row without storing it', async () => {
+    const { store, asked } = fakeStore({ 'Gloves Accuracy Scroll: Greater': 7 });
+    const visit = createShopVisit(store);
+    const cutOff = row(0, 'Gloves Axx...', 30000);
+    await visit.record(mine({ stillOpen: false }), reading([cutOff]));
+    const tooltip = { title: 'Gloves Axxuracy', slots: [0] };
+    store.resolveNames = async ([nameRaw]) => [
+      { nameRaw, itemId: 7, itemName: 'Gloves Accuracy Scroll: Greater', method: 'fuzzy' },
+    ];
+    await visit.record(mine(), reading([], { coveredSlots: [0], tooltip }));
+    const after = await visit.record(mine(), reading([cutOff]));
+    expect(after.rows[0].item).toEqual({ itemId: 7, name: 'Gloves Accuracy Scroll: Greater' });
+    expect([asked.save, asked.identify]).toEqual([0, 0]);
+  });
+
+  it("leaves the next player's shop a visit of its own", async () => {
+    const { store, asked } = fakeStore({ 'Red Potion': 1 });
+    const visit = createShopVisit(store);
+    await visit.record(mine({ stillOpen: false }), reading([row(0, 'Red Potion', 50)]));
+    const shop = await visit.record(
+      look({ stillOpen: false }),
+      reading([row(0, 'Red Potion', 50)]),
+    );
+    expect(shop.events).toContainEqual({ kind: 'visit', newVisit: true, title: 'Cheap scrolls' });
+    expect([asked.save, asked.priceContext]).toEqual([1, 2]);
+  });
+});
+
 describe('isScanShopInput', () => {
   const input = look();
 
   it('accepts a look as the scan panel sends it', () => {
     expect(isScanShopInput(input)).toBe(true);
+    expect(isScanShopInput({ ...input, mine: true })).toBe(true);
   });
 
   it('rejects one with a field missing or of the wrong kind', () => {
     expect(isScanShopInput({ ...input, stillOpen: 'yes' })).toBe(false);
     expect(isScanShopInput({ ...input, imageHash: 'not a hash' })).toBe(false);
     expect(isScanShopInput({ ...input, capturedAt: '2026-11-08' })).toBe(false);
+    expect(isScanShopInput({ ...input, mine: 'yes' })).toBe(false);
     expect(isScanShopInput(null)).toBe(false);
   });
 });

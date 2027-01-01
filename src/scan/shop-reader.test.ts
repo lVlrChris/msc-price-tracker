@@ -27,6 +27,7 @@ describe('createShopReader', () => {
     recordSave: vi.fn(),
     ringBells: vi.fn(),
     markSaved: vi.fn(),
+    setStock: vi.fn(),
   } satisfies ShopReaderUi;
 
   beforeEach(() => {
