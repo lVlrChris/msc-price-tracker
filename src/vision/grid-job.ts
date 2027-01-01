@@ -1,4 +1,5 @@
 import type { FrameMoment, FrameReadings } from '../../shared/types';
+import { loadCursors } from './game-cursor';
 import { createGridReader } from './grid-reader';
 import { NO_WINDOWS, windowChanges, type OpenWindows } from './grid-watcher';
 import type { HoverState } from './hover-line';
@@ -62,9 +63,11 @@ export function createGridJob(log: (text: string, tone?: LogTone) => void): Grid
     jobMissed = false;
   };
 
-  const reader = createGridReader((grid, { changed, named, slots, hover: seen }, frame, last) => {
+  const reader = createGridReader((grid, result, frame, last) => {
+    const { changed, named, slots, hover: seen, unplaced } = result;
     gridsFailed = false;
     if (seen && hover(seen)) jobMissed = true;
+    if (unplaced) jobMissed = true;
     if (changed > 0) addLog(`${grid.tab}: ${changed} ${changed === 1 ? 'slot' : 'slots'} read`);
     if (named) addLog(`Tooltip: ${named}`);
     const { kind, owner, tab, at, firstSlot } = grid;
@@ -87,6 +90,7 @@ export function createGridJob(log: (text: string, tone?: LogTone) => void): Grid
     jobRead = new Set();
     jobNamed = null;
   }, failed);
+  loadCursors().catch(failed);
 
   return {
     onWindows({ windows, before, frame }) {

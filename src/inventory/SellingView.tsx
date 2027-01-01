@@ -9,6 +9,9 @@ import { MesoGlyph } from '../ui/MesoGlyph';
 import { PriceEditor } from '../prices/PriceEditor';
 import { sellPresets, sellRows, type SellRow } from './sell-list';
 import { newEntry, npcFloor, SHOP_SIZE, shopLines, shopTotal, type ShopLine } from './shop-list';
+import type { ShopStock } from '../../shared/own-shop';
+import { ForSale } from './ForSale';
+import { stockTotal } from './shop-stock';
 import { useInventoryOverview } from './use-inventory-overview';
 
 // The scan panel while your own shop is open (docs/selling-plan.md): the item you last hovered in
@@ -20,6 +23,7 @@ export type Focus = { itemId: number; name: string };
 type Props = {
   focus: Focus | null; // the item last hovered; it stays after the tooltip goes
   hover: HoverState;
+  stock: ShopStock | null; // what the shop has for sale; null until it's read
   onOpen: (item: ItemRef) => void; // show an item in Prices
 };
 
@@ -35,12 +39,16 @@ const countText = (line: Pick<ShopLine, 'bundle' | 'bundles' | 'quantity'>) =>
     ? `${line.bundles} × ${line.bundle}`
     : `${line.quantity.toLocaleString('en-GB')} ${line.quantity === 1 ? 'item' : 'items'}`;
 
-export function SellingView({ focus, hover, onOpen }: Props) {
+export function SellingView({ focus, hover, stock, onOpen }: Props) {
   const { overview, error, saveLine } = useInventoryOverview();
   const rows = overview ? sellRows(overview.items) : [];
   const rowOf = new Map(rows.map((row) => [row.itemId, row]));
   const lines = overview ? shopLines(overview.shopList, rows) : [];
   const { earns } = shopTotal(lines);
+  const onList = `${lines.length} of ${SHOP_SIZE} on your list`;
+  // Once the shop holds something, that comes first; your list follows, for what's still to go in.
+  const selling = stock !== null && stock.rows.length > 0;
+  const forSale = stockTotal(stock?.rows ?? []);
   const focusLine = focus ? (lines.find((line) => line.itemId === focus.itemId) ?? null) : null;
 
   return (
@@ -48,10 +56,19 @@ export function SellingView({ focus, hover, onOpen }: Props) {
       <div className="shop-head">
         <h1 className="shop-title">Your shop</h1>
         <p className="shop-meta">
-          <span className="num">
-            {lines.length} of {SHOP_SIZE} on your list
-          </span>
-          {earns > 0 ? <span className="num">{formatMesos(earns)} if everything sells</span> : null}
+          {selling ? (
+            <>
+              <span className="num">{forSale.count} for sale</span>
+              <span className="num">{formatMesos(forSale.earns)} if everything sells</span>
+            </>
+          ) : (
+            <>
+              <span className="num">{onList}</span>
+              {earns > 0 ? (
+                <span className="num">{formatMesos(earns)} if everything sells</span>
+              ) : null}
+            </>
+          )}
         </p>
       </div>
       <HoverLine hover={hover} />
@@ -65,21 +82,29 @@ export function SellingView({ focus, hover, onOpen }: Props) {
         onSave={(line) => void saveLine(line)}
       />
       {error ? <p className="scan-empty error">{error}</p> : null}
-      {overview && lines.length === 0 ? (
+      {overview && lines.length === 0 && !selling ? (
         <p className="scan-empty muted-text">
           Nothing on your list yet. Add the item you hover, or tick items in the Inventory tab.
         </p>
       ) : (
-        <ol className="scan-rows" aria-label="Your list">
-          {lines.map((line) => (
-            <ListLine
-              key={line.itemId}
-              line={line}
-              focused={line.itemId === focus?.itemId}
-              onOpen={onOpen}
-            />
-          ))}
-        </ol>
+        <div className="sell-lists">
+          {selling ? <ForSale stock={stock} onOpen={onOpen} /> : null}
+          {selling && lines.length > 0 ? (
+            <h2 className="sell-heading">
+              Your list <span className="num">{onList}</span>
+            </h2>
+          ) : null}
+          <ol className="scan-rows" aria-label="Your list">
+            {lines.map((line) => (
+              <ListLine
+                key={line.itemId}
+                line={line}
+                focused={line.itemId === focus?.itemId}
+                onOpen={onOpen}
+              />
+            ))}
+          </ol>
+        </div>
       )}
     </section>
   );

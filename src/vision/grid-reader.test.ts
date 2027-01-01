@@ -3,9 +3,19 @@ import path from 'node:path';
 import { PNG } from 'pngjs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GridRead, GridResult } from '../../shared/types';
+import { loadCursors } from './game-cursor';
 import { createGridReader } from './grid-reader';
 import type { OpenWindows } from './grid-watcher';
 import { gridsToRead } from './inventory-window';
+
+// Images are decoded with a canvas in the app; here from the PNG itself. A bundled image's import
+// is its path from the project folder in a test.
+vi.mock('./image', async (original) => ({
+  ...(await original<typeof import('./image')>()),
+  loadImageData: async (url: string) =>
+    PNG.sync.read(fs.readFileSync(path.join(import.meta.dirname, '..', '..', url))),
+}));
+beforeAll(loadCursors);
 
 const FIXTURES = path.join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'inventory');
 const load = (name: string): PNG =>
@@ -128,6 +138,39 @@ describe('createGridReader', () => {
     expect(results).toEqual([answer]);
   });
 
+  // Near the game window's edge the game pushes a tooltip in. Here Bronze Arrows' box (slot 6) is
+  // moved left until its corner points at slot 5.
+  it('takes the slot the cursor is on, not the one a pushed tooltip points at', async () => {
+    const { gridReader, sent } = reader();
+    const windows = inventory();
+    gridReader.look(frameOf('inventory-use'), windows);
+    await settled();
+    const frame = frameOf('inventory-use-tooltip-bronze-arrows');
+    const from = 61;
+    const to = 25;
+    for (let y = 118; y < 230; y++) {
+      const row = y * frame.width * 4;
+      frame.data.copyWithin(row + to * 4, row + from * 4, row + 207 * 4);
+    }
+    gridReader.look(frame, windows);
+    await settled();
+    expect(sent[1].tooltip?.slots).toEqual([6]);
+  });
+
+  // Both windows open, storage's scroll hovered: its tooltip starts right beside the inventory.
+  it("takes no slot of the inventory for storage's tooltip", async () => {
+    const { gridReader, sent } = reader();
+    const windows: OpenWindows = {
+      inventory: { at: { x: 373, y: 0 }, tab: 'Use' },
+      storage: null,
+    };
+    gridReader.look(new FakeImageData(700, 400) as unknown as ImageData, windows);
+    await settled();
+    gridReader.look(frameOf('storage-tooltip-over-game', 700, 400), windows);
+    await settled();
+    expect(sent[1].tooltip?.slots).toEqual([]);
+  });
+
   it('sends nothing when the grid looks the same', async () => {
     const { gridReader, sent } = reader();
     const frame = frameOf('inventory-use');
@@ -226,7 +269,10 @@ describe('createGridReader', () => {
     gridReader.look(scrolledStorage(2), storageEtc);
     await settled();
     // Storage's own grid is scrolled, and how far a row moves its handle isn't known yet.
-    expect(firstSlots(sent)).toEqual([['character', 0]]);
+    expect(firstSlots(sent)).toEqual([
+      ['storage', null],
+      ['character', 0],
+    ]);
     gridReader.look(frameOf('inventory-use'), inventory());
     await settled();
     expect(sent.at(-1)?.firstSlot).toBe(0);
@@ -239,9 +285,11 @@ describe('createGridReader', () => {
       await settled();
     }
     expect(firstSlots(sent)).toEqual([
-      // 1: both are scrolled, how far a row is isn't known, so nothing is read. 2: storage learnt
+      // 1: both are scrolled, and main can't say where. 2: storage learnt
       // (a row moves its handle 38 px); your Etc tab is at the top. 3: your Etc tab learnt too (its
       // one row is the whole 152 px).
+      ['storage', null],
+      ['character', null],
       ['storage', 10],
       ['character', 0],
       ['storage', 15],
@@ -263,11 +311,29 @@ describe('createGridReader', () => {
     expect(sent.map((read) => read.firstSlot)).toEqual([0, 5, 0]);
   });
 
-  it("doesn't read a scrolled grid before it has seen a step", async () => {
-    const { gridReader, sent } = reader();
-    gridReader.look(frameOf('inventory-etc-scroll-bottom'), inventory('Etc'));
+  it('asks where a tab is that was scrolled before the scan saw a step, then reads it', async () => {
+    const { gridReader, sent, results } = reader(async (read) =>
+      read.firstSlot === null ? { ...answer, foundAt: 5 } : answer,
+    );
+    const frame = frameOf('inventory-etc-scroll-bottom');
+    gridReader.look(frame, inventory('Etc'));
     await settled();
-    expect(sent).toEqual([]);
+    expect(sent.map((read) => read.firstSlot)).toEqual([null]);
+    expect(results).toEqual([]); // nothing was read yet, so nothing to report
+    gridReader.look(frame, inventory('Etc'));
+    await settled();
+    expect(sent.map((read) => read.firstSlot)).toEqual([null, 5]);
+    expect(results).toHaveLength(1);
+  });
+
+  it('reads no slots of a scrolled tab that main could not place, and asks once', async () => {
+    const { gridReader, sent } = reader();
+    const frame = frameOf('inventory-etc-scroll-bottom');
+    for (let look = 0; look < 2; look++) {
+      gridReader.look(frame, inventory('Etc'));
+      await settled();
+    }
+    expect(sent.map((read) => read.firstSlot)).toEqual([null]);
   });
 
   it('skips a grid that runs off the frame', async () => {

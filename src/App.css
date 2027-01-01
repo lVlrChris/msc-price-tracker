@@ -2761,6 +2761,50 @@ td > button {
   padding-right: 0;
 }
 
+/* What the shop has for sale, then your list: they scroll as one. */
+.sell-lists {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sell-lists .scan-rows {
+  overflow: visible;
+}
+
+.sell-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.6rem 0.9rem 0.3rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.sell-heading span {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+/* The same item for less in a shop you scanned: worth a look, so the row lifts to Raised. */
+.scan-row.sell-line.undercut {
+  background: var(--panel-hi);
+  border-radius: 6px;
+}
+
+.scan-row.sell-line.undercut + .scan-row,
+.scan-row + .scan-row.sell-line.undercut {
+  border-top-color: transparent;
+}
+
+.sell-more {
+  margin: 0;
+  padding: 0.3rem 0.9rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 /* The line of the item you're hovering: selected, so Accent Tint, as a selected list row. */
 .scan-row.sell-line.focused {
   background: var(--accent-tint);
