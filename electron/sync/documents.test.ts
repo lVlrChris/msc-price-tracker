@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { SyncDocument, SyncKind, TrainingBody } from '../../shared/sync.js';
 import { makeTestDatabase, type TestDatabase } from '../db/test-database.js';
+import { savePriceFix, type PriceFix } from '../prices/price-fixes.js';
 import { checkDocument } from './checks.js';
 import { applyDocument, readDocument, type Applied } from './documents.js';
 import {
@@ -43,7 +44,7 @@ afterAll(async () => {
 beforeEach(async () => {
   for (const device of [pc, laptop]) {
     await device.query(
-      `TRUNCATE scan_sessions, shop_visits, shop_snapshots, price_records, shop_list,
+      `TRUNCATE scan_sessions, shop_visits, shop_snapshots, price_records, price_fixes, shop_list,
                 inventory_slots, inventory_tabs, watchlist, craft_list, craft_itself,
                 training_sessions, exp_readings, training_loot, training_used,
                 recipes, recipe_ingredients, sync_state, sync_documents RESTART IDENTITY`,
@@ -157,15 +158,11 @@ describe('noting changes', () => {
     expect(await pendingDocuments(pc, 100)).toMatchObject([{ kind: 'visit' }]);
   });
 
-  it('sends a visit again when one of its prices is corrected', async () => {
+  it('sends a visit again when one of its rows gets its item', async () => {
     await scanShop(pc);
     await send(pc, laptop);
-    await pc.query(`UPDATE price_records SET price = 850, price_source = 'manual' WHERE slot = 1`);
-    expect(await send(pc, laptop)).toEqual(['applied']);
-    const { rows } = await laptop.query(
-      'SELECT price::float8 AS price, price_source FROM price_records WHERE slot = 1',
-    );
-    expect(rows).toEqual([{ price: 850, price_source: 'manual' }]);
+    await pc.query(`UPDATE price_records SET item_source = 'tooltip' WHERE slot = 0`);
+    expect(await take(pc)).toMatchObject([{ kind: 'visit' }]);
   });
 
   it('keeps quiet about changes made without sync, and only those', async () => {
@@ -267,6 +264,127 @@ describe('two devices', () => {
     expect(await everything(pc)).toMatchObject([
       { key: 'character/Set Up', body: { slots: [{ slot: 1, sharedIds: [2040000, 2040001] }] } },
     ]);
+  });
+});
+
+describe('price fixes', () => {
+  const fix = (device: TestDatabase, slot: number, change: PriceFix) =>
+    device.transaction(async (tx) => {
+      const { rows } = await tx.query<{ id: string }>(
+        'SELECT id FROM price_records WHERE slot = $1',
+        [slot],
+      );
+      return savePriceFix(tx, Number(rows[0].id), change);
+    });
+  const priced = (price: number, bundle = 1): PriceFix => ({ kind: 'price', price, bundle });
+  const shown = async (device: TestDatabase) => {
+    const { rows } = await device.query<{
+      price: number | null;
+      bundle: number | null;
+      source: string;
+      out: boolean;
+    }>(
+      `SELECT price::float8 AS price, bundle_size AS bundle, price_source AS source,
+              excluded_at IS NOT NULL AS out FROM price_records ORDER BY slot`,
+    );
+    return rows.map(({ price, bundle, source, out }) =>
+      [price, bundle, source, ...(out ? ['out'] : [])].join(' '),
+    );
+  };
+  const both = async () => {
+    const onPc = await shown(pc);
+    expect(await shown(laptop)).toEqual(onPc);
+    return onPc;
+  };
+  const READ = '8888888888 100 ocr';
+
+  beforeEach(async () => {
+    await scanShop(pc);
+    await send(pc, laptop);
+  });
+
+  it('keep both when each device fixes another price of one visit', async () => {
+    await fix(pc, 0, priced(500, 10));
+    await fix(laptop, 1, priced(850));
+    const [fromPc, fromLaptop] = [await take(pc), await take(laptop)];
+    for (const document of fromPc) await apply(laptop, document);
+    for (const document of fromLaptop) await apply(pc, document);
+    expect(await both()).toEqual(['500 10 manual', '850 1 manual']);
+  });
+
+  it('send only the fix, not the visit', async () => {
+    await fix(pc, 1, priced(850));
+    expect(await take(pc)).toMatchObject([
+      { kind: 'price-fix', body: { snapshot: 0, row: 1, fix: priced(850) } },
+    ]);
+  });
+
+  it('keep a correction on one device and leaving it out on the other', async () => {
+    await fix(pc, 0, priced(500));
+    await fix(laptop, 0, { kind: 'excluded', excluded: true });
+    await send(pc, laptop);
+    await send(laptop, pc);
+    expect((await both())[0]).toBe('500 1 manual out');
+    await fix(pc, 0, { kind: 'excluded', excluded: false });
+    await send(pc, laptop);
+    expect((await both())[0]).toBe('500 1 manual');
+  });
+
+  it('let the latest correction of the same price win, in whichever order they arrive', async () => {
+    await fix(pc, 0, priced(500));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await fix(laptop, 0, priced(600));
+    await send(laptop, pc);
+    await send(pc, laptop);
+    expect((await both())[0]).toBe('600 1 manual');
+  });
+
+  it('count as later than the fix they were made after, even with a clock behind', async () => {
+    await fix(pc, 0, priced(500));
+    await pc.query(`UPDATE price_fixes SET at = at + interval '1 minute'`);
+    await send(pc, laptop);
+    await fix(laptop, 0, priced(600));
+    await send(laptop, pc);
+    expect((await both())[0]).toBe('600 1 manual');
+  });
+
+  it('stay when the visit arrives again without them', async () => {
+    await fix(laptop, 1, priced(850));
+    await pc.query(`UPDATE price_records SET item_source = 'tooltip' WHERE slot = 0`);
+    expect(await send(pc, laptop)).toEqual(['applied']);
+    expect(await shown(laptop)).toEqual([READ, '850 1 manual']);
+  });
+
+  it('wait for a visit that arrives after them', async () => {
+    await fix(pc, 1, priced(850));
+    const [late] = await take(pc);
+    const visits = await everything(pc);
+    await laptop.query(
+      'TRUNCATE scan_sessions, shop_visits, shop_snapshots, price_records, sync_documents',
+    );
+    expect(await apply(laptop, late)).toEqual({ kind: 'applied' });
+    const visit = visits.find(({ kind }) => kind === 'visit')!;
+    await apply(laptop, { ...visit, changedAt: new Date().toISOString() });
+    expect((await both())[1]).toBe('850 1 manual');
+  });
+
+  it('find the right row in a later snapshot', async () => {
+    await pc.query(
+      `WITH later AS (
+         INSERT INTO shop_snapshots (visit_id, captured_at, image_hash)
+         SELECT id, last_seen_at, 'def' FROM shop_visits RETURNING id)
+       INSERT INTO price_records (snapshot_id, slot, item_name_raw, name_truncated, bundle_size,
+                                  price, raw_price_text, ocr_confidence)
+       SELECT id, 2, 'Scroll', false, 1, 70, '70', 90 FROM later`,
+    );
+    await send(pc, laptop);
+    await fix(pc, 2, priced(7000));
+    await send(pc, laptop);
+    expect(await both()).toEqual([READ, '  ocr', '7000 1 manual']);
+  });
+
+  it('are refused for a reading that is gone', async () => {
+    expect(await pc.transaction((tx) => savePriceFix(tx, 999, priced(1)))).toBe(false);
   });
 });
 
@@ -449,6 +567,9 @@ it('checks what it reads: every kind passes its own check', async () => {
     `INSERT INTO training_sessions (started_at, ended_at, exp_gained, levels_gained, deaths, exp_lost)
      VALUES ('2026-12-19 20:00Z', '2026-12-19 21:00Z', 0, 0, 0, 0)`,
   );
+  await pc.transaction(async (tx) => {
+    await savePriceFix(tx, 1, { kind: 'price', price: 500, bundle: 1 });
+  });
   const documents = await take(pc);
   expect(documents.map(({ kind }) => kind).sort()).toEqual([...SYNC_KINDS].sort());
   for (const document of documents) {

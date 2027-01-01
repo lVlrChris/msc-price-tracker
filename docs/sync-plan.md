@@ -38,7 +38,7 @@ Without a connection, step 3 waits. What's waiting is sent once the server answe
 A **trigger** is code the database runs by itself whenever a table changes.
 
 Ready-made sync tools exist (ElectricSQL, PowerSync). They add a Postgres server and a sync service
-to run, and sending changes is still partly yours to build. For six kinds of small documents
+to run, and sending changes is still partly yours to build. For a few kinds of small documents
 that's more to run than to write.
 
 ## What syncs
@@ -48,6 +48,7 @@ Counted on a copy of the PC's database, 2026-12-19.
 | Kind            | One document is                                                  | Now                           | Sent                              |
 | --------------- | ---------------------------------------------------------------- | ----------------------------- | --------------------------------- |
 | `visit`         | A shop visit, its snapshots and prices, and which scan it was in | 3,433 visits, 37,882 prices   | When its scan has ended           |
+| `price-fix`     | One correction of a price, or leaving it out (2027-01-01)        | New                           | When made                         |
 | `inventory-tab` | One tab with all its slots                                       | 5 tabs, 130 slots             | When read                         |
 | `shop-list`     | One line of My shop                                              | 6                             | When changed                      |
 | `watchlist`     | One watched item                                                 | 4                             | When changed                      |
@@ -74,8 +75,15 @@ Details that matter:
 - **The craft plan** names a recipe by its place in the journal and by what it makes. If a device's
   list has another recipe in that place, it downloads the list again, and otherwise waits. Without
   that check, a renumbered list would quietly turn your plan into other recipes.
-- **Later edits to a visit** (a corrected price, a reading left out, a name from a tooltip) send that
-  visit again.
+- **A name from a tooltip** given later sends that visit again.
+- **A price fix is a document of its own** (2027-01-01, `electron/prices/price-fixes.ts`). When it
+  was part of the visit, two devices that each fixed a price of the same visit before syncing kept
+  only the last one's. Now a fix is a record that never changes: both arrive, and per price the latest
+  correction counts, and the latest choice to leave it out. `price_records` holds the outcome, so it's
+  written again when a visit arrives. The other option, merging two versions of a visit, would have
+  needed to know what both changed. A fix names its price by its place in the visit, because a
+  price has no ID that's the same on both devices. Fixes from before this travel inside the visit,
+  as they did. A device with an older app doesn't get new fixes until it's updated.
 
 ## Global IDs
 
@@ -99,7 +107,7 @@ New tables, only used for sync:
 **The time of a change** is always later than that of the change before it. Otherwise a change made
 on a laptop whose clock runs behind would lose from the older one it was made after.
 
-**Triggers** on the synced tables (`drizzle/0027_sync.sql`, `0029_sync_rest.sql`) keep `sync_documents`. They stay quiet
+**Triggers** on the synced tables (`drizzle/0027_sync.sql`, `0029_sync_rest.sql`, `0031_price_fixes.sql`) keep `sync_documents`. They stay quiet
 when:
 
 - sync is off;
