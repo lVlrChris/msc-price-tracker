@@ -139,6 +139,16 @@ describe('settleHover', () => {
     expect(settleHover(title, candidates)).toBeNull();
   });
 
+  it('names the slot of the right strength next to one of another', () => {
+    const lesser = new Map([['Earring LUK Scroll: Lesser', 30]]);
+    const greater = new Map([['Earring LUK Scroll: Greater', 40]]);
+    const candidates = [
+      { slot: 3, names: lesser },
+      { slot: 4, names: greater },
+    ];
+    expect(settleHover('Earring LUK Scroll: Greater', candidates)).toEqual({ slot: 4, itemId: 40 });
+  });
+
   it('gives no answer when nothing fits', () => {
     expect(settleHover('xx yy', [{ slot: 3, names }])).toBeNull();
   });

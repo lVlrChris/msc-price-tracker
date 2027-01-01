@@ -247,6 +247,21 @@ Tested on the tooltips in the two captures, with the app's own OCR steps.
   inventory, 16–28 px in storage. That's about a row of spread, so `hoveredSlots` gives a few
   candidates and the title decides, as in the shop. If two neighbouring slots hold the same kind of
   scroll and both fit, there's no answer.
+- **The cursor tells the slot, since 2026-12-31** (`src/vision/game-cursor.ts`). With the inventory
+  near the game window's right edge, the game pushes tooltips left, the wide scroll ones most, so
+  the box pointed at the wrong slots and a hovered scroll was read but never stored. The hand is
+  drawn pixel for pixel the same, in four shapes (open, closing, closed, and storage's pointing finger),
+  so it's compared with a picture of each (`src/assets/cursor-*.png`, cut from real frames,
+  transparent where anything can be). The box's position is only used when no hand is in sight.
+- **The box is found by the item's picture in it, since 2026-12-31** (`findPicture`): a pale 68 px
+  square with the dark box around it, 28 px below the box's top. Some items have lines in between
+  ("Account-bound"): then the light blue dot before the title tells where it is, or in storage,
+  where the cursor covers the dot, the orange line under it. Finding it by the blue fill
+  broke on six screenshots of hovered scrolls: a blue sky at the window's edge passed for a box, so
+  the grid wasn't read at all, and a storage box over the game was missed or its title cut off. The
+  fill is now only for a box whose picture is out of sight.
+- **Close names, 2026-12-31:** 9 of the 52 scrolls per strength are a letter or so from another
+  (Hat HP and Hat MP), so none could be 2 edits ahead. A title read exactly now wins by 1.
 
 ## Reading the numbers, 2026-11-04
 

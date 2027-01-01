@@ -14,6 +14,8 @@ import { formatMesos, formatPlace, roundMesos } from '../ui/format';
 import { clipRegion, cropPixels, hashPixels, samePixels, toRgbaImage } from '../vision/image';
 import { isUnsure } from './ocr-confidence';
 import type { PlaceWatcher } from '../vision/place-watcher';
+import type { ShopStock } from '../../shared/own-shop';
+import { createOwnShopReader } from './own-shop-reader';
 import { afterPaint } from '../game/scan-timing';
 import { SHOP_MARGIN, type ShopFact, type ShopOutcome } from '../game/screen-watcher';
 import { showOverlay } from './overlay';
@@ -56,6 +58,7 @@ export type ShopReaderUi = {
   recordSave: (saved: SavedShop, shop: ScannedShop) => void;
   ringBells: (slots: number[]) => void; // rows that just reached their target, by slot
   markSaved: (slots: number[]) => void; // rows this look saved, by slot
+  setStock: (stock: ShopStock | null) => void; // what your own shop has for sale; null: not open
 };
 
 export function errorText(error: unknown): string {
@@ -146,6 +149,7 @@ export function createShopReader(deps: {
   moment: (moment: FrameMoment) => void; // for test frames: worth keeping
 }): ShopReader {
   const { ui, session, place, shops, moment } = deps;
+  const own = createOwnShopReader({ ui, session });
   // The shop's pixels when it was last read. Null after a failure, so the next look reads the shop
   // again even when nothing on screen changed.
   let previousShop: ImageData | null = null;
@@ -327,12 +331,14 @@ export function createShopReader(deps: {
     async onShop(fact) {
       const { whose } = fact.sighting;
       if (whose === 'mine') {
-        // Your own shop is never read or saved: the panel shows selling instead.
+        // Your own shop is read for the selling view, and never saved (own-shop-reader.ts).
         ui.setProblem(null);
         closed();
         previousShop = null;
-        return;
+        return own.read(fact);
       }
+      // A look can miss it while it's open.
+      if (whose || !fact.sighting.open) own.closed();
       if (!whose) {
         const long = Date.now() - shops.seenAt() > NO_MATCH_ALERT_MS;
         ui.setProblem({ kind: long ? 'no-match' : 'no-shop' });
@@ -347,6 +353,7 @@ export function createShopReader(deps: {
       }
     },
     lost() {
+      own.closed();
       previousShop = null;
       failing = null;
       stillOpen = false;
