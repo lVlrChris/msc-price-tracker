@@ -11,6 +11,9 @@ import { normalize } from '../catalog/name-matching.js';
 // it has to be. A close call is no answer, because a wrong item is worse than none.
 const CHARS_PER_EDIT = 5;
 const MIN_LEAD = 2;
+// A name found letter for letter only has to beat the others at all: "Hat HP Scroll" and "Hat MP
+// Scroll" are one letter apart, so they could never be 2 ahead of each other.
+const EXACT_LEAD = 1;
 
 // How many edits it takes to find `name` somewhere inside `text`. Noise before and after it
 // costs nothing, because a match may end anywhere and start at any word. Starting inside a word
@@ -66,5 +69,6 @@ export function nameInTitle(title: string, names: string[]): string | null {
   if (!fits(pick)) return null;
   // Clearly ahead of every other name (`best` is accounted for when the longer one won).
   const rest = ranked.filter((other) => other !== pick && other !== best);
-  return rest.every((other) => other.edits - pick.edits >= MIN_LEAD) ? pick.name : null;
+  const lead = pick.edits === 0 ? EXACT_LEAD : MIN_LEAD;
+  return rest.every((other) => other.edits - pick.edits >= lead) ? pick.name : null;
 }

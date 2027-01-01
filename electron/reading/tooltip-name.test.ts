@@ -102,4 +102,20 @@ describe('nameInTitle', () => {
   it('gives no answer when two longer names fit alike', () => {
     expect(nameInTitle('Topaz', ['Topaz Ore', 'Topaz Ring'])).toBeNull();
   });
+
+  // Names one letter apart, all on the same icon: 9 of the 52 scrolls per strength.
+  const CLOSE = [
+    'Hat HP Scroll: Intermediate',
+    'Hat MP Scroll: Intermediate',
+    'Bow Attack Scroll: Intermediate',
+    'Crossbow Attack Scroll: Intermediate',
+  ];
+
+  it.each(CLOSE)('tells %s from the name next to it when read exactly', (name) => {
+    expect(nameInTitle(`o ${name}`, CLOSE)).toBe(name);
+  });
+
+  it('gives no answer between close names when a letter is misread', () => {
+    expect(nameInTitle('Hat NP Scroll: Intermediate', CLOSE)).toBeNull();
+  });
 });

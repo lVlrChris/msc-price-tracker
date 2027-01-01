@@ -3,7 +3,7 @@ import path from 'node:path';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { BARS } from './inventory-window';
-import { learnScrollRows, readScrollbar, rowsScrolled, rowShift } from './scrollbar';
+import { learnScrollRows, readScrollbar, rowsFrom, rowsScrolled, rowShift } from './scrollbar';
 
 const FIXTURES = path.join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'inventory');
 const load = (name: string): PNG =>
@@ -135,5 +135,18 @@ describe('learnScrollRows', () => {
 
   it("learns nothing when the handle didn't move", () => {
     expect(learnScrollRows(own(2), { ...own(3), position: 76 })).toBeNull();
+  });
+});
+
+describe('rowsFrom', () => {
+  it('gives how many rows a tab scrolls from one known row', () => {
+    expect(rowsFrom({ position: 76, travel: 152 }, 2)).toBe(4);
+    expect(rowsFrom({ position: 151, travel: 151 }, 2)).toBe(2); // at the bottom
+  });
+
+  it('gives null at the top, or when the handle is not on a step', () => {
+    expect(rowsFrom({ position: 76, travel: 152 }, 0)).toBeNull();
+    expect(rowsFrom({ position: 1, travel: 152 }, 1)).toBeNull();
+    expect(rowsFrom({ position: 100, travel: 152 }, 1)).toBeNull();
   });
 });

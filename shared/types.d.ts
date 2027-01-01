@@ -306,7 +306,7 @@ export type FrameMoment =
   | 'inventory-scroll' // a grid was read scrolled to another row than before
   | 'storage' // storage opened, or its tab changed
   | 'slot-tooltip' // a slot's tooltip named its item
-  | 'slot-missed'; // a slot's tooltip was seen but couldn't be told (SlotHover, 'unplaced')
+  | 'slot-missed'; // a slot's tooltip was seen but couldn't be told (SlotHover, GridResult.unplaced)
 
 // What the scan read around a kept frame, to check by eye and turn into a fixture's expected
 // answer. Positions are in the frame's pixels.
@@ -633,7 +633,9 @@ export type GridRead = {
   tab: string;
   image: RgbaImage;
   slots: number[]; // positions on screen, 0 to 29, as are the tooltip's
-  firstSlot: number; // the slot at position 0: rows scrolled past × 5
+  // The slot at position 0: rows scrolled past × 5. Null when the tab was already scrolled as the scan
+  // started, so that can't be told: the read then only looks for it (GridResult.foundAt).
+  firstSlot: number | null;
   storageNumbers: boolean;
   tooltip: { title: RgbaImage; slots: number[] } | null;
 };
@@ -660,10 +662,13 @@ export type SlotHover =
 // `slots`: every slot this read looked at that isn't empty. `named`: a shared-icon slot the
 // tooltip settled. `hover`: null without a tooltip.
 export type GridResult = {
+  // The slot at position 0, found by what the slots hold. Only for a read that asked for it.
+  foundAt?: number;
   changed: number;
   named: string | null;
   slots: SlotRead[];
   hover: SlotHover | null;
+  unplaced?: boolean; // the tooltip told the item, but not which slot it's in, so none was named
 };
 
 // An item you have, and its for-sale listings this week.

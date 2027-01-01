@@ -12,8 +12,11 @@ import type {
 } from './icon-worker.js';
 import type { IconItem } from './icon-matching.js';
 import {
+  findFirstSlot,
   hoverBySlots,
   hoverInTab,
+  movedFrom,
+  MOVED,
   nextSlot,
   settleHover,
   type HoverCandidate,
@@ -34,6 +37,7 @@ const CATEGORIES: Record<string, string | null> = {
 };
 
 // Positions on screen: 5 columns by 6 rows.
+const COLUMNS = 5;
 const isSlotList = (value: unknown): value is number[] =>
   Array.isArray(value) && value.every((slot) => Number.isInteger(slot) && slot >= 0 && slot < 30);
 
@@ -55,7 +59,7 @@ export function isGridRead(value: unknown): value is GridRead {
     read.tab in CATEGORIES &&
     isRgbaImage(read.image) &&
     isSlotList(read.slots) &&
-    isFirstSlot(read.firstSlot) &&
+    (read.firstSlot === null || isFirstSlot(read.firstSlot)) &&
     typeof read.storageNumbers === 'boolean' &&
     (tooltip === null ||
       (typeof tooltip === 'object' && isRgbaImage(tooltip.title) && isSlotList(tooltip.slots)))
@@ -244,6 +248,14 @@ export function createInventoryReader(cacheDir: string) {
   // What each slot last looked like when nothing fitted.
   const lastUnknown = new Map<string, string>();
 
+  // The item, or those sharing its icon, that a slot showed.
+  const iconIds = ({ match }: SlotReading): number[] =>
+    match.kind === 'item'
+      ? [match.item.id]
+      : match.kind === 'shared'
+        ? match.items.map(({ id }) => id)
+        : [];
+
   async function readGrid(read: GridRead): Promise<GridResult> {
     const { owner, tab } = read;
     const db = getDb();
@@ -258,18 +270,54 @@ export function createInventoryReader(cacheDir: string) {
 
     const rows = await db.select().from(inventorySlots).where(inThisTab);
     const stored = new Map(rows.map((row) => [row.slot, toStored(row)]));
+    const { firstSlot } = read;
+    if (firstSlot === null) {
+      const icons = results.map(({ slot, reading }) => ({ position: slot, ids: iconIds(reading) }));
+      const foundAt = findFirstSlot(icons, stored, COLUMNS) ?? undefined;
+      return { foundAt, changed: 0, named: null, slots: [], hover: null };
+    }
     const now = new Date();
     let changed = 0;
 
+    const planned = results.map(({ slot: position, reading, picture }) => {
+      const slot = firstSlot + position; // results come by position on screen
+      const before = stored.get(slot) ?? null;
+      const unknownKey = `${owner} ${tab} ${slot}`;
+      const seenBefore = lastUnknown.get(unknownKey) === reading.pixelsKey;
+      if (reading.match.kind === 'unknown') lastUnknown.set(unknownKey, reading.pixelsKey);
+      else lastUnknown.delete(unknownKey);
+      const after = nextSlot(before, reading, seenBefore);
+      return { slot, before, after, reading, picture, icon: iconIds(reading) };
+    });
+    // The items moved: names from tooltips aren't sure any more from there on. The slots in sight
+    // are read afresh; the others are marked, and lose their name when they're next read.
+    const from = movedFrom(planned);
+    const unsure: number[] = [];
+    if (from !== null) {
+      for (const [slot, held] of stored) {
+        if (slot < from || held.state !== 'item' || held.pixelsKey === MOVED) continue;
+        const marked = { ...held, pixelsKey: MOVED };
+        const seen = planned.find((plan) => plan.slot === slot);
+        if (seen) {
+          const after = nextSlot(marked, seen.reading, false);
+          if (after !== marked) {
+            seen.after = after;
+            continue;
+          }
+        }
+        stored.set(slot, marked);
+        unsure.push(slot);
+      }
+    }
+
     await db.transaction(async (tx) => {
-      for (const { slot: position, reading, picture } of results) {
-        const slot = read.firstSlot + position; // results come by position on screen
-        const before = stored.get(slot) ?? null;
-        const unknownKey = `${owner} ${tab} ${slot}`;
-        const seenBefore = lastUnknown.get(unknownKey) === reading.pixelsKey;
-        if (reading.match.kind === 'unknown') lastUnknown.set(unknownKey, reading.pixelsKey);
-        else lastUnknown.delete(unknownKey);
-        const after = nextSlot(before, reading, seenBefore);
+      if (unsure.length > 0) {
+        await tx
+          .update(inventorySlots)
+          .set({ pixelsKey: MOVED })
+          .where(and(inThisTab, inArray(inventorySlots.slot, unsure)));
+      }
+      for (const { slot, before, after, picture } of planned) {
         if (after === before) continue;
         changed++;
         const here = and(inThisTab, eq(inventorySlots.slot, slot));
@@ -298,7 +346,7 @@ export function createInventoryReader(cacheDir: string) {
         });
     });
 
-    const hovered = read.tooltip ? await hoveredSlot(read.tooltip, read.firstSlot, stored) : null;
+    const hovered = read.tooltip ? await hoveredSlot(read.tooltip, firstSlot, stored) : null;
     // A shared-icon slot is settled for good: from now on it's that item.
     const named =
       hovered?.kind === 'item' &&
@@ -330,7 +378,8 @@ export function createInventoryReader(cacheDir: string) {
             },
           ],
     );
-    return { changed, named: named?.name ?? null, slots, hover };
+    const unplaced = hovered?.kind === 'item' && hovered.slot === null;
+    return { changed, named: named?.name ?? null, slots, hover, unplaced };
   }
 
   return {
