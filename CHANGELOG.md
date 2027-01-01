@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.10.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.9.0...v1.10.0) (2027-01-01)
+
+
+### Features
+
+* **scan:** fill in the channel of shops scanned before it was known ([#45](https://github.com/lVlrChris/msc-price-tracker/issues/45)) ([d1354db](https://github.com/lVlrChris/msc-price-tracker/commit/d1354db894767ecb86edb3f6a55f3b62be6ce604))
+* **scan:** list what sold from your own shop ([#52](https://github.com/lVlrChris/msc-price-tracker/issues/52)) ([bb7f4ed](https://github.com/lVlrChris/msc-price-tracker/commit/bb7f4ed74cc80e883a309e70fa99f8e95b65b3a8))
+* **scan:** list what your own shop has for sale ([#49](https://github.com/lVlrChris/msc-price-tracker/issues/49)) ([5b33f04](https://github.com/lVlrChris/msc-price-tracker/commit/5b33f044df393f058411e64c287826901b5441f3))
+* **scan:** show the hovered item's prices on a line ([#50](https://github.com/lVlrChris/msc-price-tracker/issues/50)) ([35bedb5](https://github.com/lVlrChris/msc-price-tracker/commit/35bedb5a543ff36cdf94bdbe77795a912cd32382))
+
+
+### Bug Fixes
+
+* **inventory:** name the scroll the cursor is on when hovered ([#46](https://github.com/lVlrChris/msc-price-tracker/issues/46)) ([3b34e33](https://github.com/lVlrChris/msc-price-tracker/commit/3b34e338db6244b0b0b1ab0be48b5311dfec3342))
+* **inventory:** read a tab already scrolled down, and drop names when items move ([#48](https://github.com/lVlrChris/msc-price-tracker/issues/48)) ([693f041](https://github.com/lVlrChris/msc-price-tracker/commit/693f04150e03a86133728af326751ee9e8f8e826))
+* **scan:** keep a test frame of every missed hover ([#47](https://github.com/lVlrChris/msc-price-tracker/issues/47)) ([9c27275](https://github.com/lVlrChris/msc-price-tracker/commit/9c27275ef2a937fea0ab9962ff7e97def3f7dc71))
+* **sync:** keep the price fixes of both devices ([#53](https://github.com/lVlrChris/msc-price-tracker/issues/53)) ([0e75d69](https://github.com/lVlrChris/msc-price-tracker/commit/0e75d698272099669d768311b784d67faf8df194))
+
 ## [1.9.0](https://github.com/lVlrChris/msc-price-tracker/compare/v1.8.0...v1.9.0) (2026-12-28)
 
 
