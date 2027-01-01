@@ -2,8 +2,9 @@ import type { SyncKind } from '../../shared/sync.js';
 import type { Sql } from '../db/db.js';
 
 // Which documents changed, and when. The database notes every change itself, with triggers
-// (drizzle/0027_sync.sql and 0029_sync_rest.sql); this turns that on, and reads what it noted. Every function here takes
-// the transaction or database to work on, so the tests can give it one of their own.
+// (drizzle/0027_sync.sql, 0029_sync_rest.sql and 0031_price_fixes.sql); this turns that on, and reads
+// what it noted. Every function here takes the transaction or database to work on, so the tests can
+// give it one of their own.
 
 export type Pending = { kind: SyncKind; key: string; changedAt: string; deleted: boolean };
 
@@ -14,6 +15,7 @@ export const SYNC_KINDS: readonly SyncKind[] = [
   'watchlist',
   'craft-plan',
   'visit',
+  'price-fix',
   'training',
 ];
 
@@ -32,6 +34,7 @@ const ALL_KEYS: Record<SyncKind, string> = {
   'craft-plan': `SELECT 'plan' AS key
                   WHERE EXISTS (SELECT 1 FROM craft_list) OR EXISTS (SELECT 1 FROM craft_itself)`,
   visit: 'SELECT uid::text AS key FROM shop_visits',
+  'price-fix': 'SELECT uid::text AS key FROM price_fixes',
   training: 'SELECT uid::text AS key FROM training_sessions',
 };
 

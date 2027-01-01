@@ -47,6 +47,7 @@ const KINDS: Record<SyncPause['kind'], string> = {
   watchlist: 'Watchlist',
   'craft-plan': 'Craft list',
   visit: 'Prices',
+  'price-fix': 'Price corrections',
   training: 'Training',
 };
 const REASONS: Record<SyncPause['why'], string> = {

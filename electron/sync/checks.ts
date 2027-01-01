@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type {
   CraftPlanBody,
   InventoryTabBody,
+  PriceFixBody,
   ShopListBody,
   SyncDocument,
   SyncEnvelope,
@@ -80,6 +81,17 @@ const visit = z.object({
   ),
 }) satisfies z.ZodType<VisitBody>;
 
+const priceFix = z.object({
+  visitUid: z.guid(),
+  snapshot: count,
+  row: count,
+  at: time,
+  fix: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('price'), price: count, bundle: count }),
+    z.object({ kind: z.literal('excluded'), excluded: z.boolean() }),
+  ]),
+}) satisfies z.ZodType<PriceFixBody>;
+
 const watch = z.object({
   targetPrice: count.nullable(),
   note: z.string().nullable(),
@@ -118,6 +130,7 @@ const KNOWN: Record<SyncKind, { format: number; key: z.ZodType; body: z.ZodType 
   watchlist: { format: 1, key: itemId, body: watch },
   'craft-plan': { format: 1, key: z.literal('plan'), body: craftPlan },
   visit: { format: 1, key: z.guid(), body: visit },
+  'price-fix': { format: 1, key: z.guid(), body: priceFix },
   training: { format: 1, key: z.guid(), body: training },
 };
 

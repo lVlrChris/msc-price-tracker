@@ -1,6 +1,7 @@
 import type {
   CraftPlanBody,
   InventoryTabBody,
+  PriceFixBody,
   RecipeRef,
   ShopListBody,
   TrainingBody,
@@ -8,6 +9,7 @@ import type {
   WatchlistBody,
 } from '../../shared/sync.js';
 import type { Sql } from '../db/db.js';
+import { applyPriceFixes } from '../prices/price-fixes.js';
 
 // How each kind of document is read from this device's tables, and saved in them. Local numbers
 // (a scan's, visit's or recipe's id) never leave the device: documents go by uid, item id, or owner
@@ -291,6 +293,8 @@ export const visit: BodyOf<VisitBody> = {
         [created.rows[0].id, JSON.stringify(snapshot.prices)],
       );
     }
+    // The other device may not have had every fix when it sent this.
+    await applyPriceFixes(sql, key);
   },
   async remove(sql, key) {
     await sql.query('DELETE FROM shop_visits WHERE uid = $1', [key]); // and its snapshots and prices
@@ -300,6 +304,53 @@ export const visit: BodyOf<VisitBody> = {
     maps: [mapId].filter(isId),
     recipes: [],
   }),
+};
+
+export const priceFix: BodyOf<PriceFixBody> = {
+  async read(sql, key) {
+    const { rows } = await sql.query<{
+      visit_uid: string;
+      snapshot_index: number;
+      row_index: number;
+      at: Date;
+      kind: 'price' | 'excluded';
+      price: number;
+      bundle: number;
+      excluded: boolean;
+    }>(
+      `SELECT visit_uid, snapshot_index, row_index, at, kind, price::float8 AS price, bundle, excluded
+         FROM price_fixes WHERE uid = $1`,
+      [key],
+    );
+    if (rows.length === 0) return null;
+    const [{ kind, price, bundle, excluded, ...row }] = rows;
+    return {
+      visitUid: row.visit_uid,
+      snapshot: row.snapshot_index,
+      row: row.row_index,
+      at: iso(row.at),
+      fix: kind === 'price' ? { kind, price, bundle } : { kind, excluded },
+    };
+  },
+  async write(sql, key, { visitUid, snapshot, row, at, fix }) {
+    const price = fix.kind === 'price' ? fix : null;
+    await sql.query(
+      `INSERT INTO price_fixes
+         (uid, visit_uid, snapshot_index, row_index, at, kind, price, bundle, excluded)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING`,
+      [
+        ...[key, visitUid, snapshot, row, at, fix.kind],
+        ...[price?.price ?? null, price?.bundle ?? null],
+        fix.kind === 'excluded' ? fix.excluded : null,
+      ],
+    );
+    await applyPriceFixes(sql, visitUid);
+  },
+  // The app never deletes one: undoing a fix is another fix.
+  async remove(sql, key) {
+    await sql.query('DELETE FROM price_fixes WHERE uid = $1', [key]);
+  },
+  references: () => ({ items: [], maps: [], recipes: [] }),
 };
 
 export const watch: BodyOf<WatchlistBody> = {

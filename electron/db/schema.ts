@@ -142,6 +142,26 @@ export const priceRecords = pgTable(
   ],
 );
 
+// Your fixes to what was read, as they were made (electron/prices/price-fixes.ts). Rows are only ever
+// added; price_records has the outcome. No foreign key: a fix can arrive from another device before
+// its visit does.
+export const priceFixes = pgTable(
+  'price_fixes',
+  {
+    uid: uuid().defaultRandom().primaryKey(),
+    visitUid: uuid('visit_uid').notNull(),
+    // Which price: its place in the visit, from 0, because its id differs per device.
+    snapshotIndex: integer('snapshot_index').notNull(),
+    rowIndex: integer('row_index').notNull(),
+    at: timestamp({ withTimezone: true, precision: 3 }).notNull(),
+    kind: text({ enum: ['price', 'excluded'] }).notNull(),
+    price: bigint({ mode: 'number' }), // with bundle, for 'price'
+    bundle: integer(),
+    excluded: boolean(), // for 'excluded'; false: it counts again
+  },
+  (table) => [index('price_fixes_visit_uid_idx').on(table.visitUid)],
+);
+
 // Every item in the game, imported from maplestory.io (region MCW). The key is the game's
 // own item ID, so it matches the icon URL: /api/MCW/1/item/{id}/icon.
 export const items = pgTable(
@@ -360,12 +380,13 @@ export const syncState = pgTable('sync_state', {
 });
 
 // When each synced document last changed, on whichever device. Triggers on the tables above keep it
-// (drizzle/0027_sync.sql and 0029_sync_rest.sql), so no function that saves something has to think of sync.
+// (drizzle/0027_sync.sql, 0029_sync_rest.sql and 0031_price_fixes.sql), so no function that saves
+// something has to think of sync.
 export const syncDocuments = pgTable(
   'sync_documents',
   {
     kind: text().notNull(),
-    key: text().notNull(), // an item id, owner/tab, 'plan', or a visit's or training session's uid
+    key: text().notNull(), // an item id, owner/tab, 'plan', or a visit's, fix's or training session's uid
     // To the millisecond, and always later than the change before it, even if a clock runs behind.
     changedAt: timestamp('changed_at', { withTimezone: true, precision: 3 }).notNull(),
     deleted: boolean().notNull(),

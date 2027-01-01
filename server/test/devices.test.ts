@@ -43,7 +43,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   for (const db of databases) {
     await db.query(
-      `TRUNCATE scan_sessions, shop_visits, shop_snapshots, price_records, shop_list,
+      `TRUNCATE scan_sessions, shop_visits, shop_snapshots, price_records, price_fixes, shop_list,
                 inventory_slots, inventory_tabs, sync_state, sync_documents, items, maps
        RESTART IDENTITY CASCADE`,
     );

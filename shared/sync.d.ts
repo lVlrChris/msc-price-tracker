@@ -54,6 +54,17 @@ export type VisitBody = {
   }[];
 };
 
+// One fix to a price of a visit: corrected, or left out of the prices. Its key is the fix's uid. It
+// never changes, so two devices that fix the same visit don't replace each other's.
+export type PriceFixBody = {
+  visitUid: string;
+  // Which price: the number of the snapshot in the visit, and of the row in that, from 0.
+  snapshot: number;
+  row: number;
+  at: string; // the latest fix of each kind to a price counts
+  fix: { kind: 'price'; price: number; bundle: number } | { kind: 'excluded'; excluded: boolean };
+};
+
 // One watched item. Its key is the item id.
 export type WatchlistBody = {
   targetPrice: number | null;
@@ -106,6 +117,7 @@ export type SyncDocument =
   | Of<'watchlist', WatchlistBody>
   | Of<'craft-plan', CraftPlanBody>
   | Of<'visit', VisitBody>
+  | Of<'price-fix', PriceFixBody>
   | Of<'training', TrainingBody>;
 
 export type SyncKind = SyncDocument['kind'];

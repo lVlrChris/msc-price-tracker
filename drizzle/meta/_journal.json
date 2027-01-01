@@ -218,6 +218,13 @@
       "when": 1798503128743,
       "tag": "0030_place_log",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798819627465,
+      "tag": "0031_price_fixes",
+      "breakpoints": true
     }
   ]
 }

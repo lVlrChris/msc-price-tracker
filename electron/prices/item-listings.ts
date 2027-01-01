@@ -1,8 +1,9 @@
 import { and, count, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import type { ItemListing, ItemRef, ListingVisit } from '../../shared/types.js';
-import { getDb, query } from '../db/db.js';
+import { getDb, inTransaction, query } from '../db/db.js';
 import { ofItems, pricedBundle } from '../catalog/item-group.js';
 import { groupedListings, ofItemsSql } from './listing-groups.js';
+import { savePriceFix } from './price-fixes.js';
 import { maps, priceRecords, shopSnapshots, shopVisits } from '../db/schema.js';
 
 // Every listing of one item over the last `days` days, newest first, with where it was
@@ -88,22 +89,12 @@ export async function getListingVisit(visitId: number): Promise<ListingVisit | n
 
 // Your correction of a misread price line: the price for the whole bundle, and the bundle.
 // What OCR read stays in raw_price_text. False if there's no such reading.
-export async function correctListing(id: number, price: number, bundle: number): Promise<boolean> {
-  const changed = await getDb()
-    .update(priceRecords)
-    .set({ price, bundleSize: bundle, priceSource: 'manual' })
-    .where(eq(priceRecords.id, id))
-    .returning({ id: priceRecords.id });
-  return changed.length > 0;
+export function correctListing(id: number, price: number, bundle: number): Promise<boolean> {
+  return inTransaction((tx) => savePriceFix(tx, id, { kind: 'price', price, bundle }));
 }
 
 // Leave a reading out of every price (a misread, a joke price), or let it count again.
 // False if there's no such reading.
-export async function setListingExcluded(id: number, excluded: boolean): Promise<boolean> {
-  const changed = await getDb()
-    .update(priceRecords)
-    .set({ excludedAt: excluded ? new Date() : null })
-    .where(eq(priceRecords.id, id))
-    .returning({ id: priceRecords.id });
-  return changed.length > 0;
+export function setListingExcluded(id: number, excluded: boolean): Promise<boolean> {
+  return inTransaction((tx) => savePriceFix(tx, id, { kind: 'excluded', excluded }));
 }

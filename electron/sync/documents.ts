@@ -3,6 +3,7 @@ import type { Sql } from '../db/db.js';
 import {
   craftPlan,
   inventoryTab,
+  priceFix,
   recipeId,
   shopListLine,
   trainingSession,
@@ -21,6 +22,7 @@ const BODIES: { [Kind in SyncKind]: BodyOf<BodyIn<Kind>> } = {
   watchlist: watch,
   'craft-plan': craftPlan,
   visit,
+  'price-fix': priceFix,
   training: trainingSession,
 };
 type BodyIn<Kind extends SyncKind> = NonNullable<Extract<SyncDocument, { kind: Kind }>['body']>;

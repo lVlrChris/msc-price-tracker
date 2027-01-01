@@ -42,7 +42,7 @@ export function PricesView({ initialItem, onScan }: Props) {
   const [hideLowData, setHideLowData] = useState(false);
   // Bumped when prices arrive from another device, so what's on screen loads again.
   const [arrivals, setArrivals] = useState(0);
-  useSyncedData(['visit'], () => {
+  useSyncedData(['visit', 'price-fix'], () => {
     cardLoader.outdate();
     setArrivals((n) => n + 1);
   });
