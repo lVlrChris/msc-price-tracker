@@ -11,7 +11,6 @@ import type {
   SaveShopInput,
   SavedShop,
   ScannedShop,
-  ScanShopInput,
   SettledRow,
   ShopEvent,
   ShopReading,
@@ -19,7 +18,8 @@ import type {
   WatchedItem,
   WatchMatch,
 } from '../../shared/types.js';
-import { withEnhancementOf } from '../reading/parsing.js';
+import type { OwnShopInput } from '../../shared/own-shop.js';
+import { withEnhancementOf, withoutEnhancement } from '../reading/parsing.js';
 import { hoveredListing, rememberRows } from './hovered-listing.js';
 import { listingKey, type Listing } from './listings.js';
 import { watchMatch } from './watch-match.js';
@@ -33,13 +33,14 @@ export type VisitStore = {
     title: string,
   ) => Promise<(ItemRef & { itemId: number }) | null>;
   resolveNames: (names: string[]) => Promise<ResolvedName[]>; // unmatched names are left out
-  // Leaves out the visit's own listings, so a row isn't compared with itself.
-  priceContext: (items: ItemRef[], excludeVisitId: number) => Promise<PriceContext[]>;
+  // Leaves out the visit's own listings, so a row isn't compared with itself. Your own shop has no
+  // visit: its rows are never saved.
+  priceContext: (items: ItemRef[], excludeVisitId: number | null) => Promise<PriceContext[]>;
   watchlist: () => Promise<WatchedItem[]>;
 };
 
-// What a look is, apart from the pixels: the scan panel's ScanShopInput.
-export type ShopLook = ScanShopInput;
+// What a look is, apart from the pixels: the scan panel's ScanShopInput, with whose shop it is.
+export type ShopLook = OwnShopInput;
 
 export type ShopVisit = {
   record: (look: ShopLook, reading: ShopReading) => Promise<ScannedShop>;
@@ -144,6 +145,12 @@ export function createShopVisit(store: VisitStore): ShopVisit {
     };
   };
 
+  // The item a tooltip's title names, with nothing stored.
+  const itemNamed = async (title: string): Promise<ItemRef | null> => {
+    const [found] = await store.resolveNames([withoutEnhancement(title)]);
+    return found ? { itemId: found.itemId, name: found.itemName } : null;
+  };
+
   return {
     async record(look, reading) {
       if (look.sessionId !== sessionId) {
@@ -158,14 +165,17 @@ export function createShopVisit(store: VisitStore): ShopVisit {
       if (!look.stillOpen) {
         openVisit = null;
         slots = new Map();
+        // Your own shop has no visit to tell it by, so what it settled ends with its window.
+        if (look.mine || visit.id === null) visit = newVisit(null);
       }
       const events: ShopEvent[] = [];
       const warnings: string[] = [];
 
-      // An empty shop has nothing to save.
+      // An empty shop has nothing to save, and your own never is: your prices would pull the
+      // suggested price towards your own.
       let saved: SavedShop | null = null;
       let saveError: string | null = null;
-      if (reading.rows.length > 0) {
+      if (reading.rows.length > 0 && !look.mine) {
         try {
           saved = await store.save({
             sessionId: look.sessionId,
@@ -196,8 +206,8 @@ export function createShopVisit(store: VisitStore): ShopVisit {
 
       // The rest asks the database. Without a save there is no visit to ask about, and a
       // database that couldn't save can't answer either: the rows go as far as they're known.
-      if (saved) {
-        const visitId = saved.visitId;
+      if (saved || look.mine) {
+        const visitId = saved?.visitId ?? null;
 
         // A tooltip names the hidden row's listing: store its item, once per name it shows.
         const listing = reading.tooltip ? hoveredListing(reading.tooltip, slots) : null;
@@ -206,7 +216,10 @@ export function createShopVisit(store: VisitStore): ShopVisit {
           const { title } = reading.tooltip;
           if (visit.hovered.get(key)?.title !== title) {
             try {
-              const item = await store.identifyListing(visitId, listing, title);
+              const item =
+                visitId === null
+                  ? await itemNamed(title)
+                  : await store.identifyListing(visitId, listing, title);
               visit.hovered.set(key, { title, item });
               const name = item ? withEnhancementOf(title, item.name) : title;
               events.push({ kind: 'hovered', slot: listing.slot, name });
@@ -249,9 +262,12 @@ export function createShopVisit(store: VisitStore): ShopVisit {
         // Which rows are watched items: asked for listings not asked yet, or whose item has
         // changed since (a tooltip settled a cut-off name). A listing that sells out is
         // another listing (listingKey), so it's asked again and loses its mark.
-        const toAsk = reading.rows.filter(
-          (row) => visit.watchAskedFor.get(listingKey(row)) !== itemKey(itemOf(row)),
-        );
+        // Yours isn't an offer to you.
+        const toAsk = look.mine
+          ? []
+          : reading.rows.filter(
+              (row) => visit.watchAskedFor.get(listingKey(row)) !== itemKey(itemOf(row)),
+            );
         if (toAsk.length > 0) {
           try {
             const watchlist = await store.watchlist();
@@ -293,7 +309,7 @@ export function createShopVisit(store: VisitStore): ShopVisit {
 }
 
 // Checks a look sent by the scan panel (shops:scan): untrusted until then.
-export function isScanShopInput(value: unknown): value is ScanShopInput {
+export function isScanShopInput(value: unknown): value is OwnShopInput {
   if (typeof value !== 'object' || value === null) return false;
   const input = value as Record<string, unknown>;
   const intOrNull = (v: unknown) => v === null || Number.isInteger(v);
@@ -304,6 +320,7 @@ export function isScanShopInput(value: unknown): value is ScanShopInput {
     typeof input.imageHash === 'string' &&
     /^[0-9a-f]{64}$/.test(input.imageHash) &&
     typeof input.stillOpen === 'boolean' &&
+    (input.mine === undefined || typeof input.mine === 'boolean') &&
     intOrNull(input.mapId) &&
     (input.mapNameRaw === null ||
       (typeof input.mapNameRaw === 'string' && input.mapNameRaw.length <= 200)) &&

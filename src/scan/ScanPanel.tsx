@@ -18,6 +18,7 @@ import type {
   WatchedItem,
   WatchMatch,
 } from '../../shared/types';
+import type { ShopStock } from '../../shared/own-shop';
 import type { Game } from '../game/game';
 import { formatMesos, formatMesosShort, formatPlace, roundMesos } from '../ui/format';
 import { AttachIcon, BellIcon, CoveredIcon, StopIcon, WarningIcon } from '../ui/icons';
@@ -96,6 +97,8 @@ export function ScanPanel({ game }: { game: Game }) {
   // storage. It stays after the tooltip goes: you hover, drag it to the shop, then type its price.
   // A tooltip that can't be told leaves it as it was.
   const [selling, setSelling] = useState(false);
+  // What it has for sale, as far as it's been scrolled through. Null until it's read.
+  const [stock, setStock] = useState<ShopStock | null>(null);
   const [focus, setFocus] = useState<{ itemId: number; name: string } | null>(null);
   // What the scan makes of the tooltip right now, for the line above the focused item. The loop
   // says it on every look at the windows, so an unchanged one keeps the same state.
@@ -192,6 +195,7 @@ export function ScanPanel({ game }: { game: Game }) {
           setPlace,
           ringBells,
           markSaved,
+          setStock,
           setSelling,
           setHover,
           setMinimapSize,
@@ -295,7 +299,7 @@ export function ScanPanel({ game }: { game: Game }) {
       </ScanWhere>
 
       {selling && phase === 'scanning' ? (
-        <SellingView focus={focus} hover={hover} onOpen={openInPrices} />
+        <SellingView focus={focus} hover={hover} stock={stock} onOpen={openInPrices} />
       ) : readingShop && phase === 'scanning' ? (
         <SkeletonShop />
       ) : reading ? (
