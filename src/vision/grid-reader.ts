@@ -2,14 +2,22 @@ import type { GridRead, GridResult, Region } from '../../shared/types';
 import type { OpenWindows } from './grid-watcher';
 import { cropPixels, samePixels, toRgbaImage } from './image';
 import { gridsToRead, slotsToRead, type Grid } from './inventory-window';
-import { learnScrollRows, readScrollbar, rowsScrolled, SNAP, type Handle } from './scrollbar';
+import {
+  learnScrollRows,
+  readScrollbar,
+  rowsFrom,
+  rowsScrolled,
+  SNAP,
+  type Handle,
+} from './scrollbar';
 import { findCursor } from './game-cursor';
 import { findSlotTooltip, hoveredSlots, slotsAt, type SlotTooltip } from './slot-tooltip';
 
 // Reads the grids that are open, in the background: a read can take seconds the first time, and
 // the scan shouldn't wait for it. So only one runs at a time, and a look while one is running is
 // skipped. Reading is extra: an unchanged grid costs a comparison of its pixels, nothing more.
-// A scrolled grid is read once it's known how far: from its scrollbar (src/vision/scrollbar.ts).
+// A scrolled grid is read once it's known how far: from its scrollbar (src/vision/scrollbar.ts), or,
+// when the scan starts on a scrolled tab, by main finding what it shows among the stored slots.
 
 const COLUMNS = 5;
 const CROP_LEFT = 2; // a number starts just left of its slot, see electron/reading/grid-reading.ts
@@ -76,6 +84,16 @@ function tooltipFor(frame: ImageData, grid: Grid, tooltip: SlotTooltip): GridRea
 // A grid as it was read: `firstSlot` is the slot at its top-left position, 0 unless scrolled.
 export type ReadGrid = Grid & { firstSlot: number };
 
+// A read to send. `firstSlot` is null when main has to find where the grid is.
+type ToSend = {
+  grid: Grid;
+  firstSlot: number | null;
+  pixels: ImageData;
+  slots: string;
+  toRead: number[];
+  tooltip: GridRead['tooltip'];
+};
+
 // `onResult` also gets the frame the grid was read from (by then the scan has moved on to others),
 // and whether it's the last grid read from that frame.
 export function createGridReader(
@@ -96,8 +114,9 @@ export function createGridReader(
   // inventory and storage show the same tab. Learnt in this scan, from the first step seen.
   const scrollRows = new Map<string, number>();
 
-  // The slot at the grid's top-left in this frame, or null when that can't be told.
-  function firstSlotOf(frame: ImageData, grid: Grid, crop: ImageData): number | null {
+  // The slot at the grid's top-left in this frame, null when that can't be told, or 'ask' when only
+  // what the slots hold can tell.
+  function firstSlotOf(frame: ImageData, grid: Grid, crop: ImageData): number | 'ask' | null {
     const state = readScrollbar(frame, grid.windowAt, grid.bar);
     if (state.kind === 'fixed') return 0;
     if (state.kind === 'hidden') return null;
@@ -111,7 +130,7 @@ export function createGridReader(
     }
     if (handle.position <= SNAP) return 0;
     const rows = scrollRows.get(key);
-    if (rows === undefined) return null;
+    if (rows === undefined) return 'ask';
     const scrolled = rowsScrolled(handle, rows);
     if (scrolled === null) {
       scrollRows.delete(key); // the tab grew or shrank: learn it again
@@ -122,7 +141,7 @@ export function createGridReader(
 
   let seen: TooltipSeen = 'none'; // what this look saw of a tooltip
   const reads = (frame: ImageData, windows: OpenWindows) =>
-    gridsToRead(windows).flatMap((grid) => {
+    gridsToRead(windows).flatMap((grid): ToSend[] => {
       const region = cropRegion(frame, grid);
       if (!region || grid.slots.length === 0) return [];
       const pixels = cropPixels(frame, region);
@@ -133,6 +152,14 @@ export function createGridReader(
         if (box) seen = 'unplaced';
         else firstSlots.delete(grid.id);
         return [];
+      }
+      if (firstSlot === 'ask') {
+        firstSlots.delete(grid.id);
+        const toRead = slotsToRead(frame, grid);
+        const slots = `ask:${toRead.join()}`;
+        const before = lastSent.get(grid.id);
+        if (before && before.slots === slots && samePixels(before.pixels, pixels)) return [];
+        return [{ grid, firstSlot: null, pixels, slots, toRead, tooltip: null }];
       }
       firstSlots.set(grid.id, firstSlot);
       const tooltip = box && tooltipFor(frame, grid, box);
@@ -145,7 +172,7 @@ export function createGridReader(
       const slots = `${firstSlot}:${toRead.join()}`;
       const before = lastSent.get(grid.id);
       if (before && before.slots === slots && samePixels(before.pixels, pixels)) return [];
-      return [{ grid: { ...grid, firstSlot }, pixels, slots, toRead, tooltip }];
+      return [{ grid, firstSlot, pixels, slots, toRead, tooltip }];
     });
 
   return {
@@ -156,8 +183,10 @@ export function createGridReader(
       const said = seen; // a read below may run on, but this look is done
       if (changed.length === 0) return said;
       busy = true;
-      const jobs = changed.map(({ grid, pixels, slots, toRead, tooltip }) => ({
+      const jobs = changed.map(({ grid, firstSlot, pixels, slots, toRead, tooltip }) => ({
         grid,
+        firstSlot,
+        handle: lastHandle.get(grid.id),
         pixels,
         slots,
         read: {
@@ -165,17 +194,24 @@ export function createGridReader(
           tab: grid.tab,
           image: toRgbaImage(pixels),
           slots: toRead,
-          firstSlot: grid.firstSlot,
+          firstSlot,
           storageNumbers: grid.storageNumbers,
           tooltip,
         },
       }));
       void (async () => {
         try {
-          for (const [index, { grid, pixels, slots, read }] of jobs.entries()) {
+          const lastRead = jobs.findLastIndex(({ firstSlot }) => firstSlot !== null);
+          for (const [index, { grid, firstSlot, handle, pixels, slots, read }] of jobs.entries()) {
             const result = await io.read(read);
             lastSent.set(grid.id, { pixels, slots });
-            onResult(grid, result, frame, index === jobs.length - 1);
+            if (firstSlot !== null) {
+              onResult({ ...grid, firstSlot }, result, frame, index === lastRead);
+            } else if (handle && result.foundAt !== undefined) {
+              // Now its scrollbar can be read, so the next look reads the slots.
+              const rows = rowsFrom(handle, result.foundAt / COLUMNS);
+              if (rows !== null) scrollRows.set(`${grid.owner} ${grid.tab}`, rows);
+            }
           }
         } catch (err) {
           onError(err);

@@ -269,7 +269,10 @@ describe('createGridReader', () => {
     gridReader.look(scrolledStorage(2), storageEtc);
     await settled();
     // Storage's own grid is scrolled, and how far a row moves its handle isn't known yet.
-    expect(firstSlots(sent)).toEqual([['character', 0]]);
+    expect(firstSlots(sent)).toEqual([
+      ['storage', null],
+      ['character', 0],
+    ]);
     gridReader.look(frameOf('inventory-use'), inventory());
     await settled();
     expect(sent.at(-1)?.firstSlot).toBe(0);
@@ -282,9 +285,11 @@ describe('createGridReader', () => {
       await settled();
     }
     expect(firstSlots(sent)).toEqual([
-      // 1: both are scrolled, how far a row is isn't known, so nothing is read. 2: storage learnt
+      // 1: both are scrolled, and main can't say where. 2: storage learnt
       // (a row moves its handle 38 px); your Etc tab is at the top. 3: your Etc tab learnt too (its
       // one row is the whole 152 px).
+      ['storage', null],
+      ['character', null],
       ['storage', 10],
       ['character', 0],
       ['storage', 15],
@@ -306,11 +311,29 @@ describe('createGridReader', () => {
     expect(sent.map((read) => read.firstSlot)).toEqual([0, 5, 0]);
   });
 
-  it("doesn't read a scrolled grid before it has seen a step", async () => {
-    const { gridReader, sent } = reader();
-    gridReader.look(frameOf('inventory-etc-scroll-bottom'), inventory('Etc'));
+  it('asks where a tab is that was scrolled before the scan saw a step, then reads it', async () => {
+    const { gridReader, sent, results } = reader(async (read) =>
+      read.firstSlot === null ? { ...answer, foundAt: 5 } : answer,
+    );
+    const frame = frameOf('inventory-etc-scroll-bottom');
+    gridReader.look(frame, inventory('Etc'));
     await settled();
-    expect(sent).toEqual([]);
+    expect(sent.map((read) => read.firstSlot)).toEqual([null]);
+    expect(results).toEqual([]); // nothing was read yet, so nothing to report
+    gridReader.look(frame, inventory('Etc'));
+    await settled();
+    expect(sent.map((read) => read.firstSlot)).toEqual([null, 5]);
+    expect(results).toHaveLength(1);
+  });
+
+  it('reads no slots of a scrolled tab that main could not place, and asks once', async () => {
+    const { gridReader, sent } = reader();
+    const frame = frameOf('inventory-etc-scroll-bottom');
+    for (let look = 0; look < 2; look++) {
+      gridReader.look(frame, inventory('Etc'));
+      await settled();
+    }
+    expect(sent.map((read) => read.firstSlot)).toEqual([null]);
   });
 
   it('skips a grid that runs off the frame', async () => {

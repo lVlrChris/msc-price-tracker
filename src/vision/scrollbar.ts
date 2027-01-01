@@ -75,6 +75,14 @@ export function rowsScrolled({ position, travel }: Handle, rows: number): number
   return Math.abs(position - (scrolled * travel) / rows) <= SNAP ? scrolled : null;
 }
 
+// How many rows a tab has to scroll, when the handle is there `scrolled` rows down. Null when no
+// number of rows puts it there.
+export function rowsFrom(handle: Handle, scrolled: number): number | null {
+  if (scrolled < 1 || handle.position <= SNAP) return null;
+  const rows = Math.round((scrolled * handle.travel) / handle.position);
+  return rowsScrolled(handle, rows) === scrolled ? rows : null;
+}
+
 // --- Learning how far a tab scrolls -------------------------------------------------------------
 
 // A grid crop's slots (src/vision/grid-reader.ts): 5 across, 6 down, the first 1 px in from the crop.
