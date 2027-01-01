@@ -2579,65 +2579,34 @@ td > button {
 .sell-focus {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto 1fr auto;
   grid-template-areas:
-    'icon name price'
-    'icon have each'
-    'facts facts facts'
-    'list list list';
+    'icon name act'
+    'icon have act'
+    'line line line'
+    'facts facts facts';
   column-gap: 0.65rem;
   align-items: center;
   height: 9rem;
   margin: 0 0.45rem 0.6rem;
-  padding: 0.65rem 0.6rem 0.55rem;
+  padding: 0.55rem 0.6rem;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
   overflow: hidden;
 }
 
-.sell-focus.empty {
-  display: flex;
-  align-items: center;
-}
-
-/* What the scan makes of the tooltip right now: one line above the block, always there. Muted,
-   with a Muted tick for a good read; a miss in Ink with the Warning mark. */
-.sell-hover {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 1.5rem;
-  margin: 0 0.9rem 0.3rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.sell-hover span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sell-hover svg {
-  flex: none;
-}
-
-.sell-hover.miss {
-  color: var(--ink);
-}
-
-.sell-hover.miss svg {
-  color: var(--warn);
-}
-
-.sell-focus.empty p {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.sell-focus .item-icon {
+.sell-focus .item-icon,
+.sell-focus-ghost {
   grid-area: icon;
+}
+
+/* Where the hovered item's tile goes. */
+.sell-focus-ghost {
+  width: 38px;
+  height: 38px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
 }
 
 .sell-focus-name {
@@ -2665,28 +2634,123 @@ td > button {
   text-overflow: ellipsis;
 }
 
-/* The answer: what to sell it for, a step up from a list line's price. */
+.sell-focus-have.miss,
+.sell-npc {
+  color: var(--ink);
+}
+
+.sell-npc {
+  font-weight: 600;
+}
+
+.sell-focus-have.miss svg,
+.sell-low svg {
+  vertical-align: -2px;
+  color: var(--warn);
+}
+
+/* The answer, what to sell it for, a step up from a list line's price; then what to do with it. */
+.sell-focus-act {
+  grid-area: act;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .sell-focus-price {
-  grid-area: price;
-  min-height: 1.7rem; /* the height of a price, also for "no price yet" */
   font-size: 1.3rem;
 }
 
-.sell-focus-each {
-  grid-area: each;
-  justify-self: end;
+.sell-focus-act > button {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+/* The price says "per 100" here, so it takes the width it needs rather than the Inventory tab's
+   fixed field width, and never wraps (a second line would grow the block). */
+.sell-focus .inventory-price-editor .target-button {
+  width: auto;
+  min-width: 6.5rem;
+  white-space: nowrap;
+}
+
+/* This week's listings from cheap to dear, with your price marked (PriceLine.tsx). */
+.price-line {
+  grid-area: line;
+  align-self: end;
+  margin: 0 0.3rem;
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+.price-line-track {
+  position: relative;
+  height: 32px;
+}
+
+.price-line-track::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 3px;
+  border-top: 2px solid var(--line-strong);
+}
+
+.price-line.off .price-line-track::before {
+  border-top: 2px dashed var(--line);
+}
+
+.price-line-track i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--price-chart);
+}
+
+.price-line-track b {
+  position: absolute;
+  bottom: -2px;
+  width: 3px;
+  height: 32px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--price);
+}
+
+.price-line-words {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  height: 1.25rem;
+  margin: 0;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.price-line-yours {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--price);
+}
+
+.price-line-count {
+  margin-left: auto;
+}
+
+.price-line-count.left {
+  margin-left: 0;
 }
 
 /* This week's figures in Ink with Muted labels, as the Inventory tab gives them. */
 .sell-focus-facts {
   grid-area: facts;
   min-width: 0;
-  margin-top: 0.5rem;
+  min-height: 1.25rem;
   overflow: hidden;
   color: var(--muted);
   font-size: 0.82rem;
+  line-height: 1.25rem;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -2703,48 +2767,6 @@ td > button {
 
 .sell-low svg {
   margin-right: 0.3rem;
-  vertical-align: -2px;
-  color: var(--warn);
-}
-
-/* Its line on your list, or the way to add it: under a hairline, at the block's foot. */
-.sell-focus-list {
-  grid-area: list;
-  align-self: end;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  min-height: 2.25rem;
-  padding-top: 0.45rem;
-  border-top: 1px solid var(--line);
-}
-
-.sell-listed {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.88rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sell-npc {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* The price says "per 100" here, so it takes the width it needs rather than the Inventory tab's
-   fixed field width, and never wraps (a second line would grow the block). */
-.sell-focus .inventory-price-editor .target-button {
-  width: auto;
-  min-width: 6.5rem;
-  white-space: nowrap;
-}
-
-.sell-focus-list button:not(.target-button) {
-  flex: none;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.9rem;
 }
 
 /* A list line holds a one-line name and what to type in, so it's shorter than a shop row. It has

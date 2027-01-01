@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ItemRef, ShopListItem } from '../../shared/types';
 import { countLabel } from '../prices/headline';
-import { CheckIcon, WarningIcon } from '../ui/icons';
+import { WarningIcon } from '../ui/icons';
 import { ItemIcon } from '../ui/ItemIcon';
 import { formatMesos, formatMesosShort } from '../ui/format';
 import { hoverLine, type HoverState } from '../vision/hover-line';
@@ -11,6 +11,8 @@ import { sellPresets, sellRows, type SellRow } from './sell-list';
 import { newEntry, npcFloor, SHOP_SIZE, shopLines, shopTotal, type ShopLine } from './shop-list';
 import type { ShopStock } from '../../shared/own-shop';
 import { ForSale } from './ForSale';
+import { each } from './price-line';
+import { PriceLine } from './PriceLine';
 import { stockTotal } from './shop-stock';
 import { useInventoryOverview } from './use-inventory-overview';
 
@@ -26,10 +28,6 @@ type Props = {
   stock: ShopStock | null; // what the shop has for sale; null until it's read
   onOpen: (item: ItemRef) => void; // show an item in Prices
 };
-
-// A price each: two decimals below 10 mesos, whole mesos above, as the Inventory tab writes them.
-const each = (mesos: number) =>
-  mesos < 10 ? mesos.toFixed(2) : formatMesosShort(Math.round(mesos));
 
 const per = (bundle: number) => (bundle > 1 ? `per ${bundle}` : 'each');
 
@@ -71,8 +69,8 @@ export function SellingView({ focus, hover, stock, onOpen }: Props) {
           )}
         </p>
       </div>
-      <HoverLine hover={hover} />
       <FocusedItem
+        hover={hover}
         focus={focus}
         row={focus ? (rowOf.get(focus.itemId) ?? null) : null}
         line={focusLine}
@@ -110,23 +108,8 @@ export function SellingView({ focus, hover, stock, onOpen }: Props) {
   );
 }
 
-// One line, always there, so the block under it never moves. A miss is said plainly in Ink with
-// the Warning mark; a good read is a Muted tick, as a good read is in the shop's rows.
-function HoverLine({ hover }: { hover: HoverState }) {
-  const { text, miss } = hoverLine(hover);
-  return (
-    <p className={`sell-hover${miss ? ' miss' : ''}`} title={text} aria-live="polite">
-      {miss ? (
-        <WarningIcon size={14} aria-hidden />
-      ) : hover.kind === 'item' ? (
-        <CheckIcon size={14} aria-hidden />
-      ) : null}
-      <span>{text}</span>
-    </p>
-  );
-}
-
 type FocusedItemProps = {
+  hover: HoverState; // what the scan makes of the tooltip right now
   focus: Focus | null;
   row: SellRow | null; // what you have of it, with this week's prices; null when not read yet
   line: ShopLine | null; // its line on your list
@@ -136,18 +119,33 @@ type FocusedItemProps = {
   onSave: (line: ShopListItem) => void;
 };
 
-// One fixed-height block, whatever is hovered, so hovering never moves the list under it.
-function FocusedItem({ focus, row, line, full, loaded, onOpen, onSave }: FocusedItemProps) {
+// One fixed-height block, whatever is hovered, so hovering never moves the list under it. A tooltip
+// that was seen but not told takes the line under the name, in Ink with the Warning mark.
+function FocusedItem({ hover, focus, row, line, full, loaded, onOpen, onSave }: FocusedItemProps) {
+  const { text, miss } = hoverLine(hover);
+  const missed = miss ? (
+    <span className="sell-focus-have miss" title={text}>
+      <WarningIcon size={14} aria-hidden /> {text}
+    </span>
+  ) : null;
   if (!focus) {
     return (
-      <div className="sell-focus empty">
-        <p className="muted-text">Hover an item in your inventory to see what it goes for.</p>
+      <div className="sell-focus" aria-live="polite">
+        <span className="sell-focus-ghost" aria-hidden />
+        <span className="sell-focus-name">Hover an item to price it</span>
+        {missed ?? (
+          <span className="sell-focus-have">
+            {hover.kind === 'no-window' ? text : "You'll see where the other shops' prices sit"}
+          </span>
+        )}
+        <PriceLine unitPrices={[]} yours={null} />
       </div>
     );
   }
-  const bundle = line?.bundle ?? row?.bundle ?? 1;
   const suggested = row?.suggested ?? null;
   const have = row ? haveText(row) : loaded ? 'Not read from your inventory yet' : '';
+  // Your price each: what your list says, or what it would come in at.
+  const yours = line && line.price !== null ? line.price / line.bundle : suggested;
   return (
     <div className="sell-focus" aria-live="polite">
       <ItemIcon itemId={focus.itemId} />
@@ -160,27 +158,36 @@ function FocusedItem({ focus, row, line, full, loaded, onOpen, onSave }: Focused
           <span className="name-text">{focus.name}</span>
         </button>
       </span>
-      <span className="sell-focus-have">{have}</span>
-      <span className="row-figure sell-focus-price" title={suggestionTitle(row)}>
-        {suggested !== null ? (
-          <>
-            <MesoGlyph mesos={suggested} size={18} />
-            <span className="price num">{each(suggested)}</span>
-            <span className="sr-only"> mesos each, suggested</span>
-          </>
+      {missed ??
+        (line ? (
+          <ListedText line={line} row={row} have={have} />
         ) : (
-          <span className="muted-text">no price yet</span>
+          <span className="sell-focus-have" title={have}>
+            {have}
+          </span>
+        ))}
+      <span className="sell-focus-act">
+        {line ? (
+          <ListedPrice line={line} row={row} onSave={onSave} />
+        ) : (
+          <>
+            <span className="row-figure sell-focus-price" title={suggestionTitle(row)}>
+              {suggested !== null ? (
+                <>
+                  <MesoGlyph mesos={suggested} size={18} />
+                  <span className="price num">{each(suggested)}</span>
+                  <span className="sr-only"> mesos each, suggested</span>
+                </>
+              ) : (
+                <span className="muted-text">no price yet</span>
+              )}
+            </span>
+            {row ? <AddButton row={row} full={full} onSave={onSave} /> : null}
+          </>
         )}
       </span>
-      <span className="sell-focus-each">{suggested !== null ? 'suggested, each' : ''}</span>
+      <PriceLine unitPrices={row?.context.unitPrices ?? []} yours={yours} />
       <span className="sell-focus-facts">{row ? <Facts row={row} /> : null}</span>
-      <span className="sell-focus-list">
-        {line ? (
-          <ListedLine line={line} row={row} onSave={onSave} />
-        ) : row ? (
-          <AddLine row={row} full={full} bundle={bundle} onSave={onSave} />
-        ) : null}
-      </span>
     </div>
   );
 }
@@ -232,9 +239,26 @@ function Facts({ row }: { row: SellRow }) {
   );
 }
 
-// Its line on your list: the quantity, and the price per bundle, set the way the Inventory tab
-// sets it.
-function ListedLine({
+// Under the name of an item on your list: what to type in, and the suggested price when yours is
+// another one. An NPC that pays more comes first, since it's money lost.
+function ListedText({ line, row, have }: { line: ShopLine; row: SellRow | null; have: string }) {
+  const npc = npcFloor(line, row?.context.npcPrice ?? null);
+  const suggested = row?.suggested ?? null;
+  const other =
+    suggested !== null && line.price !== Math.max(1, Math.round(suggested * line.bundle));
+  return (
+    <span className="sell-focus-have" title={have}>
+      {npc?.under ? (
+        <span className="sell-npc">NPC pays more: {formatMesosShort(npc.price)} · </span>
+      ) : null}
+      On your list: <span className="num">{countText(line)}</span>
+      {other ? <span className="num"> · suggested {each(suggested)}</span> : null}
+    </span>
+  );
+}
+
+// Its price per bundle, set the way the Inventory tab sets it.
+function ListedPrice({
   line,
   row,
   onSave,
@@ -243,51 +267,39 @@ function ListedLine({
   row: SellRow | null;
   onSave: (line: ShopListItem) => void;
 }) {
-  const npc = npcFloor(line, row?.context.npcPrice ?? null);
-  const count = countText(line);
   return (
-    <>
-      <span className="sell-listed">
-        On your list: <span className="num">{count}</span>
-        {npc?.under ? (
-          <span className="sell-npc"> · NPC pays more: {formatMesosShort(npc.price)}</span>
-        ) : null}
-      </span>
-      <PriceEditor
-        className="inventory-price-editor"
-        value={line.price}
-        suffix={line.bundle > 1 ? ` ${per(line.bundle)}` : ''}
-        empty="set a price"
-        buttonTitle="Change the price"
-        panelTitle={line.bundle > 1 ? `Price per ${line.bundle}` : 'Price, each'}
-        ariaLabel={`Price for ${line.name}`}
-        presets={row ? sellPresets(row, line.bundle) : []}
-        onSave={async (price) => {
-          if (price !== null) onSave({ ...line, price });
-        }}
-      />
-    </>
+    <PriceEditor
+      className="inventory-price-editor"
+      value={line.price}
+      suffix={line.bundle > 1 ? ` ${per(line.bundle)}` : ''}
+      empty="set a price"
+      buttonTitle="Change the price"
+      panelTitle={line.bundle > 1 ? `Price per ${line.bundle}` : 'Price, each'}
+      ariaLabel={`Price for ${line.name}`}
+      presets={row ? sellPresets(row, line.bundle) : []}
+      onSave={async (price) => {
+        if (price !== null) onSave({ ...line, price });
+      }}
+    />
   );
 }
 
 // Not on your list: add it the way ticking it in the Inventory tab does, with everything you have
-// at the suggested price.
-function AddLine({
+// at the suggested price. The button's title says how it comes in, or why it can't.
+function AddButton({
   row,
   full,
-  bundle,
   onSave,
 }: {
   row: SellRow;
   full: boolean;
-  bundle: number;
   onSave: (line: ShopListItem) => void;
 }) {
   const entry = newEntry(row);
   const why = full
     ? `Your list has all ${SHOP_SIZE}`
     : !entry
-      ? `You have less than a bundle of ${bundle}`
+      ? `You have less than a bundle of ${row.bundle}`
       : null;
   // "2 × 100 for 410,000", "412 at 179 each", or "1, price to set".
   const comes = !entry
@@ -298,16 +310,14 @@ function AddLine({
         ? `${entry.quantity / entry.bundle} × ${entry.bundle} for ${formatMesos(entry.price)}`
         : `${entry.quantity.toLocaleString('en-GB')} at ${formatMesos(entry.price)} each`;
   return (
-    <>
-      <span className="sell-listed muted-text">{why ?? (comes ? `Comes in as ${comes}` : '')}</span>
-      <button
-        disabled={why !== null}
-        title={why ?? undefined}
-        onClick={() => entry && onSave(entry)}
-      >
-        Add to shop
-      </button>
-    </>
+    <button
+      disabled={why !== null}
+      title={why ?? `Add to your list: ${comes}`}
+      aria-label={`Add ${row.name} to your list`}
+      onClick={() => entry && onSave(entry)}
+    >
+      Add
+    </button>
   );
 }
 
