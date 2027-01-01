@@ -3,9 +3,19 @@ import path from 'node:path';
 import { PNG } from 'pngjs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GridRead, GridResult } from '../../shared/types';
+import { loadCursors } from './game-cursor';
 import { createGridReader } from './grid-reader';
 import type { OpenWindows } from './grid-watcher';
 import { gridsToRead } from './inventory-window';
+
+// Images are decoded with a canvas in the app; here from the PNG itself. A bundled image's import
+// is its path from the project folder in a test.
+vi.mock('./image', async (original) => ({
+  ...(await original<typeof import('./image')>()),
+  loadImageData: async (url: string) =>
+    PNG.sync.read(fs.readFileSync(path.join(import.meta.dirname, '..', '..', url))),
+}));
+beforeAll(loadCursors);
 
 const FIXTURES = path.join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'inventory');
 const load = (name: string): PNG =>

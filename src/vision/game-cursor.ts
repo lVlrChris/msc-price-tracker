@@ -1,4 +1,9 @@
 import type { Point, Region } from '../../shared/types';
+import closedUrl from '../assets/cursor-closed.png';
+import closingUrl from '../assets/cursor-closing.png';
+import openUrl from '../assets/cursor-open.png';
+import pointingUrl from '../assets/cursor-pointing.png';
+import { loadImageData } from './image';
 import type { Pixels } from './place-reading';
 
 // The game's cursor over a slot, found in the pixels: a white hand with a dark outline.
@@ -6,137 +11,15 @@ import type { Pixels } from './place-reading';
 // A slot's tooltip opens beside the cursor, but near the game window's edge the game pushes it in,
 // and then its position points at other slots. The hand is always on the hovered one.
 //
-// The game draws each hand pixel for pixel the same, so like the digits (electron/reading/digits.ts)
-// they're kept here as pixel art, from real frames. o is the glove, # its outline, and a space
-// can be anything. `tip` is the point that hovers, from the art's top-left corner: in the inventory
-// it's worked out from where the tooltips open, so it can be a few px off.
-type Hand = { tip: Point; art: string[] };
-
-const HANDS: Hand[] = [
-  // The open hand, over something you can pick up.
-  {
-    tip: { x: 7, y: 8 },
-    art: [
-      '      #   #  #  #          ',
-      '      #ooo# # ooo#         ',
-      '     #ooooo##oooo#   ###   ',
-      '     #ooooo##oooo#  #ooo#  ',
-      '     #ooooo #oooo    ooo#  ',
-      '     #ooooo #oooo ## ooo#  ',
-      '     #oooooo ooooo##oooo#  ',
-      '      #ooooo  oooo #oooo#  ',
-      '      #oooooo ooooo oooo#  ',
-      '       #oooooooooooooooo#  ',
-      '        #ooooooooooooooo#  ',
-      '        #ooooooooooooooo#  ',
-      '         #ooooooooooooooo# ',
-      '         #ooooooooooooooo# ',
-      '    ##### oo oooooooooooo# ',
-      '  ##oooooooo oooooooooooo# ',
-      ' #ooooo   o   ooooooooooo# ',
-      '#oooo         ooooooooooo# ',
-      '#ooooo        ooooooooooo# ',
-      '#oooooooooooooooooooooooo# ',
-      ' ####ooooooooooooooooooooo#',
-      '     ###oooooooooooooooooo#',
-      '        ###oooooooooooo  o#',
-      '           ##oooooooo    o#',
-      '             ## oooo     # ',
-      '               #ooo        ',
-      '                #ooooo#    ',
-      '                 #####     ',
-    ],
-  },
-  // The same hand closing: it moves.
-  {
-    tip: { x: 8, y: 6 },
-    art: [
-      '         ####            ',
-      '   #######ooo###         ',
-      ' ##ooooo# ooooo#####     ',
-      ' #oooooooo  oooooooo#    ',
-      ' #ooooooooooooooooooo#   ',
-      ' #oooooooooooooooooooo#  ',
-      '  #ooooooooooooooooooo#  ',
-      '   ####oooooooooooooooo# ',
-      '       #ooooooooooooooo# ',
-      ' ###### oo oooooooooooo# ',
-      ' #oooooooo oooooooooooo# ',
-      '# ooooooo   ooooooooooo# ',
-      '#oooo       ooooooooooo# ',
-      '#oooooo     ooooooooooo# ',
-      '###oooooooooooooooooooo# ',
-      '  ###ooooooooooooooooooo#',
-      '    ###ooooooooooooooooo#',
-      '       ##oooooooooooo  o#',
-      '         ##oooooooo    o#',
-      '          ### oooo     # ',
-      '             #ooo        ',
-      '             ##ooooo#    ',
-      '               #####     ',
-    ],
-  },
-  // The same hand closed.
-  {
-    tip: { x: 7, y: 5 },
-    art: [
-      '   ##### #####        ',
-      '  #ooooo#ooooo####    ',
-      ' #oooooooooooooooo#   ',
-      ' #ooooooooooooooooo#  ',
-      ' #ooooooooooooooooo#  ',
-      ' #  oooooooooooooooo# ',
-      '#ooo  oooooooooooooo# ',
-      '#ooooooooooooooooooo# ',
-      '#ooooooooooooooooooo# ',
-      '#ooooooooooooooooooo# ',
-      ' #oooooooooooooooooo# ',
-      ' #oooooooooooooooooo# ',
-      '  #ooooooooooooooooo# ',
-      '  #oooooooooooooooooo#',
-      '   #ooooooooooooooooo#',
-      '    ##oooooooooooo  o#',
-      '      ##oooooooo    o#',
-      '        ## oooo     # ',
-      '          #ooo        ',
-      '           #ooooo#    ',
-      '            #####     ',
-    ],
-  },
-  // The pointing finger, in storage.
-  {
-    tip: { x: 1, y: 1 },
-    art: [
-      '  ###                  ',
-      ' #oo #                 ',
-      '#oooo                  ',
-      '# ooo #                ',
-      '#ooooo #               ',
-      '# ooooo#               ',
-      ' #oooooo#              ',
-      ' #ooooooo# #####       ',
-      '  #ooooooo#ooooo####   ',
-      '   #oooooooooooooooo#  ',
-      '    #oooooooooooooooo# ',
-      '     #ooooooooooooooo# ',
-      '    ###ooooooooooooooo#',
-      '   ##ooooooooooooooooo#',
-      '   #ooooo oooooooooooo#',
-      '   # oooo  ooooooooooo#',
-      '     ooo   ooooooooooo#',
-      '     oo    ooooooooooo#',
-      '     ooo   ooooooooooo#',
-      '    #oooo oooooooooooo#',
-      '    #oooooooooooooooooo',
-      '     #ooooooooooooooooo',
-      '      ##oooooooooooo  o',
-      '        ##oooooooo    o',
-      '          ## oooo     #',
-      '            #ooo       ',
-      '             #ooooo#   ',
-      '              #####    ',
-    ],
-  },
+// The game draws each hand pixel for pixel the same, so there's a picture of each, cut from real
+// frames. Transparent pixels can be anything: what's behind the hand, and the glove's shading.
+// `tip` is the point that hovers, from the picture's top-left corner: in the inventory it's worked
+// out from where the tooltips open, so it can be a few px off.
+const HANDS: { url: string; tip: Point }[] = [
+  { url: openUrl, tip: { x: 7, y: 8 } }, // over something you can pick up
+  { url: closingUrl, tip: { x: 8, y: 6 } }, // the same hand closing: it moves
+  { url: closedUrl, tip: { x: 7, y: 5 } },
+  { url: pointingUrl, tip: { x: 1, y: 1 } }, // in storage
 ];
 
 // The glove is pale blue, and pure white in the middle. Slots are bright too, but yellowish.
@@ -159,14 +42,29 @@ const spread = (dots: Dot[]) =>
     .flat()
     .sort((a, b) => Number(a.glove) - Number(b.glove));
 
-const SHAPES = HANDS.map(({ tip, art }) => ({
-  tip,
-  dots: spread(
-    art.flatMap((line, y) =>
-      [...line].flatMap((mark, x) => (mark === ' ' ? [] : [{ x, y, glove: mark === 'o' }])),
-    ),
-  ),
-}));
+type Shape = { tip: Point; dots: Dot[] };
+
+function shapeOf({ width, height, data }: Pixels, tip: Point): Shape {
+  const dots: Dot[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] === 0) continue;
+      dots.push({ x, y, glove: Math.max(data[i], data[i + 1], data[i + 2]) >= OUTLINE_MAX });
+    }
+  }
+  return { tip, dots: spread(dots) };
+}
+
+// Empty until loaded, and then no hand is seen: the tooltip's position says the slot.
+let shapes: Shape[] = [];
+
+// Decodes the pictures. Done ahead, because a look can't wait for it.
+export async function loadCursors(): Promise<void> {
+  shapes = await Promise.all(
+    HANDS.map(async ({ url, tip }) => shapeOf(await loadImageData(url), tip)),
+  );
+}
 
 function fits({ width, height, data }: Pixels, x: number, y: number, glove: boolean): boolean {
   if (x < 0 || y < 0 || x >= width || y >= height) return false;
@@ -181,7 +79,7 @@ function fits({ width, height, data }: Pixels, x: number, y: number, glove: bool
 export function findCursor(frame: Pixels, area: Region): Point | null {
   let best: Point | null = null;
   let bestFit = MIN_FIT;
-  for (const { tip, dots } of SHAPES) {
+  for (const { tip, dots } of shapes) {
     for (let y = area.y; y < area.y + area.height; y++) {
       for (let x = area.x; x < area.x + area.width; x++) {
         const allowed = Math.floor(dots.length * (1 - bestFit));

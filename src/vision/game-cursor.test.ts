@@ -1,9 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { describe, expect, it } from 'vitest';
-import { findCursor } from './game-cursor';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { findCursor, loadCursors } from './game-cursor';
 import { slotsAt } from './slot-tooltip';
+
+// Images are decoded with a canvas in the app; here from the PNG itself. A bundled image's import
+// is its path from the project folder in a test.
+vi.mock('./image', async (original) => ({
+  ...(await original<typeof import('./image')>()),
+  loadImageData: async (url: string) =>
+    PNG.sync.read(fs.readFileSync(path.join(import.meta.dirname, '..', '..', url))),
+}));
+beforeAll(loadCursors);
 
 const FIXTURES = path.join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'inventory');
 const load = (name: string): PNG =>

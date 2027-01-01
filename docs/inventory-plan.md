@@ -251,7 +251,8 @@ Tested on the tooltips in the two captures, with the app's own OCR steps.
   near the game window's right edge, the game pushes tooltips left, the wide scroll ones most, so
   the box pointed at the wrong slots and a hovered scroll was read but never stored. The hand is
   drawn pixel for pixel the same, in four shapes (open, closing, closed, and storage's pointing finger),
-  so it's matched like the digits. The box's position is only used when no hand is in sight.
+  so it's compared with a picture of each (`src/assets/cursor-*.png`, cut from real frames,
+  transparent where anything can be). The box's position is only used when no hand is in sight.
 - **The box is found by the item's picture in it, since 2026-12-31** (`findPicture`): a pale 68 px
   square with the dark box around it, 28 px below the box's top. Some items have lines in between
   ("Account-bound"): then the light blue dot before the title tells where it is, or in storage,
