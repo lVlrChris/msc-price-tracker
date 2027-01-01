@@ -3,7 +3,8 @@ import type { OpenWindows } from './grid-watcher';
 import { cropPixels, samePixels, toRgbaImage } from './image';
 import { gridsToRead, slotsToRead, type Grid } from './inventory-window';
 import { learnScrollRows, readScrollbar, rowsScrolled, SNAP, type Handle } from './scrollbar';
-import { findSlotTooltip, hoveredSlots, type SlotTooltip } from './slot-tooltip';
+import { findCursor } from './game-cursor';
+import { findSlotTooltip, hoveredSlots, slotsAt, type SlotTooltip } from './slot-tooltip';
 
 // Reads the grids that are open, in the background: a read can take seconds the first time, and
 // the scan shouldn't wait for it. So only one runs at a time, and a look while one is running is
@@ -45,10 +46,23 @@ function cropRegion(frame: ImageData, grid: Grid): Region | null {
   return inside ? region : null;
 }
 
+// The cursor beside the tooltip's top edge, wherever that is. With the inventory and storage both
+// open, one's tooltip can lie over the other, and then no slot of the other's is hovered.
+const BESIDE = { above: 40, below: 10, left: 20, width: 380 };
+function cursorAbove(frame: ImageData, { x, y }: SlotTooltip) {
+  return findCursor(frame, {
+    x: x - BESIDE.left,
+    y: y - BESIDE.above,
+    width: BESIDE.width,
+    height: BESIDE.above + BESIDE.below,
+  });
+}
+
 function tooltipFor(frame: ImageData, grid: Grid, tooltip: SlotTooltip): GridRead['tooltip'] {
-  const slots = hoveredSlots(tooltip, grid.kind, grid.at).map(
-    ({ row, col }) => row * COLUMNS + col,
-  );
+  // The cursor says which slot it is. Without it in sight, where the box opened has to.
+  const cursor = findCursor(frame, grid.tooltipArea) ?? cursorAbove(frame, tooltip);
+  const hovered = cursor ? slotsAt(cursor, grid.at) : hoveredSlots(tooltip, grid.kind, grid.at);
+  const slots = hovered.map(({ row, col }) => row * COLUMNS + col);
   // Where the box is can point at no slot: the game pushes it in from the window's edge, and over
   // dark icons its left edge is found too far left. In the inventory it's still this grid's
   // tooltip, and main looks for its title among the whole tab. Storage has two grids side by side,

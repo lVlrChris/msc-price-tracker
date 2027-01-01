@@ -3,9 +3,19 @@ import path from 'node:path';
 import { PNG } from 'pngjs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GridRead, GridResult } from '../../shared/types';
+import { loadCursors } from './game-cursor';
 import { createGridReader } from './grid-reader';
 import type { OpenWindows } from './grid-watcher';
 import { gridsToRead } from './inventory-window';
+
+// Images are decoded with a canvas in the app; here from the PNG itself. A bundled image's import
+// is its path from the project folder in a test.
+vi.mock('./image', async (original) => ({
+  ...(await original<typeof import('./image')>()),
+  loadImageData: async (url: string) =>
+    PNG.sync.read(fs.readFileSync(path.join(import.meta.dirname, '..', '..', url))),
+}));
+beforeAll(loadCursors);
 
 const FIXTURES = path.join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'inventory');
 const load = (name: string): PNG =>
@@ -126,6 +136,39 @@ describe('createGridReader', () => {
     expect(sent[0]).toMatchObject({ owner: 'character', tab: 'Use', tooltip: null });
     expect(sent[0].image).toMatchObject({ width: 182, height: 204 });
     expect(results).toEqual([answer]);
+  });
+
+  // Near the game window's edge the game pushes a tooltip in. Here Bronze Arrows' box (slot 6) is
+  // moved left until its corner points at slot 5.
+  it('takes the slot the cursor is on, not the one a pushed tooltip points at', async () => {
+    const { gridReader, sent } = reader();
+    const windows = inventory();
+    gridReader.look(frameOf('inventory-use'), windows);
+    await settled();
+    const frame = frameOf('inventory-use-tooltip-bronze-arrows');
+    const from = 61;
+    const to = 25;
+    for (let y = 118; y < 230; y++) {
+      const row = y * frame.width * 4;
+      frame.data.copyWithin(row + to * 4, row + from * 4, row + 207 * 4);
+    }
+    gridReader.look(frame, windows);
+    await settled();
+    expect(sent[1].tooltip?.slots).toEqual([6]);
+  });
+
+  // Both windows open, storage's scroll hovered: its tooltip starts right beside the inventory.
+  it("takes no slot of the inventory for storage's tooltip", async () => {
+    const { gridReader, sent } = reader();
+    const windows: OpenWindows = {
+      inventory: { at: { x: 373, y: 0 }, tab: 'Use' },
+      storage: null,
+    };
+    gridReader.look(new FakeImageData(700, 400) as unknown as ImageData, windows);
+    await settled();
+    gridReader.look(frameOf('storage-tooltip-over-game', 700, 400), windows);
+    await settled();
+    expect(sent[1].tooltip?.slots).toEqual([]);
   });
 
   it('sends nothing when the grid looks the same', async () => {

@@ -1,4 +1,5 @@
 import type { FrameMoment, FrameReadings } from '../../shared/types';
+import { loadCursors } from './game-cursor';
 import { createGridReader } from './grid-reader';
 import { NO_WINDOWS, windowChanges, type OpenWindows } from './grid-watcher';
 import type { HoverState } from './hover-line';
@@ -87,6 +88,7 @@ export function createGridJob(log: (text: string, tone?: LogTone) => void): Grid
     jobRead = new Set();
     jobNamed = null;
   }, failed);
+  loadCursors().catch(failed);
 
   return {
     onWindows({ windows, before, frame }) {
