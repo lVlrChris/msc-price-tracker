@@ -76,7 +76,8 @@ From one frame of your open shop (`test/fixtures/shops/own-shop-open.png`):
    its scrollbar was seen, can't place one), the slot under it isn't read yet (`unread`), or the
    title read fits none of the items there (`no-match`, with what was read). While selling, each
    miss is logged once, and with Collect test frames on its frame is kept as `slot-missed`, at
-   most every 10 seconds. A hover the scan never saw still reads "No tooltip in sight": the
+   most every 10 seconds. Since 2026-12-31 also outside your own shop, and when the item was told
+   but not its slot. A hover the scan never saw still reads "No tooltip in sight": the
    windows are looked at every 500 ms, so a quick hover can fall between two looks.
 6. **The tooltips it missed** (session 1065, 5 kept `slot-missed` frames). Your inventory sits at
    the window's right edge, so the game pushes a tooltip in from there, and where it is points at

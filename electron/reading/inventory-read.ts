@@ -330,7 +330,8 @@ export function createInventoryReader(cacheDir: string) {
             },
           ],
     );
-    return { changed, named: named?.name ?? null, slots, hover };
+    const unplaced = hovered?.kind === 'item' && hovered.slot === null;
+    return { changed, named: named?.name ?? null, slots, hover, unplaced };
   }
 
   return {
