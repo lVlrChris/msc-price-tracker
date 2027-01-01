@@ -32,6 +32,17 @@ It lasts as long as the shop's window is open: nothing is stored, so there's no 
 Checked on three screenshots of a real shop with 11 rows in view, through the real OCR, icon matching
 and name matching: every item, price and quantity was right. Not yet tried in a live scan.
 
+## The hovered item, 2027-01-01
+
+The block above the lists was mostly empty until you hovered something. Picked from three mockups: a
+**price line**, with this week's other listings as dots and your price marked among them
+(`src/inventory/price-line.ts` places them, `PriceLine.tsx` draws them). A slim strip would have left
+more room for the list, and a "worth adding" list would have filled the empty state, but neither shows
+where your price falls. The line ends at twice the typical price, and counts what's past it: one dear
+listing would otherwise squash the cheap end, where you pick your price.
+
+The hover line that stood above the block is gone: a tooltip it couldn't tell now says so inside it.
+
 ## Left
 
 - Try it live, scrolling through the shop and while setting one up.
